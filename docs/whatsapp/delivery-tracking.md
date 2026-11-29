@@ -53,6 +53,17 @@ old result logs contain only masked phones, and the status webhooks for those `w
 Their only available outcome is Meta's aggregate template analytics. Per-recipient tracking starts with the
 next campaign send.
 
+## Deployment and smoke test
+
+Deployed backend-only as **`9eacb7b7`** on 2026-11-29; migration
+`20261129080000_whatsapp_campaign_delivery_status` applied. Rollback dump:
+`alloutdoor-20261129-081121.dump`.
+
+A signed, synthetic webhook smoke test (no WhatsApp send) verified: `delivered` wrote `DELIVERED` +
+`deliveredAt`, `read` wrote `READ` + `readAt`, and a late `sent` did **not** downgrade `READ`. The synthetic
+row was deleted. The live `start_selling_free_today` tracking table starts at **0 rows** because the previous
+2,000 sends predate the tracker.
+
 ## No resend rule
 
 Do not resend failed or unaccounted numbers from this campaign until the payment method is valid and the
