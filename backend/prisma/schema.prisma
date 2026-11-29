@@ -7424,6 +7424,37 @@ model WhatsappMessageLog {
   @@index([status, createdAt])
 }
 
+/// One row per accepted message in a bulk marketing campaign.
+///
+/// The transactional WhatsappMessageLog is keyed by a template registry key and
+/// drives sale/document fallbacks; a campaign send is not a transactional
+/// notification, so it gets its own row and its own webhook path. This is what
+/// makes "who actually received the message?" answerable per recipient rather
+/// than only through Meta's aggregate template analytics.
+model WhatsappCampaignMessage {
+  id            String    @id @default(cuid())
+  campaignKey   String // e.g. "start_selling_free_today"
+  batchLabel    String? // e.g. "1" / "extra600"
+  templateName  String // exact Meta template name
+  phone         String // E.164 destination; private, never a public response
+  phoneHash     String // SHA-256 of phone, for dedupe/reporting without PII
+  messageId     String    @unique // Meta wamid
+  status        String    @default("ACCEPTED") // ACCEPTED | SENT | DELIVERED | READ | FAILED
+  errorCode     String?
+  errorTitle    String?
+  consentSource String?
+  acceptedAt    DateTime  @default(now())
+  sentAt        DateTime?
+  deliveredAt   DateTime?
+  readAt        DateTime?
+  failedAt      DateTime?
+  updatedAt     DateTime  @updatedAt
+
+  @@index([campaignKey, status])
+  @@index([phoneHash])
+  @@index([campaignKey, updatedAt])
+}
+
 /// Meta's 24-hour customer-service window, tracked per phone number. An
 /// inbound message opens or extends the window; only inside it may the Desk
 /// send free-form text rather than a registered template.

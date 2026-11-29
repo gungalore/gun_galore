@@ -63,7 +63,8 @@ interface MetaStatusEntry {
   id?: string;
   status?: string;
   recipient_id?: string;
-  errors?: Array<{ title?: string; message?: string }>;
+  timestamp?: string;
+  errors?: Array<{ code?: string | number; title?: string; message?: string }>;
 }
 
 interface MetaWebhookBody {
@@ -736,6 +737,18 @@ export class WhatsappWebhookController {
   // is silently ignored rather than erroring — there is nothing to update.
   private async handleStatusUpdate(status: MetaStatusEntry): Promise<void> {
     if (!status.id || !status.status) return;
+
+    // Bulk marketing sends live outside the transactional registry. Try the
+    // per-campaign row first; if it exists, this status is fully tracked here.
+    const campaign = await this.prisma.whatsappCampaignMessage.findUnique({
+      where: { messageId: status.id },
+      select: { id: true, status: true, sentAt: true, deliveredAt: true, readAt: true },
+    });
+    if (campaign) {
+      await this.updateCampaignStatus(campaign, status);
+      return;
+    }
+
     const row = await this.prisma.whatsappMessageLog.findFirst({
       where: { messageId: status.id },
       select: { id: true },
@@ -750,6 +763,57 @@ export class WhatsappWebhookController {
         error: failed
           ? (status.errors?.[0]?.title ?? status.errors?.[0]?.message ?? 'delivery failed')
           : undefined,
+      },
+    });
+  }
+
+  private async updateCampaignStatus(
+    campaign: {
+      id: string;
+      status: string;
+      sentAt: Date | null;
+      deliveredAt: Date | null;
+      readAt: Date | null;
+    },
+    status: MetaStatusEntry,
+  ): Promise<void> {
+    const rank = (value: string) =>
+      ({ ACCEPTED: 0, SENT: 1, DELIVERED: 2, READ: 3 })[value] ?? -1;
+    const incoming = status.status!.toUpperCase();
+    const currentRank = rank(campaign.status);
+    const incomingRank = rank(incoming);
+
+    // Status webhooks can arrive out of order or repeat. Never downgrade a
+    // delivered/read message; never overwrite a read with a later "sent".
+    if (incoming === 'FAILED') {
+      if (currentRank >= 2) return;
+    } else if (incomingRank <= currentRank) {
+      return;
+    }
+
+    const timestamp = Number(status.timestamp);
+    const at = Number.isFinite(timestamp)
+      ? new Date(timestamp * 1000)
+      : new Date();
+    const error = status.errors?.[0];
+
+    await this.prisma.whatsappCampaignMessage.update({
+      where: { id: campaign.id },
+      data: {
+        status: incoming,
+        sentAt: incoming === 'SENT' && !campaign.sentAt ? at : undefined,
+        deliveredAt:
+          incoming === 'DELIVERED' && !campaign.deliveredAt ? at : undefined,
+        readAt: incoming === 'READ' && !campaign.readAt ? at : undefined,
+        failedAt: incoming === 'FAILED' ? at : undefined,
+        errorCode:
+          incoming === 'FAILED' && error?.code !== undefined
+            ? String(error.code)
+            : undefined,
+        errorTitle:
+          incoming === 'FAILED'
+            ? (error?.title ?? error?.message ?? 'delivery failed')
+            : undefined,
       },
     });
   }

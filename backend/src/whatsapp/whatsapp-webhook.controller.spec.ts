@@ -34,6 +34,10 @@ function makePrisma() {
       findFirst: jest.fn().mockResolvedValue(null),
       update: jest.fn().mockResolvedValue({}),
     },
+    whatsappCampaignMessage: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      update: jest.fn().mockResolvedValue({}),
+    },
     actionToken: {
       findUnique: jest.fn().mockResolvedValue(null),
     },
@@ -291,6 +295,95 @@ describe('WhatsappWebhookController', () => {
           data: expect.objectContaining({ status: 'DELIVERED' }),
         }),
       );
+    });
+
+    it('campaign status updates the per-recipient tracking row, with timestamps', async () => {
+      process.env.WHATSAPP_APP_SECRET = SECRET;
+      const prisma = makePrisma();
+      prisma.whatsappCampaignMessage.findUnique = jest.fn().mockResolvedValue({
+        id: 'camp-1',
+        status: 'ACCEPTED',
+        sentAt: null,
+        deliveredAt: null,
+        readAt: null,
+      });
+      const controller = new WhatsappWebhookController(prisma as never);
+      const body = {
+        object: 'whatsapp_business_account',
+        entry: [
+          {
+            id: 'waba1',
+            changes: [
+              {
+                field: 'messages',
+                value: {
+                  statuses: [
+                    {
+                      id: 'wamid.CAMPAIGN1',
+                      status: 'delivered',
+                      recipient_id: '27821234567',
+                      timestamp: '1795824000',
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      };
+      const req = fakeReq(body);
+
+      await controller.receiveWebhook(req, body);
+
+      expect(prisma.whatsappCampaignMessage.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'camp-1' },
+          data: expect.objectContaining({
+            status: 'DELIVERED',
+            deliveredAt: new Date(1795824000 * 1000),
+          }),
+        }),
+      );
+      expect(prisma.whatsappMessageLog.update).not.toHaveBeenCalled();
+    });
+
+    it('campaign status never downgrades a read message', async () => {
+      process.env.WHATSAPP_APP_SECRET = SECRET;
+      const prisma = makePrisma();
+      prisma.whatsappCampaignMessage.findUnique = jest.fn().mockResolvedValue({
+        id: 'camp-1',
+        status: 'READ',
+        sentAt: new Date(),
+        deliveredAt: new Date(),
+        readAt: new Date(),
+      });
+      const controller = new WhatsappWebhookController(prisma as never);
+      const body = {
+        object: 'whatsapp_business_account',
+        entry: [
+          {
+            id: 'waba1',
+            changes: [
+              {
+                field: 'messages',
+                value: {
+                  statuses: [
+                    {
+                      id: 'wamid.CAMPAIGN1',
+                      status: 'sent',
+                      recipient_id: '27821234567',
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      };
+
+      await controller.receiveWebhook(fakeReq(body), body);
+
+      expect(prisma.whatsappCampaignMessage.update).not.toHaveBeenCalled();
     });
 
     it('redelivery of the same metaMessageId writes nothing twice', async () => {
