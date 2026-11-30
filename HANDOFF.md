@@ -7,7 +7,7 @@ overwritten.
 
 Last updated: **2026-11-30**.
 
-## 2026-11-30 — BOB GO BUYER/SELLER CONTACT DETAILS FOR TRACKING (PENDING DEPLOY)
+## 2026-11-30 — BOB GO BUYER/SELLER CONTACT DETAILS FOR TRACKING (DEPLOYED `8af3e798`)
 
 Operator: make sure Bob Go receives the correct buyer and seller details so it can notify both by WhatsApp
 and email of their tracking.
@@ -21,8 +21,10 @@ and email of their tracking.
   manual-dispatch rail instead of booking a shipment that cannot deliver the promised tracking email. Missing
   mobiles already failed the same way.
 - Tests: backend **476 suites / 7,004 tests passed**, including new assertions that seller and buyer contacts
-  are not swapped and that the Bob Go payload contains both surnames/emails/mobiles. Frontend unchanged.
-- **Not committed/deployed yet** — awaiting operator approval.
+  are not swapped and that the Bob Go payload contains both surnames/emails/mobiles. Frontend **2,532 passed**.
+- Deployed backend-only as **`8af3e798`**; health 200; rollback dump `alloutdoor-20261130-103918.dump`.
+  Verified the compiled production bundle contains the surname fields and the email guard. No booking was
+  made by the deploy.
 
 ## 2026-11-28 — WHATSAPP UTILITY WELCOME TEMPLATE (FULL DEPLOY `d1e67d25`)
 
