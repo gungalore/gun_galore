@@ -436,7 +436,7 @@ export interface PublicAuthor {
   isVerifiedExpert: boolean;
   phoneVerified: boolean;
   emailVerifiedAt: Date | null;
-  kycIdVerifiedAt: Date | null;
+  kycStatus: string;
   /** Member preference: when false the avatar is withheld from the API. */
   feedShowAvatar: boolean;
 }
@@ -449,19 +449,21 @@ export const PUBLIC_AUTHOR_SELECT = {
   isVerifiedExpert: true,
   phoneVerified: true,
   emailVerifiedAt: true,
-  kycIdVerifiedAt: true,
+  kycStatus: true,
   feedShowAvatar: true,
 } as const;
 
 export function publicVerification(author: {
   phoneVerified?: boolean | null;
   emailVerifiedAt?: Date | null;
-  kycIdVerifiedAt?: Date | null;
+  kycStatus?: string | null;
 }) {
   return {
     phoneVerified: author.phoneVerified === true,
     emailVerified: author.emailVerifiedAt != null,
-    idVerified: author.kycIdVerifiedAt != null,
+    // Public "ID" means the full KYC check passed. kycIdVerifiedAt is an
+    // intermediate ID-lookup timestamp and is not a public verification state.
+    idVerified: author.kycStatus === 'VERIFIED',
   };
 }
 

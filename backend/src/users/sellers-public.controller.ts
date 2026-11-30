@@ -85,7 +85,6 @@ export class SellersPublicController {
         // Identity-verified trust signal. We expose ONLY booleans - never
         // the SA ID, name, or any KYC detail. A yes/no tick, no PII.
         kycStatus: true,
-        kycIdVerifiedAt: true,
         phoneVerified: true,
         emailVerifiedAt: true,
         /**
@@ -101,7 +100,6 @@ export class SellersPublicController {
     if (!user) throw new NotFoundException('Seller not found');
     const {
       kycStatus,
-      kycIdVerifiedAt,
       phoneVerified,
       emailVerifiedAt,
       _count,
@@ -113,7 +111,7 @@ export class SellersPublicController {
       verification: {
         phoneVerified,
         emailVerified: emailVerifiedAt != null,
-        idVerified: kycIdVerifiedAt != null,
+        idVerified: kycStatus === 'VERIFIED',
       },
       totalRatings: _count?.ratingsReceived ?? 0,
     };

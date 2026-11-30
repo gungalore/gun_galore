@@ -242,6 +242,7 @@ describe('ListingsService — findById projection & owner-awareness', () => {
           id: 'seller_1',
           phoneVerified: true,
           emailVerifiedAt: new Date('2026-01-01T00:00:00Z'),
+          kycStatus: 'VERIFIED',
           kycIdVerifiedAt: new Date('2026-01-02T00:00:00Z'),
         },
       }),
@@ -256,7 +257,7 @@ describe('ListingsService — findById projection & owner-awareness', () => {
         };
         phoneVerified?: unknown;
         emailVerifiedAt?: unknown;
-        kycIdVerifiedAt?: unknown;
+        kycStatus?: unknown;
       };
     };
 
@@ -269,7 +270,7 @@ describe('ListingsService — findById projection & owner-awareness', () => {
       ...PUBLIC_LISTING_SELECT.seller.select,
       phoneVerified: true,
       emailVerifiedAt: true,
-      kycIdVerifiedAt: true,
+      kycStatus: true,
     });
     expect(Object.prototype.hasOwnProperty.call(result, 'reservePrice')).toBe(
       false,
@@ -283,7 +284,29 @@ describe('ListingsService — findById projection & owner-awareness', () => {
     // …and the raw trust columns are stripped.
     expect(result.seller.phoneVerified).toBeUndefined();
     expect(result.seller.emailVerifiedAt).toBeUndefined();
-    expect(result.seller.kycIdVerifiedAt).toBeUndefined();
+    expect(result.seller.kycStatus).toBeUndefined();
+  });
+
+  it('does not show the public ID tick while full KYC is still PENDING', async () => {
+    prisma.listing.findUnique.mockResolvedValueOnce(
+      publicRow({
+        seller: {
+          id: 'seller_1',
+          phoneVerified: true,
+          emailVerifiedAt: new Date('2026-01-01T00:00:00Z'),
+          kycStatus: 'PENDING',
+          kycIdVerifiedAt: new Date('2026-01-02T00:00:00Z'),
+        },
+      }),
+    );
+
+    const result = (await service.findById('l1')) as {
+      seller: { verification: { idVerified: boolean } };
+    };
+
+    // The ID-lookup timestamp is an internal intermediate step. Only a
+    // VERIFIED KYC status may surface the public ID badge.
+    expect(result.seller.verification.idVerified).toBe(false);
   });
 
   it('adds the owner-only fields for the seller viewing their own listing', async () => {

@@ -773,7 +773,7 @@ export class FeedService {
       isVerifiedExpert: boolean;
       phoneVerified: boolean;
       emailVerifiedAt: Date | null;
-      kycIdVerifiedAt: Date | null;
+      kycStatus: string;
       feedShowAvatar: boolean;
     },
     extra: { isFollowing?: boolean } = {},
@@ -932,7 +932,7 @@ export class FeedService {
         isVerifiedExpert: true,
         phoneVerified: true,
         emailVerifiedAt: true,
-        kycIdVerifiedAt: true,
+        kycStatus: true,
         feedShowAvatar: true,
         createdAt: true,
       },

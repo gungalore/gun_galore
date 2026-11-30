@@ -419,7 +419,7 @@ export class RatingsService {
             username: true,
             phoneVerified: true,
             emailVerifiedAt: true,
-            kycIdVerifiedAt: true,
+            kycStatus: true,
           },
         },
         transaction: { select: { listing: { select: { title: true } } } },
@@ -427,7 +427,7 @@ export class RatingsService {
     });
     return rows.map(
       ({ rater, raterId: _raterId, ratedId: _ratedId, transactionId: _txId, ...row }) => {
-        const { phoneVerified, emailVerifiedAt, kycIdVerifiedAt, ...publicRater } =
+        const { phoneVerified, emailVerifiedAt, kycStatus, ...publicRater } =
           rater;
         return {
           ...row,
@@ -436,7 +436,7 @@ export class RatingsService {
             verification: {
               phoneVerified,
               emailVerified: emailVerifiedAt != null,
-              idVerified: kycIdVerifiedAt != null,
+              idVerified: kycStatus === 'VERIFIED',
             },
           },
         };
@@ -469,7 +469,7 @@ export class RatingsService {
             username: true,
             phoneVerified: true,
             emailVerifiedAt: true,
-            kycIdVerifiedAt: true,
+            kycStatus: true,
           },
         },
         transaction: { select: { listing: { select: { title: true } } } },
@@ -479,7 +479,7 @@ export class RatingsService {
       const {
         phoneVerified,
         emailVerifiedAt,
-        kycIdVerifiedAt,
+        kycStatus,
         ...publicRater
       } = rater;
       return {
@@ -489,7 +489,7 @@ export class RatingsService {
           verification: {
             phoneVerified,
             emailVerified: emailVerifiedAt != null,
-            idVerified: kycIdVerifiedAt != null,
+            idVerified: kycStatus === 'VERIFIED',
           },
         },
       };

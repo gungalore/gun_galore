@@ -118,7 +118,7 @@ describe('RatingsService.findForSeller — reviews received follow the profile',
         username: true,
         phoneVerified: true,
         emailVerifiedAt: true,
-        kycIdVerifiedAt: true,
+        kycStatus: true,
       },
     });
   });

@@ -199,19 +199,19 @@ export const PUBLIC_LISTING_SELECT = {
 const PUBLIC_SELLER_VERIFICATION_SELECT = {
   phoneVerified: true,
   emailVerifiedAt: true,
-  kycIdVerifiedAt: true,
+  kycStatus: true,
 } as const;
 
 type SellerVerificationRow = {
   phoneVerified: boolean;
   emailVerifiedAt: Date | null;
-  kycIdVerifiedAt: Date | null;
+  kycStatus: string;
 };
 
 function withSellerVerification<T extends { seller: SellerVerificationRow }>(
   listing: T,
 ) {
-  const { phoneVerified, emailVerifiedAt, kycIdVerifiedAt, ...seller } =
+  const { phoneVerified, emailVerifiedAt, kycStatus, ...seller } =
     listing.seller;
   return {
     ...listing,
@@ -220,7 +220,10 @@ function withSellerVerification<T extends { seller: SellerVerificationRow }>(
       verification: {
         phoneVerified,
         emailVerified: emailVerifiedAt != null,
-        idVerified: kycIdVerifiedAt != null,
+        // The public "ID" tick means the full KYC check passed, not merely
+        // that the ID lookup step was attempted. Admin can still see the
+        // intermediate kycIdVerifiedAt timestamp without exposing it here.
+        idVerified: kycStatus === 'VERIFIED',
       },
     },
   };
@@ -3252,7 +3255,7 @@ export class ListingsService {
             ...PUBLIC_LISTING_SELECT.seller.select,
             phoneVerified: true,
             emailVerifiedAt: true,
-            kycIdVerifiedAt: true,
+            kycStatus: true,
           },
         },
       },
@@ -3262,17 +3265,18 @@ export class ListingsService {
     const {
       phoneVerified,
       emailVerifiedAt,
-      kycIdVerifiedAt,
+      kycStatus,
       ...publicSeller
     } = listing.seller;
     // No PII: only the three yes/no ticks. "Fully verified" (all three true)
-    // drives the glowing avatar ring on the PDP.
+    // drives the glowing avatar ring on the PDP. ID means full KYC, not the
+    // intermediate ID-lookup step.
     const seller = {
       ...publicSeller,
       verification: {
         phoneVerified,
         emailVerified: emailVerifiedAt != null,
-        idVerified: kycIdVerifiedAt != null,
+        idVerified: kycStatus === 'VERIFIED',
       },
     };
     const isOwner = !!userId && seller.id === userId;

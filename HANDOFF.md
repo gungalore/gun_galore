@@ -7,6 +7,24 @@ overwritten.
 
 Last updated: **2026-11-30**.
 
+## 2026-11-30 — PUBLIC ID BADGE MISMATCH (PENDING DEPLOY)
+
+Operator: Hanru's listing showed the green/blue **ID** tick while the admin page showed **Identity verification:
+PENDING**.
+
+- Root cause: the public listing/feed/rating shaping used **`kycIdVerifiedAt != null`** for
+  `verification.idVerified`. That timestamp only means the intermediate **ID lookup** step passed. Admin's
+  identity verification reads the full **`kycStatus`**, which was `PENDING`. The seller storefront's top-level
+  `idVerified` already used `kycStatus === 'VERIFIED'`, causing the visibly different answers.
+- Fix: all public `verification.idVerified` mappings (listing cards/detail, feed authors/followers, rating
+  raters, seller profile nested verification) now use **`kycStatus === 'VERIFIED'`**. The intermediate
+  `kycIdVerifiedAt` stays admin-only. A PENDING KYC account can no longer show the public ID tick.
+- Hanru remains genuinely PENDING; no status was manually changed. His admin detail still shows the ID lookup
+  passed at 2026-11-30 07:10 (intermediate), while full KYC has not completed.
+- Tests: added a regression that a PENDING KYC with an ID-lookup timestamp renders `idVerified: false`; full
+  backend suite rerun pending. Frontend unchanged.
+- **Not committed/deployed yet** — awaiting operator approval.
+
 ## 2026-11-30 — BOB GO BUYER/SELLER CONTACT DETAILS FOR TRACKING (DEPLOYED `8af3e798`)
 
 Operator: make sure Bob Go receives the correct buyer and seller details so it can notify both by WhatsApp
