@@ -5,7 +5,24 @@ pick up. **Rules do not live here — they live in `AGENTS.md` and
 `docs/project-reference.md`.** This file is state, and it is meant to be
 overwritten.
 
-Last updated: **2026-11-28**.
+Last updated: **2026-11-30**.
+
+## 2026-11-30 — BOB GO BUYER/SELLER CONTACT DETAILS FOR TRACKING (PENDING DEPLOY)
+
+Operator: make sure Bob Go receives the correct buyer and seller details so it can notify both by WhatsApp
+and email of their tracking.
+
+- `ShippingService.bookForTransaction` now sends **first name + surname separately** for both contacts, plus
+  each party's real email and mobile. Collection = seller, delivery = buyer.
+- Bob Go's create-shipment payload now carries `collection_contact_surname` and `delivery_contact_surname`
+  alongside the existing name/mobile/email fields. Bob Go uses `delivery_contact_mobile_number` for delivery
+  WhatsApp/SMS updates and the contact emails for tracking emails; the collection contact is the seller.
+- Both seller and buyer **email** are required before a courier booking. A missing email now fails to the
+  manual-dispatch rail instead of booking a shipment that cannot deliver the promised tracking email. Missing
+  mobiles already failed the same way.
+- Tests: backend **476 suites / 7,004 tests passed**, including new assertions that seller and buyer contacts
+  are not swapped and that the Bob Go payload contains both surnames/emails/mobiles. Frontend unchanged.
+- **Not committed/deployed yet** — awaiting operator approval.
 
 ## 2026-11-28 — WHATSAPP UTILITY WELCOME TEMPLATE (FULL DEPLOY `d1e67d25`)
 

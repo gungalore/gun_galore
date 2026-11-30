@@ -340,10 +340,18 @@ export class BobGoService implements OnModuleInit {
       // Contacts are flat scalars here, NOT the nested {name, mobile_number}
       // objects /rates-at-checkout accepts. Discovered by probing; sending the
       // nested form yields "collection contact name is required".
+      //
+      // Bob Go takes a FIRST NAME and SURNAME separately. Both parties' email
+      // and mobile are sent because Bob Go uses delivery_contact_mobile for
+      // delivery WhatsApp/SMS updates and the contact emails for tracking
+      // emails. Sending the full name in the first-name field leaves the
+      // surname blank and makes the notification contact wrong.
       collection_contact_name: input.collectionContact.name,
+      collection_contact_surname: input.collectionContact.surname ?? '',
       collection_contact_mobile_number: input.collectionContact.mobile,
       collection_contact_email: input.collectionContact.email ?? '',
       delivery_contact_name: input.deliveryContact.name,
+      delivery_contact_surname: input.deliveryContact.surname ?? '',
       delivery_contact_mobile_number: input.deliveryContact.mobile,
       delivery_contact_email: input.deliveryContact.email ?? '',
 

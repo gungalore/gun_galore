@@ -1191,24 +1191,37 @@ export class ShippingService {
       if (!tx.buyer.phone?.trim()) {
         throw new Error('buyer has no phone on file — cannot book a courier shipment');
       }
+      // Bob Go sends the tracking updates itself. Without an email on BOTH
+      // contacts we cannot honestly tell either party they will get email
+      // tracking; without the mobiles above, the WhatsApp/SMS side is missing
+      // too. Fail to the manual rail rather than book a contactless shipment.
+      if (!tx.seller.email?.trim()) {
+        throw new Error('seller has no email on file — cannot enable courier tracking notifications');
+      }
+      if (!tx.buyer.email?.trim()) {
+        throw new Error('buyer has no email on file — cannot enable courier tracking notifications');
+      }
 
       // Contacts go to the CARRIER (collection/delivery coordination + the
       // PIN SMS), never exposed to the other party — so real names + phones
       // are correct and required here.
+      //
+      // Bob Go expects first name and surname separately, and the delivery
+      // contact is the buyer while the collection contact is the seller. The
+      // contact email/mobile are what Bob Go uses for tracking emails and
+      // delivery WhatsApp/SMS updates.
+      const sellerFirstName = tx.seller.firstName?.trim() || tx.seller.username || 'Seller';
+      const buyerFirstName = tx.buyer.firstName?.trim() || tx.buyer.username || 'Buyer';
       const collectionContact: CarrierContact = {
-        name:
-          [tx.seller.firstName, tx.seller.lastName].filter(Boolean).join(' ') ||
-          tx.seller.username ||
-          'Seller',
-        email: tx.seller.email ?? undefined,
-        mobile: tx.seller.phone!.trim(),
+        name: sellerFirstName,
+        surname: tx.seller.lastName?.trim() || undefined,
+        email: tx.seller.email.trim(),
+        mobile: tx.seller.phone.trim(),
       };
       const deliveryContact: CarrierContact = {
-        name:
-          [tx.buyer.firstName, tx.buyer.lastName].filter(Boolean).join(' ') ||
-          tx.buyer.username ||
-          'Buyer',
-        email: tx.buyer.email ?? undefined,
+        name: buyerFirstName,
+        surname: tx.buyer.lastName?.trim() || undefined,
+        email: tx.buyer.email.trim(),
         mobile: tx.buyer.phone.trim(),
       };
 

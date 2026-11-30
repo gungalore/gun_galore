@@ -22,7 +22,10 @@ export interface BobGoAddress {
 }
 
 export interface BobGoContact {
+  /** First name / contact name. */
   name: string;
+  /** Surname, sent separately as Bob Go's *_contact_surname. */
+  surname?: string;
   mobile: string;
   email?: string;
 }

@@ -20,7 +20,12 @@ const ADDRESS = {
   postalCode: '7550',
 };
 
-const CONTACT = { name: 'jan', email: 's@x.co', mobile: '0820000000' };
+const CONTACT = {
+  name: 'jan',
+  surname: 'p',
+  email: 's@x.co',
+  mobile: '0820000000',
+};
 
 describe('BobGoService.createShipment', () => {
   let svc: BobGoService;
@@ -47,7 +52,12 @@ describe('BobGoService.createShipment', () => {
       collection: ADDRESS,
       delivery: ADDRESS,
       collectionContact: CONTACT,
-      deliveryContact: { name: 'buyer', mobile: '0830000000' },
+      deliveryContact: {
+        name: 'buyer',
+        surname: 'b',
+        email: 'b@x.co',
+        mobile: '0830000000',
+      },
       parcels: [{ lengthCm: 30, widthCm: 20, heightCm: 15, weightKg: 2.5 }],
       serviceCode: 'bobgo_3082_34_0',
       providerSlug: 'sandbox',
@@ -68,8 +78,13 @@ describe('BobGoService.createShipment', () => {
     // Contacts are FLAT scalars on this endpoint, not the nested
     // {name, mobile_number} objects /rates-at-checkout accepts.
     expect(body.collection_contact_name).toBe('jan');
+    expect(body.collection_contact_surname).toBe('p');
+    expect(body.collection_contact_email).toBe('s@x.co');
     expect(body.collection_contact_mobile_number).toBe('0820000000');
-    expect(body.delivery_contact_email).toBe(''); // blank email tolerated
+    expect(body.delivery_contact_name).toBe('buyer');
+    expect(body.delivery_contact_surname).toBe('b');
+    expect(body.delivery_contact_email).toBe('b@x.co');
+    expect(body.delivery_contact_mobile_number).toBe('0830000000');
     // The full rate key is replayed, not inferred.
     expect(body.service_code).toBe('bobgo_3082_34_0');
     expect(body.provider_slug).toBe('sandbox');

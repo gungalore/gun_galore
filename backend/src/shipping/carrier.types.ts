@@ -38,7 +38,10 @@ export interface CarrierAddress {
 
 /** A collection or delivery contact for a shipment. */
 export interface CarrierContact {
+  /** First name / contact name. */
   name: string;
+  /** Surname, when known. Bob Go takes first name and surname separately. */
+  surname?: string;
   /** Optional — ShipLogic accepts a blank email. */
   email?: string;
   /** SA mobile number (the seller's for collection, buyer's for delivery). */

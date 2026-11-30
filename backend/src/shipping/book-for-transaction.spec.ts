@@ -73,6 +73,41 @@ const BOOKED = {
 };
 
 describe('ShippingService.bookForTransaction', () => {
+  it('passes the seller and buyer contact details to Bob Go for tracking notifications', async () => {
+    const { svc, bobgo } = makeService({ tx: TX });
+    (bobgo.createShipment as jest.Mock).mockResolvedValue(BOOKED);
+
+    await svc.bookForTransaction('TX1');
+
+    expect(bobgo.createShipment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collectionContact: {
+          name: 'Jan',
+          surname: 'P',
+          email: 's@x.co',
+          mobile: '0820000000',
+        },
+        deliveryContact: {
+          name: 'Bo',
+          surname: 'B',
+          email: 'b@x.co',
+          mobile: '0830000000',
+        },
+      }),
+    );
+  });
+
+  it('fails safe when either party has no email for tracking notifications', async () => {
+    const { svc, bobgo } = makeService({
+      tx: { ...TX, buyer: { ...TX.buyer, email: '' } },
+    });
+
+    const res = await svc.bookForTransaction('TX1');
+
+    expect(res).toBeNull();
+    expect(bobgo.createShipment).not.toHaveBeenCalled();
+  });
+
   it('books a COURIER door shipment and persists waybill + PIN', async () => {
     const { svc, prisma, bobgo } = makeService({ tx: TX });
     (bobgo.createShipment as jest.Mock).mockResolvedValue(BOOKED);
