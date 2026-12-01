@@ -5,7 +5,32 @@ pick up. **Rules do not live here — they live in `AGENTS.md` and
 `docs/project-reference.md`.** This file is state, and it is meant to be
 overwritten.
 
-Last updated: **2026-11-30**.
+Last updated: **2026-12-01**.
+
+## 2026-12-01 — SIGN-UP CONSENT COPY TRIMMED (FRONTEND-ONLY DEPLOY `4295e1b6`)
+
+Operator: the sign-up consent checkbox should name just the terms and the privacy policy — drop the rest.
+
+- The required consent checkbox read *"I agree to the Terms (including the in-person handover, contact-sharing
+  and Platform Fee terms) and Privacy Policy."* It now reads **"I agree to the Terms of Service and Privacy
+  Policy."** (`frontend/app/sign-up/[[...sign-up]]/sign-up-form.tsx`). That detail belongs in the documents, not
+  on the registration screen; the `/terms` and `/privacy` pages still carry all of it.
+- Link text is **"Terms of Service"** — the heading of the page it opens (`app/(legal)/terms/page.tsx`). The
+  previous label said just "Terms", and "Terms and Conditions" exists nowhere in the codebase, so matching the
+  document title was the consistent choice.
+- Nothing else touched: the 18+ affirmation and optional marketing opt-in are separate checkboxes, and
+  `consentPayload()` / `POLICY_VERSION` (`2026-11-05`) are unchanged — the policies did not change, only the
+  label. No spec asserted the old copy.
+- Checks: backend `tsc` clean, **476 suites / 7,005 tests**; frontend `tsc` clean, **232 files / 2,532 passed,
+  1 skipped**; local production build exit 0 with `.next/BUILD_ID` present.
+- ⚠️ **Do not run the two suites concurrently on this workstation.** A parallel run produced two red specs that
+  are pure load flakes: `components/licence-centre/design-picker.spec.tsx` ("draws one real sample per layout",
+  5 s timeout) and `motivations/chromium-pdf.service.spec.ts` ("prints an HTML string to a PDF buffer", 120 s
+  Chromium-launch timeout). Both pass in isolation and in a sequential full rerun. Run them one after the other.
+- Deployed **frontend-only** as `4295e1b6`; rollback dump `alloutdoor-20261201-105338.dump`. Backend untouched.
+  `localhost:3001/api/health` 200, `localhost:3000` 307 → `/gate` 200 (the expected undeclared-visitor answer),
+  three pm2 services online. Served `/sign-up` HTML verified: `I agree to the Terms of Service and Privacy
+  Policy.`
 
 ## 2026-11-30 — PUBLIC ID BADGE MISMATCH (DEPLOYED `be9659c9`)
 
