@@ -7,6 +7,38 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-01 — ANDROID TAB BAR MISSING AGAIN: THE OVERFLOW NOW CLAMPS AT THE ROOT (FRONTEND-ONLY `9c6996fb`)
+
+Operator: on Android the bottom nav bar was gone on the storefront; it came back after he sent a bug report.
+
+- **Same failure as 2026-11-08, different trigger.** The screenshot shows the search row's category button, the
+  Report a bug pill and the grid's right-hand column all cut off at the right edge, with only the top of the Sell
+  circle visible at the bottom. That is a layout viewport wider and taller than the visual viewport: Android
+  Chrome expands the layout viewport to fit horizontal overflow instead of clipping it, and `position: fixed;
+  bottom: 0` then resolves against the taller box. November's fix was a calibrated header (`wordmark 15px ≤430`,
+  heart hidden ≤400). **Do not add another breakpoint** — the row's real width depends on the device's font
+  metrics and text sizing, which is why it can outgrow any width it was measured at.
+- ⚠️ **It does not reproduce in emulation.** Headless Chromium at 320/344/360/393/412 (mobile UA, DPR 3) reports
+  `scrollWidth == clientWidth` and `nav bottom == innerHeight` on production, with zero overflowing elements.
+  So the overflow is device-specific; a probe that comes back clean is not evidence the bug is fixed.
+- Fix: `html, body { overflow-x: clip }` in `app/globals.css`, plus `-webkit-text-size-adjust: 100%` /
+  `text-size-adjust: 100%` on `html` (Android font boosting is one way a calibrated row grows).
+- ⚠️ **`clip`, never `hidden`** (hidden on the root creates a scroll container and breaks every sticky element —
+  see the long note above the rule). And **it takes both elements**: measured in Chromium with a 2000px child,
+  `html` alone left `scrollWidth` 2000 and `scrollX` 400, `body` alone the same; **both together** gave
+  `scrollWidth 360`, `scrollX 0`, with vertical scroll (1200) and a sticky header (`top 0`) still working.
+- Checks: `tsc` clean, frontend **232 files / 2,532 passed / 1 skipped**, production build exit 0.
+- Deployed **frontend-only** `9c6996fb`; rollback dump `alloutdoor-20261201-131547.dump`; backend untouched (14h).
+  Health 200 / 307→`/gate` 200, three pm2 services online. The rule is confirmed live in the served CSS
+  (`overflow-x:clip` on both elements).
+- ⚠️ **Could not re-measure the tab bar itself live**: `/auth/catalogue-declare` is throttled to 10/hour per IP
+  and my probes exhausted it, so every gated URL now 307s to the gate. If a probe is needed later, mint one
+  declaration cookie and reuse it instead of re-accepting the gate per run.
+- **Open:** awaiting the operator's confirmation on the device. If it recurs, capture
+  `innerWidth` / `scrollWidth` / `visualViewport.width` / `visualViewport.height` and the same numbers on the
+  element that overflows — the clamp now guarantees a clipped edge instead of a missing navigation bar, so a
+  recurrence would mean the cause is not layout-viewport expansion.
+
 ## 2026-12-01 — SIGN-UP PLACEHOLDERS DE-PERSONALISED (FRONTEND-ONLY DEPLOY `4d63f9bc`)
 
 Operator: the sign-up inputs were showing his own name as example text.
