@@ -1073,6 +1073,15 @@ change.
   own. Enumerate it from the sandbox before adding a map row — mapping "the parcel
   is on a van, buyer has not received it" to DELIVERED pays sellers for goods buyers
   never received.
+- ⚠️ **The same word means different things on the two delivery rails, so the map
+  takes the order's `deliveryOption`.** `READY_FOR_PICKUP`, `READY_FOR_COLLECTION`,
+  `AWAITING_COLLECTION` and `AT_PICKUP_POINT` are counter words: on a door parcel
+  they describe the courier collecting from the SELLER, so they return null there
+  and are only recorded. `PICKED_UP` is the one that flips meaning — the BUYER
+  collecting at a counter (`STORE_PICKUP` → DELIVERED) versus the COURIER taking
+  the parcel from the seller (door → COLLECTED). Under-advancing is the safe
+  direction; `isKnownBobGoStatus` still answers "Bob Go vocabulary" regardless of
+  rail, so the log can tell "unknown word" from "known word that does not apply".
 - ⚠️ **Bob Go returns rand with decimals into a codebase that is integer cents
   from the quote boundary onward.** Both sides are `number`, so types will not
   catch it. One missed conversion is a 100× error on every shipping charge.
@@ -1084,10 +1093,22 @@ change.
   on custom headers. Five of seven topics registered. Register with
   `PATCH /webhooks` — **not POST**, which returns 200 and silently creates nothing.
 
-Handlers are idempotent, share `findTransactionByTrackingNumber`, map provider
+Handlers are idempotent, look the sale up by tracking reference (and, for a
+print-and-deliver parcel, by waybill on `MotivationPrintOrder`), map provider
 status to internal `shippingStatus`, write the in-app notification row, always
 return 200, and handle unknown tracking numbers gracefully. ⚠️ Absolute URLs
 registered with a provider must point at **alloutdoor.co.za**.
+
+**A dropped tracking webhook is recovered by a sweep, not by a poll.**
+`bobgo-tracking-reconcile` runs every 30 minutes: ONE `GET /shipments` for the
+whole account (never one request per order), matched locally on the tracking
+reference, and only a FORWARD move is applied — through the same
+`applyShippingUpdate` path the webhook uses, so notifications, sibling mirroring
+and the payout gate behave identically. A Bob Go outage touches nothing (an
+outage is not evidence), and a word that does not map is recorded and left alone.
+`stale-parcel-watch` (every 6 hours) is the human alert for anything the reconcile
+cannot recover. A tracking reconcile that is not registered in
+`AdminHealthService.cronStatuses` is invisible — register any new sweep there.
 
 ---
 

@@ -1,15 +1,30 @@
-﻿// Single source of truth for carrier tracking-status → internal status.
+// Single source of truth for carrier tracking-status → internal status.
 //
-// Bob Go is the ONLY courier rail. Bob Go's exact-key table lives below; anything absent returns
-// null — recorded on the timeline, never rolling shippingStatus. Widen it only
-// from statuses actually observed arriving.
+// Bob Go is the ONLY courier rail. Its exact-key tables live below; anything
+// absent returns null — recorded on the timeline, never rolling
+// shippingStatus. Widen a table only from statuses actually observed arriving.
+//
+// ⚠️ THE SAME WORD CAN MEAN DIFFERENT THINGS ON THE TWO DELIVERY RAILS. Bob Go
+// aggregates door-to-door and pickup-point delivery behind one vocabulary, and
+// four of its words only ever describe a counter ("ready for pickup", "ready for
+// collection", "awaiting collection", "at pickup point"), while a fifth,
+// "picked up", means the BUYER collected it there. On a DOOR parcel the very
+// same vocabulary describes the seller→courier handover — the parcel is ready
+// for the COURIER to collect, and "picked up" means the COURIER collected it.
+// Applying the counter reading to a door order tells the buyer their parcel is
+// at a pickup counter, or that it is DELIVERED before it has left the seller.
+// That is not cosmetic: DELIVERED starts the delivery clock that releases the
+// seller's money, so a wrong word here pays a seller for goods the buyer never
+// received. Hence the context parameter — and null, never a guess, when a word
+// does not apply to the rail.
 //
 // normalise() uppercases and turns whitespace/hyphens into underscores BEFORE
 // lookup, so callers pass the raw carrier status exactly as sent (in-transit,
 // "In Transit", IN_TRANSIT all resolve to the same key).
 //
-// SAFETY: only the unambiguous "buyer has it" status reaches DELIVERED, so
-// nothing in-transit or failed can trip the payout gate.
+// SAFETY: only the unambiguous "buyer has it" statuses reach DELIVERED — a
+// carrier `delivered`, a `collected_by_customer`, or a STORE_PICKUP `picked_up`
+// — so nothing in-transit or failed can trip the payout gate.
 
 export type PrismaShippingStatus =
   | 'PENDING'
@@ -21,18 +36,30 @@ export type PrismaShippingStatus =
   | 'DELIVERY_FAILED'
   | 'RETURNED';
 
+/**
+ * How the order behind the event is being delivered. The SAME Bob Go word can
+ * mean different things on the two rails — see the note at the top of the file.
+ */
+export interface BobGoStatusContext {
+  /** Transaction.deliveryOption. Only 'STORE_PICKUP' changes the vocabulary. */
+  deliveryOption?: string | null;
+}
+
 function normalise(raw: string): string {
   return (raw ?? '').toString().trim().toUpperCase().replace(/[\s\-]+/g, '_');
 }
 
 // ─── Bob Go ───────────────────────────────────────────────────────────────
 //
-// An exact-key table: anything absent returns null. Sources are tracked because
+// Exact-key tables: anything absent returns null. Sources are tracked because
 // they are not equally strong:
 //   OBSERVED  arrived in a real `status` field on a real webhook/API response.
 //   CANONICAL a key of Bob Go's own `tracking_steps`, which enumerates the
 //             lifecycle it models (created 1, collected 2, in-transit 3,
 //             out-for-delivery 4, delivered 5).
+//
+// THIS table is rail-agnostic: the word means the same thing whether the parcel
+// is going to a door or a pickup counter.
 const BOBGO_STATUS_MAP: Record<string, PrismaShippingStatus> = {
   PENDING_COLLECTION: 'PENDING', // OBSERVED 2026-08-13
   CREATED: 'PENDING', // CANONICAL step 1
@@ -40,38 +67,79 @@ const BOBGO_STATUS_MAP: Record<string, PrismaShippingStatus> = {
   IN_TRANSIT: 'IN_TRANSIT', // CANONICAL step 3
   OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY', // CANONICAL step 4
   DELIVERED: 'DELIVERED', // CANONICAL step 5
+  // The buyer's own collection → functionally delivered on BOTH rails. A door
+  // parcel's "collected by customer" is the same hand-over event.
+  COLLECTED_BY_CUSTOMER: 'DELIVERED',
+};
 
-  // ── STORE_PICKUP (Pargo counter) ──────────────────────────────────
-  // ⚠️ VOCABULARY UNVERIFIED. The sandbox returns no pickup-point shipments,
-  // so none of these have been seen on a real webhook yet. They are mapped
-  // from the plausible Bob Go words; the raw event is stored either way, and
-  // an unknown status is still refused (never guessed) — see the caller.
+// ── DOOR ONLY (and the default when the rail is unknown) ──────────────────
+// `picked_up` is the one word whose meaning flips with the rail. On a door
+// order it is NOT the buyer's collection: it is the moment the COURIER took the
+// parcel from the seller, so it advances to COLLECTED. Reading it as DELIVERED
+// here is exactly how a seller gets paid before the parcel has moved.
+const BOBGO_DOOR_STATUS_MAP: Record<string, PrismaShippingStatus> = {
+  PICKED_UP: 'COLLECTED',
+};
+
+// ── STORE_PICKUP ONLY (Pargo counter) ────────────────────────────────────
+// ⚠️ VOCABULARY UNVERIFIED. The sandbox returns no pickup-point shipments,
+// so none of these have been seen on a real webhook yet. They are mapped
+// from the plausible Bob Go words; the raw event is stored either way, and
+// an unknown status is still refused (never guessed) — see the caller.
+//
+// Applied ONLY when ctx.deliveryOption === 'STORE_PICKUP'. On a door parcel the
+// four READY_* words describe the courier collecting from the SELLER — we
+// cannot act on that, so they return null and are merely recorded.
+const BOBGO_STORE_PICKUP_STATUS_MAP: Record<string, PrismaShippingStatus> = {
   READY_FOR_PICKUP: 'READY_FOR_PICKUP',
   READY_FOR_COLLECTION: 'READY_FOR_PICKUP',
   AWAITING_COLLECTION: 'READY_FOR_PICKUP',
   AT_PICKUP_POINT: 'READY_FOR_PICKUP',
-  // The buyer collected it → functionally delivered.
-  COLLECTED_BY_CUSTOMER: 'DELIVERED',
+  // The buyer collected it at the counter → functionally delivered.
   PICKED_UP: 'DELIVERED',
 };
 
 /**
- * Bob Go tracking status → Prisma ShippingStatus, or null when we do not know.
+ * Bob Go tracking status → Prisma ShippingStatus, or null when we do not know
+ * the word OR when the word does not apply to this order's delivery rail.
  *
  * Null is a real answer and the caller must respect it: record the event, leave
  * shippingStatus alone, and let a human widen the table from the payload we
  * kept. Guessing here is how a buyer gets told their parcel is out for delivery
- * while it sits in a depot, or that delivery failed when nothing failed.
+ * while it sits in a depot, that it is already delivered when a courier merely
+ * collected it, or that delivery failed when nothing failed.
  */
 export function bobgoToShippingStatus(
   raw: string,
+  ctx: BobGoStatusContext = {},
 ): PrismaShippingStatus | null {
-  return BOBGO_STATUS_MAP[normalise(raw)] ?? null;
+  const key = normalise(raw);
+  // Rail-agnostic first: these words mean the same thing everywhere.
+  const railAgnostic = BOBGO_STATUS_MAP[key];
+  if (railAgnostic) return railAgnostic;
+  // Only STORE_PICKUP gets the counter vocabulary. Any other deliveryOption —
+  // door, null, or one we have not seen yet — is treated as a DOOR parcel:
+  // under-advancing is the safe direction here, DELIVERED is not.
+  const railTable =
+    ctx.deliveryOption === 'STORE_PICKUP'
+      ? BOBGO_STORE_PICKUP_STATUS_MAP
+      : BOBGO_DOOR_STATUS_MAP;
+  return railTable[key] ?? null;
 }
 
-/** True when Bob Go's status is one we can act on. */
+/**
+ * True when the word is in one of the tables above — i.e. Bob Go vocabulary we
+ * recognise — REGARDLESS of the delivery rail. Used to tell "unknown
+ * vocabulary, widen the table from evidence" apart from "known word that simply
+ * does not apply to this order's rail"; the caller logs those differently.
+ */
 export function isKnownBobGoStatus(raw: string): boolean {
-  return normalise(raw) in BOBGO_STATUS_MAP;
+  const key = normalise(raw);
+  return (
+    key in BOBGO_STATUS_MAP ||
+    key in BOBGO_DOOR_STATUS_MAP ||
+    key in BOBGO_STORE_PICKUP_STATUS_MAP
+  );
 }
 
 // ─── Collapsed internal status → Prisma ShippingStatus ────────────────────────

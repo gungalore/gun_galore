@@ -455,6 +455,10 @@ export class BobGoService implements OnModuleInit {
       trackingReference: String(s.tracking_reference ?? ''),
       submission: classifySubmission(rawStatus, s.failed_reason),
       rawSubmissionStatus: rawStatus,
+      // The shipment's OWN status (GET /shipments, observed 2026-12-01) — a
+      // different field from submission_status. The tracking reconcile sweep
+      // needs it raw, so it is passed through untouched.
+      rawStatus: String(s.status ?? ''),
       failedReason: s.failed_reason || undefined,
       // Speculative field names — no successful sandbox booking has yet shown
       // where a collection PIN lives, or whether one exists at all. Reading a few

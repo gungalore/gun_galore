@@ -367,7 +367,10 @@ export class AdminHealthService {
       // The Setting row `cron:lastrun:shipping-poll` is still in the database
       // and is inert, exactly like the deal-* rows above it. Bob Go's tracking
       // arrives by webhook (bobgo-webhook.service.ts) and pending bookings are
-      // resolved by the every-5-minutes sweep; there is no poll to watch.
+      // resolved by the every-5-minutes sweep. There is still no tracking POLL —
+      // the backstop for a dropped tracking webhook is the every-30-minutes
+      // `bobgo-tracking-reconcile` sweep (one account listing per run, never one
+      // request per order), registered further down this list.
       //
       // Every schedule below is cross-checked against the actual @Cron
       // decorators in tasks.service.ts (audit 2026-07-18 — dispatch-sla
@@ -433,10 +436,19 @@ export class AdminHealthService {
       // are never told to ship, and the board says nothing, because a job
       // nobody registered cannot go stale.
       { key: 'bobgo-pending-bookings', label: 'Bob Go pending-booking resolver', schedule: 'every 5 min', expectedIntervalSec: 300 },
-      // Watches parcels that stopped moving. It is NOT a tracking poll (there
-      // is none) — it finds sales dispatched more than ten days ago that never
-      // reached a terminal state, which is the shape of a dropped webhook. If
-      // this job stops, the only signal that a parcel is stuck stops with it.
+      // The tracking backstop. Bob Go tracking arrives by webhook, so a dropped
+      // one used to freeze a sale for ever; this sweep reads the account listing
+      // ONCE per run and applies any forward move through the same path the
+      // webhook uses. It is not a poll of N orders. If it stops, missed tracking
+      // scans are no longer recovered — stale-parcel-watch below will eventually
+      // alert a HUMAN, but nothing will move the order.
+      { key: 'bobgo-tracking-reconcile', label: 'Bob Go tracking reconcile', schedule: 'every 30 min', expectedIntervalSec: 1800 },
+      // Watches parcels that stopped moving. It is NOT the tracking backstop —
+      // that is bobgo-tracking-reconcile above; this one remains the HUMAN alert:
+      // it finds sales dispatched more than ten days ago that never reached a
+      // terminal state, the shape of a dropped webhook the reconcile could not
+      // recover either. If this job stops, the only signal that a parcel is stuck
+      // stops with it.
       { key: 'stale-parcel-watch', label: 'Stale parcel watch', schedule: 'every 6 hours', expectedIntervalSec: 6 * 3600 },
       { key: 'stats-rollup', label: 'Nightly stats rollup', schedule: 'daily 02:00', expectedIntervalSec: 86_400 },
       { key: 'event-prune', label: 'User-event prune', schedule: 'weekly', expectedIntervalSec: 7 * 24 * 3600 },

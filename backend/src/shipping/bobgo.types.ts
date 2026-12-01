@@ -130,6 +130,16 @@ export interface BobGoShipmentResult {
   submission: BobGoSubmissionState;
   /** Raw `submission_status` for logging — the vocabulary is not yet enumerated. */
   rawSubmissionStatus: string;
+  /**
+   * The shipment's own `status` field, as returned by GET /shipments.
+   *
+   * This is the SHIPMENT status ("pending-collection", "collected",
+   * "in-transit", "out-for-delivery", "delivered"), not the submission answer
+   * above — observed on GET /shipments 2026-12-01. It is what the tracking
+   * reconcile sweep maps through status-map.ts, so it is kept raw (never
+   * classified here) and may be an empty string when the listing omits it.
+   */
+  rawStatus?: string;
   /** Human explanation when submission is FAILED. */
   failedReason?: string;
   /**

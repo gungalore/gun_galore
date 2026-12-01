@@ -21,6 +21,7 @@ import {
   rateToQuote,
 } from './bobgo-adapter';
 import { deliveryDaysFor } from './service-levels';
+import { bobgoToShippingStatus } from './status-map';
 import { collectionMinDateFromDate, windowToBobGo } from './pickup-dates';
 import type { ParcelDims, ShippingQuote } from './shipping.types';
 import { displayShippingCents } from '../payments/fee.calculator';
@@ -202,6 +203,14 @@ const STATUS_RANK: Record<ShippingStatus, number> = {
   DELIVERY_FAILED: 4,
   RETURNED: 4,
 };
+
+/**
+ * Most in-flight rows ONE tracking-reconcile run will examine. The sweep is a
+ * backstop for dropped webhooks, not a firehose: anything beyond the batch waits
+ * for the next run (every 30 minutes), so a pathological backlog can never turn
+ * one cron tick into an unbounded scan.
+ */
+const TRACKING_RECONCILE_BATCH = 200;
 
 
 /**
@@ -1656,6 +1665,138 @@ export class ShippingService {
     this.logger.log(
       `resolvePendingBobGoBookings: ${out.checked} checked, ${out.booked} booked, ${out.failed} failed, ${out.stillPending} still pending`,
     );
+    return out;
+  }
+
+  /**
+   * Recover tracking scans that a dropped webhook never delivered.
+   *
+   * Bob Go's tracking arrives by webhook and there is NO poll behind it (the
+   * Pudo poll was retired on 2026-09-24), so a missed webhook used to freeze a
+   * sale in its last known status for ever: nothing looked again, the buyer's
+   * status page stopped moving, and — worst of it — `deliveredAt` was never
+   * stamped, so the delivered/payout clock never started. The old
+   * `resolvePendingBobGoBookings` is not that backstop: it resolves BOOKINGS,
+   * not tracking scans.
+   *
+   * This is the cheap reconcile: ONE account listing per run (never one request
+   * per order — see BobGoService.listShipments), matched locally on the tracking
+   * reference, applied only when the listing reports a word that maps to a
+   * FORWARD move. Under-recovery is deliberate: a row that cannot be matched, a
+   * word that does not apply to that order's delivery rail, or a move that would
+   * go backwards is left exactly as it is. Guessing would trip the payout gate.
+   *
+   * Never throws: it runs on a cron, and one bad row must not stop the rest.
+   */
+  async reconcileBobGoTracking(): Promise<{
+    checked: number;
+    applied: number;
+    unknown: number;
+    skipped?: boolean;
+  }> {
+    const out: { checked: number; applied: number; unknown: number } = {
+      checked: 0,
+      applied: 0,
+      unknown: 0,
+    };
+    // Inert while the Bob Go rail is off — same as the client itself.
+    if (!this.bobgo.isConfigured) return { ...out, skipped: true };
+
+    const inFlight = await this.prisma.transaction
+      .findMany({
+        where: {
+          trackingReference: { not: null },
+          deliveredAt: null,
+          shippingStatus: {
+            in: [
+              'PENDING',
+              'COLLECTED',
+              'IN_TRANSIT',
+              'OUT_FOR_DELIVERY',
+              'READY_FOR_PICKUP',
+            ],
+          },
+        },
+        select: {
+          id: true,
+          trackingReference: true,
+          deliveryOption: true,
+          shippingStatus: true,
+        },
+        // Oldest activity first + a hard batch cap, so the sweep works through
+        // a backlog steadily instead of growing with it.
+        orderBy: { updatedAt: 'asc' },
+        skip: 0,
+        take: TRACKING_RECONCILE_BATCH,
+      })
+      .catch(() => []);
+    out.checked = inFlight.length;
+    if (inFlight.length === 0) return out;
+
+    let shipments: Awaited<ReturnType<BobGoService['listShipments']>>;
+    try {
+      shipments = await this.bobgo.listShipments();
+    } catch (err) {
+      // Bob Go unreachable — leave every row exactly as it is and try again
+      // next tick. An outage is not evidence about any parcel's progress.
+      this.logger.warn(
+        `reconcileBobGoTracking: could not reach Bob Go (${(err as Error).message}) — no rows touched`,
+      );
+      return out;
+    }
+    // Match on the TRACKING REFERENCE, never the numeric id: on a tracking
+    // payload the id IS the reference, and Transaction.trackingReference holds it.
+    const byReference = new Map(
+      shipments.map((s) => [s.trackingReference, s]),
+    );
+
+    for (const tx of inFlight) {
+      try {
+        const live = byReference.get(tx.trackingReference ?? '');
+        const rawStatus = live?.rawStatus ?? '';
+        // Not in the account listing → no evidence about this parcel. Leave it
+        // alone; it may simply be pagination or a filter we do not understand.
+        if (!rawStatus) continue;
+
+        const mapped = bobgoToShippingStatus(rawStatus, {
+          deliveryOption: tx.deliveryOption,
+        });
+        if (!mapped) {
+          // Recorded and left alone. Loud enough to widen the map from evidence,
+          // quiet enough not to flood: this only fires when the listing carries
+          // a word we cannot apply to THIS order's rail.
+          out.unknown++;
+          this.logger.warn(
+            `reconcileBobGoTracking: "${rawStatus}" for ${tx.id} ` +
+              `(deliveryOption=${tx.deliveryOption ?? 'unknown'}) does not map — ` +
+              `left at ${tx.shippingStatus ?? 'null'}`,
+          );
+          continue;
+        }
+        // FORWARD ONLY. applyShippingUpdate also refuses backward transitions,
+        // but calling it for a re-report of the current status would log (and
+        // notify) a move that never happened, so the rank check happens here.
+        const current = tx.shippingStatus as ShippingStatus | null;
+        if (current && STATUS_RANK[mapped] <= STATUS_RANK[current]) continue;
+
+        // The SAME entry point the webhook uses, so notifications, sibling
+        // mirroring, alert resolution and the delivered/payout gate all behave
+        // exactly as they do for a live scan.
+        await this.applyShippingUpdate(tx.id, mapped);
+        out.applied++;
+      } catch (err) {
+        // One bad row must not abort the sweep.
+        this.logger.warn(
+          `reconcileBobGoTracking: skipped ${tx.id}: ${(err as Error).message}`,
+        );
+      }
+    }
+
+    if (out.applied > 0 || out.unknown > 0) {
+      this.logger.log(
+        `reconcileBobGoTracking: ${out.checked} in flight, ${out.applied} advanced, ${out.unknown} not applicable`,
+      );
+    }
     return out;
   }
 

@@ -1140,15 +1140,41 @@ export class TasksService {
     await this.recordCronRun('bobgo-pending-bookings');
   }
 
+  // Reconcile Bob Go tracking that a dropped webhook never delivered.
+  //
+  // Bob Go's tracking arrives by webhook and the Pudo poll was retired with the
+  // move to Bob Go, so before this a missed webhook froze a sale for ever —
+  // nothing corrected it and `deliveredAt` (the payout clock) was never stamped.
+  // The reconcile is a BACKSTOP, not a poll of N orders: ONE account listing per
+  // run, matched locally on the tracking reference, and only a forward move is
+  // applied — through the same applyShippingUpdate path the webhook uses. Every
+  // 30 minutes is plenty for a recovery path; under-recovery is deliberate.
+  @Cron(CronExpression.EVERY_30_MINUTES)
+  async bobgoTrackingReconcile() {
+    try {
+      const r = await this.shipping.reconcileBobGoTracking();
+      if (r.applied > 0) {
+        this.logger.log(
+          `Bob Go tracking reconcile: ${r.checked} in flight, ${r.applied} advanced, ${r.unknown} not applicable`,
+        );
+      }
+    } catch (err) {
+      this.logger.warn(
+        `Bob Go tracking reconcile failed: ${(err as Error).message}`,
+      );
+    }
+    await this.recordCronRun('bobgo-tracking-reconcile');
+  }
+
   // Stale-parcel watch — every 6 hours.
   //
-  // ⚠️ THE ONLY THING THAT NOTICES A PARCEL WHOSE WEBHOOKS STOPPED. There is no
-  // tracking poll (the Pudo one was retired with the move to Bob Go), so a
-  // dropped webhook freezes a sale in its last known status with nothing to
-  // correct it. This sweep looks for the shape of that failure — dispatched
-  // more than ten days ago, not delivered, not failed, money still held — and
-  // raises one PARCEL_STALE alert per sale. It never fetches the carrier: it
-  // makes the silence visible to a human instead of guessing at a status.
+  // ⚠️ THE HUMAN ALERT FOR A PARCEL WHOSE WEBHOOKS STOPPED. Bob Go tracking
+  // arrives by webhook; the tracking backstop is the reconcile sweep above
+  // (bobgoTrackingReconcile), and anything IT cannot recover is this sweep's
+  // job: it looks for the shape of the failure — dispatched more than ten days
+  // ago, not delivered, not failed, money still held — and raises one
+  // PARCEL_STALE alert per sale. It never fetches the carrier: it makes the
+  // silence visible to a human instead of guessing at a status.
   @Cron(CronExpression.EVERY_6_HOURS)
   async staleParcelWatch() {
     try {

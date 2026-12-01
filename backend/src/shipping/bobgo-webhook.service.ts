@@ -1,6 +1,6 @@
 import { Injectable, Logger, forwardRef, Inject } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { bobgoToShippingStatus } from './status-map';
+import { bobgoToShippingStatus, isKnownBobGoStatus } from './status-map';
 import { ShippingService } from './shipping.service';
 import { ZohoBooksService } from '../zoho/zoho-books.service';
 import { raiseSellerCharge } from '../common/seller-charges';
@@ -46,15 +46,20 @@ const MAX_AUTO_VARIANCE_CENTS = 100_000; // R1,000
  * Nothing here throws. Bob Go retries on non-2xx, and a retry storm caused by
  * our own bug would be worse than a dropped event.
  *
- * ⚠️ THERE IS NO POLL BEHIND THIS ANY MORE (corrected 2026-11-06). This said
- * "we can recover by polling — the poll still runs and remains the backstop".
- * It does not: the Pudo tracking poll was retired on 2026-09-24 with the move
- * to Bob Go, and nothing replaced it. So a webhook that never arrives is not
- * recovered within ten minutes by a sweep — the only automatic follow-up is
- * `resolvePendingBobGoBookings` (every 5 minutes), and that resolves BOOKINGS,
- * not tracking scans. What is left as a backstop is the event log below plus a
- * human: every unrecognised payload is stored whole, and every unknown status
- * is logged loudly, so widening the map from evidence stays possible.
+ * ⚠️ THE BACKSTOP IS A RECONCILE SWEEP, NOT A POLL (corrected 2026-12-01). This
+ * said "we can recover by polling — the poll still runs and remains the
+ * backstop". It did not: the Pudo tracking poll was retired on 2026-09-24 with
+ * the move to Bob Go, and nothing replaced it, so a webhook that never arrived
+ * was never recovered. `ShippingService.reconcileBobGoTracking` (every 30
+ * minutes, cron `bobgo-tracking-reconcile`) is now the backstop. It is still
+ * NOT a poll of N orders: it reads the account's shipment listing ONCE per run,
+ * matches on the tracking reference and applies a forward move through the same
+ * `applyShippingUpdate` path this handler uses. It only recovers what Bob Go
+ * ITSELF reports — a shipment the listing has not moved, or a word we do not
+ * map, still ends up in the event log below plus a human. Every unrecognised
+ * payload is stored whole and every unknown status is logged loudly, so widening
+ * the map from evidence stays possible. `resolvePendingBobGoBookings` (every 5
+ * minutes) remains a separate job: it resolves BOOKINGS, not tracking scans.
  */
 @Injectable()
 export class BobGoWebhookService {
@@ -158,29 +163,53 @@ export class BobGoWebhookService {
     this.record('tracking/updated', body, trackingReference);
     if (!trackingReference || !rawStatus) return { handled: false };
 
-    // status-map owns the vocabulary — Bob Go has its OWN table there, kept
-    // apart from the Shiplogic one because two words collide with meanings we
-    // must not inherit (READY_FOR_PICKUP -> OUT_FOR_DELIVERY, EXPIRED ->
-    // a TERMINAL DELIVERY_FAILED).
-    const mapped = bobgoToShippingStatus(rawStatus);
-    if (!mapped) {
-      // The loudest line in this file, on purpose. Every one of these is a
-      // status we would otherwise have to guess at, and each is a chance to
-      // widen the table from evidence instead of from a hunch. The event is
-      // already stored whole, so nothing is lost by refusing to act.
-      this.logger.warn(
-        `Bob Go tracking status not yet mapped: "${rawStatus}" (${trackingReference}) — ` +
-          `recorded for review; NOT applied to the order`,
-      );
-      return { handled: false };
-    }
-
+    // LOOK THE ORDER UP FIRST. The same Bob Go word means different things on a
+    // door delivery and on a STORE_PICKUP ("picked up" is the COURIER collecting
+    // from the seller on one rail and the BUYER collecting at a counter on the
+    // other), so status-map needs the transaction's deliveryOption before it can
+    // decide anything — see status-map.ts.
     const tx = await this.prisma.transaction
       .findFirst({
         where: { trackingReference },
-        select: { id: true },
+        select: { id: true, deliveryOption: true },
       })
       .catch(() => null);
+
+    // status-map owns the vocabulary — Bob Go has its OWN tables there, split by
+    // delivery rail because two words collide with meanings we must not inherit
+    // (READY_FOR_PICKUP -> OUT_FOR_DELIVERY, EXPIRED -> a TERMINAL
+    // DELIVERY_FAILED). A print-and-deliver order has no Transaction, so there
+    // is no rail to pass: the function then treats the word as a DOOR word,
+    // which is what a couriered print is.
+    const mapped = bobgoToShippingStatus(rawStatus, {
+      deliveryOption: tx?.deliveryOption ?? null,
+    });
+    if (!mapped) {
+      if (isKnownBobGoStatus(rawStatus)) {
+        // KNOWN vocabulary that does not apply to THIS order's rail (e.g. a
+        // counter-only "ready for collection" arriving on a door parcel, where
+        // it is more likely the courier collecting from the seller). Quiet on
+        // purpose: nothing is broken and nothing is guessed — the event is
+        // already stored, we simply refuse to advance the order on it. The
+        // deliveryOption is named so the log says WHY it was refused.
+        this.logger.warn(
+          `Bob Go tracking status "${rawStatus}" does not apply to ` +
+            `deliveryOption=${tx?.deliveryOption ?? 'unknown'} ` +
+            `(${trackingReference}) — recorded for review; NOT applied to the order`,
+        );
+      } else {
+        // The loudest line in this file, on purpose. Every one of these is a
+        // status we would otherwise have to guess at, and each is a chance to
+        // widen the table from evidence instead of from a hunch. The event is
+        // already stored whole, so nothing is lost by refusing to act.
+        this.logger.warn(
+          `Bob Go tracking status not yet mapped: "${rawStatus}" (${trackingReference}) — ` +
+            `recorded for review; NOT applied to the order`,
+        );
+      }
+      return { handled: false };
+    }
+
     if (!tx) {
       /**
        * ⚠️ PRINT-AND-DELIVER PARCELS HAVE NO TRANSACTION. They are a paid
