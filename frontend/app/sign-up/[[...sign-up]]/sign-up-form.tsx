@@ -733,10 +733,9 @@ export default function SignUpForm() {
               <span>
                 I agree to the{' '}
                 <Link href="/terms" style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}>
-                  Terms
+                  Terms of Service
                 </Link>{' '}
-                (including the in-person handover, contact-sharing and Platform
-                Fee terms) and{' '}
+                and{' '}
                 <Link href="/privacy" style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}>
                   Privacy Policy
                 </Link>
