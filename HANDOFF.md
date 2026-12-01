@@ -7,6 +7,46 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-01 — BOB GO PICKUP: RAIL-AWARE MAP + A TRACKING BACKSTOP (BACKEND-ONLY `59fd74cc`)
+
+Operator asked whether the courier's pickup is monitored. It is — `tracking/updated` with `collected` arrives
+and moves the sale — but answering that surfaced two real defects. Both are now fixed.
+
+- **Defect 1 — the status map ignored the delivery rail.** Four Bob Go words only ever describe a counter
+  (`ready_for_pickup`, `ready_for_collection`, `awaiting_collection`, `at_pickup_point`) and were mapped to
+  `READY_FOR_PICKUP` on every parcel, while `picked_up` mapped to **DELIVERED** — the payout gate. On a door
+  parcel those words describe the courier collecting from the SELLER, so a door sale could have been told it was
+  at a pickup counter, or paid out before the parcel moved. `bobgoToShippingStatus(raw, { deliveryOption })` now
+  takes the rail: counter words → `READY_FOR_PICKUP` only on `STORE_PICKUP` (null and merely recorded on door),
+  `picked_up` → DELIVERED on `STORE_PICKUP` but **COLLECTED on door**. `isKnownBobGoStatus` stays rail-agnostic
+  so the logs can tell "unknown vocabulary" from "known word that does not apply". The webhook now looks the sale
+  up first so it can pass `deliveryOption`.
+- **Defect 2 — nothing recovered a dropped tracking webhook.** The Pudo poll was retired on 2026-09-24 and
+  nothing replaced it; a missed scan froze the sale and never stamped `deliveredAt`, so the payout clock never
+  started. New `bobgoTrackingReconcile` cron (every 30 minutes) → `ShippingService.reconcileBobGoTracking()`:
+  **ONE** `GET /shipments` for the whole account (never one request per order), matched locally on the tracking
+  reference, forward moves only, applied through the same `applyShippingUpdate` the webhook uses. A Bob Go outage
+  touches nothing; a word that does not map is recorded and left alone; the batch is capped at 200 oldest-first.
+  Registered in `AdminHealthService.cronStatuses` — an unregistered sweep is invisible.
+- **Pinned from production, not guessed:** `GET /shipments` does return each shipment's own `status`
+  (`pending-collection` on the live sample) alongside `tracking_reference`; only then was `rawStatus` added to
+  `BobGoShipmentResult`. Observed vocabulary in the `BobGoWebhookEvent` log is still just
+  `pending-collection / collected / in-transit / out-for-delivery / delivered`.
+- **Verified live:** first tick stamped `cron:lastrun:bobgo-tracking-reconcile` at 2026-12-01 23:00:00 SAST.
+  The one in-flight sale (`cmx50h1jb02nib0vn793hr9al`, DOOR_CHEAPEST, `UAEKDKTVP`) reads `pending-collection`
+  → PENDING, which is where it already was, so the sweep correctly applied nothing.
+- **Tests:** backend **477 suites / 7,025 tests** (new `bobgo-tracking-reconcile.spec.ts` with 9 cases, context
+  cases in `status-map.spec.ts`, door/STORE_PICKUP `picked_up` in `bobgo-webhook.spec.ts`); `tsc` clean.
+  Two old expectations changed on purpose: a context-free `bobgoToShippingStatus('ready-for-pickup')` now returns
+  null (it is a door parcel) and context-free `picked_up` is now COLLECTED, with DELIVERED asserted under
+  `STORE_PICKUP` instead.
+- **Known limits, deliberate:** the reconcile only recovers what Bob Go reports in its listing — a webhook missed
+  *and* absent from the listing is still only caught by `stale-parcel-watch` (human alert). A print-and-deliver
+  order has no `deliveryOption`, so it is read as a door parcel (`picked_up` → COLLECTED, not DELIVERED).
+- Deployed **backend-only** `59fd74cc`; rollback dump `alloutdoor-20261201-224440.dump`; the frontend kept serving
+  (91 min uptime at deploy). Health 200 ×2, three pm2 services online. `docs/project-reference.md` updated with
+  the rail rule and the backstop (and its stale `findTransactionByTrackingNumber` reference corrected).
+
 ## 2026-12-01 — COURIER PICKERS AND THE HANDOVER BUTTON WERE INVISIBLE (FRONTEND-ONLY `2222dfcb`)
 
 Operator, selling flow: the collection-day/time buttons on "choose a collection day" were "the same color as the
