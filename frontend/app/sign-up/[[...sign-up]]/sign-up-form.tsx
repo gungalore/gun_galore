@@ -523,7 +523,7 @@ export default function SignUpForm() {
                 onChange={(e) => set('firstName', e.target.value)}
                 style={inputStyle}
                 autoComplete="given-name"
-                placeholder="Gerhard"
+                placeholder="John"
               />
             </Field>
             <Field label="Surname" required htmlFor={ids.lastName}>
@@ -536,7 +536,7 @@ export default function SignUpForm() {
                 onChange={(e) => set('lastName', e.target.value)}
                 style={inputStyle}
                 autoComplete="family-name"
-                placeholder="Fourie"
+                placeholder="Doe"
               />
             </Field>
           </div>
@@ -602,7 +602,7 @@ export default function SignUpForm() {
                       : 'var(--border)',
               }}
               autoComplete="username"
-              placeholder="gerhardf"
+              placeholder="johndoe"
             />
             <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
               Shown publicly on your listings. Lowercase letters, numbers, and underscores.
