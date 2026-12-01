@@ -7,6 +7,25 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-01 — SIGN-UP PLACEHOLDERS DE-PERSONALISED (FRONTEND-ONLY DEPLOY `4d63f9bc`)
+
+Operator: the sign-up inputs were showing his own name as example text.
+
+- `frontend/app/sign-up/[[...sign-up]]/sign-up-form.tsx`: First name `Gerhard` → **`John`**, Surname `Fourie` →
+  **`Doe`**, Username `gerhardf` → **`johndoe`**. Three placeholder strings, nothing else — values, validation
+  (`pattern="[a-z0-9_]+"`), autocomplete attributes and the hint copy are unchanged, and `johndoe` fits the
+  "lowercase letters, numbers, and underscores" hint without implying an underscore.
+- ⚠️ **"Gerhard Johan Petrus Fourie" is still on the legal pages on purpose** — terms, privacy, PAIA, legal,
+  about and contact carry him as director / POPIA information officer. Those are statutory disclosures, not
+  placeholder livery; do not "clean" them up. `Gerhard Fourie` also survives as a fixture name in
+  `components/licence-centre/intake-group-card.spec.tsx` and `lib/motivation-draft.spec.ts`.
+- Checks: `tsc` clean both sides; backend **476 suites / 7,005 tests**, frontend **232 files / 2,532 passed,
+  1 skipped** — run **sequentially** (see the previous entry's note about parallel-run flakes; sequential runs
+  came back clean both times).
+- Frontend-only deploy `4d63f9bc`; rollback dump `alloutdoor-20261201-121505.dump`; backend untouched (13h
+  uptime). Health 200 / 307→`/gate` 200, three pm2 services online. Served `/sign-up` HTML checked: the three
+  new placeholders present once each, the three old ones absent.
+
 ## 2026-12-01 — SIGN-UP CONSENT COPY TRIMMED (FRONTEND-ONLY DEPLOY `4295e1b6`)
 
 Operator: the sign-up consent checkbox should name just the terms and the privacy policy — drop the rest.
