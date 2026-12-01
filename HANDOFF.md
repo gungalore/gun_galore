@@ -7,6 +7,34 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-01 — COURIER PICKERS AND THE HANDOVER BUTTON WERE INVISIBLE (FRONTEND-ONLY `2222dfcb`)
+
+Operator, selling flow: the collection-day/time buttons on "choose a collection day" were "the same color as the
+background", and "I've handed it to the courier" was likewise unclear.
+
+- Root cause, both controls: they painted themselves with the surface they sit on. The pickers used
+  `background: var(--bg-card)` inside a section that is also `var(--bg-card)`, so in dark theme they had no fill
+  and only the `--border` hairline; the handover button used `var(--bg-inset)`, which is **darker** than the card
+  in dark theme, so the seller's key action read as a disabled ghost.
+- Fix (`app/a/[token]/transaction-accept.tsx`, `app/transactions/[id]/dispatch-button.tsx`): unselected =
+  `--bg-card-hover` fill + **1.5px `--border-visible`** edge + 600-weight ink; selected = `--red-wash` +
+  1.5px `--red` + 700 weight. Border width is identical in both states so selecting cannot shift the grid.
+  Handover button gets the same secondary treatment at 600 weight.
+- **The edge, not the fill, is what makes them visible**: the fill step is deliberately subtle (≈1.09:1 dark,
+  ≈1.12:1 light) while the edge is 3.41:1 dark / 3.18:1 light — both clear the 3:1 non-text contrast floor.
+  If this order of things is ever inverted ("just make the fill brighter"), the controls lose the boundary that
+  actually reads on a phone in daylight.
+- ⚠️ `--action-primary-bg` was deliberately NOT used for either picker: "Accept this sale" is the one primary CTA
+  on that card and "Print waybill" the one on the dispatch panel. Both still read as the only solid buttons.
+- ⚠️ An inline `transition` on these buttons would silently override `.gg-press`'s transform transition; the
+  pickers' transition therefore lists `transform var(--dur-press) var(--ease-out)` as well, so the press-scale
+  still animates.
+- Checks: `tsc` clean, **232 files / 2,532 passed / 1 skipped**, production build exit 0. Both themes rendered
+  from the same tokens and styles and eyeballed before shipping (light and dark).
+- Deployed **frontend-only** `2222dfcb`; rollback dump `alloutdoor-20261201-211358.dump`; backend untouched (22h).
+  Health 200, three pm2 services online. Shipped chunks checked: the accept-page chunk carries
+  `1.5px solid` + `bg-card-hover` + `dur-press`, the transaction chunk carries the handover `bg-card-hover`.
+
 ## 2026-12-01 — ANDROID TAB BAR MISSING AGAIN: THE OVERFLOW NOW CLAMPS AT THE ROOT (FRONTEND-ONLY `9c6996fb`)
 
 Operator: on Android the bottom nav bar was gone on the storefront; it came back after he sent a bug report.
