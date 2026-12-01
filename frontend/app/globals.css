@@ -716,10 +716,60 @@ input[type='number'] {
    codebase has fifty sticky elements, starting with the site header whose
    height is a documented single source of truth. Blocking the bounce is the
    part that was missing; the overflow that caused it gets fixed where it is
-   produced. */
+   produced.
+
+   `overflow-x: clip` further down is not that trade — see its own note. */
 html,
 body {
   overscroll-behavior: none;
+}
+
+/* ── The document can never be wider than the screen ──────────────────
+   ⚠️ `clip`, NOT `hidden`. `hidden` on the root would create a scroll
+   container and break every sticky element on the site; `clip` creates none,
+   so sticky keeps working, while the document can no longer be panned
+   sideways or laid out wider than the viewport.
+
+   ⚠️ THIS IS NOT A COSMETIC GUARD. Android Chrome does not clip a
+   horizontally overflowing document — it EXPANDS the layout viewport to fit
+   it (a 42px overflow turned 360×800 into 402×894), and `position: fixed;
+   bottom: 0` then resolves against that taller box, so the bottom tab bar and
+   the floating Report a bug control render BELOW the visible screen. That is
+   the 2026-11-08 "installed PWA has no navigation bar on Android" report,
+   fixed then by narrowing the header (wordmark + heart rules in the
+   `.gg-header-wishlist` block). It came back on 2026-12-01 with the search
+   row's category button and the Report a bug pill clipped at the right edge
+   of the same screenshot, and the tab bar showing as a sliver of the Sell
+   circle at the bottom.
+
+   Why a breakpoint cannot be the fix this time: the header's width depends on
+   the DEVICE's font metrics and text sizing, so the row can outgrow the width
+   it was calibrated at on a phone it has never been measured on. Clamping at
+   the root makes the document structurally unable to be wider than the
+   viewport, so the layout viewport cannot expand and fixed chrome cannot be
+   pushed off-screen — on any device, at any font size.
+
+   Whatever genuinely overflows still has to be fixed where it is produced
+   (e.g. a row that cannot shrink its own children); this only guarantees the
+   failure mode is a clipped edge rather than an invisible navigation bar.
+
+   ⚠️ IT TAKES BOTH ELEMENTS. `html` alone does nothing: the root's overflow
+   propagates to the viewport, which cannot clip, so the document still pans
+   (measured: a 2000px child left `scrollWidth` at 2000 and `scrollX` reached
+   400). `body` alone does nothing either. The pair together is what clamps —
+   measured again with both: `scrollWidth` 360, `scrollX` 0, while vertical
+   scrolling and a `position: sticky` header both still work. */
+html,
+body {
+  overflow-x: clip;
+}
+
+html {
+  /* Chrome for Android's "font boosting" inflates text in blocks it thinks are
+     wide, which is another way a calibrated row outgrows the viewport. Every
+     size here is already designed for a 360px phone. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 /* In standalone mode, block pinch-zoom + double-tap-zoom gestures at
