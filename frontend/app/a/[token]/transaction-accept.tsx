@@ -553,21 +553,23 @@ function PickupSchedulePicker({
               aria-pressed={selected}
               disabled={disabled}
               onClick={() => onSelectDate(date.iso)}
+              className="gg-press"
               style={{
                 minHeight: 76,
                 padding: '12px 10px',
                 borderRadius: 10,
-                border: `1px solid ${selected ? 'var(--red)' : 'var(--border)'}`,
-                background: selected ? 'var(--red-wash)' : 'var(--bg-card)',
+                border: `1.5px solid ${selected ? 'var(--red)' : 'var(--border-visible)'}`,
+                background: selected ? 'var(--red-wash)' : 'var(--bg-card-hover)',
                 color: 'var(--text-primary)',
                 textAlign: 'left',
                 cursor: disabled ? 'not-allowed' : 'pointer',
+                transition: 'background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), transform var(--dur-press) var(--ease-out)',
               }}
             >
               <span style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)' }}>
                 {index === 0 ? 'Soonest' : 'Following business day'}
               </span>
-              <strong style={{ display: 'block', marginTop: 4, fontSize: 14 }}>
+              <strong style={{ display: 'block', marginTop: 4, fontSize: 14, fontWeight: 700 }}>
                 {date.weekday}, {formatPickupDate(date.iso)}
               </strong>
             </button>
@@ -589,15 +591,17 @@ function PickupSchedulePicker({
                 aria-pressed={selected}
                 disabled={disabled}
                 onClick={() => onSelectWindow(window.key)}
+                className="gg-press"
                 style={{
                   minHeight: 46,
                   borderRadius: 9,
-                  border: `1px solid ${selected ? 'var(--red)' : 'var(--border)'}`,
-                  background: selected ? 'var(--red-wash)' : 'var(--bg-card)',
-                  color: selected ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  border: `1.5px solid ${selected ? 'var(--red)' : 'var(--border-visible)'}`,
+                  background: selected ? 'var(--red-wash)' : 'var(--bg-card-hover)',
+                  color: 'var(--text-primary)',
                   fontSize: 13,
-                  fontWeight: selected ? 600 : 500,
+                  fontWeight: selected ? 700 : 600,
                   cursor: disabled ? 'not-allowed' : 'pointer',
+                  transition: 'background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), transform var(--dur-press) var(--ease-out)',
                 }}
               >
                 {window.label}

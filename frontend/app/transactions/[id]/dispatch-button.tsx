@@ -453,8 +453,8 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
 
         <button
           onClick={() => setConfirmOpen(true)}
-          className="w-full py-2.5 rounded-[6px] text-sm"
-          style={{ background: 'var(--bg-inset)', color: 'var(--text-primary)', border: '1px solid var(--border-visible)', cursor: 'pointer', fontWeight: 500 }}
+          className="w-full py-2.5 rounded-[6px] text-sm gg-press"
+          style={{ background: 'var(--bg-card-hover)', color: 'var(--text-primary)', border: '1.5px solid var(--border-visible)', cursor: 'pointer', fontWeight: 600 }}
         >
           I’ve handed it to the courier
         </button>
