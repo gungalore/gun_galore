@@ -2516,6 +2516,26 @@ To change the tree: edit `category-tree.ts`, run the generator, review the
 generated migration, then deploy. Production is changed by migrations, not by the
 seed.
 
+The generator takes its migration stamp as an **argument**, and refuses to write
+into a directory that already exists:
+
+```bash
+cd backend
+npx ts-node --transpile-only scripts/generate-category-migration.ts 20261202140000 military_collectibles
+```
+
+⚠️ **Never reuse the stamp of a migration production has already applied.** Prisma
+records a checksum per applied migration, so editing one makes the next
+`prisma migrate deploy` fail with a message that reads like a database fault. The
+stamp used to be a constant inside the generator, which rewrote the 2026-10-22
+migration on every run — that is why it is an argument now.
+
+The tree is **2-level** (root + children); the seed, the generator, the sell form
+and the category page all assume it. A deeper document is flattened
+`department → group`, and the detail it drops belongs in per-category attributes
+(`CategoryAttribute`) — which exist but are deliberately empty today, so there is
+no attribute-based filtering to fall back on yet.
+
 `prisma/seed.ts` re-introduces test dealers and a seed admin, so it is **not** safe
 against production. `seed-categories.ts` touches categories only and is the repair
 tool for a database whose rows have drifted from the tree; it deactivates every

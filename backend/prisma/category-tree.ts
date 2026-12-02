@@ -129,6 +129,29 @@ export const categories: ParentCat[] = [
   { name: 'Hunting', slug: 'hunting', sortOrder: 16, availableNewStore: true },
   { name: 'Outdoor Clothing & Footwear', slug: 'outdoor-clothing-footwear', sortOrder: 17, availableNewStore: true, publicVisible: true },
   { name: 'Archery & Bowhunting', slug: 'archery-bowhunting', sortOrder: 18, availableNewStore: true },
+  // ─── Military collectibles (operator, 2026-12-02) ──────────────────────
+  // PUBLIC, like the rest of the catalogue. The operator's model is that
+  // everything is visible and the 18+ declaration is what keeps crawlers out —
+  // it is not a per-category hide. These three roots therefore carry
+  // `publicVisible: true`; the 2026-08 gating data on the older roots is left
+  // exactly as it is (do not "fix" those here).
+  //
+  // ⚠️ THE SOURCE DOCUMENT IS 3-LEVEL AND THIS TREE IS 2-LEVEL. It is flattened
+  // department → group, which is the document's own recommendation: five
+  // departments with Era / Country / Force / Authenticity as FILTERS rather than
+  // thousands of sub-categories. Its third level (Jackets & Tunics, Cap Badges,
+  // Ribbon Bars, Magazine Pouches, Rifles (Display) …) is deliberately NOT
+  // created. Those become per-category attributes on the day the attribute
+  // table is used again — `categoryAttributes` in seed.ts is deliberately empty
+  // today. Do not re-add the third level as categories.
+  //
+  // Wanted To Buy and Services are deliberately absent: the first was excluded
+  // by the operator, the second because this platform retired its
+  // on-site-services category (isExperience must stay false) and a service has
+  // no delivery method to fulfil.
+  { name: 'Military Collectibles', slug: 'military-collectibles', sortOrder: 19, publicVisible: true },
+  { name: 'South African Border War Collection', slug: 'border-war-collection', sortOrder: 20, publicVisible: true },
+  { name: 'Replicas, Reproductions & Display Props', slug: 'replicas-and-display-props', sortOrder: 21, publicVisible: true },
 ];
 
 // Sub-categories keyed by parent slug. Each child inherits the parent's
@@ -482,6 +505,57 @@ export const subCategories: Record<string, SubCat[]> = {
     { name: 'HPA & CO2 Tanks & Regulators', collectionOnly: true },
     { name: 'Pods, Harnesses & Vests' },
     { name: 'Paintball Jerseys, Pants & Pads' },
+  ],
+  // ─── Military collectibles (2026-12-02) ────────────────────────────────
+  // Group level only — see the note above the roots for why the document's
+  // third level is not here.
+  'military-collectibles': [
+    { name: 'Uniforms & Clothing' },
+    { name: 'Headgear' },
+    { name: 'Webbing & Load Carrying Equipment' },
+    { name: 'Medals, Awards & Decorations' },
+    { name: 'Badges & Insignia' },
+    { name: 'Documents & Paper Memorabilia' },
+    { name: 'Field Gear & Equipment' },
+    // Radios, headsets, field telephones, GPS, night vision — powered kit, so
+    // the optional "tested & working" seller claim applies.
+    { name: 'Military Electronics', showTestedWorkingAttestation: true },
+    { name: 'Edged Weapons' },
+    { name: 'Weapon Accessories & Parts' },
+    { name: 'Vehicle & Aviation Memorabilia' },
+    { name: 'Flags & Banners' },
+    { name: 'Books & Publications' },
+    { name: 'Models, Miniatures & Dioramas' },
+    { name: 'Trench Art & Handmade Items' },
+  ],
+  'border-war-collection': [
+    { name: 'SADF Infantry' },
+    { name: 'Parabats' },
+    { name: 'Recces' },
+    { name: 'Mechanised Infantry' },
+    { name: 'Armour' },
+    { name: 'Artillery' },
+    { name: 'SADF Air Force' },
+    { name: 'SADF Navy' },
+    { name: 'SADF Medical Service' },
+    { name: 'SADF Signals' },
+    { name: 'SADF Military Intelligence' },
+    { name: 'SWATF' },
+    { name: 'Koevoet' },
+    { name: 'SAP Counter-Insurgency' },
+    { name: 'Rhodesian Security Forces' },
+    { name: 'Miscellaneous Forces' },
+  ],
+  // ⚠️ REPLICAS ARE INERT / DISPLAY ITEMS ONLY. Live ammunition, primers,
+  // propellant and live ordnance are banned platform-wide (see the Regulated
+  // Goods rules) — "Replica & Inert Ordnance" exists to give museum, reenactor
+  // and 3D-print stock one honest home, not to reopen that door.
+  'replicas-and-display-props': [
+    { name: 'Replica Uniform Items' },
+    { name: 'Replica Equipment' },
+    { name: 'Replica Weapons' },
+    { name: 'Replica & Inert Ordnance' },
+    { name: 'Reenactment & Display Props' },
   ],
   // Ammo has no sub-categories — it's a single-pill parent under New Store.
   ammo: [],
