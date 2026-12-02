@@ -7,6 +7,42 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-02 — MILITARY COLLECTIBLES TAXONOMY ADDED (FULL DEPLOY `c1ff82b8`)
+
+Operator supplied a 3-level taxonomy document (`category options.docx`) and asked for its categories on Marketplace and
+Auction, aligned with the existing structure, minus Wanted To Buy.
+
+- **Three new roots, flattened department → group** (this tree is strictly 2-level; the seed, generator, sell form and
+  category page all assume it). The document's own recommendation — five departments, with era/country/force as filters —
+  is the reason the flattening is safe:
+  - `military-collectibles` — Military Collectibles (15 groups: Uniforms & Clothing … Trench Art & Handmade Items)
+  - `border-war-collection` — South African Border War Collection (16 forces: SADF Infantry … Miscellaneous Forces)
+  - `replicas-and-display-props` — Replicas, Reproductions & Display Props (5 groups, incl. Replica & Inert Ordnance)
+- **Exclusions:** *Wanted To Buy* (operator) and *Services* (operator confirmed — the platform retired its on-site-services
+  category, `isExperience` must stay false, and a service has no delivery method). `category-tree.spec.ts` pins both.
+- **All three roots are `publicVisible: true`.** Operator's model: everything is visible and the 18+ declaration is what
+  keeps crawlers out. The 2026-08 gating data on the older roots is untouched (firearms/optics/hunting stay as they
+  were) — do not "fix" those to match.
+- ⚠️ **The document's third level is deliberately NOT created.** Jackets & Tunics, Cap Badges, Ribbon Bars, Magazine
+  Pouches, Rifles (Display) belong in per-category attributes, which exist (`CategoryAttribute`) but are deliberately
+  empty today. Add them there, not as categories.
+- ⚠️ **The generator's stamp is now an argument, because it was a trap.** It hard-coded `20261022130000`, so running it
+  again rewrote the *already-applied* 2026-10-22 migration — and Prisma checksums applied migrations, so the next
+  `prisma migrate deploy` would fail in a way that reads like a database fault. It now takes
+  `<stamp> [suffix]` and refuses to write into an existing migration directory. The new migration is
+  `20261202140000_military_collectibles`.
+- Verified on production: migration applied 12:23; **21 roots (20 active — Ammo is intentionally inactive), 281
+  sub-categories**; the three roots are public/active with 15/16/5 public children; every pre-existing root row is
+  byte-identical to the previous migration; `GET /api/categories` returns 200 with the new roots and children;
+  `/categories/with-counts` (the sell-form picker) includes them; `/category/military-collectibles` returns 200.
+- `category-tree.spec.ts` (new, 8 tests) guards the whole tree: unique slugs, no orphaned group, no retired slug, the two
+  excluded departments, the public/flag split of the new roots, and `assertNoWeaponWordInPublic` over every row.
+  Backend **478 suites / 7,033 tests**, `tsc` clean.
+- Full deploy `c1ff82b8` (the migration ships through `prisma migrate deploy`); rollback dump
+  `alloutdoor-20261202-122318.dump`; three pm2 services online, health 200 / 307→`/gate` 200.
+- **Next step if the operator wants more granularity:** the collector filters (era, country, force, authenticity) are
+  per-category attributes — the table is empty by design, so that is a feature, not a data top-up.
+
 ## 2026-12-02 — HERO LEADS WITH THE SELLER OFFER, AND THE CTAs SWAP RANKS (FRONTEND-ONLY `78308f27`)
 
 Operator: drop "New & secondhand outdoor gear for the whole trip." from the hero, take only the seller line from Yaga, and
