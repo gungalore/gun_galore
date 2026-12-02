@@ -7,6 +7,46 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-02 — MEMBERS CHOOSE THE SURFACE THE SITE OPENS ON (FULL DEPLOY `978bc17f`)
+
+Operator: a default button so users can pick Marketplace / Auction / Community as their landing, and anyone who has not
+chosen should open on Community.
+
+- **`User.startSurface`** (`SurfacePreference`, nullable) is the record; **NULL is a real state** — never chosen — and is
+  not back-filled. Setting/clearing it: `PATCH /api/users/me/start-surface` with
+  `{ "surface": "MARKETPLACE" | "AUCTION" | "COMMUNITY" | null }`. The service validates the enum (a plain body string
+  would otherwise reach Prisma and surface as a 500) and returns the stored value.
+- **Two stores, on purpose.** The redirect runs in edge middleware, which cannot read the database, so the value is
+  mirrored into a non-httpOnly `gg_surface` cookie. The cookie is a cache of the column, never a second source of truth;
+  an unknown value means "no choice", never access. `/auth/me` re-writes it from the column on every session, which is
+  what carries the choice to a new device (that first load there falls back to Community, then the cookie lands).
+- **The rule is one pure module** (`frontend/lib/start-surface.ts`, spec alongside): **only a bare `/`** is redirected.
+  `?listingType=BUY_NOW`, `?listingType=AUCTION`, `?q=`, `?sort=`, `?categoryId=`, `?page=` are explicit intent — the two
+  tabs would otherwise be unreachable for a member whose start page is Community. The middleware only wires it up, and it
+  runs **after** the 18+ gate, so an undeclared visitor still meets `/gate` first.
+- UI: Settings → **Start page** (`/settings#start-page`), four radio rows including "Not set", plus an account-menu
+  entry. The PWA `start_url` is `/`, so the installed app obeys the same rule.
+- ⚠️ **Guests cannot choose** — they have no account to store it on, so they always land on Community (tabs are one tap
+  away). A guest-side cookie chooser is NOT built; say the word if it should be.
+- ⚠️ **`/` is no longer the universal marketplace landing.** The hero + grid are reached via the Marketplace tab
+  (`/?listingType=BUY_NOW`) or by choosing Marketplace as the start page. Expected from the operator's instruction, but
+  it is the biggest behavioural change here.
+- Checks: backend **478 suites / 7,037 tests**, frontend **234 files / 2,542 passed**, `tsc` clean, production build 0.
+- Deployed **full** `978bc17f` (schema + migration `20261202170000_user_start_surface`); rollback dump
+  `alloutdoor-20261202-145015.dump`; three services online, health 200 / 307→`/gate` 200.
+- Verified LIVE through the deployed middleware (declared cookie):
+
+  | request | result |
+  |---|---|
+  | `/` no cookie | 307 `/community` |
+  | `/` `gg_surface=marketplace` | 200 |
+  | `/` `gg_surface=auction` | 307 `/?listingType=AUCTION` |
+  | `/` `gg_surface=community` | 307 `/community` |
+  | `/?listingType=BUY_NOW` / `=AUCTION` / `?q=tent` | 200 (no redirect) |
+  | `/community` | 200 (no loop) |
+  | `/` unknown cookie | 307 `/community` |
+  | `PATCH /users/me/start-surface` unauthenticated | 401 |
+
 ## 2026-12-02 — "WEAPON ACCESSORIES & PARTS" RENAMED (BACKEND-ONLY `dc235e8e`)
 
 Operator: the child read "Weapon Accessories & Parts"; it is now **"Weapons and Accessories"**.
