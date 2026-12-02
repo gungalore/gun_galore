@@ -521,7 +521,12 @@ export const subCategories: Record<string, SubCat[]> = {
     // the optional "tested & working" seller claim applies.
     { name: 'Military Electronics', showTestedWorkingAttestation: true },
     { name: 'Edged Weapons' },
-    { name: 'Weapon Accessories & Parts' },
+    // Renamed from "Weapon Accessories & Parts" (operator, 2026-12-02). The
+    // SLUG is pinned to the original on purpose: it is a live URL and, by the
+    // one-row-per-slug rule, changing it would orphan every listing filed here
+    // and break the category page. The tree's `slug` override exists for
+    // exactly this — a corrected label, a stable address.
+    { name: 'Weapons and Accessories', slug: 'weapon-accessories-and-parts' },
     { name: 'Vehicle & Aviation Memorabilia' },
     { name: 'Flags & Banners' },
     { name: 'Books & Publications' },
