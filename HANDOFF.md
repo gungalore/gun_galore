@@ -7,6 +7,34 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-02 — HERO LEADS WITH THE SELLER OFFER, AND THE CTAs SWAP RANKS (FRONTEND-ONLY `78308f27`)
+
+Operator: drop "New & secondhand outdoor gear for the whole trip." from the hero, take only the seller line from Yaga, and
+keep the text one colour in both themes.
+
+- **h1 is now "Sellers list for free."** — the same claim `SellerPromoBand` publishes on phones and the fee pages already
+  carry, so no new marketing sentence entered the codebase. The badge row lost its duplicate copy of that sentence and
+  keeps only "100% payout on Marketplace.", whose "on Marketplace" clause is load-bearing (a Marketplace sale pays the
+  seller the full ask; an auction deducts 5%). Nothing else from Yaga was copied — no split panel, no counters, no app
+  badges; the band is still the full-bleed photograph.
+- ⚠️ **The headline ink is fixed white in BOTH themes by instruction** ("keep the text the same color, don't change it
+  according to the theme"). Do not switch it to `--text-primary`: that token is near-black in the light theme and the
+  band is a dark photographic plate in both modes, so the light theme would render an unreadable headline. What DOES
+  follow the theme is the accent — both CTAs and the glow read `--action-primary-bg`, so they are blue in dark and ochre
+  in light. Verified live at 1280px: h1 `rgb(255,255,255)` in both runs, CTA fills `#0B47C4` vs `#92400E`.
+- **CTA hierarchy swapped in the same change** (approved earlier, never deployed until now): Motivation Creator is the
+  solid accent button with the painted glow orbiting it, Explore Gear is transparent with an accent edge and a 14% accent
+  wash on hover. The glow layers are fills plus `filter: blur()` — never a box-shadow, which cannot travel around a
+  button — and the orbit is transform-only on a circle squashed to the pill's aspect.
+- `hero.spec.tsx` (new) pins the copy: the h1 is the seller line exactly once, the tagline is gone, the payout line and
+  both CTAs keep their accessible names. Frontend **233 files / 2,536 tests**, `tsc` clean, production build exit 0.
+- Deployed **frontend-only** `78308f27`; rollback dump `alloutdoor-20261202-101225.dump`; backend untouched (11h uptime).
+  Health: backend 200, frontend 307→`/gate` 200. Checked live at 900px and 1280px in both themes (screenshots taken from
+  production): headline one line, both CTAs and the single badge clear of the plate's subject.
+- ⚠️ **A note for the next hero change:** the desktop hero and the `md:hidden` `SellerPromoBand` now say the same thing
+  to different devices. That is deliberate (a phone never sees the hero), but if either copy changes, change both or the
+  two breakpoints start telling different stories.
+
 ## 2026-12-01 — BOB GO PICKUP: RAIL-AWARE MAP + A TRACKING BACKSTOP (BACKEND-ONLY `59fd74cc`)
 
 Operator asked whether the courier's pickup is monitored. It is — `tracking/updated` with `collected` arrives
