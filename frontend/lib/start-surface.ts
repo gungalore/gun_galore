@@ -59,9 +59,13 @@ export function resolveStartSurface(
       // Bare "/" is already the marketplace landing — nothing to do.
       return null;
     default:
-      // No cookie, or a value we do not recognise: the operator's fallback for
-      // "no default chosen yet" is Community.
-      return '/community';
+      // ⚠️ NO CHOICE (or an unrecognised value) OPENS ON MARKETPLACE, which is
+      // simply the bare landing page — so there is nothing to redirect to.
+      // This was Community for a few hours on 2026-12-02; the operator moved
+      // the default back to Marketplace and put the picker on /account next to
+      // the Theme control. A missing cookie must never strand a visitor on a
+      // surface they did not choose.
+      return null;
   }
 }
 

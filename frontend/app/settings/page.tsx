@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../lib/auth';
@@ -7,7 +7,6 @@ import type { Address } from '@/lib/types';
 import { PROVINCE_LABELS } from '@/lib/utils';
 import { safeJson } from '@/lib/safe-json';
 import { usePush } from '@/lib/use-push';
-import { writeStartSurfaceCookie } from '@/lib/start-surface';
 import CloseAccountSection from '@/components/close-account';
 
 const API_URL =
@@ -56,7 +55,7 @@ const input: React.CSSProperties = {
   width: '100%',
 };
 
-// ⚠️ There is deliberately no "fallback channel" picker. It used to be here,
+// âš ï¸ There is deliberately no "fallback channel" picker. It used to be here,
 // but no dispatch path ever read the preference, so it promised behaviour
 // that did not exist. Retries are per-channel and wired: the email outbox,
 // the SMS retry cron and the WhatsApp retry cron.
@@ -68,19 +67,19 @@ export default function SettingsPage() {
   const [smsOn, setSmsOn] = useState(true);
   // WhatsApp is settable now. It stays gated globally by the operator's
   // `whatsapp_enabled` flag, so this records what the member wants and the
-  // flag decides whether anything actually goes out — and it carries sales and
+  // flag decides whether anything actually goes out â€” and it carries sales and
   // document messages only, which is why savePrefs never lets it satisfy the
   // floor.
   const [whatsappOn, setWhatsappOn] = useState(true);
-  // Server-computed from the `whatsapp_enabled` operator flag (CLAUDE.md —
+  // Server-computed from the `whatsapp_enabled` operator flag (CLAUDE.md â€”
   // the same switch the send-side seam checks). While false the WhatsApp row
   // renders disabled with a "coming soon" note; no frontend deploy needed
   // when the flag flips.
   const [whatsappChannelEnabled, setWhatsappChannelEnabled] = useState(false);
-  // Silences the Take a Shot offer ALERT only (default true) — the offer
+  // Silences the Take a Shot offer ALERT only (default true) â€” the offer
   // itself is still written and still shows up in the seller's Offers list
-  // either way. Not a delivery channel like the three above, so — same as
-  // WhatsApp — it never counts toward the Email/SMS reachability floor in
+  // either way. Not a delivery channel like the three above, so â€” same as
+  // WhatsApp â€” it never counts toward the Email/SMS reachability floor in
   // savePrefs.
   const [offersOn, setOffersOn] = useState(true);
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -91,21 +90,12 @@ export default function SettingsPage() {
   // weight shown in kg, dims in cm.
   const [ship, setShip] = useState({ weightKg: '', lengthCm: '', widthCm: '', heightCm: '' });
   const [shipSaved, setShipSaved] = useState(false);
-  // Push lives on the DEVICE, not on the user record — so it isn't part of
+  // Push lives on the DEVICE, not on the user record â€” so it isn't part of
   // the /users/me notification prefs above. Same hook the /notifications
   // banner and the PWA More-sheet toggle use, so all three stay in sync
   // instead of this page growing a second subscribe path.
   const push = usePush();
   const [pushHint, setPushHint] = useState<string | null>(null);
-  // Which surface "/" opens on. Null = never chosen, and the site opens on
-  // Community — that is a real state, not "unset so far", which is why the
-  // picker below has its own "Not set" option rather than pretending one of
-  // the three is selected.
-  const [startSurface, setStartSurface] = useState<
-    'MARKETPLACE' | 'AUCTION' | 'COMMUNITY' | null
-  >(null);
-  const [startSaving, setStartSaving] = useState(false);
-  const [startError, setStartError] = useState<string | null>(null);
 
   const authed = useCallback(
     async (path: string, init?: RequestInit) => {
@@ -122,7 +112,7 @@ export default function SettingsPage() {
         const e = await safeJson<{ message?: string }>(res, {});
         throw new Error(e.message ?? `Error ${res.status}`);
       }
-      // Mutations (PATCH/DELETE) legitimately return an empty 200/204 body —
+      // Mutations (PATCH/DELETE) legitimately return an empty 200/204 body â€”
       // a raw res.json() there throws "Unexpected end of JSON input".
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return safeJson<any>(res, {});
@@ -141,7 +131,6 @@ export default function SettingsPage() {
       setWhatsappOn(me?.notifyWhatsappEnabled !== false);
       setWhatsappChannelEnabled(me?.whatsappChannelEnabled === true);
       setOffersOn(me?.notifyOffersEnabled !== false);
-      setStartSurface(me?.startSurface ?? null);
       setShip({
         weightKg: me?.defaultWeightGrams ? String(me.defaultWeightGrams / 1000) : '',
         lengthCm: me?.defaultLengthCm ? String(me.defaultLengthCm) : '',
@@ -166,19 +155,19 @@ export default function SettingsPage() {
     whatsappEnabled?: boolean;
     offersEnabled?: boolean;
   }) {
-    // ⚠️ At least one of Email or SMS has to stay on, or we lose every way to
+    // âš ï¸ At least one of Email or SMS has to stay on, or we lose every way to
     // reach the user off-site. The server enforces this and answers 400, but
     // we mirror it here so the switch never flicks off and back. NONE of the
     // other channels is counted: WhatsApp carries sales/document messages only, so a
     // member left on it alone would never hear about a shipping event, a
     // payment, a KYC step or a dealer hand-off; offers mutes the Take a Shot
     // ALERT only, not the offer itself, so muting it can't make the member
-    // unreachable — only quieter. That also means only a patch that TOUCHES
+    // unreachable â€” only quieter. That also means only a patch that TOUCHES
     // the pair is checked, matching the server: a WhatsApp- or offers-only
     // change can't put the member out of reach, so it must not be refused by
-    // a floor it never moved — otherwise a row that somehow has both halves
+    // a floor it never moved â€” otherwise a row that somehow has both halves
     // off is frozen out of every other setting on this card. Merge onto
-    // current state — `next` is a partial.
+    // current state â€” `next` is a partial.
     const touchesEmailOrSms =
       next.emailEnabled !== undefined || next.smsEnabled !== undefined;
     if (
@@ -215,44 +204,10 @@ export default function SettingsPage() {
     }
   }
 
-  // Choose which surface "/" opens on.
-  //
-  // ⚠️ TWO WRITES, ON PURPOSE. The account column is the record (it follows the
-  // member to a new device), but the redirect itself runs in edge middleware,
-  // which cannot read the database — so the same value is mirrored into the
-  // `gg_surface` cookie here. If only the column were written, the setting
-  // would not take effect on this device until the next /auth/me.
-  async function saveStartSurface(
-    surface: 'MARKETPLACE' | 'AUCTION' | 'COMMUNITY' | null,
-  ) {
-    setStartError(null);
-    const prev = startSurface;
-    // Optimistic; reverted on failure.
-    setStartSurface(surface);
-    setStartSaving(true);
-    try {
-      const saved = await authed('/users/me/start-surface', {
-        method: 'PATCH',
-        body: JSON.stringify({ surface }),
-      });
-      const value =
-        (saved?.startSurface as typeof surface | undefined) ?? surface;
-      setStartSurface(value);
-      writeStartSurfaceCookie(value);
-    } catch (e) {
-      setStartSurface(prev);
-      setStartError(
-        e instanceof Error ? e.message : 'Could not save your start page',
-      );
-    } finally {
-      setStartSaving(false);
-    }
-  }
-
   // Flip web push for this device. enable() prompts for permission and then
   // registers the subscription with the backend; a false return means either
   // the prompt was declined or the POST failed, so we tell the user which.
-  // Notification.permission is read live rather than from the hook's state —
+  // Notification.permission is read live rather than from the hook's state â€”
   // the value captured in this render is still the pre-prompt one.
   async function togglePush() {
     if (push.busy) return;
@@ -267,7 +222,7 @@ export default function SettingsPage() {
         typeof Notification !== 'undefined' && Notification.permission === 'denied';
       setPushHint(
         denied
-          ? 'Notifications are blocked for this site in your browser settings — allow them there, then try again.'
+          ? 'Notifications are blocked for this site in your browser settings â€” allow them there, then try again.'
           : "Couldn't turn push on right now. Try again in a moment.",
       );
     }
@@ -354,12 +309,12 @@ export default function SettingsPage() {
     }
   }
 
-  // `label` is the accessible name — the visible wording sits in a separate
+  // `label` is the accessible name â€” the visible wording sits in a separate
   // <p> beside the switch, so without it a screen reader announces a bare
   // "switch, on".
-  // `disabled` is for a channel that exists but the user can't set yet — no
+  // `disabled` is for a channel that exists but the user can't set yet â€” no
   // row passes it now that WhatsApp is settable, but the next gated channel
-  // will. It stays a full-size switch with its knob and colour and only dims —
+  // will. It stays a full-size switch with its knob and colour and only dims â€”
   // a half-drawn or hidden control reads as a rendering bug rather than as
   // "not yet". `onClick` is optional so such a row needn't pass a no-op.
   const Toggle = ({
@@ -423,7 +378,7 @@ export default function SettingsPage() {
       <p className="text-sm mt-1 mb-6" style={{ color: 'var(--text-tertiary)' }}>
         Manage how we reach you and your saved delivery addresses.{' '}
         <Link href="/profile/edit" style={{ color: 'var(--red)' }}>
-          Edit profile →
+          Edit profile â†’
         </Link>
       </p>
 
@@ -435,107 +390,11 @@ export default function SettingsPage() {
 
       {loading ? (
         <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-          Loading…
+          Loadingâ€¦
         </p>
       ) : (
         <>
-          {/* ─── Start page ─── */}
-          {/* Which surface "/" opens on. Community is the fallback for anyone
-              who has not chosen, so the "Not set" option is a real choice and
-              spells out what happens rather than hiding the default. */}
-          <section id="start-page" style={card} className="p-4 mb-6">
-            <h2
-              className="text-base mb-1"
-              style={{ color: 'var(--text-primary)', fontWeight: 500 }}
-            >
-              Start page
-            </h2>
-            <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
-              What opens when you come to ALL Outdoor. Until you choose, we open
-              on Community.
-            </p>
-            <div role="radiogroup" aria-label="Start page">
-              {(
-                [
-                  ['MARKETPLACE', 'Marketplace', 'Fixed-price gear, ready to ship.'],
-                  ['AUCTION', 'Auction', 'Timed bidding with proxy bids.'],
-                  ['COMMUNITY', 'Community', 'The members\u2019 feed.'],
-                  [null, 'Not set', 'Open on Community (the default).'],
-                ] as const
-              ).map(([value, label, blurb], index) => {
-                const selected = startSurface === value;
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    disabled={startSaving}
-                    onClick={() => {
-                      if (!selected) void saveStartSurface(value);
-                    }}
-                    className="w-full text-left flex items-start gap-3 py-3"
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      borderTop:
-                        index === 0 ? 'none' : '0.5px solid var(--border)',
-                      cursor: startSaving ? 'progress' : 'pointer',
-                      opacity: startSaving ? 0.6 : 1,
-                    }}
-                  >
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        flexShrink: 0,
-                        width: 18,
-                        height: 18,
-                        marginTop: 1,
-                        borderRadius: 999,
-                        border: `1px solid ${selected ? 'var(--action-primary-bg)' : 'var(--border-visible)'}`,
-                        background: 'transparent',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {selected && (
-                        <span
-                          style={{
-                            width: 10,
-                            height: 10,
-                            borderRadius: 999,
-                            background: 'var(--action-primary-bg)',
-                          }}
-                        />
-                      )}
-                    </span>
-                    <span className="min-w-0">
-                      <span
-                        className="block text-sm"
-                        style={{ color: 'var(--text-primary)' }}
-                      >
-                        {label}
-                      </span>
-                      <span
-                        className="block text-xs"
-                        style={{ color: 'var(--text-tertiary)' }}
-                      >
-                        {blurb}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            {startError && (
-              <p className="text-xs mt-3" style={{ color: 'var(--red)' }}>
-                {startError}
-              </p>
-            )}
-          </section>
-
-          {/* ─── Notification preferences ─── */}
+          {/* â”€â”€â”€ Notification preferences â”€â”€â”€ */}
           <section style={card} className="p-4 mb-6">
             <h2
               className="text-base mb-1"
@@ -547,11 +406,11 @@ export default function SettingsPage() {
               Important account and order alerts always appear in your in-app
               inbox. Choose which extra channels you want.
             </p>
-            {/* ⚠️ The sub-label has to say "only". WhatsApp carries SALES
+            {/* âš ï¸ The sub-label has to say "only". WhatsApp carries SALES
                 and DOCUMENT messages; shipping is sent by the courier. A
                 member who reads the row as "everything, on WhatsApp" and
                 switches Email and SMS off would silently miss a payment, KYC
-                or dealer message — which is why the floor ignores this
+                or dealer message â€” which is why the floor ignores this
                 switch. Whether anything is actually sent still depends on the
                 operator's global `whatsapp_enabled` flag; this only records
                 the preference. */}
@@ -563,7 +422,7 @@ export default function SettingsPage() {
                 <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
                   {whatsappChannelEnabled
                     ? 'Offers, sales and document updates.'
-                    : 'Coming soon — offers, sales and document updates.'}
+                    : 'Coming soon â€” offers, sales and document updates.'}
                 </p>
               </div>
               <Toggle
@@ -610,8 +469,8 @@ export default function SettingsPage() {
               />
             </div>
 
-            {/* ⚠️ This mutes the ALERT only. Take a Shot is an option on every
-                Marketplace and Auction listing now, not a separate mode — so this
+            {/* âš ï¸ This mutes the ALERT only. Take a Shot is an option on every
+                Marketplace and Auction listing now, not a separate mode â€” so this
                 switch is NOT "turn offers off": an offer submitted to your
                 listing is still written and still shows up in your Offers
                 list either way, on every channel above. Only the "you got an
@@ -627,7 +486,7 @@ export default function SettingsPage() {
                   Take a Shot offers
                 </p>
                 <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                  Mutes the alert only — offers on your listings still arrive
+                  Mutes the alert only â€” offers on your listings still arrive
                   and still show up in your Offers list.
                 </p>
               </div>
@@ -638,7 +497,7 @@ export default function SettingsPage() {
               />
             </div>
 
-            {/* Push — the channel that matters most in the installed app,
+            {/* Push â€” the channel that matters most in the installed app,
                 previously only reachable from the /notifications banner (which
                 self-dismisses for 14 days) or the PWA More sheet, which
                 browser and desktop users never see. Device-scoped, hence the
@@ -659,7 +518,7 @@ export default function SettingsPage() {
                       (!push.supported
                         ? "This browser can't do push. On iPhone, install ALL Outdoor to your home screen first."
                         : push.permission === 'denied'
-                          ? 'Blocked for this site in your browser settings — allow notifications there to switch this on.'
+                          ? 'Blocked for this site in your browser settings â€” allow notifications there to switch this on.'
                           : 'Instant alerts on this device for offers, outbids, sales and dispatch.')}
                   </p>
                 </div>
@@ -681,7 +540,7 @@ export default function SettingsPage() {
             )}
           </section>
 
-          {/* ─── Default parcel size (Phase 6 P6.3) ─── */}
+          {/* â”€â”€â”€ Default parcel size (Phase 6 P6.3) â”€â”€â”€ */}
           <section style={card} className="p-4 mb-6">
             <h2 className="text-base mb-1" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
               Default parcel size
@@ -751,22 +610,22 @@ export default function SettingsPage() {
                 // and /profile.
                 style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', cursor: 'pointer', opacity: busy ? 0.6 : 1 }}
               >
-                {busy ? 'Saving…' : 'Save defaults'}
+                {busy ? 'Savingâ€¦' : 'Save defaults'}
               </button>
               {shipSaved && (
-                <span className="text-xs" style={{ color: 'var(--success)' }}>Saved ✓</span>
+                <span className="text-xs" style={{ color: 'var(--success)' }}>Saved âœ“</span>
               )}
             </div>
           </section>
 
-          {/* ─── Security ─── */}
+          {/* â”€â”€â”€ Security â”€â”€â”€ */}
           {/*
-            ⚠️ THIS USED TO OFFER TWO-FACTOR AUTHENTICATION, AND IT NO LONGER
+            âš ï¸ THIS USED TO OFFER TWO-FACTOR AUTHENTICATION, AND IT NO LONGER
             EXISTS. The button opened the identity provider's hosted profile
             modal, which owned the second factor; nothing replaced it when the
             provider went. Leaving the row in place with a dead button would
-            have told sellers — the members most worth attacking, because their
-            accounts hold payout details — that their account had a control it
+            have told sellers â€” the members most worth attacking, because their
+            accounts hold payout details â€” that their account had a control it
             does not have. Saying so plainly is the only honest option until
             2FA is actually built.
           */}
@@ -779,7 +638,7 @@ export default function SettingsPage() {
             </h2>
             <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
               Your password is the only thing protecting your account. Use one
-              you do not use anywhere else — especially if you sell, because
+              you do not use anywhere else â€” especially if you sell, because
               your account can hold payout details.
             </p>
             <div className="flex items-center justify-between py-2">
@@ -808,7 +667,7 @@ export default function SettingsPage() {
             </p>
           </section>
 
-          {/* ─── Address book ─── */}
+          {/* â”€â”€â”€ Address book â”€â”€â”€ */}
           <section style={card} className="p-4">
             <div className="flex items-center justify-between mb-3">
               <h2
@@ -839,7 +698,7 @@ export default function SettingsPage() {
               {addresses.map((a) => {
                 // The profile address is a read-through entry (id "profile"),
                 // not a book row: it can be edited and made default here, but
-                // never deleted — it is changed from Edit profile.
+                // never deleted â€” it is changed from Edit profile.
                 const isProfile = a.id === 'profile';
                 return (
                   <div
@@ -918,7 +777,7 @@ export default function SettingsPage() {
               <div className="mt-4 flex flex-col gap-2">
                 {form.id === 'profile' ? (
                   <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                    This is the address saved on your profile — saving here
+                    This is the address saved on your profile â€” saving here
                     updates it there too.
                   </p>
                 ) : (
@@ -1027,16 +886,16 @@ export default function SettingsPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    {busy ? 'Saving…' : form.id ? 'Save changes' : 'Add address'}
+                    {busy ? 'Savingâ€¦' : form.id ? 'Save changes' : 'Add address'}
                   </button>
                 </div>
               </div>
             )}
           </section>
 
-          {/* ─── Close your account ───
+          {/* â”€â”€â”€ Close your account â”€â”€â”€
               Last on the page, below the address book, and deliberately not
-              in the account menu (lib/account-menu-data.tsx) — it is a
+              in the account menu (lib/account-menu-data.tsx) â€” it is a
               setting, not a destination. The eligibility check and every
               screen live in the component; this page only decides where it
               sits and hands over the token getter it already has. */}

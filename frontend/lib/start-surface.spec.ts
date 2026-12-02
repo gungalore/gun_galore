@@ -1,19 +1,24 @@
 // The rule that decides which surface "/" opens on.
 //
-// These cases are the whole contract. The two that matter most are the ones
+// These cases are the whole contract. The ones that matter most are the ones
 // that must NOT redirect: an explicit `?listingType=` tab and any other shop
 // URL. Redirecting those would bounce a member out of the page they asked for
 // and, for a member whose start surface is Community, make the Marketplace and
 // Auction tabs unreachable.
+//
+// ⚠️ THE DEFAULT IS MARKETPLACE (operator, 2026-12-02, reversing the Community
+// fallback from earlier the same day). "No cookie" therefore means "no
+// redirect", not "send them somewhere".
 
 import { describe, it, expect } from 'vitest';
 import { resolveStartSurface } from './start-surface';
 
 describe('resolveStartSurface', () => {
-  it('sends a bare "/" to Community when nothing has been chosen', () => {
-    expect(resolveStartSurface('/', '', undefined)).toBe('/community');
-    expect(resolveStartSurface('/', '', null)).toBe('/community');
-    expect(resolveStartSurface('/', '?', '')).toBe('/community');
+  it('opens on Marketplace when nothing has been chosen', () => {
+    // The default is the bare landing page, so there is nothing to redirect.
+    expect(resolveStartSurface('/', '', undefined)).toBeNull();
+    expect(resolveStartSurface('/', '', null)).toBeNull();
+    expect(resolveStartSurface('/', '?', '')).toBeNull();
   });
 
   it('honours each stored choice', () => {
@@ -29,8 +34,10 @@ describe('resolveStartSurface', () => {
   });
 
   it('treats an unrecognised cookie as "no choice", never as access', () => {
-    expect(resolveStartSurface('/', '', 'admin')).toBe('/community');
-    expect(resolveStartSurface('/', '', 'marketplace; ')).toBe('/community');
+    // "No choice" now falls back to Marketplace, i.e. the bare landing page —
+    // so a junk value must not redirect anywhere.
+    expect(resolveStartSurface('/', '', 'admin')).toBeNull();
+    expect(resolveStartSurface('/', '', 'marketplace; ')).toBeNull();
   });
 
   it('never redirects an explicit surface', () => {

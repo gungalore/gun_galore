@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AccountSignOut } from '@/components/account-sign-out';
 import { PushToggleRow } from '@/components/push-opt-in-banner';
 import { ThemeChoice } from '@/components/theme-choice';
+import { StartPageChoice } from '@/components/start-page-choice';
 import Image from 'next/image';
 import { serverAuth as auth } from '../../lib/auth-server';
 import { Me, SellerTier } from '@/lib/types';
@@ -527,6 +528,13 @@ export default async function AccountPage() {
             gets instead. Sits directly under the identity card so it reads as
             a personal setting rather than another destination. */}
         <ThemeChoice />
+
+        {/* Default landing page — which surface "/" opens on. It sits HERE,
+            under Theme, because both are the same kind of setting (operator,
+            2026-12-02: "move the default selecting page to the theme
+            selection, so there will have the theme and the default landing
+            page"). See components/start-page-choice.tsx. */}
+        <StartPageChoice />
 
         {/* Grouped account cards — every ACCOUNT_GROUPS destination, one
             flat tier. The Motivation Writer, the Paper Work Vault and the
