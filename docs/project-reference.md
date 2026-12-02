@@ -145,6 +145,33 @@ documents still carry the field.
 `frontend/lib/route-gate.spec.ts` lock this. If a change makes them fail, the
 change is wrong.
 
+### Start surface (which page "/" opens on)
+
+The storefront is three destinations — Marketplace, Auction, Community — and a
+member picks which one greets them. **No choice means Community** (operator,
+2026-12-02), including for signed-out visitors, who have no account to store a
+choice on.
+
+- `User.startSurface` (`SurfacePreference`, nullable) is the record. **NULL is a
+  real state** — "never chosen" — and must not be back-filled.
+- The same value is mirrored into the `gg_surface` cookie (not httpOnly) because
+  the redirect runs in **edge middleware, which cannot read the database**. The
+  cookie is a cache of the column, never a second source of truth; an unknown
+  value means "no choice", never access. `frontend/lib/auth.tsx` re-writes it
+  from `/auth/me` on every session, which is what carries the choice to a new
+  device (first load there falls back to Community, then the cookie lands).
+- `frontend/lib/start-surface.ts` decides: **only a bare `/`** (no query string)
+  is redirected. `/?listingType=BUY_NOW`, `/?listingType=AUCTION`, `?q=`, `?sort=`,
+  `?categoryId=`, `?page=` are explicit intent and must never be redirected — the
+  two tabs would otherwise be unreachable for a member whose start page is
+  Community. `lib/start-surface.spec.ts` pins that.
+- The redirect runs **after** the 18+ gate, so an undeclared visitor still meets
+  `/gate` first and only reaches a surface once they have declared.
+- The PWA's `start_url` is `/`, so the installed app obeys the same rule.
+- Where it is set: Settings → **Start page** (`/settings#start-page`, also
+  linked from the account menu). Guests cannot set one — say the word if a
+  guest-side chooser is wanted.
+
 **`gungalore.co.za` is retired.** Its hosts no longer answer (Cloudflare returns
 522). ⚠️ **The DNS zone must stay up** — the MX records carry the operator's
 mailbox. Kill the zone and you kill their email.

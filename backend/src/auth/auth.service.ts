@@ -610,6 +610,11 @@ export class AuthService {
         profileCompletedAt: true,
         sellerTier: true,
         createdAt: true,
+        // The surface "/" opens on. The client mirrors it into the
+        // `gg_surface` cookie, which is what the edge middleware reads — this
+        // is the durable copy that survives a new device. Null = never chosen
+        // (the site then opens on Community).
+        startSurface: true,
       },
     });
     if (!user) throw new UnauthorizedException();

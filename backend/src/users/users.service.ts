@@ -1658,6 +1658,40 @@ export class UsersService {
     return row;
   }
 
+  // ─────────────────── Start surface (2026-12-02) ──────────────────────
+  //
+  // Which surface `/` opens on for this member. `null` is a real choice: it
+  // means "not chosen", and the site opens on COMMUNITY (operator's fallback).
+  //
+  // ⚠️ VALIDATED HERE, NOT JUST IN THE DTO. The controller takes a plain body
+  // and TypeScript does not exist at runtime — an unvalidated string reaches
+  // Prisma and Postgres refuses it with a 500. Checking against the enum's own
+  // values turns that into a 400 that names the accepted options.
+  //
+  // ⚠️ AND IT IS THE SOURCE OF TRUTH FOR THE `gg_surface` COOKIE. The cookie is
+  // written by the client from the value returned here and by /users/me; the
+  // middleware only ever reads it.
+  async updateStartSurface(
+    userId: string,
+    surface: 'MARKETPLACE' | 'AUCTION' | 'COMMUNITY' | null,
+  ): Promise<{ startSurface: 'MARKETPLACE' | 'AUCTION' | 'COMMUNITY' | null }> {
+    const ALLOWED = ['MARKETPLACE', 'AUCTION', 'COMMUNITY'] as const;
+    if (surface !== null && !(ALLOWED as readonly string[]).includes(surface)) {
+      throw new BadRequestException(
+        `surface must be one of ${ALLOWED.join(', ')}, or null to clear it`,
+      );
+    }
+    const row = await this.prisma.user
+      .update({
+        where: { id: userId },
+        data: { startSurface: surface },
+        select: { startSurface: true },
+      })
+      .catch(() => null);
+    if (!row) throw new NotFoundException('User not found');
+    return { startSurface: row.startSurface };
+  }
+
   // ─────────────────── Channel-preferences sheet (post-sign-up) ────────
   // Stamps `channelPrefsPromptedAt` the first time the sheet is shown — by a
   // submit OR a dismiss, either counts, which is why the caller for both

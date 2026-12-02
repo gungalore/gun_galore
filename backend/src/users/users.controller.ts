@@ -132,6 +132,10 @@ export class UsersController {
         // submit or a dismiss. Server-side on purpose; see
         // UsersService.markChannelPrefsPrompted.
         channelPrefsPromptedAt: true,
+        // Which surface "/" opens on. The frontend mirrors it into the
+        // `gg_surface` cookie so the edge middleware can redirect without a
+        // database read — this is the durable copy that survives a new device.
+        startSurface: true,
         _count: { select: { listings: true } },
       },
     });
@@ -335,6 +339,31 @@ export class UsersController {
   @UseGuards(AuthGuard)
   deleteAddress(@CurrentUser() userId: string, @Param('id') id: string) {
     return this.users.deleteAddress(userId, id);
+  }
+
+  // ─────────────────── Start surface (2026-12-02) ────────────────────
+  //
+  // Which surface "/" opens on: MARKETPLACE, AUCTION or COMMUNITY. `null`
+  // clears the choice, and the site then opens on COMMUNITY — the operator's
+  // fallback for anyone who has not chosen. The value is also mirrored into the
+  // `gg_surface` cookie by the frontend, because the redirect itself happens in
+  // edge middleware, which cannot reach this API.
+  @Patch('me/start-surface')
+  @UseGuards(AuthGuard)
+  updateStartSurface(
+    @CurrentUser() userId: string,
+    @Body()
+    body: {
+      surface?: 'MARKETPLACE' | 'AUCTION' | 'COMMUNITY' | null;
+    },
+  ) {
+    // `undefined` is a malformed call, not "clear it" — clearing is explicit.
+    if (body?.surface === undefined) {
+      throw new BadRequestException(
+        'surface is required: MARKETPLACE, AUCTION, COMMUNITY or null',
+      );
+    }
+    return this.users.updateStartSurface(userId, body.surface);
   }
 
   // ─────────────────── Notification preferences (Phase 2) ────────────

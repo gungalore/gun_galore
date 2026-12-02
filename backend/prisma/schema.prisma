@@ -213,6 +213,25 @@ enum NotifyFallbackChannel {
   EMAIL
 }
 
+/// Which surface the site OPENS on for this member (operator, 2026-12-02).
+///
+/// The storefront is three destinations: the fixed-price Marketplace, timed
+/// Auctions, and the Community feed. This is the member's choice of which one
+/// greets them at "/" — and in the installed app, whose start_url is "/".
+///
+/// ⚠️ NULL IS A REAL STATE, NOT A MISSING VALUE. A member who has never chosen
+/// lands on COMMUNITY (the operator's fallback for "no default chosen yet"), so
+/// this column is deliberately nullable and must not be back-filled with a
+/// default in a migration. The value is mirrored into the `gg_surface` cookie
+/// because the redirect happens in edge middleware, which cannot reach the
+/// database; the cookie is a cache of this column, never a second source of
+/// truth.
+enum SurfacePreference {
+  MARKETPLACE
+  AUCTION
+  COMMUNITY
+}
+
 // ---------------------------------------------------------------------------
 // Models
 // ---------------------------------------------------------------------------
@@ -573,6 +592,11 @@ model User {
   // (the other half is the NotificationConsent row itself), and "shown once,
   // don't nag" has to survive a reinstall or a second device.
   channelPrefsPromptedAt DateTime?
+
+  // Which surface "/" opens on. NULL = never chosen → the site opens on
+  // COMMUNITY. Mirrored to the `gg_surface` cookie for the middleware
+  // redirect; see the SurfacePreference enum.
+  startSurface SurfacePreference?
 
   // ── Seller default parcel size (Phase 6 P6.3) ────────────────────
   // Pre-fills the parcel dimensions on the sell form so a seller who

@@ -7,6 +7,10 @@ import { jwtVerify } from 'jose/jwt/verify';
 import { routeMatcher } from './lib/route-matcher';
 import { isSessionFreeKycLanding } from './lib/kyc-return';
 import { routeGate } from './lib/route-gate';
+import {
+  resolveStartSurface,
+  START_SURFACE_COOKIE,
+} from './lib/start-surface';
 
 // ─────────────────────────────────────────────────────────────────────
 // THE 18+ GATE (2026-11). Read lib/route-gate.ts first.
@@ -203,8 +207,12 @@ export default async function middleware(request: NextRequest) {
   }
 
   // ── Content ───────────────────────────────────────────────────────
-  if (session) return;
-  if (await hasCatalogueDeclaration(request)) return;
+  if (session) {
+    return maybeStartSurface(request);
+  }
+  if (await hasCatalogueDeclaration(request)) {
+    return maybeStartSurface(request);
+  }
 
   // Neither a member nor a declared 18+ visitor. The URL is preserved so the
   // gate page can send them straight to what they clicked after accepting.
@@ -212,6 +220,28 @@ export default async function middleware(request: NextRequest) {
   const gateUrl = new URL('/gate', publicBase(request));
   gateUrl.searchParams.set('next', next);
   return NextResponse.redirect(gateUrl);
+}
+
+/**
+ * Open the member's chosen surface instead of the bare marketplace landing.
+ *
+ * ⚠️ THIS RUNS LAST, AFTER THE 18+ GATE. The gate is the site's front door and
+ * must stay in front of this: an undeclared visitor goes to /gate and comes
+ * back to "/" afterwards, and only then are they sent on to their surface.
+ * Putting this first would hand a crawler a redirect to a content page.
+ *
+ * ⚠️ ONLY A BARE "/" IS REDIRECTED — see resolveStartSurface. The thing being
+ * overridden is "the site's default landing", not "any visit to /".
+ */
+function maybeStartSurface(request: NextRequest) {
+  const url = request.nextUrl;
+  const target = resolveStartSurface(
+    url.pathname,
+    url.search,
+    request.cookies.get(START_SURFACE_COOKIE)?.value,
+  );
+  if (!target) return;
+  return NextResponse.redirect(new URL(target, publicBase(request)));
 }
 
 // ⚠️ wasm AND ort ARE IN THE EXCLUSION LIST FOR A REASON. Without them the

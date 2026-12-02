@@ -297,6 +297,10 @@ export const ACCOUNT_GROUPS: AccountMenuGroup[] = [
     items: [
       { href: '/dashboard', label: 'Dashboard', Icon: DashboardIcon },
       { href: '/profile', label: 'Profile', Icon: UserIcon },
+      // Straight to the section that decides which surface "/" opens on —
+      // the setting exists, but a member would otherwise have to scroll
+      // Settings to find it (operator, 2026-12-02).
+      { href: '/settings#start-page', label: 'Start page', Icon: SettingsIcon },
       { href: '/settings', label: 'Settings', Icon: SettingsIcon },
     ],
   },

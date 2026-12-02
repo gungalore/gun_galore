@@ -7,6 +7,7 @@ import type { Address } from '@/lib/types';
 import { PROVINCE_LABELS } from '@/lib/utils';
 import { safeJson } from '@/lib/safe-json';
 import { usePush } from '@/lib/use-push';
+import { writeStartSurfaceCookie } from '@/lib/start-surface';
 import CloseAccountSection from '@/components/close-account';
 
 const API_URL =
@@ -96,6 +97,15 @@ export default function SettingsPage() {
   // instead of this page growing a second subscribe path.
   const push = usePush();
   const [pushHint, setPushHint] = useState<string | null>(null);
+  // Which surface "/" opens on. Null = never chosen, and the site opens on
+  // Community — that is a real state, not "unset so far", which is why the
+  // picker below has its own "Not set" option rather than pretending one of
+  // the three is selected.
+  const [startSurface, setStartSurface] = useState<
+    'MARKETPLACE' | 'AUCTION' | 'COMMUNITY' | null
+  >(null);
+  const [startSaving, setStartSaving] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
 
   const authed = useCallback(
     async (path: string, init?: RequestInit) => {
@@ -131,6 +141,7 @@ export default function SettingsPage() {
       setWhatsappOn(me?.notifyWhatsappEnabled !== false);
       setWhatsappChannelEnabled(me?.whatsappChannelEnabled === true);
       setOffersOn(me?.notifyOffersEnabled !== false);
+      setStartSurface(me?.startSurface ?? null);
       setShip({
         weightKg: me?.defaultWeightGrams ? String(me.defaultWeightGrams / 1000) : '',
         lengthCm: me?.defaultLengthCm ? String(me.defaultLengthCm) : '',
@@ -201,6 +212,40 @@ export default function SettingsPage() {
       setWhatsappOn(prevWhatsapp);
       setOffersOn(prevOffers);
       setError(e instanceof Error ? e.message : 'Could not save preference');
+    }
+  }
+
+  // Choose which surface "/" opens on.
+  //
+  // ⚠️ TWO WRITES, ON PURPOSE. The account column is the record (it follows the
+  // member to a new device), but the redirect itself runs in edge middleware,
+  // which cannot read the database — so the same value is mirrored into the
+  // `gg_surface` cookie here. If only the column were written, the setting
+  // would not take effect on this device until the next /auth/me.
+  async function saveStartSurface(
+    surface: 'MARKETPLACE' | 'AUCTION' | 'COMMUNITY' | null,
+  ) {
+    setStartError(null);
+    const prev = startSurface;
+    // Optimistic; reverted on failure.
+    setStartSurface(surface);
+    setStartSaving(true);
+    try {
+      const saved = await authed('/users/me/start-surface', {
+        method: 'PATCH',
+        body: JSON.stringify({ surface }),
+      });
+      const value =
+        (saved?.startSurface as typeof surface | undefined) ?? surface;
+      setStartSurface(value);
+      writeStartSurfaceCookie(value);
+    } catch (e) {
+      setStartSurface(prev);
+      setStartError(
+        e instanceof Error ? e.message : 'Could not save your start page',
+      );
+    } finally {
+      setStartSaving(false);
     }
   }
 
@@ -394,6 +439,102 @@ export default function SettingsPage() {
         </p>
       ) : (
         <>
+          {/* ─── Start page ─── */}
+          {/* Which surface "/" opens on. Community is the fallback for anyone
+              who has not chosen, so the "Not set" option is a real choice and
+              spells out what happens rather than hiding the default. */}
+          <section id="start-page" style={card} className="p-4 mb-6">
+            <h2
+              className="text-base mb-1"
+              style={{ color: 'var(--text-primary)', fontWeight: 500 }}
+            >
+              Start page
+            </h2>
+            <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
+              What opens when you come to ALL Outdoor. Until you choose, we open
+              on Community.
+            </p>
+            <div role="radiogroup" aria-label="Start page">
+              {(
+                [
+                  ['MARKETPLACE', 'Marketplace', 'Fixed-price gear, ready to ship.'],
+                  ['AUCTION', 'Auction', 'Timed bidding with proxy bids.'],
+                  ['COMMUNITY', 'Community', 'The members\u2019 feed.'],
+                  [null, 'Not set', 'Open on Community (the default).'],
+                ] as const
+              ).map(([value, label, blurb], index) => {
+                const selected = startSurface === value;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={startSaving}
+                    onClick={() => {
+                      if (!selected) void saveStartSurface(value);
+                    }}
+                    className="w-full text-left flex items-start gap-3 py-3"
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      borderTop:
+                        index === 0 ? 'none' : '0.5px solid var(--border)',
+                      cursor: startSaving ? 'progress' : 'pointer',
+                      opacity: startSaving ? 0.6 : 1,
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        flexShrink: 0,
+                        width: 18,
+                        height: 18,
+                        marginTop: 1,
+                        borderRadius: 999,
+                        border: `1px solid ${selected ? 'var(--action-primary-bg)' : 'var(--border-visible)'}`,
+                        background: 'transparent',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      {selected && (
+                        <span
+                          style={{
+                            width: 10,
+                            height: 10,
+                            borderRadius: 999,
+                            background: 'var(--action-primary-bg)',
+                          }}
+                        />
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span
+                        className="block text-sm"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {label}
+                      </span>
+                      <span
+                        className="block text-xs"
+                        style={{ color: 'var(--text-tertiary)' }}
+                      >
+                        {blurb}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {startError && (
+              <p className="text-xs mt-3" style={{ color: 'var(--red)' }}>
+                {startError}
+              </p>
+            )}
+          </section>
+
           {/* ─── Notification preferences ─── */}
           <section style={card} className="p-4 mb-6">
             <h2

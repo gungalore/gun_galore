@@ -565,3 +565,73 @@ describe('UsersService.deleteById', () => {
     expect(retention.purgeForUser).not.toHaveBeenCalled();
   });
 });
+
+// Which surface "/" opens on. The interesting cases are the two that are not
+// "save a value": NULL is a real choice (the site then opens on Community), and
+// an unvalidated string must be a 400 rather than a Prisma type error surfacing
+// as a 500.
+describe('UsersService.updateStartSurface', () => {
+  function makeService(update: jest.Mock) {
+    const prisma = { user: { update } };
+    const svc = new UsersService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    return { svc, prisma };
+  }
+
+  it('saves a chosen surface and returns what the row holds', async () => {
+    const update = jest.fn().mockResolvedValue({ startSurface: 'AUCTION' });
+    const { svc } = makeService(update);
+
+    await expect(svc.updateStartSurface('u1', 'AUCTION')).resolves.toEqual({
+      startSurface: 'AUCTION',
+    });
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { startSurface: 'AUCTION' },
+      select: { startSurface: true },
+    });
+  });
+
+  it('clears the choice with null, which restores the Community default', async () => {
+    const update = jest.fn().mockResolvedValue({ startSurface: null });
+    const { svc } = makeService(update);
+
+    await expect(svc.updateStartSurface('u1', null)).resolves.toEqual({
+      startSurface: null,
+    });
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { startSurface: null },
+      select: { startSurface: true },
+    });
+  });
+
+  it('rejects a value outside the enum instead of letting Prisma 500', async () => {
+    const update = jest.fn();
+    const { svc } = makeService(update);
+
+    await expect(
+      svc.updateStartSurface('u1', 'SHOP' as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('404s when the member no longer exists', async () => {
+    const update = jest.fn().mockRejectedValue(new Error('P2025'));
+    const { svc } = makeService(update);
+
+    await expect(svc.updateStartSurface('gone', 'MARKETPLACE')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+});

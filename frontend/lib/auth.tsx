@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation';
 // open the installed app must not inherit the previous member's cached
 // /account, /my/orders or notifications HTML. See lib/sw-caching.ts.
 import { purgePrivateServiceWorkerCaches } from './sw-caching';
+import { writeStartSurfaceCookie } from './start-surface';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -50,6 +51,8 @@ export interface Viewer {
   passwordEnabled: boolean;
   /** Always false. There is no second factor yet; see the note in Settings. */
   twoFactorEnabled: boolean;
+  /** Which surface "/" opens on; null = never chosen (the site opens on Community). */
+  startSurface: 'MARKETPLACE' | 'AUCTION' | 'COMMUNITY' | null;
 }
 
 interface MeResponse {
@@ -66,6 +69,7 @@ interface MeResponse {
   profileCompletedAt: string | null;
   sellerTier: string;
   createdAt: string;
+  startSurface: 'MARKETPLACE' | 'AUCTION' | 'COMMUNITY' | null;
 }
 
 function toViewer(me: MeResponse): Viewer {
@@ -90,6 +94,7 @@ function toViewer(me: MeResponse): Viewer {
     createdAt: me.createdAt,
     passwordEnabled: true,
     twoFactorEnabled: false,
+    startSurface: me.startSurface ?? null,
   };
 }
 
@@ -179,7 +184,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         cache: 'no-store',
         headers: { Authorization: `Bearer ${token}` },
       });
-      setUser(res.ok ? toViewer((await res.json()) as MeResponse) : null);
+      const viewer = res.ok ? toViewer((await res.json()) as MeResponse) : null;
+      setUser(viewer);
+      // ⚠️ MIRROR THE START SURFACE INTO THE COOKIE HERE. The redirect itself
+      // runs in edge middleware, which cannot read the database, so a member
+      // who chose a start page on one device would otherwise land on Community
+      // on a new one until something re-wrote the cookie. This is that
+      // "something": /auth/me is loaded on every session, so the durable
+      // choice follows the member to any device from the first page load.
+      // A null choice clears the cookie, which restores the Community default.
+      writeStartSurfaceCookie(viewer?.startSurface ?? null);
     } catch {
       setUser(null);
     } finally {
