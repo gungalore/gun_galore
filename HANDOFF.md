@@ -7,6 +7,39 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-02 — DEFAULT LANDING BACK TO MARKETPLACE, PICKER MOVED TO /account (FRONTEND-ONLY `17bae806`)
+
+Operator: "move the default landing page to the marketplace again, and the default selecting page to the theme
+selection, so there will have the theme and the default landing page."
+
+- **Default reversed.** `resolveStartSurface` now returns `null` when there is no cookie: the bare `/` IS the
+  marketplace landing, so nothing redirects. Community and Auction still redirect; an unrecognised cookie is still
+  "no choice" (Marketplace), never access. **This supersedes the same-day Community fallback** (commit `978bc17f`) —
+  do not "restore" it.
+- **Picker moved off Settings onto /account**, directly under the Theme control: new
+  `components/start-page-choice.tsx`, anchored `#start-page`. Same card idiom as Theme (label left, segmented pills
+  right), three options, and **no "Not set" row** — unset and Marketplace now behave identically, so a fourth row would
+  have duplicated one of the three. It reads the stored value from the session (`useSession().user.startSurface`),
+  PATCHes `/users/me/start-surface`, writes the `gg_surface` cookie and refreshes the Viewer.
+- The Settings page lost the section, its state and its handler; the account-menu "Start page" link now points at
+  `/account#start-page`.
+- **No backend or schema change**: `User.startSurface` stays nullable, and NULL means Marketplace.
+- Checks: frontend **234 files / 2,542 passed**, `tsc` clean, production build 0. Backend untouched.
+- Deployed **frontend-only** `17bae806`; rollback dump `alloutdoor-20261202-172339.dump`; health 200 / 307→`/gate` 200,
+  three services online, backend kept serving (2h uptime).
+- Verified live through the deployed middleware:
+
+  | request | result |
+  |---|---|
+  | `/` no cookie | 200 (Marketplace) — no redirect |
+  | `/` `gg_surface=marketplace` | 200 |
+  | `/` `gg_surface=auction` | 307 `/?listingType=AUCTION` |
+  | `/` `gg_surface=community` | 307 `/community` |
+  | `/` unknown cookie | 200 (treated as no choice) |
+  | `/?listingType=BUY_NOW` / `=AUCTION` / `?q=tent`, `/community` | 200 (no redirect) |
+
+  The account page's server bundle contains the card ("Default landing page"), so the picker is live on /account.
+
 ## 2026-12-02 — MEMBERS CHOOSE THE SURFACE THE SITE OPENS ON (FULL DEPLOY `978bc17f`)
 
 Operator: a default button so users can pick Marketplace / Auction / Community as their landing, and anyone who has not
