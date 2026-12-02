@@ -7,6 +7,22 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-02 — "WEAPON ACCESSORIES & PARTS" RENAMED (BACKEND-ONLY `dc235e8e`)
+
+Operator: the child read "Weapon Accessories & Parts"; it is now **"Weapons and Accessories"**.
+
+- **Display name only — the slug is pinned.** `military-collectibles--weapon-accessories-and-parts` stays as it is:
+  it is a live URL and the row's identity for every listing filed there, and the tree's `slug` override exists for
+  exactly this ("a corrected label, a stable address"). The migration upserts on that slug, so the row kept its id
+  (`cf6e92e5312cbade0f149fe75`) — nothing was orphaned.
+- A **new** migration (`20261202160000_rename_weapons_and_accessories`) was generated rather than editing the applied
+  `20261202140000`; Prisma checksums applied migrations, so a rewrite would fail the next `migrate deploy`.
+- Checks: backend **478 suites / 7,033 tests**, frontend **233 files / 2,536 passed**, `tsc` clean.
+- Deployed **backend-only** `dc235e8e`; rollback dump `alloutdoor-20261202-130806.dump`; health 200 / 307→`/gate`
+  200, three services online.
+- Verified live: migration applied 13:08; the row is `Weapons and Accessories` / same slug / active / public /
+  sortOrder 10; zero rows still carrying the old name; `GET /api/categories` returns the new name.
+
 ## 2026-12-02 — MILITARY COLLECTIBLES TAXONOMY ADDED (FULL DEPLOY `c1ff82b8`)
 
 Operator supplied a 3-level taxonomy document (`category options.docx`) and asked for its categories on Marketplace and
