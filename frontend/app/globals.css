@@ -1913,6 +1913,64 @@ html[data-standalone='true'] [data-shop-mode-bar][data-shop-scope='tabs-only'] {
   }
 }
 
+/* ============ Hero attention glow (components/hero-motivation-button.tsx) ===
+   The hero's primary CTA — Motivation Creator — is the one action the operator
+   wants nobody to miss (operator, 2026-12-02). It gets a solid accent fill plus
+   a glow that orbits it.
+
+   ⚠️ THE GLOW IS A PAINTED BLUR, NOT A box-shadow. The house "cloudy" recipe is
+   a fill plus a blur filter. A box-shadow cannot orbit a button (it is painted
+   around the element, not as a travelling layer), and the site's depth tokens
+   are soft elevation shadows rather than coloured light. Painted layers are
+   free to move.
+
+   The two layers live in a wrapper that is `isolation: isolate` and they carry
+   z-index: -1, so they paint BEHIND the Link inside the wrapper's own stacking
+   context. The button face and its label are therefore never covered: the
+   accent fill sits on top of the cloud, and the text sits on the fill.
+
+   ⚠️ THE GLOW IS A LIGHTENED TINT, NOT THE RAW ACCENT. Painted at full
+   --action-primary-bg on a dark photograph the glow reads as a stain rather
+   than as light, which is the opposite of what a glow is for. Both layers mix
+   the accent 55-62% with white so the halo is BLUE LIGHT over the picture while
+   the button itself keeps the deep accent fill and its white label.
+
+   The palette derives from --action-primary-bg, so the pair follows the theme
+   (blue in dark, ochre in light) instead of hard-coding one brand colour. */
+.hero-motiv-wrap { position: relative; display: inline-flex; isolation: isolate; }
+.hero-motiv-halo,
+.hero-motiv-orbit { position: absolute; pointer-events: none; z-index: -1; }
+/* The steady part: a soft accent cloud so the button reads as elevated even
+   when nothing is moving (and under reduced motion, when nothing moves). */
+.hero-motiv-halo {
+  inset: -10px;
+  border-radius: calc(var(--r-sm) + 10px);
+  background: color-mix(in srgb, var(--action-primary-bg) 62%, #fff);
+  opacity: 0.5;
+  filter: blur(20px);
+}
+/* The orbit: a circle squashed into the pill's own aspect, so the two orbs
+   travel along an ellipse that hugs the button instead of a circle that
+   would sail far above and below it. */
+.hero-motiv-orbit { inset: -9px; transform: scaleY(0.3); }
+.hero-motiv-spin { position: absolute; inset: 0; animation: hero-motiv-orbit 7s linear infinite; will-change: transform; }
+.hero-motiv-orb {
+  position: absolute; left: 50%; top: 0;
+  width: 72px; height: 72px; margin: -36px 0 0 -36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--action-primary-bg) 55%, #fff);
+  filter: blur(12px);
+  opacity: 0.95;
+}
+.hero-motiv-orb-b { top: 100%; opacity: 0.6; }
+/* Transform-only: rotating the spin layer, never animating width/height/top/
+   left. A member who asked for no motion keeps the steady halo and loses the
+   orbit. */
+@keyframes hero-motiv-orbit { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-motiv-spin { animation: none; }
+}
+
 /* Fixed to the viewport on mobile web; a plain flex sibling in the installed
    app, where the locked column already puts it at the bottom and giving it
    position:fixed would take it out of the flow the shell depends on. */

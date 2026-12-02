@@ -260,11 +260,20 @@ export function Hero() {
           }
         }
 
-        /* The primary landing CTA carried a transition-colors class for months
-           with nothing to transition TO — no hover, focus or active rule
-           existed anywhere, so it was decoration on an inert button. Colour
-           only, and gated so it never fires from a touch (a sticky hover after
-           a tap is worse than no hover). The press comes from .gg-press.
+        /* The two hero CTAs carried a transition-colors class for months with
+           nothing to transition TO — no hover, focus or active rule existed
+           anywhere, so it was decoration on inert buttons. Colour only, and
+           gated so it never fires from a touch (a sticky hover after a tap is
+           worse than no hover). The press comes from .gg-press.
+
+           The pair then swapped hierarchy (operator, 2026-12-02):
+           - Explore Gear is transparent with an accent edge, so its hover
+             CANNOT be a fill — filling it would defeat "transparent". It takes
+             a 14% accent wash instead, which reads as the edge glowing rather
+             than the button becoming solid. The old --red-hover fill is gone.
+           - Motivation Creator is the solid accent button, so its hover
+             darkens that same fill through --action-primary-hover (a token in
+             both the light and dark palettes).
 
            ⚠️ NO BACKTICKS IN THIS BLOCK. It lives inside a JSX template
            literal, so a backtick here ends the string and takes the whole
@@ -273,11 +282,13 @@ export function Hero() {
           .hero-cta {
             transition: background-color var(--dur-fast) var(--ease-standard);
           }
-          .hero-cta:hover { background: var(--red-hover) !important; }
+          .hero-cta:hover {
+            background: color-mix(in srgb, var(--action-primary-bg) 14%, transparent) !important;
+          }
           .hero-motivation {
             transition: background-color var(--dur-fast) var(--ease-standard);
           }
-          .hero-motivation:hover { background: rgba(255,255,255,0.12) !important; }
+          .hero-motivation:hover { background: var(--action-primary-hover) !important; }
         }
 
         .hero-reveal { opacity: 1; transform: translateX(0); }
@@ -327,10 +338,13 @@ export function Hero() {
             South Africa&apos;s outdoor store
           </p>
 
-          {/* Headline. No manual line break — `text-wrap: balance` evens the
-              lines at every viewport, and a nowrap guard stops "trip."
-              orphaning. text-shadow keeps a crisp edge wherever the plate
-              crops behind it. */}
+          {/* ⚠️ THE HEADLINE IS THE SELLER OFFER, NOT A DESCRIPTION OF THE
+              CATALOGUE (operator, 2026-12-02). It used to read "New & secondhand
+              outdoor gear for the whole trip." — a tagline about what is for
+              sale. The buyer now learns that from the listings themselves; the
+              one line worth spending the hero on is the reason to sell here, so
+              the h1 carries the same claim the phone band and the fee pages
+              already publish. Do not put a catalogue description back in it. */}
           {/* 44px at md+, not 54px. The old lg:text-[3.4rem] was sized for a
               706px hero; in a 330px band two lines of it plus the eyebrow,
               seller line and CTA simply do not fit. 44/1.1 is the design's own
@@ -338,10 +352,12 @@ export function Hero() {
           <h1
             className="hero-reveal hero-reveal-2 text-4xl sm:text-5xl md:text-[44px] leading-[1.12] md:leading-[1.1]"
             style={{
-              // ⚠️ PURE WHITE, ONE COLOUR (operator, 2026-11-23). The second
-              // line used to be brand red; over the clip's bright river and
-              // daylight cuts that split read as two different headlines. The
-              // red stays where it still has contrast to carry: the CTA.
+              // ⚠️ PURE WHITE, ONE COLOUR, IN BOTH THEMES (operator, 2026-12-02:
+              // "keep the text the same color, don't change it according to the
+              // theme"). The band is a dark photographic plate in light mode and
+              // dark mode alike, so the ink must NOT follow --text-primary: that
+              // token is near-black in the light theme and would vanish here.
+              // Legibility across both themes is what the overlay wash is for.
               color: '#FFFFFF',
               fontWeight: 500,
               letterSpacing: '-0.02em',
@@ -349,26 +365,41 @@ export function Hero() {
               textWrap: 'balance',
             }}
           >
-            New &amp; secondhand outdoor gear for the{' '}
-            <span style={{ whiteSpace: 'nowrap' }}>whole trip.</span>
+            Sellers list for free.
           </h1>
 
-          {/* The seller statement is now two trust badges UNDER the CTA
-              (operator, 2026-11-23). It used to be a second, 30px headline
-              above the button, so the hero read as two competing headlines.
+          {/* ⚠️ ONE PROOF LINE, NOT TWO (operator, 2026-12-02). The badge row
+              used to read "Sellers list for free." | "100% payout on
+              Marketplace." The first of those is now the headline, so keeping it
+              here would say the same sentence twice, four lines apart. Only the
+              payout line stays — and "on Marketplace" is load-bearing, not
+              padding: the seller receives their full asking price on a
+              Marketplace sale, while an auction deducts 5% from the payout, so
+              dropping the qualifier would contradict the published fee schedule.
               On phones the hero is hidden and the mobile-only band below still
-              carries the same claim. */}
+              carries both claims. */}
 
           {/* Two actions, one primary. Explore Gear opens the ALL-listing feed,
               not the fixed-price surface; Motivation Creator sits beside it
               (operator, 2026-11-24). The pair is one flex row so they share a
-              baseline and wrap together on a narrow desktop/tablet. */}
+              baseline and wrap together on a narrow desktop/tablet.
+
+              ⚠️ HIERARCHY SWAPPED (operator, 2026-12-02). Motivation Creator is
+              now the loud one (solid accent fill + orbiting glow) and Explore
+              Gear is the quiet one: transparent, carrying only the accent edge.
+              Exploration is not the thing the operator wants a new visitor to
+              miss; paying for a motivation is. */}
           <div className="hero-reveal hero-reveal-3 self-start flex flex-wrap items-center gap-2">
             <Link
               href="/?sort=newest"
               className="hero-cta gg-press inline-flex items-center justify-center text-sm"
               style={{
-                background: 'var(--action-primary-bg)',
+                // Quiet CTA: NO fill. The accent edge is the whole affordance —
+                // the same --action-primary-bg as the loud button, so the pair
+                // follows the theme (blue in dark, ochre in light) instead of
+                // hard-coding one brand colour.
+                background: 'transparent',
+                border: '1.5px solid var(--action-primary-bg)',
                 color: '#fff',
                 fontWeight: 600,
                 textDecoration: 'none',
@@ -383,46 +414,40 @@ export function Hero() {
             <HeroMotivationButton />
           </div>
 
-          {/* Seller proof, demoted to two inline trust badges under the CTA.
-              "on Marketplace" is load-bearing: the seller receives their full ask
-              on a Marketplace sale; an auction deducts 5% from the payout. */}
+          {/* The single proof line. It is not a list any more — see the note
+              above — so it renders as one badge rather than mapping an array. */}
           <div className="hero-reveal hero-reveal-4 self-start flex flex-wrap items-center gap-2">
-            {['Sellers list for free.', '100% payout on Marketplace.'].map(
-              (label) => (
-                <span
-                  key={label}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '5px 9px',
-                    borderRadius: 999,
-                    background: 'rgba(255,255,255,0.08)',
-                    border: '1px solid rgba(255,255,255,0.16)',
-                    color: 'rgba(255,250,245,0.88)',
-                    fontSize: 12,
-                    lineHeight: 1.2,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden
-                    style={{ flexShrink: 0 }}
-                  >
-                    <path d="M4 12.5 8.5 17 20 5.5" />
-                  </svg>
-                  {label}
-                </span>
-              ),
-            )}
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '5px 9px',
+                borderRadius: 999,
+                background: 'rgba(255,255,255,0.08)',
+                border: '1px solid rgba(255,255,255,0.16)',
+                color: 'rgba(255,250,245,0.88)',
+                fontSize: 12,
+                lineHeight: 1.2,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+                style={{ flexShrink: 0 }}
+              >
+                <path d="M4 12.5 8.5 17 20 5.5" />
+              </svg>
+              100% payout on Marketplace.
+            </span>
           </div>
         </div>
       </div>
