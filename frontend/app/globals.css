@@ -2569,8 +2569,11 @@ canvas,
 }
 
 /* ── Marketplace / Auction / Community switch ────────────────────────
-   The indicator is the only moving part. It is neutral ink-on-card, not the
-   action accent: blue belongs to Sell (and the hero's one primary CTA). */
+   The indicator is the only moving part. It is a SOLID accent pill with a
+   white label (operator, 2026-12-03 — it used to be the accent at 22%, which
+   read as a hover rather than a selection). The hover rule therefore excludes
+   the active segment: repainting the current label to body ink on a solid
+   accent would be the one unreadable state in the control. */
 .gg-view-toggle-indicator {
   transition:
     transform var(--dur-base) var(--ease-out),
@@ -2582,7 +2585,7 @@ canvas,
   transition: color var(--dur-fast) var(--ease-standard);
 }
 @media (hover: hover) and (pointer: fine) {
-  .gg-view-toggle-link:hover {
+  .gg-view-toggle-link:hover:not([aria-current='page']) {
     color: var(--text-primary) !important;
   }
 }

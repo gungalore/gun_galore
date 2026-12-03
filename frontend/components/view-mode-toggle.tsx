@@ -52,6 +52,13 @@ function ToggleView({
     MODES.findIndex((mode) => mode.key === active),
   );
   const pad = 3;
+  // ⚠️ SAME HEIGHT AS THE NAV'S SEARCH UNIT (operator, 2026-12-03). The
+  // Categories+search control renders 36px tall on desktop, and the switch sat
+  // at 33px beside it, so the row read as two things that almost lined up.
+  // Only the desktop inline variant is pinned: the installed-PWA header
+  // (`size="sm"`) is fighting for width at 360px, and the drawer (`full`) is a
+  // full-width block that sizes itself.
+  const fixedHeight = size === 'md' && !full;
   const linkRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   // Measured, not a fixed third. The labels are different lengths
   // ("Marketplace" is nearly twice "Auction"), and an equal-thirds indicator
@@ -83,6 +90,7 @@ function ToggleView({
         // once the 400px wishlist rule drops the heart.
         flexShrink: 0,
         width: full ? '100%' : undefined,
+        height: fixedHeight ? 36 : undefined,
         padding: pad,
         background: 'var(--bg-inset)',
         border: '1px solid var(--border)',
@@ -102,12 +110,16 @@ function ToggleView({
           left: 0,
           width: indicator.width,
           borderRadius: 999,
-          // The selected segment is the theme action accent, diluted so it
-          // stays a pill rather than a second solid CTA: electric blue on the
-          // dark theme, veld ochre/brown on the light one. Keeping it
-          // translucent lets the track show through (operator, 2026-11-24).
-          background: 'color-mix(in srgb, var(--action-primary-bg) 22%, transparent)',
-          border: '1px solid var(--red-line)',
+          // ⚠️ SOLID ACCENT, NOT A TINT (operator, 2026-12-03: "make it a solid
+          // color instead of having opacity lowered"). This was the action
+          // accent diluted to 22%, which left the active label as ordinary ink
+          // on a see-through pill — it read as "hovered", not "selected".
+          // Solid, the segment is unmistakably the current one, and the label
+          // flips to white (7.74:1 on the dark accent, 7.09:1 on the light one).
+          // The old note here said blue belongs to Sell alone; the operator has
+          // overruled that for this control, which is the row's navigation.
+          background: 'var(--action-primary-bg)',
+          border: '1px solid var(--action-primary-bg)',
           transform: `translateX(${indicator.left}px)`,
           opacity: indicator.width > 0 ? 1 : 0,
         }}
@@ -130,12 +142,20 @@ function ToggleView({
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
+              // The desktop row pins the height, so the label fills it instead
+              // of adding its own vertical padding on top.
+              height: fixedHeight ? '100%' : undefined,
               padding:
-                size === 'sm' && !full ? '9px 3px' : '6px 12px',
+                size === 'sm' && !full
+                  ? '9px 3px'
+                  : fixedHeight
+                    ? '0 12px'
+                    : '6px 12px',
               borderRadius: 999,
-              color: selected
-                ? 'var(--text-primary)'
-                : 'var(--text-secondary)',
+              // White on the solid accent (see the indicator note). The label is
+              // inline because the CSS hover rule must not repaint the active
+              // segment — that rule now excludes aria-current="page".
+              color: selected ? '#FFFFFF' : 'var(--text-secondary)',
               fontSize: size === 'sm' && !full ? 11 : 13,
               fontWeight: 600,
               lineHeight: 1,
