@@ -7,6 +7,33 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-03 — CARRIER SCANS ON THE TRACKING TIMELINE (BACKEND-ONLY `1f634321`)
+
+Operator: "add it" — after the dispatch-reminder fix, the same screenshot showed the sale reading **Status: Collected**
+while the TRACKING list stopped at "Seller accepted".
+
+- **Root cause.** Only INTERNAL milestones were ever written as `TrackingEvent` rows. A Bob Go scan moved
+  `Transaction.shippingStatus` through `applyShippingUpdate` and wrote nothing to the timeline, so the pickup existed in
+  the status field and nowhere the buyer/seller reads as history.
+- **Fix.** `applyShippingUpdate(transactionId, newStatus, carrier?)` now takes an optional carrier context
+  (`rawStatus` + `source`) and, **in the same database transaction as the status move**, writes one `TrackingEvent` per
+  affected sale — including consolidated siblings riding the same parcel, whose buyers are watching that parcel too.
+  - `source: 'COURIER'` is what the timeline already renders as "Door delivery" (the UI map had it; nothing wrote it).
+  - `rawStatus` keeps the carrier's own word for audit.
+  - **Internal callers omit the context** and keep writing their own event (`recordInternal`, dealer verification) —
+    that is what stops a single move being reported twice.
+  - **One row per status**: the webhook and the 30-minute reconcile can both apply the same forward move, and the
+    unique key includes `occurredAt`, so a concurrent pair would otherwise show "Collected" twice.
+- Both carrier entry points pass it: the Bob Go webhook and the reconcile sweep.
+- **Backfilled on production:** one sale (the operator's own `cmx50h1jb02nib0vn793hr9al`) had a carrier status with no
+  timeline row. Inserted at its `dispatchedAt` (2026-12-03 08:52) with the message "Collected by the courier"; the page
+  now reads Payment received → Seller accepted → **Collected by the courier · Door delivery**. Zero rows remain missing.
+- Checks: backend **482 suites / 7,051 tests** (new `carrier-timeline.spec.ts`: one event per carrier move, none for an
+  internal caller, none when the status is already on the timeline, and siblings included). Two existing assertions
+  gained the carrier argument. No schema change; frontend untouched.
+- Deployed **backend-only** `1f634321`; rollback dump `alloutdoor-20261203-145643.dump`; health 200 / 307→`/gate` 200,
+  frontend kept serving (2h uptime).
+
 ## 2026-12-03 — "SHIP YOUR SALE" NO LONGER OUTLIVES THE PARCEL (BACKEND-ONLY `5c202bd0`)
 
 Operator: the courier collected the parcel (sale showed Status **Collected**), the notification was cleared once, but an
