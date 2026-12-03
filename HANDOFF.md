@@ -7,6 +7,35 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-03 — "SHIP YOUR SALE" NO LONGER OUTLIVES THE PARCEL (BACKEND-ONLY `5c202bd0`)
+
+Operator: the courier collected the parcel (sale showed Status **Collected**), the notification was cleared once, but an
+unclosable "Ship your sale — Turret Tags · waybill UAEKDKTVP · Action needed" row stayed on the account page.
+
+- **Root cause.** `shipment_booked` is created `dismissible: false`, and the ONLY thing that resolved it was
+  `confirmDispatch` — the seller's manual "I've handed it to the courier" button. A Bob Go tracking webhook moves the
+  shipping status through `ShippingService.applyShippingUpdate` and never goes through `confirmDispatch`, so on every
+  carrier-driven sale the row leaked. With `dismissible: false` the dismiss API also refuses it (its `where` filters
+  `dismissible: true`), which is why there was no way out.
+- **Fix 1 — the carrier clears it.** `applyShippingUpdate` now resolves `shipment_booked` for the transaction on any
+  forward move past PENDING (collected, in transit, out for delivery, ready for pickup, delivered).
+  ⚠️ **SCOPED BY TYPE ON PURPOSE**: the same method creates the `shipment_collected` / `shipment_delivered` rows, so an
+  unscoped `resolveByEntity('transaction', id)` would wipe each new row the instant it was written.
+- **Fix 2 — a stale one can always be cleared.** The row is now `dismissible: true` **with `forcePush: true`**. Push only
+  fires for action-required rows, so plain `dismissible: true` would have silently stopped telling sellers to ship;
+  `forcePush` keeps the phone buzz while giving the seller an × on the row.
+- **Production data fixed too:** exactly one stale row existed (the operator's own sale
+  `cmx50h1jb02nib0vn793hr9al`, shippingStatus COLLECTED). Resolved in place via a scoped UPDATE
+  (`resolvedBy: 'user_action'`); zero stale rows remain and that seller now has no unresolved action rows at all.
+- Checks: backend **481 suites / 7,047 tests** (new `resolve-dispatch-reminder.spec.ts` pins both halves: resolves on a
+  forward move, does nothing while still PENDING, and is type-scoped). No schema change; frontend untouched.
+- Deployed **backend-only** `5c202bd0`; rollback dump `alloutdoor-20261203-142811.dump`; health 200 / 307→`/gate` 200,
+  frontend kept serving (111 min uptime).
+- ⚠️ **Not changed, and visible in the operator's screenshot:** the TRACKING timeline on that page lists only INTERNAL
+  milestones (Payment received, SELLER_ACCEPTED) — the carrier's "Collected" scan moves `shippingStatus` (shown as
+  Status: Collected in the SHIPPING panel) but writes no `TrackingEvent` row. If the operator wants carrier scans in the
+  timeline, that is a separate change to the webhook/reconcile path.
+
 ## 2026-12-03 — BANV GATES A BANK-ACCOUNT CHANGE (FULL DEPLOY `cbd4fa0c`)
 
 Operator: "if the payout has not fired then changing bank details is fine. But BANV has to pass for the system to
