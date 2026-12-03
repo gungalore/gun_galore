@@ -7,6 +7,30 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-03 — VIEW SWITCH: SEARCH-BAR HEIGHT + SOLID PILL (FRONTEND-ONLY `21ad2ef7`)
+
+Operator: match the Marketplace/Auction/Community switch to the search bar's height, and make its selected segment a
+solid colour instead of a lowered-opacity fill.
+
+- **Height.** The desktop inline variant is pinned to **36px**, the exact height of the Categories+search unit, and the
+  labels fill the pill instead of adding their own vertical padding. Only `size="md"` inline changes — the installed-PWA
+  header (`sm`) is width-constrained at 360px and the drawer (`full`) is a full-width block, so both keep their own
+  sizing.
+- **Solid pill.** The indicator was `color-mix(accent 22%, transparent)` — accent at lowered opacity with ordinary ink on
+  top, which read as "hovered". It is now the **solid** `--action-primary-bg` with a **white** label (7.74:1 on the dark
+  accent, 7.09:1 on the light ochre).
+- ⚠️ **The CSS hover rule now excludes `[aria-current='page']`.** It used `!important` to repaint every link to body ink,
+  which on a solid accent would have made the CURRENT segment's white label unreadable on hover. Measured live after
+  deploy: the active label stays `rgb(255,255,255)` while hovered.
+- ⚠️ The old comment in `globals.css` said the indicator must stay neutral because "blue belongs to Sell". It is now a
+  second solid blue on the row (Sell your gear is the other). That is the operator's call, recorded in the CSS — do not
+  "restore" the neutral pill without asking.
+- Verified live at 1440px: search unit 36px and toggle 36px at the same y; indicator `rgb(11, 71, 196)` with no alpha;
+  active label white; inactive `--text-secondary`.
+- Checks: frontend **234 files / 2,542 passed**, `tsc` clean, production build 0.
+- Deployed **frontend-only** `21ad2ef7`; rollback dump `alloutdoor-20261203-090721.dump`; health 200 / 307→`/gate` 200,
+  three services online, backend kept serving (18h uptime).
+
 ## 2026-12-02 — DEFAULT LANDING BACK TO MARKETPLACE, PICKER MOVED TO /account (FRONTEND-ONLY `17bae806`)
 
 Operator: "move the default landing page to the marketplace again, and the default selecting page to the theme
