@@ -594,9 +594,30 @@ model User {
   channelPrefsPromptedAt DateTime?
 
   // Which surface "/" opens on. NULL = never chosen → the site opens on
-  // COMMUNITY. Mirrored to the `gg_surface` cookie for the middleware
-  // redirect; see the SurfacePreference enum.
+  // MARKETPLACE (the bare landing page). Mirrored to the `gg_surface` cookie
+  // for the middleware redirect; see the SurfacePreference enum.
   startSurface SurfacePreference?
+
+  // ── Pending bank change, awaiting BANV (2026-12-03) ────────────────
+  //
+  // ⚠️ ON THE PEACH RAIL THE SYSTEM MUST NOT *TAKE* UNVERIFIED BANK DETAILS
+  // (operator, 2026-12-03: "BANV has to pass for the system to accept the
+  // banking details; if it does not match the system must refuse to take the
+  // new details"). BANV is asynchronous — the verdict arrives on
+  // /payments/webhook/peach-banv — so a submitted change cannot be rejected at
+  // submit time. It is parked HERE instead: the live bank* columns keep the
+  // last verified account (and its bankVerifiedAt) until the webhook says PASS.
+  // A mismatch clears these columns and leaves the previously verified account
+  // exactly as it was.
+  //
+  // All six are null when there is no change in flight, and on the Ozow rail
+  // they are never written: that rail saves straight to the live columns.
+  pendingBankName          String?
+  pendingBankAccountHolder String?
+  pendingBankAccountNumber String?
+  pendingBankBranchCode    String?
+  pendingBankAccountType   String?
+  pendingBankRequestedAt   DateTime?
 
   // ── Seller default parcel size (Phase 6 P6.3) ────────────────────
   // Pre-fills the parcel dimensions on the sell form so a seller who

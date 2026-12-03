@@ -832,6 +832,64 @@ export class UsersService {
       throw new BadRequestException('Branch code looks invalid');
     }
 
+    // ⚠️ ON PEACH, UNVERIFIED DETAILS ARE NOT ACCEPTED (operator, 2026-12-03:
+    // "BANV has to pass for the system to accept the banking details; if it
+    // does not match the system must refuse to take the new details").
+    //
+    // BANV is asynchronous, so "refuse" cannot mean rejecting this call. The
+    // submitted quartet is parked in the pendingBank* columns, the LIVE bank*
+    // columns keep the last verified account (and its bankVerifiedAt), and the
+    // webhook promotes the pending set only on PASS. A mismatch throws the
+    // pending set away and leaves the old account exactly as it was.
+    //
+    // `canVerify` is false when BANV is switched off (the live Ozow rail) or
+    // the member has no SA ID on file — parking details we could never verify
+    // would strand their refunds and payouts forever, so those save live and
+    // the payout gate keeps them unpayable until verification can run.
+    const banvCanPark = this.banv?.canVerify
+      ? await this.banv.canVerify(userId).catch(() => false)
+      : false;
+    if (banvCanPark) {
+      // The live quartet is deliberately NOT overwritten, and the response
+      // carries the pending set separately so the profile screen can say
+      // "we're checking this account; the one on file for payouts is
+      // unchanged" rather than showing the new number as if it were live.
+      const parked = await this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          pendingBankName: bankName,
+          pendingBankAccountHolder: bankAccountHolder,
+          pendingBankAccountNumber: bankAccountNumber,
+          pendingBankBranchCode: bankBranchCode,
+          pendingBankAccountType: dto.bankAccountType,
+          pendingBankRequestedAt: new Date(),
+        },
+        select: {
+          bankName: true,
+          bankAccountHolder: true,
+          bankAccountNumber: true,
+          bankBranchCode: true,
+          bankAccountType: true,
+          bankVerifiedAt: true,
+          bankAvsResult: true,
+          pendingBankName: true,
+          pendingBankAccountHolder: true,
+          pendingBankAccountNumber: true,
+          pendingBankBranchCode: true,
+          pendingBankAccountType: true,
+          pendingBankRequestedAt: true,
+        },
+      });
+      this.logger.log(
+        `Bank change PARKED for BANV (user ${userId}, bank=${bankName}) — ` +
+          `the live payout account is unchanged until it passes`,
+      );
+      // The "we need bank details" task is NOT resolved here: nothing has been
+      // accepted yet. It resolves in the webhook, on PASS.
+      void this.requestBankVerification(userId);
+      return parked;
+    }
+
     const updated = await this.prisma.user.update({
       where: { id: userId },
       data: {

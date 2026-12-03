@@ -124,6 +124,18 @@ export class UsersController {
         bankAccountNumber: true,
         bankBranchCode: true,
         bankAccountType: true,
+        // The change in flight, if any. On the Peach rail a submitted account
+        // is NOT the payout destination until BANV passes, so the profile
+        // screen must be able to show "checking this account" separately from
+        // "the account on file". bankAvsResult carries the rejection reason
+        // (MISMATCH:/FAILED:) after a refused change.
+        bankAvsResult: true,
+        pendingBankName: true,
+        pendingBankAccountHolder: true,
+        pendingBankAccountNumber: true,
+        pendingBankBranchCode: true,
+        pendingBankAccountType: true,
+        pendingBankRequestedAt: true,
         // Seller completeness sections (identity + verification) — the
         // listings count decides buyer-shape vs seller-shape.
         kycIdVerifiedAt: true,

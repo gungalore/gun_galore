@@ -313,6 +313,17 @@ export interface Me {
   bankAccountNumber: string | null;
   bankBranchCode: string | null;
   bankAccountType: string | null;
+  /** `PASS:`/`MISMATCH:`/`FAILED:`/`REQUESTED:` — the last BANV outcome. */
+  bankAvsResult?: string | null;
+  // A bank change waiting on BANV. On the Peach rail these are NOT the payout
+  // destination: the live bank* fields above stay in force until the verdict
+  // passes, and a mismatch drops this set without touching them.
+  pendingBankName?: string | null;
+  pendingBankAccountHolder?: string | null;
+  pendingBankAccountNumber?: string | null;
+  pendingBankBranchCode?: string | null;
+  pendingBankAccountType?: string | null;
+  pendingBankRequestedAt?: string | null;
   // Legacy stamp from the removed post-sign-up channel-preferences sheet.
   // Kept on the API shape for older rows; no current surface reads it.
   channelPrefsPromptedAt?: string | null;

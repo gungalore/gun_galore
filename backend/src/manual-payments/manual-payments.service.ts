@@ -11,6 +11,7 @@ import {
   OzowPayoutResult,
 } from '../payments/ozow.service';
 import { normaliseOzowBank, bankByBranchCode } from '../payments/ozow-banks';
+import { banvPayoutGateApplies } from '../payments/banv-gate';
 import { ZohoBooksService } from '../zoho/zoho-books.service';
 import {
   PeachService,
@@ -1267,9 +1268,15 @@ export class ManualPaymentsService {
     // held on a rail that is not live yet — including Ozow-paid sales the
     // operator is trying to pay today. `peach_payouts_enabled` is the
     // deliberate go-live switch, so the hold rides on that flag.
-    const banvHoldApplies =
-      !!this.peach?.isBanvEnabled() &&
-      (await this.settings.get(FLAGS.peachPayoutsEnabled));
+    //
+    // ⚠️ SAME PREDICATE AS THE SAVE PATH. UsersService.updateBankDetails parks
+    // a change as PENDING only when this returns true (payments/banv-gate.ts) —
+    // if the two disagreed, a seller could end up with details the payout run
+    // reads as unverified, which presents as a stuck payout.
+    const banvHoldApplies = await banvPayoutGateApplies(
+      this.peach,
+      this.settings,
+    );
 
     for (const p of payouts) {
       // P0.3 — dock the seller ONLY for refund slices actually being paid to

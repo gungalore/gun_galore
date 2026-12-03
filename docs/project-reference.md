@@ -548,6 +548,31 @@ stats, news clippings, complaints, the reloading corpus, Warden.
   destination bank for both rails (account exists/open + SA-ID ownership).
   Do not claim automated verification in user-facing copy before the product is
   configured and the first checks pass.
+- ⚠️ **On Peach, a changed account is NOT ACCEPTED until BANV passes (operator,
+  2026-12-03).** BANV is asynchronous, so `PATCH /users/me/bank-details` cannot
+  refuse at submit time. Instead the submitted quartet is PARKED in the
+  `User.pendingBank*` columns and the live `bank*` columns keep the last
+  verified account — which is also the payout destination — until the
+  `/payments/webhook/peach-banv` verdict arrives:
+  - **PASS** promotes the pending set into the live columns, clears the pending
+    set, stamps `bankVerifiedAt` and resolves the "we need your bank details"
+    tasks.
+  - **MISMATCH / FAILED** discards the pending set and leaves the live account
+    **and its `bankVerifiedAt` untouched**. Nulling that stamp would take a good
+    account offline because somebody typed a wrong number.
+  - There is **no pending change on the Ozow rail**, and none for a member with
+    no SA ID on file (BANV cannot run) — those save live and the payout gate
+    keeps them unpayable until verification can happen.
+  - One predicate decides whether the gate is live — `payments/banv-gate.ts` —
+    and BOTH the save path and `collectDue` use it. If they disagreed, a seller
+    could hold details the payout run reads as unverified, which presents as a
+    stuck payout rather than a settings mismatch.
+  - `PATCH` also leaves the live first-completion path alone: `completeProfile`
+    writes the first account live with `bankVerifiedAt` null, because there is
+    no previously verified account for it to protect.
+  - "If the payout has not fired, changing details is fine": nothing freezes
+    payouts on a change. A verified previous account keeps getting paid while a
+    change is in flight; a seller with no verified account is simply held.
 
 **Gone — do not rebuild.** The retired-feature list lives in one place now:
 `AGENTS.md` → "Retired Features (do not rebuild)". Do not reintroduce them,

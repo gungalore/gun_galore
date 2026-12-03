@@ -4682,6 +4682,16 @@ export class TransactionsService {
         email: true,
         firstName: true,
         phone: true,
+        bankVerifiedAt: true,
+        // The change in flight, if there is one. Its presence is what makes
+        // this verdict about a PROPOSED account rather than the live one — see
+        // the note on these columns in schema.prisma.
+        pendingBankName: true,
+        pendingBankAccountHolder: true,
+        pendingBankAccountNumber: true,
+        pendingBankBranchCode: true,
+        pendingBankAccountType: true,
+        pendingBankRequestedAt: true,
       },
     });
     if (!user) {
@@ -4690,6 +4700,9 @@ export class TransactionsService {
       );
       return;
     }
+    // Is this verdict about a submitted CHANGE, or about the account already on
+    // file? The two have different consequences on failure (see below).
+    const isPendingChange = !!user.pendingBankRequestedAt;
     // ⚠️ SAME RULE AS THE PAYOUT HANDLER: the BANV webhook is unsigned, so the
     // body only names WHICH verification to look at. The result — including the
     // per-field match flags — is read back from the Payouts API. A forged
@@ -4713,25 +4726,66 @@ export class TransactionsService {
     if (status === 'successful') {
       const outcome = evaluateBanvMatches(remote);
       if (outcome === 'passed') {
+        // ⚠️ PASS IS THE ONLY MOMENT THE SYSTEM ACCEPTS A CHANGED ACCOUNT
+        // (operator, 2026-12-03). A pending change is promoted into the live
+        // bank* columns here and cleared; the account on file until this
+        // moment was the previous one, which stays payable throughout.
         await this.prisma.user.update({
           where: { id: user.id },
           data: {
+            ...(isPendingChange
+              ? {
+                  bankName: user.pendingBankName,
+                  bankAccountHolder: user.pendingBankAccountHolder,
+                  bankAccountNumber: user.pendingBankAccountNumber,
+                  bankBranchCode: user.pendingBankBranchCode,
+                  bankAccountType: user.pendingBankAccountType,
+                  pendingBankName: null,
+                  pendingBankAccountHolder: null,
+                  pendingBankAccountNumber: null,
+                  pendingBankBranchCode: null,
+                  pendingBankAccountType: null,
+                  pendingBankRequestedAt: null,
+                }
+              : {}),
             bankVerifiedAt: new Date(),
             bankAvsResult: `PASS:${resultCode ?? ''}:${flags}`,
           },
         });
+        if (isPendingChange) {
+          // The change is now the account on file, so a "we need your bank
+          // details" task is genuinely satisfied.
+          void this.notifications.resolveByEntity('bank', user.id);
+          void this.notifications.resolveBankDetailTasks(user.id);
+        }
         void this.notifications
           .bankVerificationPassed({ email: user.email, userId: user.id })
           .catch(() => undefined);
         this.logger.log(`Peach BANV PASSED for user ${user.id} (${flags})`);
         return;
       }
+      // ⚠️ A MISMATCH ON A CHANGE MUST NOT UN-VERIFY THE ACCOUNT ALREADY ON
+      // FILE. The previous account was verified, it is still the payout
+      // destination, and nulling bankVerifiedAt would take a good account
+      // offline because somebody typed the wrong number. So a rejected change
+      // clears only the pending set; a mismatch on the live account itself
+      // (no pending) keeps the old behaviour.
       await this.prisma.user.update({
         where: { id: user.id },
-        data: {
-          bankVerifiedAt: null,
-          bankAvsResult: `MISMATCH:${resultCode ?? ''}:${flags}`,
-        },
+        data: isPendingChange
+          ? {
+              pendingBankName: null,
+              pendingBankAccountHolder: null,
+              pendingBankAccountNumber: null,
+              pendingBankBranchCode: null,
+              pendingBankAccountType: null,
+              pendingBankRequestedAt: null,
+              bankAvsResult: `MISMATCH:${resultCode ?? ''}:${flags}`,
+            }
+          : {
+              bankVerifiedAt: null,
+              bankAvsResult: `MISMATCH:${resultCode ?? ''}:${flags}`,
+            },
       });
       await this.prisma.adminAlert
         .create({
@@ -4739,7 +4793,9 @@ export class TransactionsService {
             type: 'BANK_VERIFY_MISMATCH',
             referenceId: user.id,
             urgent: true,
-            context: `Bank account verification MISMATCH for ${user.username ?? user.id} (${flags}). The account-exists / ID-ownership check did not pass — payouts stay held. Ask the seller to correct their banking details (account must be in their own name).`,
+            context: isPendingChange
+              ? `A bank-account CHANGE was REJECTED for ${user.username ?? user.id} (${flags}): the proposed account did not match their identity, so it was NOT accepted and the account already on file is unchanged. Payouts continue to the existing account once it is verified. The seller has been told to submit an account in their own name.`
+              : `Bank account verification MISMATCH for ${user.username ?? user.id} (${flags}). The account-exists / ID-ownership check did not pass — payouts stay held. Ask the seller to correct their banking details (account must be in their own name).`,
           },
         })
         .catch(() => undefined);
@@ -4752,23 +4808,38 @@ export class TransactionsService {
           kind: 'mismatch',
         })
         .catch(() => undefined);
-      this.logger.warn(`Peach BANV MISMATCH for user ${user.id} (${flags})`);
+      this.logger.warn(
+        `Peach BANV MISMATCH for user ${user.id} (${flags})` +
+          (isPendingChange ? ' — change REJECTED, live account untouched' : ''),
+      );
       return;
     }
 
     await this.prisma.user.update({
       where: { id: user.id },
-      data: {
-        bankVerifiedAt: null,
-        bankAvsResult: `FAILED:${resultCode ?? ''}`,
-      },
+      data: isPendingChange
+        ? {
+            pendingBankName: null,
+            pendingBankAccountHolder: null,
+            pendingBankAccountNumber: null,
+            pendingBankBranchCode: null,
+            pendingBankAccountType: null,
+            pendingBankRequestedAt: null,
+            bankAvsResult: `FAILED:${resultCode ?? ''}`,
+          }
+        : {
+            bankVerifiedAt: null,
+            bankAvsResult: `FAILED:${resultCode ?? ''}`,
+          },
     });
     await this.prisma.adminAlert
       .create({
         data: {
           type: 'BANK_VERIFY_FAILED',
           referenceId: user.id,
-          context: `Bank account verification FAILED (code ${resultCode ?? '?'}) for ${user.username ?? user.id} — likely invalid branch/account details or a BANV service fault. Re-run from the user dossier or ask the seller to re-check their details.`,
+          context: isPendingChange
+            ? `A bank-account CHANGE failed verification (code ${resultCode ?? '?'}) for ${user.username ?? user.id}. The change was NOT accepted and the account already on file is unchanged; the seller can retry.`
+            : `Bank account verification FAILED (code ${resultCode ?? '?'}) for ${user.username ?? user.id} — likely invalid branch/account details or a BANV service fault. Re-run from the user dossier or ask the seller to re-check their details.`,
         },
       })
       .catch(() => undefined);

@@ -217,7 +217,7 @@ export default function EditProfilePage() {
     useState<'cheque' | 'savings' | 'transmission'>('cheque');
   const [savingBank, setSavingBank] = useState(false);
   const [bankStatus, setBankStatus] = useState<
-    { tone: 'success' | 'error'; msg: string } | null
+    { tone: 'success' | 'error' | 'info'; msg: string } | null
   >(null);
 
   // Google Places picked — mirror parsed components into our address
@@ -441,7 +441,18 @@ export default function EditProfilePage() {
       const data = await safeJson<any>(res, {});
       if (!res.ok) throw new Error(data.message ?? `HTTP ${res.status}`);
       await refreshMe();
-      setBankStatus({ tone: 'success', msg: 'Banking details saved.' });
+      // On the Peach rail a submitted change is PARKED until BANV passes, so
+      // the honest message is "we're checking it", not "saved". Saying "saved"
+      // would tell a seller their payout is about to go to an account the
+      // system has not accepted yet.
+      setBankStatus(
+        data?.pendingBankRequestedAt
+          ? {
+              tone: 'info',
+              msg: 'Submitted. We are verifying this account against your ID — your current account stays on file until it passes.',
+            }
+          : { tone: 'success', msg: 'Banking details saved.' },
+      );
     } catch (err) {
       setBankStatus({
         tone: 'error',
@@ -1529,10 +1540,31 @@ export default function EditProfilePage() {
           hideContinue
         >
           <form onSubmit={handleSaveBank} className="space-y-4">
+            {/* ⚠️ A CHANGE IN FLIGHT IS NOT THE ACCOUNT ON FILE (operator,
+                2026-12-03). On Peach the submitted account is only accepted
+                once BANV passes; until then the previous account is what pays
+                out. Say both, or the seller thinks their payouts just moved. */}
+            {me?.pendingBankRequestedAt && (
+              <StatusBanner tone="info">
+                Checking the account ending{' '}
+                <strong>••••{(me.pendingBankAccountNumber ?? '').slice(-4)}</strong>{' '}
+                against your ID. Payments still go to the account already on
+                file until this passes — there is nothing else to do.
+              </StatusBanner>
+            )}
+            {!me?.pendingBankRequestedAt &&
+              (me?.bankAvsResult ?? '').match(/^(MISMATCH|FAILED):/) && (
+                <StatusBanner tone="error">
+                  The last banking change was <strong>not accepted</strong> —
+                  the account did not match your identity. The account already
+                  on file is unchanged; submit an account held in your own name
+                  to try again.
+                </StatusBanner>
+              )}
             {me?.bankVerifiedAt && (
               <StatusBanner tone="success">
-                ✓ Bank account on file. Editing it here resets verification —
-                we&apos;ll re-check the holder name before your next payout.
+                ✓ Bank account verified. If you change it, we check the new
+                account against your ID before any payout goes there.
               </StatusBanner>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
