@@ -21,7 +21,7 @@ import {
   rateToQuote,
 } from './bobgo-adapter';
 import { deliveryDaysFor } from './service-levels';
-import { bobgoToShippingStatus } from './status-map';
+import { bobgoToShippingStatus, STATUS_LABEL } from './status-map';
 import { collectionMinDateFromDate, windowToBobGo } from './pickup-dates';
 import type { ParcelDims, ShippingQuote } from './shipping.types';
 import { displayShippingCents } from '../payments/fee.calculator';
@@ -1782,7 +1782,14 @@ export class ShippingService {
         // The SAME entry point the webhook uses, so notifications, sibling
         // mirroring, alert resolution and the delivered/payout gate all behave
         // exactly as they do for a live scan.
-        await this.applyShippingUpdate(tx.id, mapped);
+        //
+        // The recovered status is passed as a carrier scan too: a timeline that
+        // is missing the move because the webhook was dropped would be a second
+        // way of telling the buyer nothing happened.
+        await this.applyShippingUpdate(tx.id, mapped, {
+          rawStatus,
+          source: 'COURIER',
+        });
         out.applied++;
       } catch (err) {
         // One bad row must not abort the sweep.
@@ -2210,10 +2217,18 @@ export class ShippingService {
   // ------------------------------------------------------------------
   // Idempotent status update. Returns the new status if applied, or null
   // if the event was a no-op (same status, or trying to go backwards).
+  //
+  // `carrier` — pass it when the move came from a REAL CARRIER SCAN (the Bob Go
+  // webhook or the reconcile sweep). It writes a `TrackingEvent` in the same
+  // database transaction as the status, so the buyer/seller timeline shows the
+  // scan alongside our own milestones. Internal callers (recordInternal,
+  // dealer verification) omit it and write their own event, which is what keeps
+  // the timeline from double-reporting a single move.
   // ------------------------------------------------------------------
   async applyShippingUpdate(
     transactionId: string,
     newStatus: ShippingStatus,
+    carrier?: { rawStatus?: string | null; source?: string },
   ): Promise<ShippingStatus | null> {
     return this.prisma.$transaction(async (tx) => {
       const transaction = await tx.transaction.findUnique({
@@ -2293,6 +2308,49 @@ export class ShippingService {
         where: { shipsWithId: transactionId },
         data: dataPatch,
       });
+
+      // ⚠️ THE CARRIER'S SCAN GOES ON THE TIMELINE (operator, 2026-12-03).
+      // Until now only INTERNAL milestones were written as TrackingEvents, so a
+      // sale could read "Status: Collected" while its TRACKING list stopped at
+      // "Seller accepted". The scan is written here, in the SAME transaction as
+      // the status move, for the sale AND its consolidated siblings — the buyer
+      // on a sibling line is watching the same parcel.
+      //
+      // `source: 'COURIER'` is what the timeline renders as "Door delivery".
+      // The one-row-per-status check is not belt-and-braces: the webhook and
+      // the 30-minute reconcile can both apply the same forward move, and the
+      // unique key includes `occurredAt`, so two concurrent writers would
+      // otherwise show "Collected" twice.
+      if (carrier) {
+        const message = STATUS_LABEL[newStatus] ?? null;
+        const siblingIds = await tx.transaction
+          .findMany({
+            where: { shipsWithId: transactionId },
+            select: { id: true },
+          })
+          .catch(() => [] as Array<{ id: string }>);
+        for (const id of [transactionId, ...siblingIds.map((s) => s.id)]) {
+          const already = await tx.trackingEvent
+            .findFirst({
+              where: { transactionId: id, status: newStatus },
+              select: { id: true },
+            })
+            .catch(() => null);
+          if (already) continue;
+          await tx.trackingEvent
+            .create({
+              data: {
+                transactionId: id,
+                status: newStatus,
+                rawStatus: carrier.rawStatus ?? null,
+                source: carrier.source ?? 'COURIER',
+                message,
+                occurredAt: now,
+              },
+            })
+            .catch(() => undefined);
+        }
+      }
 
       // The stale-parcel watch (sweepStaleParcels) raises PARCEL_STALE when a
       // dispatched parcel stops moving. The moment it reaches a terminal state

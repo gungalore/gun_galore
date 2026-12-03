@@ -82,7 +82,7 @@ describe('BobGoWebhookService', () => {
 
     it('refuses to apply a status it has never seen', async () => {
       // An unmapped status is recorded and the order is left alone. "expired"
-      // is deliberately unmapped — on a door parcel it would mean a terminal
+      // is deliberately unmapped â€” on a door parcel it would mean a terminal
       // delivery failure, far too destructive to guess at. (ready-for-pickup
       // IS mapped now that a Pargo counter is a real delivery option.)
       const { svc } = makeService();
@@ -117,7 +117,11 @@ describe('BobGoWebhookService', () => {
       // backward transitions, notifications and the delivered/payout gate.
       const { svc, shipping } = makeService();
       await svc.handle('tracking/updated', { id: 'UASSW3HJ', status: 'collected' });
-      expect(shipping.applyShippingUpdate).toHaveBeenCalledWith('TX9', 'COLLECTED');
+      expect(shipping.applyShippingUpdate).toHaveBeenCalledWith('TX9', 'COLLECTED', {
+        // The body's own word, untouched — that is what the audit row keeps.
+        rawStatus: 'collected',
+        source: 'COURIER',
+      });
     });
 
     it('does NOT advance the order on a status it cannot map', async () => {
@@ -144,10 +148,10 @@ describe('BobGoWebhookService', () => {
       expect((created[0] as { shipmentId: string }).shipmentId).toBe('16625');
     });
 
-    // ── The delivery-rail context rule (defect 2026-12-01) ──────────────
+    // â”€â”€ The delivery-rail context rule (defect 2026-12-01) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Bob Go sends `picked_up` / "ready for collection" on BOTH rails. On a door
     // parcel a courier collecting is NOT the buyer receiving, and the counter
-    // vocabulary does not apply at all — DELIVERED is the payout gate, so the
+    // vocabulary does not apply at all â€” DELIVERED is the payout gate, so the
     // mapping must follow THIS order's deliveryOption.
     it('treats picked_up on a DOOR delivery as COLLECTED, never DELIVERED', async () => {
       const { svc, shipping } = makeService({
@@ -158,8 +162,16 @@ describe('BobGoWebhookService', () => {
         status: 'picked_up',
       });
       expect(res.handled).toBe(true);
-      expect(shipping.applyShippingUpdate).toHaveBeenCalledWith('TX9', 'COLLECTED');
-      expect(shipping.applyShippingUpdate).not.toHaveBeenCalledWith('TX9', 'DELIVERED');
+      expect(shipping.applyShippingUpdate).toHaveBeenCalledWith('TX9', 'COLLECTED', {
+        // The body's own word, untouched — that is what the audit row keeps.
+        rawStatus: 'picked_up',
+        source: 'COURIER',
+      });
+      expect(shipping.applyShippingUpdate).not.toHaveBeenCalledWith(
+      'TX9',
+      'DELIVERED',
+      expect.anything(),
+    );
     });
 
     it('treats picked_up on STORE_PICKUP as the buyer collecting (DELIVERED)', async () => {
@@ -170,7 +182,10 @@ describe('BobGoWebhookService', () => {
         id: 'UASSW3HJ',
         status: 'picked_up',
       });
-      expect(shipping.applyShippingUpdate).toHaveBeenCalledWith('TX9', 'DELIVERED');
+      expect(shipping.applyShippingUpdate).toHaveBeenCalledWith('TX9', 'DELIVERED', {
+        rawStatus: 'picked_up',
+        source: 'COURIER',
+      });
     });
 
     it('records a counter-only word on a door parcel but does not apply it', async () => {
@@ -186,7 +201,7 @@ describe('BobGoWebhookService', () => {
       });
       expect(res.handled).toBe(false);
       expect(shipping.applyShippingUpdate).not.toHaveBeenCalled();
-      // The quieter, rail-aware warning — distinct from "not yet mapped".
+      // The quieter, rail-aware warning â€” distinct from "not yet mapped".
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining('does not apply'),
       );
@@ -216,7 +231,7 @@ describe('BobGoWebhookService', () => {
 
     it('does NOT stamp a print order delivered on a courier picked_up', async () => {
       // A print-and-deliver parcel is a DOOR parcel, so `picked_up` is the
-      // COURIER collecting it — the document has not arrived. This is the one
+      // COURIER collecting it â€” the document has not arrived. This is the one
       // deliberate change from the old context-free mapping, which would have
       // stamped the print order delivered here. Under-advancing is safe; a
       // premature delivered stamp is not.
@@ -247,7 +262,7 @@ describe('BobGoWebhookService', () => {
 
     it('does not finish the booking itself', async () => {
       // Completing a booking sends a critical:true SMS that bypasses the
-      // seller's mute. That belongs in exactly one place — ShippingService —
+      // seller's mute. That belongs in exactly one place â€” ShippingService â€”
       // or a webhook racing the sweep sends it twice.
       const { svc, shipping } = makeService();
       await svc.handle('shipment_submission_status/updated', {
@@ -303,3 +318,5 @@ describe('BobGoWebhookService', () => {
     await settle();
   });
 });
+
+

@@ -1,13 +1,13 @@
-// ShippingService.reconcileBobGoTracking — the backstop for a DROPPED Bob Go
+﻿// ShippingService.reconcileBobGoTracking â€” the backstop for a DROPPED Bob Go
 // tracking webhook.
 //
 // Verified against production 2026-12-01: there is no tracking poll any more
 // (the Pudo one was retired with the move to Bob Go), so before this sweep a
-// webhook that never arrived froze a sale in its last known status for ever —
+// webhook that never arrived froze a sale in its last known status for ever â€”
 // and `deliveredAt`, the payout clock, was never stamped. The properties that
 // matter are therefore:
 //   * ONE account listing per run, never one request per order;
-//   * an OUTAGE IS NOT EVIDENCE — no row may be touched on a Bob Go error;
+//   * an OUTAGE IS NOT EVIDENCE â€” no row may be touched on a Bob Go error;
 //   * only a FORWARD move may be applied, through the same applyShippingUpdate
 //     path the webhook uses;
 //   * a word that does not map, or a reference that matches nothing, is left
@@ -31,7 +31,7 @@ function makeService(over: { configured?: boolean } = {}) {
   const svc = new ShippingService(
     prisma as never,
     // Notifications are fired INSIDE applyShippingUpdate, which every case here
-    // stubs out — the sweep itself never notifies directly.
+    // stubs out â€” the sweep itself never notifies directly.
     {} as never,
     bobgo as never,
   );
@@ -68,7 +68,7 @@ describe('ShippingService.reconcileBobGoTracking', () => {
 
     expect(out).toEqual({ checked: 0, applied: 0, unknown: 0, skipped: true });
     expect(bobgo.listShipments).not.toHaveBeenCalled();
-    // Nothing to reconcile → do not even query the backlog.
+    // Nothing to reconcile â†’ do not even query the backlog.
     expect(prisma.transaction.findMany).not.toHaveBeenCalled();
   });
 
@@ -93,7 +93,7 @@ describe('ShippingService.reconcileBobGoTracking', () => {
     expect(applyShippingUpdate).toHaveBeenCalledTimes(3);
   });
 
-  it('applies a PENDING → COLLECTED forward move through the shared update path', async () => {
+  it('applies a PENDING â†’ COLLECTED forward move through the shared update path', async () => {
     const { svc, prisma, bobgo, applyShippingUpdate } = makeService();
     prisma.transaction.findMany.mockResolvedValue([
       inFlight({ shippingStatus: 'PENDING' }),
@@ -102,7 +102,10 @@ describe('ShippingService.reconcileBobGoTracking', () => {
 
     const out = await svc.reconcileBobGoTracking();
 
-    expect(applyShippingUpdate).toHaveBeenCalledWith('TX1', 'COLLECTED');
+    expect(applyShippingUpdate).toHaveBeenCalledWith('TX1', 'COLLECTED', {
+      rawStatus: 'collected',
+      source: 'COURIER',
+    });
     expect(out.applied).toBe(1);
     expect(out.unknown).toBe(0);
   });
@@ -128,7 +131,7 @@ describe('ShippingService.reconcileBobGoTracking', () => {
     prisma.transaction.findMany.mockResolvedValue([
       // Genuinely unknown vocabulary.
       inFlight({ id: 'TX1', trackingReference: 'REF1' }),
-      // Known vocabulary, but counter-only — a door parcel must not be advanced
+      // Known vocabulary, but counter-only â€” a door parcel must not be advanced
       // to READY_FOR_PICKUP by it.
       inFlight({ id: 'TX2', trackingReference: 'REF2' }),
     ]);
@@ -212,3 +215,4 @@ describe('ShippingService.reconcileBobGoTracking', () => {
     expect(query.where.trackingReference).toEqual({ not: null });
   });
 });
+

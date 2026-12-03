@@ -245,7 +245,15 @@ export class BobGoWebhookService {
     // Same entry point the poll and both legacy webhooks use, so all three
     // share ONE decision about backward transitions, notifications and the
     // delivered/payout gate. There is no Bob Go-specific shortcut here.
-    await this.shipping.applyShippingUpdate(tx.id, mapped);
+    //
+    // The raw word travels with it so the scan lands on the buyer/seller
+    // TIMELINE (as source 'COURIER'), not just in the status field — operator,
+    // 2026-12-03: a collected parcel still showed a TRACKING list that stopped
+    // at "Seller accepted".
+    await this.shipping.applyShippingUpdate(tx.id, mapped, {
+      rawStatus,
+      source: 'COURIER',
+    });
     return { handled: true };
   }
 
