@@ -2318,6 +2318,26 @@ export class ShippingService {
         `Transaction ${transactionId} shippingStatus: ${current ?? 'null'} → ${newStatus}`,
       );
 
+      // ⚠️ THE SELLER'S "SHIP YOUR SALE" ROW IS CLEARED BY THE CARRIER, TOO
+      // (operator, 2026-12-03). That row (`shipment_booked`) used to be
+      // resolved only by confirmDispatch — the manual "I've handed it to the
+      // courier" button. When the parcel was collected and Bob Go's webhook
+      // moved the status, nothing resolved it, so the seller kept an
+      // unclosable "Action needed — Ship your sale" for a parcel already on
+      // the van.
+      //
+      // SCOPED TO THE ONE TYPE ON PURPOSE. An unscoped resolveByEntity here
+      // would also stamp the `shipment_collected` / `shipment_delivered` rows
+      // this very method creates below, clearing each update the moment it
+      // arrives. Any status past PENDING means the parcel left the seller.
+      if (newStatus !== 'PENDING') {
+        void this.notifications
+          .resolveByEntity('transaction', transactionId, {
+            types: ['shipment_booked'],
+          })
+          .catch(() => undefined);
+      }
+
       // Fire-and-forget notification for buyer
       const buyerEmail = transaction.buyer.email;
       const buyerName = transaction.buyer.firstName ?? 'there';

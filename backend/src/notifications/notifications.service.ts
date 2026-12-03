@@ -2164,7 +2164,21 @@ export class NotificationsService {
       iconKey: 'dispatch',
       linkedType: 'transaction',
       linkedId: d.transactionId,
-      dismissible: false,
+      // ⚠️ DISMISSIBLE, BUT STILL PUSHED (operator, 2026-12-03). This row used
+      // to be action-required and unclosable, which left a seller staring at
+      // "Ship your sale · Action needed" on a parcel the COURIER had already
+      // collected: the carrier webhook moves the shipping status but never went
+      // through confirmDispatch, which was the only thing that resolved this
+      // row. The normal path now clears it too (ShippingService
+      // .applyShippingUpdate resolves `shipment_booked` on any forward move),
+      // and this flag is the escape hatch for the case that misses — a seller
+      // can always clear a stale reminder.
+      //
+      // forcePush restores the phone buzz that `dismissible: false` used to
+      // imply: push fires only for action-required rows, so a plain
+      // dismissible:true would have silently stopped telling sellers to ship.
+      dismissible: true,
+      forcePush: true,
     });
   }
 
