@@ -7,6 +7,41 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-03 — BANV GATES A BANK-ACCOUNT CHANGE (FULL DEPLOY `cbd4fa0c`)
+
+Operator: "if the payout has not fired then changing bank details is fine. But BANV has to pass for the system to
+accept the banking details on PEACH. If it does not match the system must refuse to take the new details."
+
+- **There is no payout freeze on a change** — that part was already true and is unchanged. What changed is whether the
+  new account is *accepted*.
+- **BANV is asynchronous**, so "refuse" cannot mean rejecting the PATCH. The submitted quartet is parked in six new
+  `User.pendingBank*` columns and the **live `bank*` columns keep the last verified account** — which is also the payout
+  destination — until the verdict arrives:
+  - **PASS** promotes the pending set into the live columns, clears it, stamps `bankVerifiedAt`, and resolves the
+    "we need your bank details" tasks.
+  - **MISMATCH / FAILED** discards the pending set and leaves the live account **and its `bankVerifiedAt` untouched**.
+    ⚠️ Nulling that stamp (the old behaviour) would take a *good* account offline because somebody typed a wrong number.
+  - No pending change exists on the Ozow rail, or for a member with no SA ID on file (BANV cannot run for them) — those
+    save live and the payout gate keeps them unpayable.
+- ⚠️ **ONE PREDICATE, TWO CALLERS.** `payments/banv-gate.ts` decides whether the gate is live (Peach Payouts configured
+  **and** `peach_payouts_enabled`). Both the save path and `collectDue` call it; when they disagreed, a seller could hold
+  details the payout run reads as unverified and it would present as a stuck payout.
+- `completeProfile` still writes the FIRST account live with `bankVerifiedAt` null — there is no previously verified
+  account for it to protect, and the payout gate holds it anyway.
+- `/users/me` now returns the pending set plus `bankAvsResult`; /profile/edit says "we are checking the account ending
+  ••••1234, payments still go to the account on file" instead of "saved", and shows a rejection banner when the last
+  change was refused.
+- Verified on production: migration `20261203130000_pending_bank_details` applied 12:37; the six columns exist and are
+  nullable; `peach_payouts_enabled = true` and the `PEACH_PAYOUT_*` credentials are present, so **the gate is LIVE** —
+  a seller's bank change is now parked until BANV passes. Zero pending changes in flight at deploy time.
+- Checks: backend **480 suites / 7,044 tests** (two new specs: `bank-details-pending`, `banv-pending-change`),
+  frontend **234 files / 2,542 passed**, `tsc` clean both sides, production build 0.
+- Deployed **full** `cbd4fa0c`; rollback dump `alloutdoor-20261203-123658.dump`; health 200 / 307→`/gate` 200, three
+  services online.
+- **Not built:** any cooling-off window or admin alert on a bank change (the operator explicitly said a change before
+  payout is fine). If that is wanted later it is a separate decision — the rejection path already raises
+  `BANK_VERIFY_MISMATCH` / `BANK_VERIFY_FAILED` alerts.
+
 ## 2026-12-03 — VIEW SWITCH: SEARCH-BAR HEIGHT + SOLID PILL (FRONTEND-ONLY `21ad2ef7`)
 
 Operator: match the Marketplace/Auction/Community switch to the search bar's height, and make its selected segment a
