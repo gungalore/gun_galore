@@ -7,6 +7,33 @@ overwritten.
 
 Last updated: **2026-12-01**.
 
+## 2026-12-04 — OZOW ONLY AT CHECKOUT, AND THE BUTTON READS "SECURE PAY" (FULL DEPLOY `ff5a421a`)
+
+Operator: "we are going to switch to Ozow only. activate Ozow as the only payment and payout method. Name the button
+Secure Pay."
+
+- **Checkout is Ozow-only.** `CHECKOUT_PAYIN_PROVIDERS=ozow` on the box (was `peach`) **and** the
+  `peach_payin_enabled` Setting is now `false` — belt and braces, so an unset env var cannot quietly bring Peach back
+  (an unset env means BOTH rails; the flag is the second gate). Verified live: `GET /api/transactions/payment-methods`
+  returns exactly `[{"provider":"OZOW"}]`.
+- **The CTA is "Secure Pay".** `checkoutCtaLabel` no longer prints the amount — the total is the boldest line in the
+  summary directly above — and it no longer takes `totalCents`, because a label that does not print the total must not
+  accept one. Two specs that found the button by its old name were updated. Shipped chunk verified on the box.
+- ⚠️ **PEACH PAY-OUTS ARE STILL ON, ON PURPOSE.** A transaction's rail is locked at checkout, and three Peach sales
+  still hold money: one **RELEASED and unpaid (R100)**, one HELD (R300 — the Turret Tags sale), one DISPUTED (R10).
+  Turning `peach_payouts_enabled` off now would strand the R100 seller. New sales are Ozow, so all new payouts are
+  Ozow; Peach payouts exist only to settle those three. **Disable Peach payouts once they are settled.**
+- ⚠️ **THE BANV BANK-CHANGE GATE RIDES ON `peach_payouts_enabled`.** BANV is a Peach product, so the "a changed account
+  is only accepted after it verifies" rule (2026-12-03) stops applying the day Peach payouts are switched off — bank
+  changes then save live again, with no ownership check. That is not a bug, it is the rail, but it is the thing to
+  decide about before that flag is flipped: keep Peach payouts on (and keep the gate), or accept manual review.
+- Also unchanged and worth knowing: the Ozow rail's own label is still "Instant EFT" in
+  `payment-rails.service.ts`. With one rail the checkout picker renders nothing, so no buyer sees it — but Ozow now
+  calls that product **Pay by Bank**, so renaming it is a five-minute job if a second rail ever returns.
+- Checks: frontend **234 files / 2,542 passed**, backend untouched, `tsc` clean, production build 0.
+- Deployed **full** `ff5a421a`; rollback dump `alloutdoor-20261204-213604.dump`; health 200 / 307→`/gate` 200, three
+  services online.
+
 ## 2026-12-03 — CARRIER SCANS ON THE TRACKING TIMELINE (BACKEND-ONLY `1f634321`)
 
 Operator: "add it" — after the dispatch-reminder fix, the same screenshot showed the sale reading **Status: Collected**
