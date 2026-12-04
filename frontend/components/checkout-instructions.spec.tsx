@@ -1,8 +1,8 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-// Phase D — the delivery-instructions payload. These mount the REAL
+// Phase D â€” the delivery-instructions payload. These mount the REAL
 // CheckoutForm and pay through its real handleProceed(), asserting what the
 // server would actually receive: the note rides along only when the buyer
 // opted in, and only once they explicitly saved it.
@@ -70,7 +70,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => ({ get: () => null }),
 }));
 
-// Stable getToken identity — the checkout's effects depend on it.
+// Stable getToken identity â€” the checkout's effects depend on it.
 vi.mock('../lib/auth', () => {
   const getToken = async () => 'test-token';
   return { useAuth: () => ({ getToken }) };
@@ -99,7 +99,7 @@ vi.mock('@/components/payments-coming-soon', () => ({
   PaymentsComingSoon: () => null,
 }));
 
-// A picked, priced door option — the real picker needs a network round-trip;
+// A picked, priced door option â€” the real picker needs a network round-trip;
 // this stub makes the form ready so the payload can be inspected.
 vi.mock('@/components/delivery-options-picker', () => ({
   DeliveryOptionsPicker: ({ onSelect }: { onSelect: (option: unknown) => void }) => (
@@ -115,7 +115,7 @@ vi.mock('@/components/delivery-options-picker', () => ({
           deliveryDaysMin: 2,
           deliveryDaysMax: 4,
           label: 'Cheapest Door Delivery',
-          detail: 'Bob Go · estimated 1–2 Mar',
+          detail: 'Bob Go Â· estimated 1â€“2 Mar',
           serviceName: 'Bob Go',
           priceCents: 7500,
         })
@@ -185,7 +185,7 @@ async function waitForReadyPayButton() {
   );
   let pay: HTMLElement | undefined;
   await waitFor(() => {
-    pay = screen.getAllByRole('button', { name: /^pay /i })[0];
+    pay = screen.getAllByRole('button', { name: /secure pay/i })[0];
     expect(pay).toBeTruthy();
     expect((pay as HTMLButtonElement).disabled).toBe(false);
   });
@@ -257,3 +257,4 @@ describe('CheckoutForm delivery instructions', () => {
     expect('deliveryInstructions' in transactionPayloads[0]).toBe(false);
   });
 });
+

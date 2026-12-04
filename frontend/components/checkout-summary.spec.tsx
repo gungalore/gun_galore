@@ -1,10 +1,10 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CheckoutSummary } from './checkout-summary';
 import { formatPrice } from '@/lib/utils';
 
-// Phase B — the sticky order summary. Presentational: totals come from the
+// Phase B â€” the sticky order summary. Presentational: totals come from the
 // host's previewBreakdown(), and the CTA is ONE component shared with the
 // mobile bar so both always agree about whether the buyer can pay.
 
@@ -15,7 +15,7 @@ const priceText = (cents: number) => formatPrice(cents).replace(/\u00a0/g, ' ');
 const ITEM = {
   imageUrl: null,
   title: 'Match saver',
-  meta: 'Good · Shooting accessories',
+  meta: 'Good Â· Shooting accessories',
   sellerUsername: 'seller',
   quantity: 1,
   priceCents: 100_000,
@@ -70,29 +70,30 @@ describe('CheckoutSummary', () => {
     fireEvent.click(cta);
     expect(onSelectAddress).toHaveBeenCalledTimes(1);
     expect(onPay).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: /^pay /i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /secure pay/i })).toBeNull();
   });
 
-  it('shows a disabled "Pay R X" with the plain-language reason when not ready', () => {
+  it('shows a disabled "Secure Pay" with the plain-language reason when not ready', () => {
     renderSummary({
       ready: false,
       blockedReason: 'Choose a delivery option above to continue.',
     });
 
-    const cta = screen.getByRole('button', { name: `Pay ${formatPrice(127_000)}` });
+    const cta = screen.getByRole('button', { name: 'Secure Pay' });
     expect((cta as HTMLButtonElement).disabled).toBe(true);
     expect(
       screen.getByText('Choose a delivery option above to continue.'),
     ).toBeTruthy();
   });
 
-  it('calls onPay from the enabled "Pay R X" CTA when the order is ready', () => {
+  it('calls onPay from the enabled "Secure Pay" CTA when the order is ready', () => {
     const onPay = vi.fn();
     renderSummary({ onPay });
 
-    const cta = screen.getByRole('button', { name: `Pay ${formatPrice(127_000)}` });
+    const cta = screen.getByRole('button', { name: 'Secure Pay' });
     expect((cta as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(cta);
     expect(onPay).toHaveBeenCalledTimes(1);
   });
 });
+

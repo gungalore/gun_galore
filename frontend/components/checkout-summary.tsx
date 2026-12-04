@@ -51,15 +51,18 @@ export interface CheckoutSummaryProps {
 export function checkoutCtaLabel({
   needsAddress,
   submitting,
-  totalCents,
 }: {
   needsAddress: boolean;
   submitting?: boolean;
-  totalCents: number;
 }): string {
   if (needsAddress) return 'Select Delivery Address';
   if (submitting) return 'Setting up payment…';
-  return `Pay ${formatPrice(totalCents)}`;
+  // ⚠️ "SECURE PAY", NOT "PAY R X" (operator, 2026-12-04). The amount is already
+  // the boldest line in the summary this button sits under, and the button now
+  // carries the reassurance instead of repeating it. It is also why the
+  // `totalCents` parameter is gone: a label that no longer prints the total
+  // must not take one, or the next person will assume it does.
+  return 'Secure Pay';
 }
 
 /**
@@ -102,7 +105,7 @@ export function CheckoutCta({
           border: 'none',
         }}
       >
-        {checkoutCtaLabel({ needsAddress, submitting, totalCents })}
+        {checkoutCtaLabel({ needsAddress, submitting })}
       </button>
       {!needsAddress && !ready && blockedReason && (
         <p
