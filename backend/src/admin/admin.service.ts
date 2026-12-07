@@ -1602,7 +1602,6 @@ export class AdminService {
         notifyEmailEnabled: true,
         notifySmsEnabled: true,
         notifyOffersEnabled: true,
-        notifyWhatsappEnabled: true,
         channelPrefsPromptedAt: true,
 
         termsAcceptedAt: true,

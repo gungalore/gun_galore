@@ -470,7 +470,6 @@ export class AccountClosureService {
           // and the phone is gone.
           notifyEmailEnabled: false,
           notifySmsEnabled: false,
-          notifyWhatsappEnabled: false,
           // ⚠️ NOT TOUCHED, EACH FOR ITS OWN REASON:
           //   isBanned / bannedAt  — closing is not misconduct.
           //   userId              — tombstoned later, by the webhook.

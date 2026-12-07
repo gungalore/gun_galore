@@ -17,7 +17,6 @@ import { MotivationRetentionService } from '../motivations/motivation-retention.
 import { LicenceCentreRetentionService } from '../licence-centre/licence-centre-retention.service';
 import { KycService } from '../kyc/kyc.service';
 import { AccountClosureService } from './account-closure.service';
-import { FLAGS, SettingsService } from '../settings/settings.service';
 import { BanvService } from '../payments/banv.service';
 
 /**
@@ -137,14 +136,6 @@ function sha256(value: string): string {
 const AVATAR_MIME_RE = /^image\/(jpeg|png|webp)$/;
 const AVATAR_MAX_BYTES = 10 * 1024 * 1024;
 
-// ⚠️ `notifyFallbackChannel` is CLIENTSIDE-DEAD as of 2026-10-17. It was
-// exposed in Settings as "if a message can't be delivered, try…" but no
-// dispatch path ever read it, so the picker promised behaviour that did not
-// exist. Retries are per-channel and already wired: the email outbox, the SMS
-// retry cron and the WhatsApp retry cron. The column/enum stay in the schema
-// (no migration) in case a real cross-channel fallback is built later; the
-// API no longer accepts or returns it.
-
 @Injectable()
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
@@ -183,10 +174,6 @@ export class UsersService {
     // @Global CloudinaryModule — profile photos are public by design and go
     // to the CDN. Identity documents deliberately do not; see setAvatar.
     private readonly cloudinary: CloudinaryService,
-    // @Global SettingsModule — only read here for `whatsappChannelEnabled` on
-    // /users/me, so the channel-prefs sheet can grey the WhatsApp switch out
-    // without a frontend deploy when the flag flips.
-    private readonly settings: SettingsService,
     // @Global PeachModule. Optional for positional test harnesses; production
     // always resolves it.
     @Optional()
@@ -632,7 +619,6 @@ export class UsersService {
           // would use is the sentinel above.
           notifyEmailEnabled: false,
           notifySmsEnabled: false,
-          notifyWhatsappEnabled: false,
 
           ...(payoutDue === 0
             ? {
@@ -1160,9 +1146,7 @@ export class UsersService {
       where: { id: userId },
       select: {
         id: true,
-        username: true,
         phone: true,
-        phoneVerified: true,
         phoneOtpHash: true,
         phoneOtpExpiresAt: true,
         phoneOtpAttempts: true,
@@ -1226,27 +1210,6 @@ export class UsersService {
         phoneOtpAttempts: 0,
       },
     });
-
-    // ⚠️ THE WHATSAPP WELCOME FIRES HERE, NOT AT SIGN-UP. This is the first
-    // instant a VERIFIED number exists on the account, and WhatsApp will not
-    // send without one — so the obvious home for a welcome (auth.service.ts's
-    // verifyEmail, the once-per-account transition) is a place where it would
-    // no-op forever with nothing failing. See the note left there.
-    //
-    // Fire-and-forget: a welcome must never cost the member the phone
-    // verification they actually came here to do. It no-ops on its own for
-    // anyone who has not opted into WhatsApp or while the kill switch is off.
-    // Wrapped in Promise.resolve().then() rather than a bare `void x.catch()`:
-    // a SYNCHRONOUS throw (a missing collaborator, a bad argument) escapes
-    // `.catch()` entirely and would surface to the member as a failed phone
-    // verification — the one thing this must never cost them.
-    void Promise.resolve()
-      .then(() => this.notifications.welcomeWhatsapp({
-        userId,
-        phone: user.phone,
-        name: user.username,
-      }))
-      .catch(() => undefined);
 
     return { verified: true };
   }
@@ -1590,39 +1553,30 @@ export class UsersService {
 
   // ─────────────────── Notification preferences (Phase 2) ────────────
   // Per-channel mute. The in-app inbox is always on; web-push is managed
-  // per-device. Email, SMS and WhatsApp are settable here. WhatsApp carries
-  // sales and document notifications only — shipping is Bob Go's.
+  // per-device. Email and SMS are settable here.
   async updateNotificationPrefs(
     userId: string,
     prefs: {
       emailEnabled?: boolean;
       smsEnabled?: boolean;
-      whatsappEnabled?: boolean;
     },
     // Where this write came from, for the append-only NotificationConsent
-    // audit trail Meta requires evidence of opt-in against. Defaults to the
-    // settings-page origin; the signup sheet passes 'signup_sheet' via its
-    // own controller route so the two can never be confused.
+    // audit trail. Defaults to the settings-page origin; the signup sheet
+    // passes 'signup_sheet' via its own controller route so the two can
+    // never be confused.
     source: 'signup_sheet' | 'profile_settings' | 'admin' = 'profile_settings',
   ) {
     const data: {
       notifyEmailEnabled?: boolean;
       notifySmsEnabled?: boolean;
-      notifyWhatsappEnabled?: boolean;
     } = {};
     if (typeof prefs.emailEnabled === 'boolean')
       data.notifyEmailEnabled = prefs.emailEnabled;
     if (typeof prefs.smsEnabled === 'boolean')
       data.notifySmsEnabled = prefs.smsEnabled;
-    if (typeof prefs.whatsappEnabled === 'boolean')
-      data.notifyWhatsappEnabled = prefs.whatsappEnabled;
     // ⚠️ At least one of EMAIL or SMS has to survive the patch, or the
     // member has silenced every way we have of telling them their order
-    // shipped. NEITHER of the other two counts towards that floor:
-    //   * WhatsApp carries SALES and DOCUMENT notifications only. A member
-    //     sitting on WhatsApp alone would never hear about a shipping event,
-    //     a payment, a KYC step or a dealer hand-off — and it stays
-    //     operator-gated (whatsapp_enabled) on top of that.
+    // shipped. Neither channel can stand in for the other.
     //
     // ⚠️ AND THE FLOOR IS ENFORCED IN THE `where`, NOT AFTER A READ. Reading
     // the row, deciding, then writing leaves a window: two tabs flipping email
@@ -1669,12 +1623,12 @@ export class UsersService {
       }
 
       // ⚠️ APPEND-ONLY, ONE ROW PER CHANNEL THIS CALL ACTUALLY SET. This is
-      // the Meta-audit consent trail (CLAUDE.md, the channel-preferences
+      // the consent audit trail (CLAUDE.md, the channel-preferences
       // sheet) — never update a row in place, the trail across time is the
       // whole point.
       const consentRows: {
         userId: string;
-        channel: 'EMAIL' | 'SMS' | 'WHATSAPP';
+        channel: 'EMAIL' | 'SMS';
         enabled: boolean;
         source: string;
       }[] = [];
@@ -1692,13 +1646,6 @@ export class UsersService {
           enabled: prefs.smsEnabled,
           source,
         });
-      if (typeof prefs.whatsappEnabled === 'boolean')
-        consentRows.push({
-          userId,
-          channel: 'WHATSAPP',
-          enabled: prefs.whatsappEnabled,
-          source,
-        });
       if (consentRows.length > 0) {
         await this.prisma.notificationConsent.createMany({ data: consentRows });
       }
@@ -1709,7 +1656,6 @@ export class UsersService {
       select: {
         notifyEmailEnabled: true,
         notifySmsEnabled: true,
-        notifyWhatsappEnabled: true,
       },
     });
     if (!row) throw new NotFoundException('User not found');
@@ -1754,7 +1700,7 @@ export class UsersService {
   // Stamps `channelPrefsPromptedAt` the first time the sheet is shown — by a
   // submit OR a dismiss, either counts, which is why the caller for both
   // paths is this one idempotent method. Server-side, not localStorage: it
-  // is half of the Meta-audit consent record (the other half is the
+  // is half of the consent audit record (the other half is the
   // NotificationConsent row itself), and "shown once" has to survive a
   // reinstall or a second device.
   //
@@ -1769,12 +1715,28 @@ export class UsersService {
     });
   }
 
-  // Read-only helper for /users/me: whether the WhatsApp switch on the
-  // channel-prefs sheet and on /profile should render live or "coming soon".
-  // Mirrors the same `whatsapp_enabled` flag the send-side seam checks, so
-  // the sheet never offers a channel that cannot actually be turned on.
-  async isWhatsappChannelEnabled(): Promise<boolean> {
-    return this.settings.get(FLAGS.whatsappEnabled);
+  // ─────────────────── PWA install stamp (2026-12-07) ─────────────────
+  // Stamped the first time the member's browser reports that the site is
+  // running as the installed app (the `appinstalled` event). The
+  // confirm-receipt ladder reads it to decide whether a push reminder can
+  // land in the installed app; a browser-only member gets the direct SMS
+  // from phase 1 instead.
+  //
+  // ⚠️ Idempotent — never overwrites an existing stamp. The client calls
+  // this on every launch, and the FIRST install is the fact worth recording.
+  async markPwaInstalled(userId: string): Promise<{
+    pwaInstalledAt: Date | null;
+  }> {
+    await this.prisma.user.updateMany({
+      where: { id: userId, pwaInstalledAt: null },
+      data: { pwaInstalledAt: new Date() },
+    });
+    const row = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { pwaInstalledAt: true },
+    });
+    if (!row) throw new NotFoundException('User not found');
+    return { pwaInstalledAt: row.pwaInstalledAt };
   }
 
   // Seller default parcel size (Phase 6 P6.3). Each field is independently

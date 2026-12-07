@@ -203,7 +203,6 @@ export function SplitWorkspace({
   return (
     <div
       className="gg-split"
-      data-collapsed={collapsed ? 'true' : undefined}
       data-flipping={flipping ? 'true' : undefined}
     >
       <div

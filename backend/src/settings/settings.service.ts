@@ -420,22 +420,6 @@ export const FLAGS = {
     },
   } as FlagDefinition<number>,
 
-  // ─── WhatsApp comms (W0) ─────────────────────────────────────────
-  // ⚠️ Also in admin-settings.service.ts — both registries, or neither.
-  //
-  // The kill switch for the entire WhatsApp rail. OFF = nothing goes out over
-  // WhatsApp no matter what any member has on `notifyWhatsappEnabled`.
-  // ⚠️ DEFAULT ON since 2026-11-19 (operator): WhatsApp is the primary sales
-  // channel. The explicit Setting row still wins when an operator turns it
-  // off for an incident; this only removes the "forgot to flip it" failure on
-  // a fresh environment. Scope is sales/document notifications only —
-  // shipping is Bob Go's.
-  whatsappEnabled: {
-    key: 'whatsapp_enabled',
-    default: true,
-    parse: (s) => s === 'true' || s === '1',
-  } as FlagDefinition<boolean>,
-
   // ─── Community feed (see docs/design/community-feed/spec.md) ─────
   // ⚠️ Also in admin-settings.service.ts — both registries, or neither.
   //

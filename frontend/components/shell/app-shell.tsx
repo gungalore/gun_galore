@@ -27,10 +27,17 @@ import { ShellScrollProvider } from '@/components/shell/shell-scroll';
 import { ShellStepProvider } from '@/components/shell/shell-step';
 import { SplitWorkspace } from '@/components/split-workspace';
 import { hasShell } from '@/lib/shell-routes';
+import { usePwaInstalled } from '@/lib/use-pwa-installed';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const paneRef = useRef<HTMLDivElement>(null);
+
+  // Stamp the member as running the installed app. Side-effect only — the hook
+  // renders nothing and swallows failures, so it cannot block or re-render the
+  // shell. It must stay ABOVE the early return: hooks cannot run conditionally,
+  // and a statutory page (no shell) still counts as an installed launch.
+  usePwaInstalled();
 
   // Admin has its own chrome; /witness and /consent are statutory statements
   // that must carry no marketplace furniture at all; the Clerk pages and the

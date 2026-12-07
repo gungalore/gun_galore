@@ -18,7 +18,7 @@
 // someone adds a route and forgets to register it.
 //
 // ⚠️ ADD A ROUTE HERE WHEN IT GAINS A FORM. The cost of forgetting is a seller
-// losing a half-typed listing because they checked WhatsApp and came back to a
+// losing a half-typed listing because they switched apps and came back to a
 // reloaded page. That is the one failure mode this whole feature must not have.
 //
 // ⚠️ AND IT IS NOT ONLY "FORMS". /scan is a live camera pipeline, /checkout is

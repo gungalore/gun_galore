@@ -121,8 +121,9 @@ export default function MotivationSellerConsent({
    *
    * ⚠️ DEFAULTS TO WHAT THIS ALWAYS DID — both to the seller — so an applicant
    * who ignores the boxes gets exactly the old behaviour. The last two go to
-   * THEM, for a seller standing beside them or on WhatsApp, and neither needs
-   * a seller contact detail; the server validates per channel for that reason.
+   * THEM, for a seller standing beside them or receiving the forwarded link,
+   * and neither needs a seller contact detail; the server validates per
+   * channel for that reason.
    */
   const [channels, setChannels] = useState({
     sellerSms: true,

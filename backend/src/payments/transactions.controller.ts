@@ -609,7 +609,7 @@ export class TransactionsController {
   // ---------------------------------------------------------------
   // Private Arrangement handover (Phase 4 W2). Funds stay HELD: the seller
   // marks "delivered", the buyer confirms "received" (releases the payout),
-  // or either party disputes (freezes + admin). All in-app + WhatsApp.
+  // or either party disputes (freezes + admin). All in-app.
   // ---------------------------------------------------------------
   @Post(':id/private-arrange/delivered')
   @UseGuards(AuthGuard)

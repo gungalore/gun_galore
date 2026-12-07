@@ -17,7 +17,6 @@ import { AdminHealthService } from '../admin/admin-health.service';
 import { AdminAlertReconcilerService } from '../admin/admin-alert-reconciler.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SmsService } from '../sms/sms.service';
-import { WhatsappService } from '../whatsapp/whatsapp.service';
 import { decideOpsAlert } from './ops-alert-decision';
 import { PushService } from '../push/push.service';
 import { ZohoBooksService } from '../zoho/zoho-books.service';
@@ -67,7 +66,6 @@ export class TasksService {
     private readonly adminCredits: AdminCreditsService,
     private readonly notifications: NotificationsService,
     private readonly sms: SmsService,
-    private readonly whatsapp: WhatsappService,
     private readonly push: PushService,
     private readonly zohoBooks: ZohoBooksService,
     private readonly savedSearches: SavedSearchesService,
@@ -977,50 +975,6 @@ export class TasksService {
     }
   }
 
-  // Every 10 min — the WhatsApp counterpart of the SMS retry above. Without
-  // this, a transient Meta failure was parked as FAILED forever and the
-  // outage alert (raised only from retryFailed) could never fire.
-  @Cron(CronExpression.EVERY_10_MINUTES)
-  async retryFailedWhatsapp() {
-    try {
-      // The kill switch must also stop queued retries — otherwise turning
-      // WhatsApp off would still let yesterday's failures leave the building.
-      if (!(await this.settings.get(FLAGS.whatsappEnabled))) return;
-      const r = await this.whatsapp.retryFailed();
-      if (r.sent > 0 || r.exhausted > 0) {
-        this.logger.log(
-          `WhatsApp retry: ${r.sent} sent, ${r.exhausted} exhausted of ${r.retried}`,
-        );
-      }
-    } catch (err) {
-      this.logger.warn(`retryFailedWhatsapp failed: ${(err as Error).message}`);
-    } finally {
-      await this.recordCronRun('whatsapp-retry');
-    }
-  }
-
-  // Every 10 min — WhatsApp primary-channel safety net. A sales message Meta
-  // has not delivered after one hour falls back to SMS + email; one that was
-  // delivered but is still unread after 12 hours gets a reminder. The method
-  // stamps each log row so a nudge fires once.
-  @Cron(CronExpression.EVERY_10_MINUTES)
-  async whatsappFallbackNudges() {
-    try {
-      const r = await this.notifications.processWhatsappFallbacks();
-      if (r.undelivered > 0 || r.unread > 0) {
-        this.logger.log(
-          `WhatsApp fallback: ${r.undelivered} undelivered, ${r.unread} unread`,
-        );
-      }
-    } catch (err) {
-      this.logger.warn(
-        `whatsappFallbackNudges failed: ${(err as Error).message}`,
-      );
-    } finally {
-      await this.recordCronRun('whatsapp-fallback-nudges');
-    }
-  }
-
   // Hourly — self-heal FAILED/stranded commission invoices + missing
   // subscription sales receipts (previously manual-retry only; a Zoho
   // outage during a release window would silently leave holes in Books).
@@ -1277,20 +1231,22 @@ export class TasksService {
     await this.recordCronRun('dispatch-sla');
   }
 
-  // P5.3 — stuck HELD funds: courier orders delivered >72h ago that the buyer
+  // P5.3 — stuck HELD funds: courier orders delivered >24h ago that the buyer
   // never confirmed. Raises a one-shot admin alert (NO auto-release — operator
   // decision); the admin reviews + manually releases from the dossier. Hourly,
   // heartbeat in finally.
   @Cron(CronExpression.EVERY_HOUR)
   async stuckHeldFundsSweep() {
-    // 48h confirm-receipt nudge FIRST (self-heals forgetful buyers before the
-    // 72h admin alert below has to involve a human). Separate try so one pass
-    // failing never blocks the other.
+    // Two-phase confirm-receipt ladder FIRST (phase 1 at 12h: push, falling
+    // back to SMS when there is no push/app; phase 2 at 24h: email + SMS —
+    // self-heals forgetful buyers before the admin alert below has to involve
+    // a human). Separate try so one pass failing never blocks the other.
     try {
       const nudge = await this.dispatchSla.nudgeUnconfirmedReceipt();
-      if (nudge.nudged > 0) {
+      if (nudge.nudged > 0 || nudge.finalNudged > 0) {
         this.logger.log(
-          `Confirm-receipt nudge: ${nudge.nudged} of ${nudge.scanned} buyer(s)`,
+          `Confirm-receipt ladder: ${nudge.nudged} first reminder(s), ` +
+            `${nudge.finalNudged} final reminder(s) of ${nudge.scanned} buyer(s)`,
         );
       }
     } catch (err) {

@@ -7,9 +7,6 @@ import { PushService } from '../push/push.service';
 import { Saps534Service, Saps534Data } from '../payments/saps534.service';
 import { buyerBreakdown, sellerBreakdown } from '../payments/fee-presentation';
 import { EMAIL_FROM, SUPPORT_EMAIL } from '../common/brand';
-import { WhatsappService } from '../whatsapp/whatsapp.service';
-import { SettingsService, FLAGS } from '../settings/settings.service';
-import { orderRef } from '../common/order-reference';
 
 // Compile-time list of the entity types we can link a Notification
 // row to. Used by resolveByEntity() callers so typos don't sit silently
@@ -77,23 +74,6 @@ interface PersistOpts {
 // way). The From header is different — it also carries the sending DOMAIN,
 // which changes at the domain migration.
 const FROM = EMAIL_FROM;
-
-// Sales-driving WhatsApp templates whose delivery/read state is worth a
-// fallback. Informational templates (payout released, refund issued) are
-// deliberately excluded: there is no action to chase.
-const WHATSAPP_SALES_TEMPLATES = [
-  'new_sale_seller',
-  'new_sale_seller_courier',
-  'sale_accept_reminder_seller',
-  'offer_received_seller',
-  'offer_accepted_buyer',
-  'offer_countered_buyer',
-  'bid_outbid_buyer',
-  'auction_won_buyer',
-  'private_arrange_seller_handover',
-  'private_arrange_buyer_confirm',
-  'private_arrange_buyer_reminder',
-] as const;
 
 // Card-refund settlement window, quoted to buyers. ONE constant because the
 // same promise was being made in three different ways — emails said "5–10
@@ -403,7 +383,7 @@ export interface SaleDetails {
    * for backwards-compat with any caller that doesn't pass it.
    */
   acceptActionUrl?: string;
-  /** Raw one-use token for the courier WhatsApp URL button (never rendered in body). */
+  /** Raw one-use token for the courier one-tap accept link (never rendered in body). */
   acceptActionToken?: string;
 }
 
@@ -480,8 +460,6 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
     private readonly push: PushService,
     private readonly saps534: Saps534Service,
-    private readonly whatsapp: WhatsappService,
-    private readonly settings: SettingsService,
   ) {
     const key = process.env.RESEND_API_KEY;
     this.resend = key ? new Resend(key) : null;
@@ -585,6 +563,17 @@ export class NotificationsService {
           );
         });
     }
+  }
+
+  /**
+   * True when push can actually reach this member for buyer events: VAPID is
+   * configured and at least one device is subscribed to the BUYER category.
+   * The confirm-receipt ladder uses this to decide whether the 12h reminder
+   * must fall back to SMS.
+   */
+  async pushEnabledFor(userId: string): Promise<boolean> {
+    if (!this.push.isReady()) return false;
+    return this.push.hasActiveSubscription(userId, 'BUYER');
   }
 
   /**
@@ -954,7 +943,7 @@ export class NotificationsService {
     hoursLeft: number;
     /** One-tap accept/reject link (TRANSACTION_ACCEPT token) when minted. */
     actionUrl?: string;
-    /** The raw token behind actionUrl, for the WhatsApp a<token> link. */
+    /** The raw token behind actionUrl, for the one-tap a<token> link. */
     actionToken?: string;
   }) {
     const overdue = d.hoursLeft <= 0;
@@ -1004,17 +993,6 @@ export class NotificationsService {
         : `ALL Outdoor: ~${d.hoursLeft}h left to accept/decline your sale of ${truncate(d.listingTitle, 24)}. One tap: ${url}`,
       `accept-reminder-${d.transactionId}${overdue ? '-overdue' : ''}`,
       {
-        whatsapp: {
-          templateKey: 'sale_accept_reminder_seller',
-          vars: {
-            ref: orderRef({ id: d.transactionId }),
-            code: d.actionToken
-              ? `a${d.actionToken}`
-              : `t${d.transactionId}`,
-            // Extra var for the inbound quick-reply handler.
-            txId: d.transactionId,
-          },
-        },
       },
     );
   }
@@ -1410,75 +1388,9 @@ export class NotificationsService {
             ? `ALL Outdoor: New sale! ${truncate(d.listingTitle, 36)} - R${(d.sellerPayout / 100).toFixed(0)}. Collection sale - arrange pickup with the buyer. See email.`
             : `ALL Outdoor: New sale! ${truncate(d.listingTitle, 40)} - R${(d.sellerPayout / 100).toFixed(0)} payout pending dispatch. Check email for details.`;
 
-    // ── CHANNEL ORDER: WhatsApp → SMS + email ─────────────────────
-    //
-    // WhatsApp is the primary sales channel for the seller's accept
-    // decision. SMS and email are FALLBACKS, not parallel copies: if the
-    // WhatsApp template is accepted by Meta, the seller has the one-tap
-    // Accept/Decline in front of them and does not get three versions of
-    // the same sale.
-    //
-    // ⚠️ EMAIL IS INSIDE THE FALLBACK, NOT ABOVE IT. The old order sent email
-    // unconditionally and only then tried WhatsApp, so the "primary" channel
-    // was the third thing the seller saw. The fallback pair below is sent
-    // together when WhatsApp is ineligible or fails, because a seller with
-    // no WhatsApp must still get both the record (email) and the one-tap
-    // link (SMS).
-    const whatsapp: {
-      templateKey: string;
-      vars: Record<string, string>;
-    } =
-      isDealerTransfer || isCollection || isPrivateArrange
-        ? {
-            templateKey: 'new_sale_seller',
-            vars: {
-              ref: orderRef({
-                id: d.transactionId,
-                orderReference: d.orderReference,
-              }),
-              // a<token> opens the signed-out accept page; t<txId> is the
-              // fallback when the token mint failed.
-              code: d.acceptActionToken
-                ? `a${d.acceptActionToken}`
-                : `t${d.transactionId}`,
-              txId: d.transactionId,
-            },
-          }
-        : d.acceptActionToken
-          ? {
-              templateKey: 'new_sale_seller_courier',
-              vars: {
-                ref: orderRef({
-                  id: d.transactionId,
-                  orderReference: d.orderReference,
-                }),
-                acceptToken: d.acceptActionToken,
-                txId: d.transactionId,
-              },
-            }
-          : {
-              templateKey: 'new_sale_seller',
-              vars: {
-                ref: orderRef({
-                  id: d.transactionId,
-                  orderReference: d.orderReference,
-                }),
-                code: `t${d.transactionId}`,
-                txId: d.transactionId,
-              },
-            };
-
+    // Email + SMS go together: the email is the record, the SMS carries the
+    // one-tap accept link. Only those two channels are used (2026-12-07).
     const reference = `new-sale-${d.transactionId}`;
-    const sentOnWhatsapp = await this.tryWhatsapp(
-      d.sellerPhone ?? '',
-      whatsapp,
-      reference,
-    );
-    if (sentOnWhatsapp) return;
-
-    // WhatsApp was ineligible or failed. Send the record and the one-tap
-    // SMS link together; `sendSms` is called WITHOUT the whatsapp option so
-    // it cannot retry the channel that just failed.
     await this.send(d.sellerEmail, 'New sale: ' + d.listingTitle, html);
     await this.sendSms(d.sellerPhone, smsBody, reference);
   }
@@ -1924,10 +1836,6 @@ export class NotificationsService {
       `ALL Outdoor: Your ${truncate(d.listingTitle, 25)} is booked into stock at ${truncate(d.dealerName, 30)} (${d.dealerPhone}). Contact the seller to arrange your transfer.`,
       `stocked-${d.transactionId}`,
       {
-        whatsapp: {
-          templateKey: 'dealer_collection_ready_buyer',
-          vars: { ref: orderRef({ id: d.transactionId }), txId: d.transactionId },
-        },
       },
     );
   }
@@ -2091,10 +1999,6 @@ export class NotificationsService {
       `ALL Outdoor: Payout of R${(d.sellerPayout / 100).toFixed(0)} for ${truncate(d.listingTitle, 40)} is on the way. Allow 2-3 business days.`,
       `payout-${d.transactionId}`,
       {
-        whatsapp: {
-          templateKey: 'payment_released_seller',
-          vars: { ref: orderRef({ id: d.transactionId }), txId: d.transactionId },
-        },
       },
     );
   }
@@ -2154,7 +2058,7 @@ export class NotificationsService {
   }) {
     // In-app only. Bob Go owns every shipping message: it emails the seller
     // the PDF waybill at creation and sends the tracking updates. AllOutdoor
-    // must not also send WhatsApp/email/SMS here or the seller gets doubles.
+    // must not also send email/SMS here or the seller gets doubles.
     await this.persistByEmail(d.sellerEmail, {
       category: 'SELLER',
       type: 'shipment_booked',
@@ -2333,20 +2237,6 @@ export class NotificationsService {
           ? `ALL Outdoor: R${(d.buyerTotal / 100).toFixed(0)} refund approved for ${truncate(d.listingTitle, 30)}. Add your bank details on your profile so we can pay it: ${this.appUrl}/profile/edit`
           : `ALL Outdoor: Refund of R${(d.buyerTotal / 100).toFixed(0)} for ${truncate(d.listingTitle, 40)} issued. Allow ${d.manualEft ? '1-3 business days' : REFUND_ETA_SMS}.`,
         `refund-${d.transactionId}`,
-        // The WhatsApp template says the refund is on its way. That is false
-        // when we still need bank details, so that branch stays SMS-only
-        // (its copy asks for the details) until a dedicated template exists.
-        d.needsBankDetails
-          ? undefined
-          : {
-              whatsapp: {
-                templateKey: 'refund_issued_buyer',
-                vars: {
-                  ref: orderRef({ id: d.transactionId }),
-                  txId: d.transactionId,
-                },
-              },
-            },
       );
     }
   }
@@ -2711,18 +2601,6 @@ export class NotificationsService {
           : `ALL Outdoor: ${truncate(d.buyerName, 20)} offered R${Math.round(d.offerAmount / 100)} on ${truncate(d.listingTitle, 28)}. Accept/decline/counter: ${d.actionUrl}`,
         `offer-${d.offerId}`,
         {
-          whatsapp: {
-            templateKey: 'offer_received_seller',
-            // Extra vars for the inbound quick-reply handler and the
-            // post-lock dynamic URL (a<actionToken>). The approved template
-            // is still the static /t/r list link, so `code` is inert for now.
-            vars: {
-              offerId: d.offerId,
-              code: d.actionUrl
-                ? `a${d.actionUrl.split('/').pop()}`
-                : 'r',
-            },
-          },
         },
       );
     }
@@ -2842,15 +2720,6 @@ export class NotificationsService {
         `ALL Outdoor: Your offer R${Math.round(d.acceptedAmount / 100)} on ${truncate(d.listingTitle, 30)} was accepted. Pay within 24h: ${d.actionUrl}`,
         `offer-acc-${d.offerId}`,
         {
-          whatsapp: {
-            templateKey: 'offer_accepted_buyer',
-            vars: {
-              offerId: d.offerId,
-              code: d.actionUrl
-                ? `a${d.actionUrl.split('/').pop()}`
-                : 'y',
-            },
-          },
         },
       );
     }
@@ -2947,15 +2816,6 @@ export class NotificationsService {
         `ALL Outdoor: Seller countered at R${Math.round(d.counterAmount / 100)} on ${truncate(d.listingTitle, 28)}. Accept/decline within 24h: ${d.actionUrl}`,
         `counter-${d.offerId}`,
         {
-          whatsapp: {
-            templateKey: 'offer_countered_buyer',
-            vars: {
-              offerId: d.offerId,
-              code: d.actionUrl
-                ? `a${d.actionUrl.split('/').pop()}`
-                : 'y',
-            },
-          },
         },
       );
     }
@@ -3325,15 +3185,6 @@ export class NotificationsService {
         smsBody,
         `outbid-${listingId ?? 'x'}-${newAmount}`,
         {
-          whatsapp: {
-            templateKey: 'bid_outbid_buyer',
-            vars: {
-              listingId: listingId ?? '',
-              code: actionUrl
-                ? `a${actionUrl.split('/').pop()}`
-                : 'w',
-            },
-          },
         },
       );
     }
@@ -3535,15 +3386,6 @@ export class NotificationsService {
         `ALL Outdoor: You WON ${truncate(listingTitle, 26)} for R${(amount / 100).toFixed(0)}. Pay within 24h: ${url}`,
         `auction-won-${listingId ?? 'x'}`,
         {
-          whatsapp: {
-            templateKey: 'auction_won_buyer',
-            vars: {
-              listingId: listingId ?? '',
-              code: actionUrl
-                ? `a${actionUrl.split('/').pop()}`
-                : 'w',
-            },
-          },
         },
       );
     }
@@ -3690,8 +3532,7 @@ export class NotificationsService {
 
   /**
    * STORE_PICKUP only — the parcel has reached the Pargo counter. Tells the
-   * buyer to collect it. No WhatsApp template exists for this yet, so it rides
-   * the SMS rail.
+   * buyer to collect it, over the SMS rail.
    */
   async shippingReadyForPickup(
     buyerEmail: string,
@@ -4208,38 +4049,62 @@ export class NotificationsService {
   }
 
   // ---------------------------------------------------------------
-  // Courier confirm-receipt nudge (48h after DELIVERED, buyer never
-  // confirmed, funds still HELD). Sits UNDER the 72h stuck-funds admin
-  // alert — a gentle self-heal reminder so a forgetful buyer releases the
-  // seller's money without a human chasing them. The dispute route is
-  // mentioned ONLY for an item that never arrived; condition issues are
-  // between the buyer and the seller.
+  // Courier confirm-receipt reminder ladder (operator, 2026-12-07).
+  //
+  // T=0: shippingDelivered() writes the in-app "Delivered — confirm receipt"
+  // row and pushes it. Phase 1 (12h later, still HELD and unconfirmed) sends a
+  // push reminder; when the buyer has no push subscription or is not in the
+  // installed app it also sends the SMS with the direct confirm link. Phase 2
+  // (12h after phase 1) sends SMS + email. Confirming resolves the in-app row
+  // and stops the ladder; there is no auto-release.
   // ---------------------------------------------------------------
-  async confirmReceiptNudgeBuyer(d: {
+  async confirmReceiptFirstReminder(d: {
+    transactionId: string;
+    buyerId: string;
     buyerEmail: string;
     buyerName: string;
     buyerPhone?: string | null;
     listingTitle: string;
-    transactionId: string;
-    hoursElapsed: number;
+    pushEnabled: boolean;
+    appInstalled: boolean;
   }) {
     const txUrl = `${this.appUrl}/transactions/${d.transactionId}`;
-    await this.persistByEmail(d.buyerEmail, {
-      category: 'BUYER',
-      type: 'confirm_receipt_nudge',
-      title: 'Confirm your delivery',
-      body: `${d.listingTitle} was marked delivered. Please confirm you received it. If it never arrived, raise a dispute within 24 hours.`,
-      url: `/transactions/${d.transactionId}`,
-      iconKey: 'transaction',
-      linkedType: 'transaction',
-      linkedId: d.transactionId,
-      dismissible: false,
-      forcePush: true,
-    });
+    if (d.pushEnabled) {
+      void this.push
+        .sendToUser(d.buyerId, 'BUYER', {
+          title: 'Delivered — confirm receipt',
+          body: `${d.listingTitle} was delivered. Please confirm you received it.`,
+          url: `/transactions/${d.transactionId}`,
+          tag: `transaction:${d.transactionId}`,
+        })
+        .catch((err) => {
+          this.logger.debug(
+            `confirm-receipt push for ${d.transactionId} failed silently: ${(err as Error).message}`,
+          );
+        });
+    }
+    if (!d.pushEnabled || !d.appInstalled) {
+      await this.sendSms(
+        d.buyerPhone,
+        `ALL Outdoor: ${truncate(d.listingTitle, 22)} delivered. Please confirm receipt: ${txUrl}`,
+        `confirm-receipt-12h-${d.transactionId}`,
+        { critical: true },
+      );
+    }
+  }
+
+  async confirmReceiptFinalReminder(d: {
+    transactionId: string;
+    buyerEmail: string;
+    buyerName: string;
+    buyerPhone?: string | null;
+    listingTitle: string;
+  }) {
+    const txUrl = `${this.appUrl}/transactions/${d.transactionId}`;
     const html = this.email({
       status: { tone: 'pending', label: 'Action needed' },
       headline: 'Confirm you received your order',
-       body: `Hi ${b(d.buyerName)}, ${b(d.listingTitle)} was marked delivered. Please confirm you received it. If it never arrived, <b>raise a dispute</b> from the same page — for condition or description issues, message the seller from the order page.`,
+      body: `Hi ${b(d.buyerName)}, ${b(d.listingTitle)} was marked delivered. Please confirm you received it. If it never arrived, <b>raise a dispute</b> from the same page — for condition or description issues, message the seller from the order page.`,
       rows: [
         { label: 'Reference', value: d.transactionId.slice(-8).toUpperCase() },
       ],
@@ -4248,13 +4113,14 @@ export class NotificationsService {
     });
     await this.send(
       d.buyerEmail,
-      'Action needed: confirm you received ' + d.listingTitle,
+      'Reminder: confirm you received ' + d.listingTitle,
       html,
     );
     await this.sendSms(
       d.buyerPhone,
-      `ALL Outdoor: ${truncate(d.listingTitle, 22)} delivered. Confirm receipt within 24h, or dispute if it never arrived: ${txUrl}`,
-      `confirm-receipt-nudge-${d.transactionId}`,
+      `ALL Outdoor reminder: ${truncate(d.listingTitle, 22)} delivered. Confirm receipt: ${txUrl}`,
+      `confirm-receipt-24h-${d.transactionId}`,
+      { critical: true },
     );
   }
 
@@ -4569,8 +4435,8 @@ export class NotificationsService {
   // Seller: a Private Arrangement sale is paid — meet the buyer, tap "Item
   // delivered" after the handover. Funds are held until the buyer confirms.
   //
-  // ⚠️ THIS IS THE SELLER'S ONLY ACCEPT-TIME MESSAGE (email + SMS + WhatsApp +
-  // in-app) and it carries the buyer's contact details: privateArrangeContactReveal
+  // ⚠️ THIS IS THE SELLER'S ONLY ACCEPT-TIME MESSAGE (email + SMS + in-app)
+  // and it carries the buyer's contact details: privateArrangeContactReveal
   // deliberately no longer duplicates it.
   async privateArrangeSellerHandover(d: {
     sellerEmail: string;
@@ -4621,18 +4487,14 @@ export class NotificationsService {
       `ALL Outdoor: ${truncate(d.listingTitle, 24)} sold to ${truncate(d.buyerName, 18)}${d.buyerPhone ? ' ' + d.buyerPhone : ''}. Meet, then tap Item delivered.${d.actionUrl ? ` ${d.actionUrl}` : ''}`,
       `pa-handover-${d.transactionId}`,
       {
-        whatsapp: {
-          templateKey: 'private_arrange_seller_handover',
-          vars: { ref: orderRef({ id: d.transactionId }), txId: d.transactionId },
-        },
       },
     );
   }
 
   // ---------------------------------------------------------------
   // PRIVATE_ARRANGE held-funds handover (Phase 4 W2). The seller tapped
-  // "Item delivered" — nudge the buyer to confirm receipt (WhatsApp + email +
-  // SMS + in-app). Confirming releases the payout to the seller.
+  // "Item delivered" — nudge the buyer to confirm receipt (email + SMS +
+  // in-app). Confirming releases the payout to the seller.
   // ---------------------------------------------------------------
   async privateArrangeDeliveredNotify(d: {
     buyerEmail: string;
@@ -4670,10 +4532,6 @@ export class NotificationsService {
       `ALL Outdoor: seller marked ${truncate(d.listingTitle, 30)} delivered. Confirm receipt to release payment, or dispute if it never arrived.${d.actionUrl ? ` Open: ${d.actionUrl}` : ''}`,
       `pa-delivered-${d.transactionId}`,
       {
-        whatsapp: {
-          templateKey: 'private_arrange_buyer_confirm',
-          vars: { ref: orderRef({ id: d.transactionId }), txId: d.transactionId },
-        },
       },
     );
   }
@@ -4718,10 +4576,6 @@ export class NotificationsService {
       `ALL Outdoor: confirm you received ${truncate(d.listingTitle, 30)} — payment auto-releases in 5 days.${d.actionUrl ? ` ${d.actionUrl}` : ''}`,
       `pa-reminder-${d.transactionId}`,
       {
-        whatsapp: {
-          templateKey: 'private_arrange_buyer_reminder',
-          vars: { ref: orderRef({ id: d.transactionId }), txId: d.transactionId },
-        },
       },
     );
   }
@@ -4843,19 +4697,6 @@ export class NotificationsService {
     const sellerName =
       [d.seller.firstName, d.seller.lastName].filter(Boolean).join(' ') ||
       'Seller';
-    // WhatsApp's approved quick-reply template has one body variable. Put the
-    // seller's contact details in that variable so the buyer actually receives
-    // them on WhatsApp too, not just "Order ...". The webhook still uses txId
-    // (an extra var) to resolve the button action.
-    const sellerContactRef = [
-      orderRef({ id: d.transactionId }),
-      sellerName,
-      d.seller.phone,
-      d.seller.email,
-    ]
-      .filter(Boolean)
-      .join(' - ');
-
     // Email to the BUYER - reveals SELLER details. The buyer does NOT get a
     // confirm action here: the seller must first mark the handover delivered.
     const buyerRows: { label: string; value: string }[] = [
@@ -4883,16 +4724,6 @@ export class NotificationsService {
       `ALL Outdoor: ${sellerName}${d.seller.phone ? ' - ' + d.seller.phone : ''}${d.seller.email ? ' - ' + d.seller.email : ''}. Meet for ${truncate(d.listingTitle, 26)}; confirm after: ${txUrl}`,
       `pa-buyer-${d.transactionId}`,
       {
-        whatsapp: {
-          templateKey: 'private_arrange_buyer_confirm',
-          // The approved template is "Order {{1}}. Once you've received..." -
-          // the variable carries the seller's contact details so WhatsApp is
-          // not the one channel without them.
-          vars: {
-            ref: sellerContactRef,
-            txId: d.transactionId,
-          },
-        },
       },
     );
     await this.persistByEmail(d.buyer.email, {
@@ -5773,15 +5604,6 @@ export class NotificationsService {
       // rather than something that looks like a duplicate of the first.
       `motivation-${d.outcome}-${d.motivationId}`,
       {
-        whatsapp: {
-          templateKey: ready
-            ? 'motivation_ready_applicant'
-            : 'motivation_needs_info_applicant',
-          vars: {
-            ref: d.referenceNumber,
-            motivationId: d.motivationId,
-          },
-        },
       },
     );
 
@@ -6156,28 +5978,9 @@ export class NotificationsService {
        *  chatter — a muted seller still needs the PIN to hand over the
        *  parcel. Use sparingly; everything else respects the mute. */
       critical?: boolean;
-      /**
-       * Present = try WhatsApp FIRST with this registered template, and send
-       * the SMS above only if WhatsApp is ineligible or fails. WhatsApp
-       * REPLACES SMS for the event, it doesn't ride alongside it — omit this
-       * entirely on any call site that must stay SMS-only (OTPs, phone-change
-       * codes). `vars` may NEVER carry the listing title — see the hard rule
-       * in whatsapp-templates.ts.
-       */
-      whatsapp?: { templateKey: string; vars: Record<string, string> };
     },
   ) {
     if (!to || to.trim().length === 0) return;
-    // WhatsApp is a channel in its own right, so it is attempted BEFORE the
-    // SMS mute is consulted. The mute silences SMS; it must not silence a
-    // member's explicit WhatsApp opt-in. `critical` still bypasses the mute
-    // for the SMS that follows.
-    if (
-      opts?.whatsapp &&
-      (await this.tryWhatsapp(to, opts.whatsapp, reference))
-    ) {
-      return;
-    }
     if (!opts?.critical && (await this.smsMuted(to))) {
       this.logger.debug(`SMS muted by preference → ${to} (${reference})`);
       return;
@@ -6189,410 +5992,6 @@ export class NotificationsService {
         `SMS failed → ${to} (${reference}): ${(err as Error).message}`,
       );
     }
-  }
-
-  // ─────────────────── WhatsApp fan-out (the seam) ───────────────────
-  //
-  // Attempts a WhatsApp send in place of the SMS above. FAILS CLOSED at
-  // every step — the opposite of `smsMuted`, deliberately: `smsMuted`
-  // failing open means "still send" is the safe default for a preference
-  // read that broke, but here the safe default is "fell back to SMS",
-  // because SMS is the channel every member already has and WhatsApp is
-  // the one gated behind Meta approval + explicit member consent. Any
-  // miss below returns false and `sendSms` sends the SMS exactly as it
-  // does today.
-  //
-  // ⚠️ `critical` does NOT reach this method's checks — see `sendSms`
-  // above. An internal SMS mute and a Meta-facing WhatsApp consent record
-  // are different things: a member who declined WhatsApp on the channel
-  // sheet gets a critical message (courier PIN, waybill) by SMS instead,
-  // never by WhatsApp regardless of how urgent the message is. That is
-  // NOT an oversight — flipping it would send a message on a channel the
-  // member explicitly opted out of.
-  private async tryWhatsapp(
-    to: string,
-    wa: { templateKey: string; vars: Record<string, string> },
-    reference: string,
-  ): Promise<boolean> {
-    try {
-      // 1. The kill switch. OFF = nothing goes out over WhatsApp no matter
-      // what any member has set on their own notifyWhatsappEnabled.
-      const enabled = await this.settings.get(FLAGS.whatsappEnabled);
-      if (!enabled) return false;
-
-      // 2. Resolve the member from the phone number we were about to SMS,
-      // and require their own opt-in. `notifyWhatsappEnabled` is the
-      // Meta-facing consent record — no consent, no WhatsApp, full stop.
-      //
-      // ⚠️ NO `phoneVerified` REQUIREMENT. Buyer numbers are captured
-      // without an OTP by operator decision, so gating on verification made
-      // every buyer-facing template unreachable in practice. Meta requires
-      // opt-in, not a verified number; the opt-in is the gate that matters.
-      //
-      // Match both the raw stored value and its E.164 form: the notification
-      // layer is handed whatever the caller read off the row, but legacy
-      // rows and checkout-typed numbers are not guaranteed to agree.
-      const candidates = [to.trim(), this.sms.toE164(to)].filter(
-        (v): v is string => Boolean(v),
-      );
-      const user = await this.prisma.user.findFirst({
-        where: { phone: { in: Array.from(new Set(candidates)) } },
-        select: { notifyWhatsappEnabled: true },
-      });
-      if (!user || !user.notifyWhatsappEnabled) {
-        return false;
-      }
-
-      // 3. Attempt the send. WhatsappService.sendTemplate never throws by
-      // contract, but this is wrapped anyway — a WhatsApp failure must
-      // never cost the member the notification entirely.
-      const result = await this.whatsapp.sendTemplate({
-        to,
-        templateKey: wa.templateKey,
-        vars: wa.vars,
-        reference,
-      });
-      return result.success;
-    } catch (err) {
-      this.logger.warn(
-        `tryWhatsapp failed → falling back to SMS (${reference}): ${(err as Error).message}`,
-      );
-      return false;
-    }
-  }
-
-  // ─────────────────── WhatsApp fallback nudges ──────────────────────
-  //
-  // A sales WhatsApp that Meta has not delivered after one hour gets the
-  // SMS/email fallback. One that WAS delivered but is still unread after 12
-  // hours gets the reminder. Both respect the member's channel mutes; each
-  // fires once per message log row.
-  //
-  // A FAILED send is deliberately excluded: `sendSms` already sent the SMS
-  // immediately on that path, so chasing it again would duplicate. STUB rows
-  // are local/dev only and are ignored.
-  async processWhatsappFallbacks(): Promise<{
-    undelivered: number;
-    unread: number;
-  }> {
-    const now = Date.now();
-    const oneHourAgo = new Date(now - 60 * 60 * 1000);
-    const twelveHoursAgo = new Date(now - 12 * 60 * 60 * 1000);
-
-    const logs = await this.prisma.whatsappMessageLog.findMany({
-      where: {
-        templateKey: { in: [...WHATSAPP_SALES_TEMPLATES] },
-        OR: [
-          {
-            status: 'SENT',
-            createdAt: { lte: oneHourAgo },
-            undeliveredNudgeAt: null,
-          },
-          {
-            status: 'DELIVERED',
-            createdAt: { lte: twelveHoursAgo },
-            unreadNudgeAt: null,
-          },
-        ],
-      },
-      orderBy: { createdAt: 'asc' },
-      take: 100,
-    });
-
-    let undelivered = 0;
-    let unread = 0;
-
-    for (const log of logs) {
-      const isUndelivered = log.status === 'SENT';
-      const target = await this.whatsappFallbackTarget(log);
-      if (target) {
-        await this.sendWhatsappFallbackNudge(log, target, isUndelivered);
-        if (isUndelivered) undelivered += 1;
-        else unread += 1;
-      }
-
-      // Stamp even when the action has already completed: a stale log must
-      // not be re-checked on every cron tick.
-      await this.prisma.whatsappMessageLog.update({
-        where: { id: log.id },
-        data: isUndelivered
-          ? { undeliveredNudgeAt: new Date(), unreadNudgeAt: new Date() }
-          : { unreadNudgeAt: new Date() },
-      });
-    }
-
-    return { undelivered, unread };
-  }
-
-  private fallbackActionUrl(
-    vars: Record<string, unknown>,
-    fallbackPath: string,
-  ): string {
-    const code = typeof vars.code === 'string' ? vars.code : null;
-    if (code?.startsWith('a')) return `${this.appUrl}/a/${code.slice(1)}`;
-    if (code?.startsWith('t')) {
-      return `${this.appUrl}/transactions/${code.slice(1)}`;
-    }
-    const acceptToken =
-      typeof vars.acceptToken === 'string' ? vars.acceptToken : null;
-    if (acceptToken) return `${this.appUrl}/a/${acceptToken}`;
-    return `${this.appUrl}${fallbackPath}`;
-  }
-
-  private async whatsappFallbackTarget(log: {
-    templateKey: string;
-    vars: unknown;
-  }): Promise<{ action: string; cta: string; url: string } | null> {
-    if (!log.vars || typeof log.vars !== 'object' || Array.isArray(log.vars)) {
-      return null;
-    }
-    const vars = log.vars as Record<string, unknown>;
-    const str = (key: string): string | null =>
-      typeof vars[key] === 'string' && vars[key] ? (vars[key] as string) : null;
-    const now = new Date();
-
-    switch (log.templateKey) {
-      case 'new_sale_seller':
-      case 'new_sale_seller_courier':
-      case 'sale_accept_reminder_seller': {
-        const txId = str('txId');
-        if (!txId) return null;
-        const tx = await this.prisma.transaction.findUnique({
-          where: { id: txId },
-          select: { acceptedAt: true, paymentStatus: true },
-        });
-        if (!tx || tx.paymentStatus !== 'HELD' || tx.acceptedAt) return null;
-        return {
-          action: 'A paid sale is still waiting for you to accept it',
-          cta: 'Accept or decline',
-          url: this.fallbackActionUrl(vars, '/my/sales'),
-        };
-      }
-      case 'offer_received_seller': {
-        const offerId = str('offerId');
-        if (!offerId) return null;
-        const offer = await this.prisma.offer.findUnique({
-          where: { id: offerId },
-          select: { status: true, expiresAt: true },
-        });
-        if (!offer || offer.status !== 'PENDING' || offer.expiresAt <= now) {
-          return null;
-        }
-        return {
-          action: 'An offer on your listing is still waiting for your answer',
-          cta: 'Respond to offer',
-          url: this.fallbackActionUrl(vars, '/offers/received'),
-        };
-      }
-      case 'offer_accepted_buyer': {
-        const offerId = str('offerId');
-        if (!offerId) return null;
-        const offer = await this.prisma.offer.findUnique({
-          where: { id: offerId },
-          select: { status: true, expiresAt: true },
-        });
-        if (!offer || offer.status !== 'ACCEPTED' || offer.expiresAt <= now) {
-          return null;
-        }
-        return {
-          action: 'An accepted offer is still waiting for payment',
-          cta: 'Pay now',
-          url: this.fallbackActionUrl(vars, '/my/offers'),
-        };
-      }
-      case 'offer_countered_buyer': {
-        const offerId = str('offerId');
-        if (!offerId) return null;
-        const offer = await this.prisma.offer.findUnique({
-          where: { id: offerId },
-          select: { status: true, expiresAt: true },
-        });
-        if (!offer || offer.status !== 'COUNTERED' || offer.expiresAt <= now) {
-          return null;
-        }
-        return {
-          action: 'A counter-offer is still waiting for your answer',
-          cta: 'Respond to counter',
-          url: this.fallbackActionUrl(vars, '/my/offers'),
-        };
-      }
-      case 'bid_outbid_buyer': {
-        const listingId = str('listingId');
-        if (!listingId) return null;
-        const listing = await this.prisma.listing.findUnique({
-          where: { id: listingId },
-          select: { status: true, listingType: true },
-        });
-        if (!listing || listing.listingType !== 'AUCTION' || listing.status !== 'ACTIVE') {
-          return null;
-        }
-        return {
-          action: 'You were outbid — the auction is still live',
-          cta: 'Bid again',
-          url: this.fallbackActionUrl(vars, `/listings/${listingId}`),
-        };
-      }
-      case 'auction_won_buyer': {
-        const listingId = str('listingId');
-        if (!listingId) return null;
-        const listing = await this.prisma.listing.findUnique({
-          where: { id: listingId },
-          select: { status: true, listingType: true },
-        });
-        if (
-          !listing ||
-          listing.listingType !== 'AUCTION' ||
-          listing.status !== 'PAYMENT_PENDING'
-        ) {
-          return null;
-        }
-        return {
-          action: 'You won an auction — payment is still due',
-          cta: 'Pay now',
-          url: this.fallbackActionUrl(vars, `/checkout/${listingId}`),
-        };
-      }
-      case 'private_arrange_seller_handover': {
-        const txId = str('txId');
-        if (!txId) return null;
-        const tx = await this.prisma.transaction.findUnique({
-          where: { id: txId },
-          select: {
-            acceptedAt: true,
-            privateArrangeDeliveredAt: true,
-            paymentStatus: true,
-          },
-        });
-        if (
-          !tx ||
-          !tx.acceptedAt ||
-          tx.privateArrangeDeliveredAt ||
-          tx.paymentStatus !== 'HELD'
-        ) {
-          return null;
-        }
-        return {
-          action:
-            'A private-arrangement sale is waiting for you to hand over and mark delivered',
-          cta: 'Mark delivered',
-          url: this.fallbackActionUrl(vars, `/transactions/${txId}`),
-        };
-      }
-      case 'private_arrange_buyer_confirm':
-      case 'private_arrange_buyer_reminder': {
-        const txId = str('txId');
-        if (!txId) return null;
-        const tx = await this.prisma.transaction.findUnique({
-          where: { id: txId },
-          select: {
-            privateArrangeDeliveredAt: true,
-            privateArrangeReceivedAt: true,
-            paymentStatus: true,
-          },
-        });
-        if (
-          !tx ||
-          !tx.privateArrangeDeliveredAt ||
-          tx.privateArrangeReceivedAt ||
-          tx.paymentStatus !== 'HELD'
-        ) {
-          return null;
-        }
-        return {
-          action:
-            'The seller marked your item delivered — confirm receipt, or dispute if it never arrived',
-          cta: 'Confirm receipt',
-          url: this.fallbackActionUrl(vars, `/transactions/${txId}`),
-        };
-      }
-      default:
-        return null;
-    }
-  }
-
-  private async sendWhatsappFallbackNudge(
-    log: { id: string; to: string },
-    target: { action: string; cta: string; url: string },
-    undelivered: boolean,
-  ): Promise<void> {
-    const candidates = [log.to.trim(), this.sms.toE164(log.to)].filter(
-      (v): v is string => Boolean(v),
-    );
-    const user = await this.prisma.user.findFirst({
-      where: { phone: { in: Array.from(new Set(candidates)) } },
-      select: { email: true, firstName: true },
-    });
-    const reference = `wa-${undelivered ? 'undelivered' : 'unread'}-${log.id}`;
-
-    await this.sendSms(
-      log.to,
-      `ALL Outdoor: ${target.action}. ${target.url}`,
-      reference,
-    );
-
-    if (!user?.email) return;
-    const html = this.email({
-      status: {
-        tone: 'pending',
-        label: undelivered ? 'Action needed' : 'Reminder',
-      },
-      headline: undelivered ? 'Still waiting for you' : 'A quick reminder',
-      body: `Hi ${b(user.firstName ?? 'there')}, ${target.action}.`,
-      cta: { label: target.cta, url: target.url },
-      preheader: target.action,
-    });
-    await this.send(
-      user.email,
-      `${undelivered ? 'Action needed' : 'Reminder'}: ${target.cta}`,
-      html,
-    );
-  }
-
-  // ---------------------------------------------------------------
-  // Welcome nudge — fires once, on email verification, over WhatsApp
-  // ONLY. There is no SMS equivalent to fall back to (this notification
-  // never existed on SMS), so this deliberately does NOT go through
-  // `sendSms` — it calls `tryWhatsapp` directly and no-ops on any miss,
-  // reusing the exact same gates (flag / verified phone / opt-in) rather
-  // than writing a second copy of them. Fire-and-forget from the caller
-  // (auth.service.ts, inside verifyEmail) — a notification failure must
-  // never block a login.
-  // ---------------------------------------------------------------
-  async welcomeWhatsapp(d: {
-    userId: string;
-    phone: string | null;
-    /** Public handle used in the body; never a real name. */
-    name?: string | null;
-  }): Promise<void> {
-    if (!d.phone) return;
-    await this.tryWhatsapp(
-      d.phone,
-      {
-        templateKey: 'account_verified_profile',
-        vars: { username: d.name?.trim() || 'there' },
-      },
-      `welcome-${d.userId}`,
-    );
-  }
-
-  /**
-   * "Verify your identity" over WhatsApp — sent when a listing goes live and
-   * again when a payment is captured (that second one is the payout hold).
-   *
-   * Same gates as every other WhatsApp send: the kill switch and the member's
-   * own opt-in. A miss is silent by design — the email always goes, and a
-   * failed WhatsApp must not turn into a failed notification.
-   */
-  async sellerKycRequiredWhatsapp(d: {
-    userId: string;
-    phone: string | null;
-  }): Promise<void> {
-    if (!d.phone) return;
-    await this.tryWhatsapp(
-      d.phone,
-      { templateKey: 'seller_kyc_required', vars: {} },
-      `kyc-required-${d.userId}`,
-    );
   }
 
   // ─────────────────── Notification preference gate ──────────────────

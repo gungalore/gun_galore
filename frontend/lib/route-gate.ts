@@ -59,7 +59,6 @@ const GATE_EXEMPT = [
   // is the credential; an age click in front of it breaks the flow (and the
   // pages are already noindex).
   '/a',
-  '/t',
   '/witness',
   '/consent',
   '/dealer-portal',

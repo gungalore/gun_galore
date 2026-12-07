@@ -5,9 +5,10 @@ import { NotificationsService } from './notifications.service';
 // Shipping comms belong to Bob Go.
 //
 // Bob Go emails the seller the waybill PDF at booking and sends every tracking
-// update to both parties (email, plus WhatsApp with SMS fallback for buyers).
-// AllOutdoor must only write the in-app row so its own WhatsApp/email/SMS
-// rails never duplicate — and never pay for — a message Bob Go already sends.
+// update to both parties (email, plus WhatsApp with SMS fallback for buyers —
+// Bob Go's own external comms, not ours). AllOutdoor must only write the in-app
+// row so its own email/SMS rails never duplicate — and never pay for — a
+// message Bob Go already sends.
 
 function makeService() {
   const inbox: { email: string; n: Record<string, unknown> }[] = [];

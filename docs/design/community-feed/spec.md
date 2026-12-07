@@ -95,7 +95,7 @@ Global default bucket is 60 req/min (`app.module.ts:71-73`). Override per route 
 `CloudinaryService` (`backend/src/cloudinary/cloudinary.service.ts`) is `@Global`: `uploadImage(buffer, folder, publicId?)`, `deleteImage(publicId)`. Upload endpoints use `FileInterceptor('image', { storage: memoryStorage() })` + `ParseFilePipe` validators (`MaxFileSizeValidator`, `FileTypeValidator`). Persist a child row exactly like `ListingImage`. Never store zero-byte images.
 
 ### Feature flags
-Add flags to `FLAGS` in `backend/src/settings/settings.service.ts` (line 16–419) **and** to `admin-settings.service.ts` (both registries or neither; see the WhatsApp comment at `settings.service.ts:405-413`). Read them via `SettingsService`. Defaults must be OFF for anything new.
+Add flags to `FLAGS` in `backend/src/settings/settings.service.ts` (line 16–419) **and** to `admin-settings.service.ts` (both registries or neither; see the flag-registry comment in `settings.service.ts`). Read them via `SettingsService`. Defaults must be OFF for anything new.
 
 ### Notifications
 Single chokepoint `NotificationsService` (`backend/src/notifications/notifications.service.ts`). Add a purpose-built method per event; call `persist()`/`persistByEmail()` internally. `type` is a free-form string (no migration). `NotificationCategory` is an enum (`BUYER|SELLER|ACCOUNT`). `linkedType` is a compile-time union (`notifications.service.ts:18-35`) — extend it. Map new event types in `backend/src/notifications/notification-module.ts`.

@@ -91,16 +91,17 @@ const DEV_SW_CLEANUP_SCRIPT = `(function(){try{if(!('serviceWorker' in navigator
 const THEME_DETECT_SCRIPT = `(function(){try{var KEY='gg-theme';var stored=localStorage&&localStorage.getItem(KEY);var pref=stored==='light'||stored==='dark'||stored==='system'?stored:'light';var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;var theme=pref==='system'? (dark?'dark':'light') : pref;document.documentElement.dataset.theme=theme;var standalone=document.documentElement.dataset.standalone==='true';var color=standalone?'#F7F6F3':(theme==='dark'?'#131110':'#F7F6F3');var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++){metas[i].setAttribute('content',color);}}catch(_){}})();`;
 
 // Pre-paint desktop-split detection — which side of the 70/30 workspace is
-// expanded. The CSS reads `html[data-split-focus='community']`, so writing this
-// before the first frame is what makes a reload open on the side the member last
-// chose and never flash the other ratio.
+// expanded, and whether one pane is currently full screen. The CSS reads
+// `html[data-split-focus='community']` and `html[data-split-collapsed='true']`,
+// so writing both before the first frame is what makes a reload open exactly as
+// the member last left the workspace (one pane full screen, or the 70/30 split)
+// with no flash of the other arrangement.
 //
-// ⚠️ THE KEY AND THE PARSER MIRROR lib/split-focus.ts. This is an inline string
-// that runs before the bundle, so it cannot import SPLIT_FOCUS_STORAGE_KEY or
-// splitFocusFromStored; that module is where the rule is unit-tested, and the
-// two must be changed together. Only an unknown value falls back to 'buy' — the
-// same default the module and the CSS use.
-const SPLIT_FOCUS_SCRIPT = `(function(){try{var KEY='gg-split-focus';var v=window.localStorage&&window.localStorage.getItem(KEY);document.documentElement.dataset.splitFocus=(v==='community'?'community':'buy');}catch(_){try{document.documentElement.dataset.splitFocus='buy';}catch(__){}}})();`;
+// ⚠️ THE KEYS AND THE PARSER MIRROR lib/split-focus.ts and
+// lib/split-collapse.ts. This is an inline string that runs before the bundle,
+// so it cannot import the modules; those modules are where the rules are
+// unit-tested, and the three must be changed together.
+const SPLIT_FOCUS_SCRIPT = `(function(){try{var FK='gg-split-focus';var fv=window.localStorage&&window.localStorage.getItem(FK);document.documentElement.dataset.splitFocus=(fv==='community'?'community':'buy');var CK='gg-split-collapsed';var cv=window.localStorage&&window.localStorage.getItem(CK);if(cv==='true'){document.documentElement.dataset.splitCollapsed='true';}}catch(_){try{document.documentElement.dataset.splitFocus='buy';}catch(__){}}})();`;
 
 // Canonical origin now lives in lib/brand.ts so the manifest and this file
 // cannot disagree — see the note there.

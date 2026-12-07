@@ -215,7 +215,7 @@ Nothing surprising happens, **because none of it is allowed to be open.** §6 re
 
 - `Listing` in `DRAFT | PENDING_REVIEW | ACTIVE` (with `bidCount = 0` for auctions) → `CANCELLED`, then `reindexById` each.
 - `ActionToken` rows → **deleted.** These are a **second auth rail that owes nothing to the session**: `kyc-or-token.guard.ts:76` resolves the user by `authorisedUserId`, with no session token in the request at all — which is the point, because the recipient of a `WITNESS_STATEMENT` or `SELLER_CONSENT` link is often not the member. Revoking every session (§4 step 3) therefore does **not** reach them. `onDelete: Cascade` only fires on a hard delete, so a soft closure would leave every outstanding SMS link live.
-- Notification channels → all three off (`notifyEmailEnabled`, `notifySmsEnabled`, `notifyWhatsappEnabled`, `schema.prisma:504-512`).
+- Notification channels → both off (`notifyEmailEnabled`, `notifySmsEnabled`).
 
 ---
 
@@ -455,7 +455,7 @@ Nothing here depends on any decision above, and every day it is not shipped is a
 1. Delete `await this.prisma.user.deleteMany(...)` from `users.service.ts:714`. Always take the preserve path.
 2. Remove `isBanned: true` from the scrub block (`:767`).
 3. Stop nulling `idNumberEncrypted` (`:735`) and the bank quartet (`:761-765`).
-4. Change the sentinel email to `@accounts.invalid` and switch `notifyEmailEnabled` / `notifySmsEnabled` / `notifyWhatsappEnabled` to `false`.
+4. Change the sentinel email to `@accounts.invalid` and switch `notifyEmailEnabled` / `notifySmsEnabled` to `false`.
 5. Reset `phoneVerified` / `phoneOtpHash` / `phoneOtpExpiresAt` alongside `phone`.
 6. ~~Verify the identity provider's `delete_self_enabled` is off in its dashboard.~~ **Resolved by removal** — no vendor dashboard, no second delete button. §5.
 

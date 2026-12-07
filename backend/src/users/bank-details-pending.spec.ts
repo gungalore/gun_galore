@@ -40,7 +40,6 @@ function makeService(opts: { canVerify: boolean }) {
     {} as never,
     {} as never,
     {} as never,
-    {} as never,
     banv as never,
   );
   return { svc, prisma, userUpdate, banv };

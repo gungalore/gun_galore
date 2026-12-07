@@ -339,7 +339,7 @@ changes what content a visitor can see.
 `frontend/lib/route-gate.ts` classifies every route (and has a spec):
 
 - **gate-exempt** — the gate page itself, auth flows, `/api`, `/admin`,
-  credential links (`/a/*`, `/t/*`, `/witness`, `/consent`, `/dealer-portal`,
+  credential links (`/a/*`, `/witness`, `/consent`, `/dealer-portal`,
   print/book), and two statutory/Meta carve-outs: `/data-deletion` and
   `/paia`.
 - **member-only** — private data and actions: account surfaces, messages,
@@ -566,7 +566,7 @@ rail-agnostic.
 
 - **`PRIVATE_ARRANGE`** (in-person handover, firearm or goods): funds stay
   **HELD** after payment. The seller must accept within 48h; acceptance reveals
-  both parties' name, phone and email through email/SMS/WhatsApp/in-app. The
+  both parties' name, phone and email through in-app, SMS and email. The
   seller marks the item delivered and the buyer confirms receipt, which
   releases the payout. If the buyer never confirms, it auto-releases 5 days
   after payment **only if the seller accepted** and there is no dispute. Before

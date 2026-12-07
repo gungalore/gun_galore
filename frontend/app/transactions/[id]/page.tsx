@@ -37,14 +37,6 @@ const PAYMENT_STATUS_COLOR: Record<PaymentStatus, string> = {
   REFUNDED: 'var(--text-tertiary)',
 };
 
-const WHATSAPP_STATUS_LABEL: Record<string, string> = {
-  SENT: 'Sent',
-  DELIVERED: 'Delivered',
-  READ: 'Read',
-  FAILED: 'Not delivered',
-  STUB: 'Test only',
-};
-
 // Carrier deep-link patterns. Returns null for methods that don't
 // have a public tracking URL (DEALER_TRANSFER doesn't, PRIVATE_ARRANGE
 // doesn't ship at all, and Bob Go has no public lookup page).
@@ -1455,23 +1447,6 @@ export default async function TransactionPage({
             />
             {paymentStatusLabel}
           </div>
-
-          {tx.whatsappStatus && (
-            <p
-              className="text-xs mb-4"
-              style={{ color: 'var(--text-tertiary)' }}
-              title="Latest WhatsApp message for this order, as reported by Meta."
-            >
-              WhatsApp: {WHATSAPP_STATUS_LABEL[tx.whatsappStatus.status] ?? 'Sent'}
-              {' · '}
-              {new Date(tx.whatsappStatus.at).toLocaleString('en-ZA', {
-                day: 'numeric',
-                month: 'short',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </p>
-          )}
 
           {/* Breakdown */}
           {/* ⚠️ LINES COME FROM THE SERVER, and they foot.

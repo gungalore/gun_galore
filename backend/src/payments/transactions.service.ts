@@ -7380,27 +7380,6 @@ export class TransactionsService {
       throw new ForbiddenException('Not authorised');
     }
 
-    // The latest sales WhatsApp for this order. Status is Meta's own:
-    // SENT → DELIVERED → READ (or FAILED). Shown on the order page so the
-    // member can see whether the other party has actually seen the handover
-    // instruction, instead of guessing.
-    const whatsappLog = await this.prisma.whatsappMessageLog.findFirst({
-      where: {
-        reference: {
-          in: [
-            `new-sale-${tx.id}`,
-            `accept-reminder-${tx.id}`,
-            `accept-reminder-${tx.id}-overdue`,
-            `pa-handover-${tx.id}`,
-            `pa-delivered-${tx.id}`,
-            `pa-reminder-${tx.id}`,
-          ],
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-      select: { status: true, createdAt: true, templateKey: true },
-    });
-
     // Contact-detail strip — phone + the seller-side email are only
     // revealed after the SELLER ACCEPTS a paid PRIVATE_ARRANGE sale. Both
     // parties need each other's details during the handover, so the reveal
@@ -7470,13 +7449,6 @@ export class TransactionsService {
     return {
       ...tx,
       bankDetails: null,
-      whatsappStatus: whatsappLog
-        ? {
-            status: whatsappLog.status,
-            at: whatsappLog.createdAt,
-            templateKey: whatsappLog.templateKey,
-          }
-        : null,
       feeBreakdown: {
         buyer: buyerBreakdown(tx),
         seller: sellerBreakdown(tx),
@@ -8145,7 +8117,7 @@ export class TransactionsService {
     // Identity verification, ENFORCED at the moment the money is confirmed:
     // a verified seller has the sale cleared for payout, an unverified one
     // has it held (sellerKycClearedAt stays null + an urgent KYC_HOLD alert)
-    // and is told over email and WhatsApp. Never throws, so it cannot fail a
+    // and is told by email. Never throws, so it cannot fail a
     // payment the gateway has already taken.
     void this.kyc.enforceAtPayment(txId, listing.sellerId);
   }
@@ -8715,8 +8687,8 @@ export class TransactionsService {
     return { released };
   }
 
-  // Either party can dispute a private-arrange handover (from WhatsApp or the
-  // order page) → freeze as DISPUTED + alert an admin. No money moves.
+  // Either party can dispute a private-arrange handover (from the order page)
+  // → freeze as DISPUTED + alert an admin. No money moves.
   //
   // ⚠️ BOTH PARTIES ARE TOLD. Live 2026-11-24 the buyer disputed and the seller
   // was never informed — the payment simply vanished from her view. The dispute

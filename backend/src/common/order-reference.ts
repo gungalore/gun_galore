@@ -9,15 +9,12 @@
 // re-download endpoint) — this just gives that fallback one name and one
 // definition instead of two copies that could drift.
 //
-// ⚠️ WHY THIS MATTERS MORE NOW THAN IT DID. A WhatsApp message may never
-// name the listed item (operator instruction + Meta commerce-policy
-// mitigation — see whatsapp-templates.ts) — only this reference. On every
-// other channel it is one line among several (email shows the item title,
-// SMS shows a truncated title, the inbox row links straight to the
-// transaction). On WhatsApp it is the ONLY thing that identifies which order
-// a message is about. A bug here is not a cosmetic mismatch on one channel;
-// it is the one identifying detail on a channel that has been deliberately
-// stripped of every other one.
+// ⚠️ WHY THIS MATTERS. Every outbound sale message identifies the order by this
+// reference: email shows the item title too, SMS shows a truncated title, and
+// the inbox row links straight to the transaction — but the reference is the
+// stable identifier that survives every channel. A bug here is not a cosmetic
+// mismatch; it is the one identifying detail on a message that has been
+// deliberately stripped of the full title (regulated-goods policy).
 //
 // Dependency-free, like account-standing.ts and seller-reject-policy.ts —
 // a pure function, no Prisma import needed beyond the shape it reads.

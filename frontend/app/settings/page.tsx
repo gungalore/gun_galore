@@ -57,30 +57,18 @@ const input: React.CSSProperties = {
 
 // âš ï¸ There is deliberately no "fallback channel" picker. It used to be here,
 // but no dispatch path ever read the preference, so it promised behaviour
-// that did not exist. Retries are per-channel and wired: the email outbox,
-// the SMS retry cron and the WhatsApp retry cron.
+// that did not exist. Retries are per-channel and wired: the email outbox
+// and the SMS retry cron.
 
 export default function SettingsPage() {
   const { getToken } = useAuth();
   const [loading, setLoading] = useState(true);
   const [emailOn, setEmailOn] = useState(true);
   const [smsOn, setSmsOn] = useState(true);
-  // WhatsApp is settable now. It stays gated globally by the operator's
-  // `whatsapp_enabled` flag, so this records what the member wants and the
-  // flag decides whether anything actually goes out â€” and it carries sales and
-  // document messages only, which is why savePrefs never lets it satisfy the
-  // floor.
-  const [whatsappOn, setWhatsappOn] = useState(true);
-  // Server-computed from the `whatsapp_enabled` operator flag (CLAUDE.md â€”
-  // the same switch the send-side seam checks). While false the WhatsApp row
-  // renders disabled with a "coming soon" note; no frontend deploy needed
-  // when the flag flips.
-  const [whatsappChannelEnabled, setWhatsappChannelEnabled] = useState(false);
   // Silences the Take a Shot offer ALERT only (default true) â€” the offer
   // itself is still written and still shows up in the seller's Offers list
-  // either way. Not a delivery channel like the three above, so â€” same as
-  // WhatsApp â€” it never counts toward the Email/SMS reachability floor in
-  // savePrefs.
+  // either way. Not a delivery channel, so it never counts toward the
+  // Email/SMS reachability floor in savePrefs.
   const [offersOn, setOffersOn] = useState(true);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [form, setForm] = useState<AddrForm | null>(null);
@@ -128,8 +116,6 @@ export default function SettingsPage() {
       ]);
       setEmailOn(me?.notifyEmailEnabled !== false);
       setSmsOn(me?.notifySmsEnabled !== false);
-      setWhatsappOn(me?.notifyWhatsappEnabled !== false);
-      setWhatsappChannelEnabled(me?.whatsappChannelEnabled === true);
       setOffersOn(me?.notifyOffersEnabled !== false);
       setShip({
         weightKg: me?.defaultWeightGrams ? String(me.defaultWeightGrams / 1000) : '',
@@ -152,22 +138,18 @@ export default function SettingsPage() {
   async function savePrefs(next: {
     emailEnabled?: boolean;
     smsEnabled?: boolean;
-    whatsappEnabled?: boolean;
     offersEnabled?: boolean;
   }) {
     // âš ï¸ At least one of Email or SMS has to stay on, or we lose every way to
     // reach the user off-site. The server enforces this and answers 400, but
-    // we mirror it here so the switch never flicks off and back. NONE of the
-    // other channels is counted: WhatsApp carries sales/document messages only, so a
-    // member left on it alone would never hear about a shipping event, a
-    // payment, a KYC step or a dealer hand-off; offers mutes the Take a Shot
-    // ALERT only, not the offer itself, so muting it can't make the member
-    // unreachable â€” only quieter. That also means only a patch that TOUCHES
-    // the pair is checked, matching the server: a WhatsApp- or offers-only
-    // change can't put the member out of reach, so it must not be refused by
-    // a floor it never moved â€” otherwise a row that somehow has both halves
-    // off is frozen out of every other setting on this card. Merge onto
-    // current state â€” `next` is a partial.
+    // we mirror it here so the switch never flicks off and back. Offers is not
+    // a delivery channel: it mutes the Take a Shot ALERT only, not the offer
+    // itself, so muting it can't make the member unreachable â€” only quieter.
+    // That also means only a patch that TOUCHES the pair is checked, matching
+    // the server: an offers-only change can't put the member out of reach, so
+    // it must not be refused by a floor it never moved â€” otherwise a row that
+    // somehow has both halves off is frozen out of every other setting on
+    // this card. Merge onto current state â€” `next` is a partial.
     const touchesEmailOrSms =
       next.emailEnabled !== undefined || next.smsEnabled !== undefined;
     if (
@@ -184,11 +166,9 @@ export default function SettingsPage() {
     // Optimistic; revert on failure.
     const prevEmail = emailOn;
     const prevSms = smsOn;
-    const prevWhatsapp = whatsappOn;
     const prevOffers = offersOn;
     if (next.emailEnabled !== undefined) setEmailOn(next.emailEnabled);
     if (next.smsEnabled !== undefined) setSmsOn(next.smsEnabled);
-    if (next.whatsappEnabled !== undefined) setWhatsappOn(next.whatsappEnabled);
     if (next.offersEnabled !== undefined) setOffersOn(next.offersEnabled);
     try {
       await authed('/users/me/notification-prefs', {
@@ -198,7 +178,6 @@ export default function SettingsPage() {
     } catch (e) {
       setEmailOn(prevEmail);
       setSmsOn(prevSms);
-      setWhatsappOn(prevWhatsapp);
       setOffersOn(prevOffers);
       setError(e instanceof Error ? e.message : 'Could not save preference');
     }
@@ -313,8 +292,8 @@ export default function SettingsPage() {
   // <p> beside the switch, so without it a screen reader announces a bare
   // "switch, on".
   // `disabled` is for a channel that exists but the user can't set yet â€” no
-  // row passes it now that WhatsApp is settable, but the next gated channel
-  // will. It stays a full-size switch with its knob and colour and only dims â€”
+  // row passes it today, but the next gated channel will. It stays a full-size
+  // switch with its knob and colour and only dims â€”
   // a half-drawn or hidden control reads as a rendering bug rather than as
   // "not yet". `onClick` is optional so such a row needn't pass a no-op.
   const Toggle = ({
@@ -403,39 +382,11 @@ export default function SettingsPage() {
               Notifications
             </h2>
             <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
-              Important account and order alerts always appear in your in-app
-              inbox. Choose which extra channels you want.
+              We reach you in-app, by SMS and by email only. Important account
+              and order alerts always appear in your in-app inbox. Choose which
+              extra channels you want.
             </p>
-            {/* âš ï¸ The sub-label has to say "only". WhatsApp carries SALES
-                and DOCUMENT messages; shipping is sent by the courier. A
-                member who reads the row as "everything, on WhatsApp" and
-                switches Email and SMS off would silently miss a payment, KYC
-                or dealer message â€” which is why the floor ignores this
-                switch. Whether anything is actually sent still depends on the
-                operator's global `whatsapp_enabled` flag; this only records
-                the preference. */}
             <div className="flex items-center justify-between py-2">
-              <div>
-                <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
-                  WhatsApp
-                </p>
-                <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                  {whatsappChannelEnabled
-                    ? 'Offers, sales and document updates.'
-                    : 'Coming soon â€” offers, sales and document updates.'}
-                </p>
-              </div>
-              <Toggle
-                on={whatsappOn}
-                onClick={() => savePrefs({ whatsappEnabled: !whatsappOn })}
-                label="WhatsApp notifications"
-                disabled={!whatsappChannelEnabled}
-              />
-            </div>
-            <div
-              className="flex items-center justify-between py-2"
-              style={{ borderTop: '0.5px solid var(--border)' }}
-            >
               <div>
                 <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
                   SMS
@@ -476,7 +427,7 @@ export default function SettingsPage() {
                 list either way, on every channel above. Only the "you got an
                 offer" notification itself goes quiet. Not a delivery channel,
                 so it sits with the channels above but is excluded from the
-                Email/SMS floor in savePrefs, same as WhatsApp. */}
+                Email/SMS floor in savePrefs. */}
             <div
               className="flex items-center justify-between py-2"
               style={{ borderTop: '0.5px solid var(--border)' }}

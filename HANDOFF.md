@@ -7,6 +7,37 @@ overwritten.
 
 Last updated: **2026-12-07**.
 
+## 2026-12-07 — WHATSAPP REMOVED PERMANENTLY
+
+Operator: WhatsApp is removed from the product permanently. **This is not a
+suspension** — the channel, models, settings, env, Meta webhook and scripts are
+gone, and the only channels left are **in-app (including push), SMS and email**.
+
+- **Removed:** `backend/src/whatsapp/`, the four WhatsApp tables and the member
+  preference column, the `whatsapp_enabled` Setting, the `WHATSAPP_*` env vars,
+  the Meta webhook, the `backend/scripts/whatsapp-*.mjs` campaign/template
+  scripts, `docs/whatsapp/`, and the WhatsApp flag in the admin PWA mockup.
+- **Notification timing changed with it.** Sale/document notices now go out on
+  email + SMS + in-app. The new delivery-confirmation ladder: in-app + push at
+  delivery; **12h** later a push reminder plus SMS when the buyer has no push or
+  is not in the installed app; **12h after that**, SMS + email.
+- **Split state now persists (follow-up to the `4570cf91` split).** The
+  collapsed/full-screen pane is stored in `gg-split-collapsed` alongside
+  `gg-split-focus` and applied before paint, so a reload reopens exactly as the
+  member left it (one pane full screen, or the 70/30 split). The earlier
+  2026-12-07 split section below describes the original in-memory behaviour.
+- **Checks:** backend **474 suites / 6,895 tests**; frontend **238 files /
+  2,571 passed, 1 skipped**; warden **394 tests**; `tsc` clean both; production
+  build clean; both migrations applied locally.
+- ⚠️ **The removal migration is DESTRUCTIVE** —
+  `20261207171000_remove_whatsapp_channel` drops the WhatsApp tables and deletes
+  the consent/flag/admin-alert rows. **The pre-deploy database backup is the
+  rollback point.**
+- ⚠️ **Final deploy/rollback dump:** _to be added by the root after the deploy._
+- ⚠️ **Operator follow-ups (manual, outside the code):** delete the Meta app /
+  WhatsApp webhook subscription, and remove the production `WHATSAPP_*` values
+  from the live `.env`.
+
 ## 2026-12-07 — DESKTOP SPLIT WORKSPACE, MARKETPLACE/AUCTION SELECTOR, HERO PITCH CARD, LIGHT DEFAULT, SELL-FORM FIXES (FULL DEPLOY `4570cf91`)
 
 Operator: "commit, push and deploy everything to production" — after a session of UI revisions and a production bug

@@ -71,7 +71,6 @@ test('the operator’s list is covered — each named area has at least one chec
     'channel-email',
     'channel-sms',
     'channel-push',
-    'channel-whatsapp',
     'app-gates',
     'app-courier-bookings',
     'app-queue-depth',

@@ -3,8 +3,8 @@ jest.mock('meilisearch', () => ({ Meilisearch: class {} }));
 import { NotificationsService } from './notifications.service';
 
 // The action events must use the SAME signed /a/<token> link and the same
-// verbs on email, SMS and in-app. WhatsApp replaces the SMS when eligible, but
-// the destination and the action set must not drift between channels.
+// verbs on email, SMS and in-app, so the destination and the action set must
+// not drift between channels.
 const ACTION = 'https://alloutdoor.co.za/a/Q2x7Yk9mN4pR8sT2vW6zB';
 
 function makeService() {

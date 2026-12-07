@@ -199,20 +199,6 @@ enum ListingQuestionStatus {
   HIDDEN // admin or seller hid this Q&A row from the public panel
 }
 
-// The channel we fall back to when a send FAILS.
-//
-// ⚠️ This is NOT a primary/secondary ordering, and reading it that way is the
-// easy mistake. Every ENABLED channel already receives every message it is
-// eligible for — the fallback is tried ONLY when a send on an enabled channel
-// fails, and it fires even if the fallback channel is itself switched off.
-// NONE means "don't bother"; a member who wants no second attempt.
-enum NotifyFallbackChannel {
-  NONE
-  WHATSAPP
-  SMS
-  EMAIL
-}
-
 /// Which surface the site OPENS on for this member (operator, 2026-12-02).
 ///
 /// The storefront is three destinations: the fixed-price Marketplace, timed
@@ -572,26 +558,17 @@ model User {
   // still made, still recorded, and still shown in the seller's own lists.
   // Muting a channel must never quietly discard someone's offer.
   notifyOffersEnabled   Boolean               @default(true)
-  // ⚠️ Default TRUE on purpose — and the default is NOT what keeps this
-  // channel quiet. The toggle ships greyed out ("coming soon") until Meta
-  // approves the sales/document templates, so a member who defaulted to
-  // false could never switch themselves back on. The global
-  // `whatsapp_enabled` Setting (default false) is the kill switch; flip
-  // this default and everyone is silently muted the day it is thrown.
-  // Scope: sales and document notifications only — shipping is Bob Go's.
-  notifyWhatsappEnabled Boolean               @default(true)
-  // ⚠️ DEPRECATED / UNUSED. Exposed in Settings as "if a message can't be
-  // delivered, try…" but no dispatch path ever read it. The API no longer
-  // accepts or returns it; retries are per-channel (email outbox, SMS retry,
-  // WhatsApp retry). The column stays so a real cross-channel fallback can be
-  // added later without a destructive migration.
-  notifyFallbackChannel NotifyFallbackChannel @default(EMAIL)
   // Stamped the first time the post-sign-up channel-preferences sheet is
   // shown — by a submit OR a dismiss, either counts. This has to live on the
-  // server, not localStorage: it is half of the Meta-audit consent record
-  // (the other half is the NotificationConsent row itself), and "shown once,
-  // don't nag" has to survive a reinstall or a second device.
+  // server, not localStorage: it is half of the consent record (the other half
+  // is the NotificationConsent row itself), and "shown once, don't nag" has to
+  // survive a reinstall or a second device.
   channelPrefsPromptedAt DateTime?
+  // Stamped the first time an authenticated member is seen running the
+  // installed PWA (standalone display mode). The 12h confirm-receipt reminder
+  // falls back to SMS when this is NULL — unknown install state is treated as
+  // not installed, so the buyer is never left without a reachable channel.
+  pwaInstalledAt DateTime?
 
   // Which surface "/" opens on. NULL = never chosen → the site opens on
   // MARKETPLACE (the bare landing page). Mirrored to the `gg_surface` cookie
@@ -2054,12 +2031,17 @@ model Transaction {
   // Mirrors licenceExpiryWarnedAt / dispatchNudgedAt.
   adminAlertedForStuckFundsAt DateTime?
 
-  // Set once when the 48h courier confirm-receipt nudge fires (delivered
-  // >=48h ago, buyer never confirmed, still HELD). Sits UNDER the 72h
-  // adminAlertedForStuckFundsAt backstop — a gentle self-heal reminder to
-  // the forgetful buyer before a human has to chase them. Courier legs only
-  // (COURIER); COLLECTION has its own collectionConfirmNudgedAt path.
+  // Set once when the 12h courier confirm-receipt reminder fires (delivered
+  // >=12h ago, buyer never confirmed, still HELD). The delivery notification
+  // is in-app/push; this reminder adds the push and — when the buyer has no
+  // push subscription or is not in the installed app — an SMS with the link.
+  // Courier legs only (COURIER); COLLECTION has its own collectionConfirmNudgedAt
+  // path.
   buyerConfirmNudgedAt DateTime?
+  // Set once when the 24h reminder (12h after the first) fires: SMS + email
+  // with the confirm link. One-shot so overlapping hourly sweeps cannot
+  // double-text; NULL means the final reminder has not been sent yet.
+  buyerConfirmFinalNudgedAt DateTime?
 
   // Set once when the in-transit stall sweep alerts the admin that a
   // dispatched courier parcel has had no tracking progress for >7d (carrier
@@ -7418,137 +7400,16 @@ model NewsPlace {
   lookedUpAt DateTime @default(now())
 }
 
-// ─── WhatsApp — a fourth notification channel (Meta Cloud API) ─────────────
-//
-// `notifyWhatsappEnabled` (on User, above) and `whatsapp_enabled` (a Setting)
-// gate the Meta Cloud API sender in backend/src/whatsapp/. These four models
-// are that sender's storage: an outbound audit log mirroring SmsLog, an
-// inbound customer-service-window tracker, the inbound messages themselves
-// (surfaced to the operator as an AdminAlert when they are free text), and an
-// append-only consent trail for a Meta audit. Scope is sales and document
-// notifications only; shipping is sent by Bob Go directly.
-//
-// ⚠️ A WhatsApp message may never name the listed item — only the order
-// reference (`orderRef()`, backend/src/common/). That rule lives in the
-// template registry (backend/src/whatsapp/whatsapp-templates.ts), not here,
-// but it is why `vars` below is worth keeping: it is the record of exactly
-// what left, for the day Meta or an operator asks.
-
-/// Outbound WhatsApp send log — every attempt (real, stubbed, or failed)
-/// writes a row here, the same shape SmsLog has used in production for a
-/// long time. `vars` is the exact payload sent to the template — an audit
-/// trail proving no call site smuggled a title or a description past the
-/// registry.
-model WhatsappMessageLog {
-  id          String    @id @default(cuid())
-  to          String // E.164-normalised destination ("+27...")
-  templateKey String // registry key, e.g. "new_sale_seller"
-  vars        Json // exactly what was substituted into the template
-  reference   String?
-  status      String // 'SENT' | 'DELIVERED' | 'READ' | 'FAILED' | 'STUB'
-  messageId   String? // Meta's wamid — delivery-status webhooks match on this
-  error       String?
-  createdAt   DateTime  @default(now())
-  // Fallback nudge bookkeeping. A sale template that Meta has not delivered
-  // after one hour gets the SMS/email fallback; one that was delivered but is
-  // still unread after 12 hours gets the reminder. Each fires once.
-  undeliveredNudgeAt DateTime?
-  unreadNudgeAt      DateTime?
-
-  // Retry bookkeeping, same shape as SmsLog's. A 131047 (outside the 24h
-  // window) or 132001 (no such template) is non-retryable; a 5xx is.
-  attempts    Int       @default(1)
-  retryable   Boolean   @default(true)
-  nextRetryAt DateTime?
-
-  @@index([reference])
-  @@index([messageId])
-  // Retry cron hot path: FAILED + retryable + due.
-  @@index([status, nextRetryAt])
-  // Fallback nudge sweep: status + age.
-  @@index([status, createdAt])
-}
-
-/// One row per accepted message in a bulk marketing campaign.
-///
-/// The transactional WhatsappMessageLog is keyed by a template registry key and
-/// drives sale/document fallbacks; a campaign send is not a transactional
-/// notification, so it gets its own row and its own webhook path. This is what
-/// makes "who actually received the message?" answerable per recipient rather
-/// than only through Meta's aggregate template analytics.
-model WhatsappCampaignMessage {
-  id            String    @id @default(cuid())
-  campaignKey   String // e.g. "start_selling_free_today"
-  batchLabel    String? // e.g. "1" / "extra600"
-  templateName  String // exact Meta template name
-  phone         String // E.164 destination; private, never a public response
-  phoneHash     String // SHA-256 of phone, for dedupe/reporting without PII
-  messageId     String    @unique // Meta wamid
-  status        String    @default("ACCEPTED") // ACCEPTED | SENT | DELIVERED | READ | FAILED
-  errorCode     String?
-  errorTitle    String?
-  consentSource String?
-  acceptedAt    DateTime  @default(now())
-  sentAt        DateTime?
-  deliveredAt   DateTime?
-  readAt        DateTime?
-  failedAt      DateTime?
-  updatedAt     DateTime  @updatedAt
-
-  @@index([campaignKey, status])
-  @@index([phoneHash])
-  @@index([campaignKey, updatedAt])
-}
-
-/// Meta's 24-hour customer-service window, tracked per phone number. An
-/// inbound message opens or extends the window; only inside it may the Desk
-/// send free-form text rather than a registered template.
-/// `transactionId` is set when the inbound message can be matched to an
-/// order, so the Desk drawer can show that order's context — no FK, because
-/// a thread must survive a transaction row disappearing under it.
-model WhatsappThread {
-  id             String                   @id @default(cuid())
-  phone          String // E.164, raw — masked only at the API boundary
-  userId         String?
-  transactionId  String?
-  windowOpenedAt DateTime
-  windowClosesAt DateTime
-  // Set when an admin has actioned or explicitly dismissed the thread.
-  // Nothing is ever sent when this is stamped.
-  handledAt      DateTime?
-  createdAt      DateTime                 @default(now())
-  messages       WhatsappInboundMessage[]
-
-  @@index([phone])
-  @@index([windowClosesAt])
-  @@index([transactionId])
-}
-
-/// One row per inbound WhatsApp message. Kept separate from WhatsappThread
-/// so a busy thread's history doesn't have to live inline on the row the
-/// webhook updates on every delivery-status callback.
-model WhatsappInboundMessage {
-  id            String         @id @default(cuid())
-  threadId      String
-  thread        WhatsappThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
-  body          String
-  metaMessageId String?
-  receivedAt    DateTime       @default(now())
-
-  @@index([threadId])
-}
-
-/// The Meta-audit consent trail: append-only, never updated in place, one row
+/// The communication-consent trail: append-only, never updated in place, one row
 /// per switch flip. `NotificationConsent` rows are the paper trail behind
-/// `User.notifyWhatsappEnabled` / `notifySmsEnabled` / `notifyEmailEnabled` —
-/// those columns are the live state, this is the history of how it got that
-/// way. No FK on userId, the same reasoning UserEvent gives above: an audit
-/// row should outlive account deletion rather than cascade away with it, and
-/// the append path stays constraint-free.
+/// `User.notifySmsEnabled` / `notifyEmailEnabled` — those columns are the live
+/// state, this is the history of how it got that way. No FK on userId, the same
+/// reasoning UserEvent gives above: an audit row should outlive account deletion
+/// rather than cascade away with it, and the append path stays constraint-free.
 model NotificationConsent {
   id        String   @id @default(cuid())
   userId    String
-  channel   String // WHATSAPP | SMS | EMAIL
+  channel   String // EMAIL | SMS
   enabled   Boolean
   source    String // signup_sheet | profile_settings | admin
   createdAt DateTime @default(now())

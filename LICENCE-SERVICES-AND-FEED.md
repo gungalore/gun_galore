@@ -170,7 +170,7 @@ This cuts across two things already built, and both needed changing:
    ⚠️ POPIA needs the stated purpose to match. "Retained so a later application is consistent
    with your earlier one" is a legitimate purpose and must be what the privacy copy says.
    ⚠️ Erasure on request still deletes everything, immediately.
-- Marketing: in-app (firearm listing pages, checkout, account), consent-based SMS/WhatsApp
+- Marketing: in-app (firearm listing pages, checkout, account), consent-based SMS/email
   to the existing base, word of mouth. **No public pages** (operator decision — the public
   site stays firearm-clean).
 

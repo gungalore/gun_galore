@@ -150,6 +150,19 @@ export class PushService implements OnModuleInit {
     return count > 0;
   }
 
+  /** True when at least one device is subscribed for this category. Used by the
+   *  confirm-receipt ladder to decide whether the buyer needs the SMS fallback:
+   *  no push subscription means the 12h reminder must go out by SMS. */
+  async hasActiveSubscription(
+    userId: string,
+    category: NotificationCategory,
+  ): Promise<boolean> {
+    const count = await this.prisma.pushSubscription.count({
+      where: { userId, category: { has: category } },
+    });
+    return count > 0;
+  }
+
   /** Fire a push notification to every active subscription for the
    * given user. Filters by category if specified. Errors per
    * subscription are caught + logged; one broken device does not

@@ -273,17 +273,29 @@ describe('AuctionsService.remindUnpaidWinners', () => {
 });
 
 // ───────────────────────────────────────────────────────────────────
-// Courier: 48h confirm-receipt nudge (sits under the 72h admin alert).
+// Courier: the two-phase confirm-receipt ladder — phase 1 at 12h
+// (push, SMS when there is no push/app), phase 2 12h after that
+// (email + SMS). Both sit under the 24h admin alert.
 // ───────────────────────────────────────────────────────────────────
 describe('DispatchSlaService.nudgeUnconfirmedReceipt', () => {
-  function makeService(rows: unknown[]) {
+  function makeService(first: unknown[] = [], second: unknown[] = []) {
     const prisma = {
       transaction: {
-        findMany: jest.fn().mockResolvedValue(rows),
+        // Two separate passes: phase 1, then phase 2.
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce(first)
+          .mockResolvedValueOnce(second),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
-    const notifications = { confirmReceiptNudgeBuyer: jest.fn().mockResolvedValue(undefined) };
+    const notifications = {
+      // The dispatch passes the buyer's push/app state INTO the notification
+      // layer, which only has to render; it does not re-query subscriptions.
+      pushEnabledFor: jest.fn().mockResolvedValue(true),
+      confirmReceiptFirstReminder: jest.fn().mockResolvedValue(undefined),
+      confirmReceiptFinalReminder: jest.fn().mockResolvedValue(undefined),
+    };
     const service = new DispatchSlaService(
       prisma as never,
       {} as never,
@@ -294,40 +306,133 @@ describe('DispatchSlaService.nudgeUnconfirmedReceipt', () => {
     return { service, prisma, notifications };
   }
 
+  const buyer = {
+    email: 'b@x.co',
+    firstName: 'Bo',
+    lastName: 'Buyer',
+    phone: '0830000000',
+    pwaInstalledAt: null as Date | null,
+  };
   const tx = {
     id: 'TX1',
-    deliveredAt: agoHours(50),
+    buyerId: 'U1',
+    deliveredAt: agoHours(13),
     listing: { title: 'Rifle scope' },
-    buyer: { email: 'b@x.co', firstName: 'Bo', lastName: 'Buyer', phone: '0830000000' },
+    buyer,
   };
 
-  it('nudges a buyer who never confirmed 48h after delivery', async () => {
+  it('phase 1 nudges a buyer 12h after delivery and passes the push/app state', async () => {
     const { service, prisma, notifications } = makeService([tx]);
     const res = await service.nudgeUnconfirmedReceipt();
-    expect(res.nudged).toBe(1);
-    expect(notifications.confirmReceiptNudgeBuyer).toHaveBeenCalledWith(
-      expect.objectContaining({ transactionId: 'TX1', listingTitle: 'Rifle scope' }),
-    );
-    // Money-critical scoping: HELD, unconfirmed, courier legs only, no swaps.
-    expect(prisma.transaction.findMany).toHaveBeenCalledWith(
+    expect(res).toMatchObject({ scanned: 1, nudged: 1, finalNudged: 0 });
+    expect(notifications.pushEnabledFor).toHaveBeenCalledWith('U1');
+    expect(notifications.confirmReceiptFirstReminder).toHaveBeenCalledWith({
+      transactionId: 'TX1',
+      buyerId: 'U1',
+      buyerEmail: 'b@x.co',
+      buyerName: 'Bo Buyer',
+      buyerPhone: '0830000000',
+      listingTitle: 'Rifle scope',
+      pushEnabled: true,
+      // No pwaInstalledAt ⇒ the notification layer adds the SMS to the push.
+      appInstalled: false,
+    });
+    // Phase 1 CAS-claims its own one-shot stamp.
+    expect(prisma.transaction.updateMany).toHaveBeenCalledWith({
+      where: { id: 'TX1', buyerConfirmNudgedAt: null },
+      data: { buyerConfirmNudgedAt: expect.any(Date) },
+    });
+    // Money-critical scoping: HELD, unconfirmed, courier only, no swaps.
+    expect(prisma.transaction.findMany).toHaveBeenNthCalledWith(
+      1,
       expect.objectContaining({
         where: expect.objectContaining({
           paymentStatus: 'HELD',
+          paidAt: { not: null },
           confirmedDeliveryAt: null,
+          deliveredAt: { not: null, lte: expect.any(Date) },
           buyerConfirmNudgedAt: null,
           swapId: null,
           shippingMethod: 'COURIER',
         }),
+        include: { listing: { select: { title: true } }, buyer: true },
+        take: 200,
       }),
     );
   });
 
-  it('is one-shot — a lost CAS claim sends nothing', async () => {
+  it('passes through pushEnabled and appInstalled from the buyer row', async () => {
+    const installed = {
+      ...tx,
+      buyer: { ...buyer, pwaInstalledAt: new Date() },
+    };
+    const { service, notifications } = makeService([installed]);
+    notifications.pushEnabledFor.mockResolvedValue(false);
+    await service.nudgeUnconfirmedReceipt();
+    expect(notifications.confirmReceiptFirstReminder).toHaveBeenCalledWith(
+      expect.objectContaining({ pushEnabled: false, appInstalled: true }),
+    );
+  });
+
+  it('phase 2 sends the final reminder 12h after phase 1', async () => {
+    const nudgedAt = agoHours(13);
+    const second = { ...tx, id: 'TX2', buyerConfirmNudgedAt: nudgedAt };
+    const { service, prisma, notifications } = makeService([], [second]);
+    const res = await service.nudgeUnconfirmedReceipt();
+    expect(res).toMatchObject({ scanned: 1, nudged: 0, finalNudged: 1 });
+    // Same buyer data minus the push/app flags — phase 2 is email + SMS.
+    expect(notifications.confirmReceiptFinalReminder).toHaveBeenCalledWith({
+      transactionId: 'TX2',
+      buyerEmail: 'b@x.co',
+      buyerName: 'Bo Buyer',
+      buyerPhone: '0830000000',
+      listingTitle: 'Rifle scope',
+    });
+    expect(notifications.confirmReceiptFirstReminder).not.toHaveBeenCalled();
+    // Phase 2 CAS-claims ITS OWN stamp, not phase 1's.
+    expect(prisma.transaction.updateMany).toHaveBeenCalledWith({
+      where: { id: 'TX2', buyerConfirmFinalNudgedAt: null },
+      data: { buyerConfirmFinalNudgedAt: expect.any(Date) },
+    });
+    const where = (prisma.transaction.findMany.mock.calls[1][0] as {
+      where: Record<string, unknown>;
+    }).where;
+    expect(where).toMatchObject({
+      paymentStatus: 'HELD',
+      confirmedDeliveryAt: null,
+      buyerConfirmNudgedAt: { not: null, lte: expect.any(Date) },
+      buyerConfirmFinalNudgedAt: null,
+      swapId: null,
+      shippingMethod: 'COURIER',
+    });
+  });
+
+  it('is one-shot — a lost phase-1 CAS claim sends nothing', async () => {
     const { service, prisma, notifications } = makeService([tx]);
     prisma.transaction.updateMany.mockResolvedValue({ count: 0 });
     const res = await service.nudgeUnconfirmedReceipt();
-    expect(res.nudged).toBe(0);
-    expect(notifications.confirmReceiptNudgeBuyer).not.toHaveBeenCalled();
+    expect(res).toMatchObject({ scanned: 1, nudged: 0, finalNudged: 0 });
+    expect(notifications.confirmReceiptFirstReminder).not.toHaveBeenCalled();
+  });
+
+  it('is one-shot — a lost phase-2 CAS claim sends nothing', async () => {
+    const { service, prisma, notifications } = makeService([], [
+      { ...tx, buyerConfirmNudgedAt: agoHours(13) },
+    ]);
+    prisma.transaction.updateMany.mockResolvedValue({ count: 0 });
+    const res = await service.nudgeUnconfirmedReceipt();
+    expect(res).toMatchObject({ scanned: 1, nudged: 0, finalNudged: 0 });
+    expect(notifications.confirmReceiptFinalReminder).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing for a sale the buyer already confirmed', async () => {
+    // A confirmed sale never enters either population, so both passes come
+    // back empty. The WHERE clauses above are what exclude it.
+    const { service, notifications } = makeService([], []);
+    const res = await service.nudgeUnconfirmedReceipt();
+    expect(res).toEqual({ scanned: 0, nudged: 0, finalNudged: 0 });
+    expect(notifications.confirmReceiptFirstReminder).not.toHaveBeenCalled();
+    expect(notifications.confirmReceiptFinalReminder).not.toHaveBeenCalled();
   });
 });
 

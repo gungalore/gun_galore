@@ -2851,26 +2851,30 @@ html[data-split-focus='community'] .gg-split {
      minimize becomes the restore tab, pinned FULLY inside the viewport (its
      outer edge flush with the screen, rounded on the inner side). Only the
      dominant pane carries the width; the other slides to 0 and is made inert in
-     split-workspace.tsx. Collapse is in memory only (lib/split-collapse.ts). */
-  html:not([data-standalone='true']) .gg-split[data-collapsed='true'] .gg-split-switch {
+     split-workspace.tsx. ⚠️ BOTH the ratio and this collapsed state are
+     persisted and applied before paint (`lib/split-collapse.ts` plus the
+     SPLIT_FOCUS_SCRIPT in app/layout.tsx); the CSS keys off the <html>
+     attributes, never React state, so a reload cannot flash the other
+     arrangement. */
+  html:not([data-standalone='true'])[data-split-collapsed='true'] .gg-split-switch {
     display: none;
   }
-  html:not([data-standalone='true'])[data-split-focus='buy']
-    .gg-split[data-collapsed='true'] .gg-split-buy,
-  html:not([data-standalone='true'])[data-split-focus='community']
-    .gg-split[data-collapsed='true'] .gg-split-community {
+  html:not([data-standalone='true'])[data-split-focus='buy'][data-split-collapsed='true']
+    .gg-split-buy,
+  html:not([data-standalone='true'])[data-split-focus='community'][data-split-collapsed='true']
+    .gg-split-community {
     flex-basis: calc(100% - var(--gg-split-gutter));
   }
-  html:not([data-standalone='true'])[data-split-focus='buy']
-    .gg-split[data-collapsed='true'] .gg-split-community,
-  html:not([data-standalone='true'])[data-split-focus='community']
-    .gg-split[data-collapsed='true'] .gg-split-buy {
+  html:not([data-standalone='true'])[data-split-focus='buy'][data-split-collapsed='true']
+    .gg-split-community,
+  html:not([data-standalone='true'])[data-split-focus='community'][data-split-collapsed='true']
+    .gg-split-buy {
     flex-basis: 0;
   }
   /* Marketplace dominant: the gutter is the RIGHT edge; the restore tab sits
      inside it, rounded on the left. */
-  html:not([data-standalone='true'])[data-split-focus='buy']
-    .gg-split[data-collapsed='true'] .gg-split-collapse {
+  html:not([data-standalone='true'])[data-split-focus='buy'][data-split-collapsed='true']
+    .gg-split-collapse {
     position: absolute;
     top: 50%;
     right: 0;
@@ -2878,8 +2882,8 @@ html[data-split-focus='community'] .gg-split {
     border-radius: 999px 0 0 999px;
   }
   /* Community dominant: the gutter is the LEFT edge, mirrored. */
-  html:not([data-standalone='true'])[data-split-focus='community']
-    .gg-split[data-collapsed='true'] .gg-split-collapse {
+  html:not([data-standalone='true'])[data-split-focus='community'][data-split-collapsed='true']
+    .gg-split-collapse {
     position: absolute;
     top: 50%;
     left: 0;

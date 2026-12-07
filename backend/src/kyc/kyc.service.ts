@@ -427,9 +427,8 @@ export class KycService {
    * days to do a three-minute task, whereas one asked at the moment a buyer's
    * payment clears is holding up a real sale.
    *
-   * Both channels, once: email always, WhatsApp when the member has opted in.
-   * Idempotent on `kycRequiredAt` — a seller with five live listings is told
-   * once, not five times.
+   * One channel, once: email. Idempotent on `kycRequiredAt` — a seller with
+   * five live listings is told once, not five times.
    */
   async offerAtListingLive(sellerId: string): Promise<void> {
     const seller = await this.prisma.user.findUnique({
@@ -437,7 +436,6 @@ export class KycService {
       select: {
         id: true,
         email: true,
-        phone: true,
         firstName: true,
         kycStatus: true,
         kycRequiredAt: true,
@@ -460,10 +458,6 @@ export class KycService {
       seller.email
         ? this.notifications.sellerKycRequired(seller.email, name)
         : Promise.resolve(),
-      this.notifications.sellerKycRequiredWhatsapp({
-        userId: seller.id,
-        phone: seller.phone,
-      }),
     ]);
   }
 
@@ -490,7 +484,6 @@ export class KycService {
         select: {
           id: true,
           email: true,
-          phone: true,
           firstName: true,
           kycStatus: true,
           kycRequiredAt: true,
@@ -543,10 +536,6 @@ export class KycService {
             seller.email
               ? this.notifications.sellerKycRequired(seller.email, name)
               : Promise.resolve(),
-            this.notifications.sellerKycRequiredWhatsapp({
-              userId: seller.id,
-              phone: seller.phone,
-            }),
           ]);
         }
       }

@@ -102,7 +102,6 @@ const SYSTEM_PREFIXES = [
   // (payment failures surface as MOTIVATION_PAYMENT_*, which are MONEY).
   'YOCO_',
   'SMS_',
-  'WHATSAPP_',
   'EMAIL_',
   'MAIL_',
   // A bug report the member sent successfully but whose support email failed:

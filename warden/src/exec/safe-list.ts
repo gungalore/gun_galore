@@ -29,7 +29,7 @@
 //   · Nothing here touches the schema, a table's rows, a secret, an env value,
 //     or a config file.
 //   · Nothing here sends anything through an outbound channel (SMS, email,
-//     push, WhatsApp) — those reach real people and cost real money per send.
+//     push) — those reach real people and cost real money per send.
 //   · Every op is safe to run twice: it either no-ops or repeats the same
 //     bounded thing, never compounds.
 //

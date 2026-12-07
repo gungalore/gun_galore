@@ -103,10 +103,7 @@ export class UsersController {
         notifySmsEnabled: true,
         // ⚠️ This select is an allowlist: a field left out arrives at the
         // frontend as undefined, and the `x !== false` idiom the toggles use
-        // then renders it as ON. Every notify* column must be listed here —
-        // the fallback picker has the same failure mode, with an undefined
-        // value silently showing the first option instead of the saved one.
-        notifyWhatsappEnabled: true,
+        // then renders it as ON. Every notify* column must be listed here.
         // Seller default parcel size (Phase 6 P6.3) — pre-fills the sell form.
         defaultWeightGrams: true,
         defaultLengthCm: true,
@@ -177,13 +174,7 @@ export class UsersController {
     }
     const { _count, ...rest } = user;
     void _count;
-    // Whether the WhatsApp switch on the channel-prefs sheet / profile page
-    // should render live or "coming soon" — read from the same
-    // `whatsapp_enabled` flag the send-side seam checks, so the frontend
-    // never offers a channel that cannot actually be turned on. Read here
-    // rather than baked into the Prisma select since it isn't a column.
-    const whatsappChannelEnabled = await this.users.isWhatsappChannelEnabled();
-    return { ...rest, profileCompleteness, whatsappChannelEnabled };
+    return { ...rest, profileCompleteness };
   }
 
   // ─────────────────── Urgent notifications strip ───────────────────
@@ -387,15 +378,14 @@ export class UsersController {
     body: {
       emailEnabled?: boolean;
       smsEnabled?: boolean;
-      whatsappEnabled?: boolean;
     },
   ) {
     return this.users.updateNotificationPrefs(userId, body);
   }
 
   // ─────────────────── Channel-preferences sheet (post-sign-up) ──────
-  // Submit path: the sheet's three switches, source-tagged 'signup_sheet'
-  // for the Meta-audit trail, plus the "shown once" stamp — one call, so
+  // Submit path: the sheet's channel switches, source-tagged 'signup_sheet'
+  // for the consent audit trail, plus the "shown once" stamp — one call, so
   // the frontend can't submit without also marking the sheet seen.
   @Post('me/channel-prefs')
   @UseGuards(AuthGuard)
@@ -405,7 +395,6 @@ export class UsersController {
     body: {
       emailEnabled?: boolean;
       smsEnabled?: boolean;
-      whatsappEnabled?: boolean;
     },
   ) {
     const result = await this.users.updateNotificationPrefs(
@@ -424,6 +413,17 @@ export class UsersController {
   async dismissChannelPrefs(@CurrentUser() userId: string) {
     await this.users.markChannelPrefsPrompted(userId);
     return { ok: true };
+  }
+
+  // ─────────────────── PWA install stamp (2026-12-07) ─────────────────
+  // The client reports the installed app here (the `appinstalled` event and
+  // on every launch). Idempotent: only the FIRST stamp is recorded, because
+  // the confirm-receipt ladder reads "has this member installed the app" to
+  // choose push vs SMS. Returns the stored stamp either way.
+  @Post('me/pwa-installed')
+  @UseGuards(AuthGuard)
+  async markPwaInstalled(@CurrentUser() userId: string) {
+    return this.users.markPwaInstalled(userId);
   }
 
   // ─────────────────── Seller shipping defaults (Phase 6 P6.3) ────────

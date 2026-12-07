@@ -99,7 +99,7 @@ enforce them):
 
 | Class | Needs | Examples |
 |---|---|---|
-| `gate-exempt` | nothing | `/gate`, `/api/*`, `/admin/*`, sign-in/up, `/robots.txt`, credential links (`/a/*`, `/t/*`, `/witness`, `/consent`, `/dealer-portal`, print/book), `/data-deletion` and `/paia` (statutory/Meta carve-outs) |
+| `gate-exempt` | nothing | `/gate`, `/api/*`, `/admin/*`, sign-in/up, `/robots.txt`, credential links (`/a/*`, `/witness`, `/consent`, `/dealer-portal`, print/book), `/data-deletion` and `/paia` (statutory/Meta carve-outs) |
 | `member-only` | a signed-in session | account/settings/messages/orders/my-*, cart/checkout, seller tools, the Document Library (`/documents`, `/licence-centre` + applications/review/pack), saved trackers, community me/settings |
 | `content` (default) | the 18+ declaration OR a session | catalogue, categories, brands, sellers, community, The Bench, Application Tracker root, all legal/info pages |
 
@@ -398,8 +398,6 @@ state — do not read its absence as the switch being broken).
 `CLOUDINARY_CLOUD_NAME`,
 `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `MEILISEARCH_HOST`,
 `MEILISEARCH_API_KEY`, `SMSPORTAL_CLIENT_ID`, `SMSPORTAL_API_SECRET`,
-`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WABA_ID`,
-`WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
 `RESEND_API_KEY`, `BOBGO_API_KEY`, `BOBGO_BASE_URL`,
 `BOBGO_WEBHOOK_SECRET`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_VISION_API_KEY`,
 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
@@ -535,7 +533,7 @@ are the pattern.
 
 **Live and trading-shaped:** the storefront (Buy Now + Auction), offers, the cart
 and checkout flow (503 today), messaging, ratings and seller tiers, wishlist and
-saved searches, notifications (email + SMS + in-app inbox + web push), the Desk,
+saved searches, notifications (in-app inbox incl. push, SMS and email), the Desk,
 the Licence Centre / Document Centre, the Motivations builder, The Bench, crime
 stats, news clippings, complaints, the reloading corpus, Warden.
 
@@ -1084,7 +1082,7 @@ change.
   enabled it in the Sell form: it books no courier and the checkout
   hard-consent screen spells out the terms. Funds stay HELD until the buyer
   confirms the handover (or auto-release 5 days after payment); both parties
-  get the contact details of the other side on WhatsApp/SMS/email/in-app.
+  get the contact details of the other side in-app, by SMS and by email.
   ⚠️ **The buyer's "I received it" does NOT depend on the seller tapping "Item
   delivered".** The seller's tap is optional — the buyer's confirmation stamps
   the delivered time itself, and it is also accepted while the sale is
@@ -1101,7 +1099,7 @@ change.
   is not a platform refund at all.
   ⚠️ **One accept = one seller message.** `privateArrangeContactReveal` sends
   only the BUYER the seller's details; the seller's single accept-time message
-  (email + SMS + WhatsApp + in-app, carrying the buyer's details and the
+  (email + SMS + in-app, carrying the buyer's details and the
   one-tap handover link) is `privateArrangeSellerHandover`. Do not re-add a
   second seller email to the reveal — that duplicate shipped on 2026-11-24 and
   is exactly the clutter that buries the action button.
@@ -1115,7 +1113,7 @@ change.
   `collection_min_date` / `collection_after` / `collection_before`. The accept
   picker takes the courier's cut-off (static `service-levels.ts`: Pargo 12:00,
   default 14:00) into account and **rejects** a day/window outside the two
-  offered. The WhatsApp/SMS one-tap accept defaults to the soonest day.
+  offered. The SMS one-tap accept defaults to the soonest day.
 - **Delivery ETA:** stated as **up to 10 business days from PAYMENT** (not
   dispatch — the seller moves the pickup date), always with "we always push for
   the quickest possible collection and delivery". `delivery-estimate.ts` (backend
@@ -1331,41 +1329,44 @@ follow-up for the same reason.
 
 ## Notifications
 
-Four channels, one source of truth in `NotificationsService`:
+Three channels, one source of truth in `NotificationsService`:
 
-1. **Email** (Resend) — every non-shipping event, every recipient. Shipping
-   email is sent by Bob Go, never by AllOutdoor.
+1. **In-app inbox** (`Notification` model) — drives the bell badge and
+   `/notifications`, and carries **web push**: `backend/src/push/` wraps
+   `web-push`; browser opts in → `POST /push/subscribe` → `persist()` writes the
+   inbox row and calls `push.sendToUser()` for **action-required events and
+   message events** (`forcePush`). Message pushes are tagged by thread, so a
+   second message replaces the first instead of stacking. A 410 from the gateway
+   deletes the subscription row. iOS Safari 16.4+ only delivers to an installed
+   PWA.
 2. **SMS** (SMSPortal) — every event with a phone. Action SMSes embed
    single-use tokens with 48h expiry.
-3. **In-app inbox** (`Notification` model) — drives the bell badge and
-   `/notifications`.
-4. **Web push** — shipped. `backend/src/push/` wraps `web-push`; browser opts in →
-   `POST /push/subscribe` → `persist()` writes the inbox row and calls
-   `push.sendToUser()` for **action-required events and message events**
-   (`forcePush`). Message pushes are tagged by thread, so a second message
-   replaces the first instead of stacking. A 410 from the
-   gateway deletes the subscription row. iOS Safari 16.4+ only delivers to an
-   installed PWA.
-
-**WhatsApp** (Meta Cloud API, `backend/src/whatsapp/`) is a fifth rail, off by
-default behind the `whatsapp_enabled` Setting and per-member
-`notifyWhatsappEnabled`. Its scope is **sales and document notifications only**
-— offers, outbids, auction wins, paid sales, payouts/refunds, private-arrange
-handover and Licence Centre motivations. **Shipping is sent by Bob Go
-directly**; there are no shipment/delivery templates in the registry, and a
-missing or failed WhatsApp send falls back to SMS. Template bodies never carry
-a listing title (Meta commerce policy / regulated goods).
+3. **Email** (Resend) — every non-shipping event, every recipient. Shipping
+   email is sent by Bob Go, never by AllOutdoor.
 
 **Channels default on; Settings is the only chooser.** Sign-up does **not**
-interrupt the member with a communication-preferences sheet. Email, SMS and
-WhatsApp start enabled (WhatsApp still behind the global `whatsapp_enabled`
-switch), and the member changes any of them in `/settings`. WhatsApp is the
-primary channel for sales-driving messages; when it is eligible, every sale,
-offer, bid and private-arrange notice is sent there alongside the inbox row and
-push. A WhatsApp that Meta has not delivered after **1 hour** gets an SMS and
-email fallback; one delivered but still unread after **12 hours** gets the same
-reminder. Both respect the member's channel mutes and fire once per message via
-`WhatsappMessageLog.undeliveredNudgeAt` / `unreadNudgeAt`.
+interrupt the member with a communication-preferences sheet. Email and SMS start
+enabled, and the member changes either in `/settings`.
+
+**Delivery-confirmation ladder (operator, 2026-12-07).** At delivery the buyer
+gets the in-app "Delivered — confirm receipt" row and a push. A courier sale
+still HELD and unconfirmed **12h after delivery** hits phase 1: a push reminder,
+plus the SMS with the direct confirm link when the buyer has no push subscription
+or is not in the installed app (`User.pwaInstalledAt`; NULL reads as not
+installed). Twelve hours after phase 1, phase 2 sends SMS + email. Each phase
+CAS-claims its own one-shot stamp (`Transaction.buyerConfirmNudgedAt` /
+`buyerConfirmFinalNudgedAt`), so overlapping sweeps cannot double-send;
+confirming receipt resolves the in-app row and stops the ladder. Nothing
+auto-releases from this ladder — the buyer confirms or an admin releases.
+
+> **OPERATOR NOTE — 2026-12-07: WHATSAPP REMOVED PERMANENTLY.** WhatsApp is no
+> longer a channel in any form: `backend/src/whatsapp/`, the WhatsApp models, the
+> member preference, the `whatsapp_enabled` Setting, the `WHATSAPP_*` env vars,
+> the Meta webhook and the campaign/template scripts are all removed. **The only
+> channels are in-app (including push), SMS and email.** The removal migration is
+> destructive — the pre-deploy database backup is the rollback point. A WhatsApp
+> message or URL in the wild is a third party's (Bob Go's or the member's own),
+> not ours.
 
 In an installed PWA the first-launch push card asks for notification permission
 (including in the tab that just fired `appinstalled`). Browsers still require a
@@ -1375,17 +1376,16 @@ The `/account` hub now opens with an **Action required** card directly under the
 identity header. It is fed by active notifications, keeps sale actions visible
 even when the inbox row is dismissible, and links each row to its action. The
 account menu puts **Notifications** and **Messages** in a first `Inbox` group.
-Opening a sale shows the latest Meta WhatsApp status (`Sent`, `Delivered`,
-`Read`, or failure) on the order page.
 
 **Shipping comms are Bob Go's end to end.** Bob Go emails the seller the PDF
 waybill at booking, then sends both parties the tracking updates (email, plus
-WhatsApp with SMS fallback for buyers — the seller's only Bob Go WhatsApp event
-is locker/counter drop-off, which the door-only rail never uses). AllOutdoor
-writes only the in-app row, plus push for action-required events: no WhatsApp,
-email or SMS for any shipment/tracking event, including booking failure and the
-dispatch nudge. Firearm dealer handover and private-arrange notices remain
-AllOutdoor messages.
+WhatsApp with SMS fallback for buyers — Bob Go is a third party and may send
+WhatsApp externally; AllOutdoor itself no longer uses WhatsApp. The seller's only
+Bob Go WhatsApp event is locker/counter drop-off, which the door-only rail never
+uses). AllOutdoor writes only the in-app row, plus push for action-required
+events: no email or SMS for any shipment/tracking event, including booking
+failure and the dispatch nudge. Firearm dealer handover and private-arrange
+notices remain AllOutdoor messages.
 
 ⚠️ **Every transactional email is rendered by ONE in-code helper** —
 `renderEmail()` in `notifications.service.ts`, from an `EmailContent` object
@@ -1545,16 +1545,19 @@ media scroll but always have the shopping side visible."
   is `--dur-split` (640ms) on `--ease-split`; a 2.5px blur runs on the two INNER
   wrappers only while `data-flipping` is set (~700ms), and
   `prefers-reduced-motion` removes both.
-- **Collapse is in memory, not a preference** (operator, 2026-12-07). The second
-  button on the seam minimizes the split so the 70% pane takes the whole
-  workspace: the 30% pane slides to 0 and is made `inert` + `aria-hidden`, while
-  the feed stays mounted. Collapsed, the ratio switch is hidden and the minimize
-  becomes a restore tab pinned FULLY inside the screen edge (right edge when
-  Marketplace is dominant, left edge when Community is), rounded on the inner
-  side. `frontend/lib/split-collapse.ts` owns the boolean
-  (`gg:split-collapse`); deliberately NOT in localStorage — a reload returns to
-  the 70/30 split. Collapse and restore replay the same flex-basis transition
-  and blur as a ratio flip.
+- **The ratio AND the collapsed/full-screen state are persisted** (operator,
+  2026-12-07: "the split screen setting must also stay as the user last left
+  it"). The second button on the seam minimizes the split so the 70% pane takes
+  the whole workspace: the 30% pane slides to 0 and is made `inert` +
+  `aria-hidden`, while the feed stays mounted. Collapsed, the ratio switch is
+  hidden and the minimize becomes a restore tab pinned FULLY inside the screen
+  edge (right edge when Marketplace is dominant, left edge when Community is),
+  rounded on the inner side. `frontend/lib/split-collapse.ts` owns the boolean
+  and stores it in localStorage key `gg-split-collapsed`; the same pre-paint
+  script applies `html[data-split-collapsed='true']` before the first frame, so
+  a reload reopens exactly as left (the CSS keys off the `<html>` attribute, not
+  React state). Collapse and restore replay the same flex-basis transition and
+  blur as a ratio flip.
 - **Both panes animate `flex-basis`, never `flex-grow`.** Buy is
   `calc(var(--gg-split-left) - 6px)` and community
   `calc(100% - var(--gg-split-left) - 6px)`; collapsed, the dominant one becomes

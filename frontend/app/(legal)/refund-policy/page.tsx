@@ -101,7 +101,7 @@ export default function RefundPolicyPage() {
         firearm), the payment is collected and the seller is paid when the buyer
         confirms the handover, or automatically five days after payment if the
         buyer has not reported that the item was never handed over. Both parties
-        receive a WhatsApp, SMS, email and in-app confirmation link. If the
+        receive an email, SMS and in-app confirmation link. If the
         seller never hands the item over, that is non-delivery and the refund is
         full, including the Platform Fee (section 2). On a buyer-requested
         cancellation the Platform Fee is non-refundable on this option (section

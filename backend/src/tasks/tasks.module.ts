@@ -14,7 +14,6 @@ import { RatingsModule } from '../ratings/ratings.module';
 import { WishlistAlertsModule } from '../wishlist-alerts/wishlist-alerts.module';
 import { ListingsModule } from '../listings/listings.module';
 import { FeedModule } from '../feed/feed.module';
-import { WhatsappModule } from '../whatsapp/whatsapp.module';
 import { ManualPaymentsModule } from '../manual-payments/manual-payments.module';
 
 @Module({
@@ -47,8 +46,6 @@ import { ManualPaymentsModule } from '../manual-payments/manual-payments.module'
     ListingsModule,
     // Community-feed moderation sweep needs FeedService.runModeration.
     FeedModule,
-    // WhatsApp retry/outage cron needs WhatsappService.retryFailed.
-    WhatsappModule,
     // Auto-payout sweep needs ManualPaymentsService.runDuePayouts.
     ManualPaymentsModule,
   ],

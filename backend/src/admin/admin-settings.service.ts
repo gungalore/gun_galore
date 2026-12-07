@@ -325,20 +325,6 @@ const FLAGS: SettingFlag[] = [
     default: '50',
   },
 
-  // ─── Comms ────────────────────────────────────────────────────
-  // Mirrors of settings.service.ts FLAGS. Both registries, or neither.
-  {
-    key: 'whatsapp_enabled',
-    label: 'WhatsApp notifications enabled',
-    hint: 'Master switch for the WhatsApp channel. ON is the default: WhatsApp is the primary sales channel, with SMS and email as fallbacks. OFF stops every WhatsApp send, whatever a member has chosen. Scope is sales and document notifications only — shipping is sent by Bob Go directly.',
-    group: 'Comms',
-    type: 'boolean',
-    default: 'true',
-    // Opens an outbound channel to real phone numbers through a third party
-    // whose trust in us is the entire reason for starting small.
-    danger: true,
-  },
-
   // ─── Community Feed ───────────────────────────────────────────
   // Mirrors of settings.service.ts FLAGS. Both registries, or neither.
   {

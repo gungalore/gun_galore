@@ -4,8 +4,8 @@ import { routeGate } from './route-gate';
 // The 18+ gate's route classification. The dangerous failure is a route
 // classified too loosely: a content page treated as exempt is served to a
 // crawler without the gate. These tests pin the three classes and — more
-// importantly — the PREFIX BOUNDARIES, because '/t' (credential redirects)
-// must never swallow '/terms'.
+// importantly — the PREFIX BOUNDARIES, because '/a' (credential redirects)
+// must never swallow a path that merely starts with the same letter.
 describe('routeGate — the 18+ gate classes', () => {
   describe('gate-exempt (reachable without declaring)', () => {
     it.each([
@@ -25,7 +25,6 @@ describe('routeGate — the 18+ gate classes', () => {
       '/coming-soon',
       // Credential links sent to non-members.
       '/a/abc123',
-      '/t/abc123',
       '/witness/tok',
       '/consent/tok',
       '/dealer-portal/tok',
@@ -41,7 +40,8 @@ describe('routeGate — the 18+ gate classes', () => {
       expect(routeGate(path)).toBe('gate-exempt');
     });
 
-    it('does not swallow /terms via the /t credential prefix', () => {
+    it('does not swallow a path that merely starts with a credential prefix', () => {
+      expect(routeGate('/about')).toBe('content');
       expect(routeGate('/terms')).toBe('content');
       expect(routeGate('/terms#payments')).toBe('content');
     });

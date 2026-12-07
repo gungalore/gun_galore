@@ -758,7 +758,6 @@ export interface AdminUserProfile extends AdminUserRow {
   notifyEmailEnabled?: boolean;
   notifySmsEnabled?: boolean;
   notifyOffersEnabled?: boolean;
-  notifyWhatsappEnabled?: boolean;
 
   defaultWeightGrams?: number | null;
   defaultLengthCm?: number | null;

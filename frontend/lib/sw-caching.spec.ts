@@ -105,7 +105,6 @@ describe('private paths are never cached', () => {
       '/reset-password',
       // Single-use credentials carried in the URL.
       '/a/tok',
-      '/t/code',
       '/v/tok',
       '/witness/tok',
       '/consent/tok',
@@ -136,7 +135,7 @@ describe('private paths are never cached', () => {
   });
 
   it('matches full segments, not bare prefixes', () => {
-    // '/t' must not swallow '/terms'; '/account' must not swallow
+    // '/a' must not swallow '/about'; '/account' must not swallow
     // '/accounting'; '/v' must not swallow '/verify-email'.
     expect(isPrivatePath('/terms')).toBe(false);
     expect(isPrivatePath('/accounting')).toBe(false);

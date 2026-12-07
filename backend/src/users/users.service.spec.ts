@@ -76,9 +76,6 @@ describe('UsersService — address book & notification prefs', () => {
       { revokeAllForUser: jest.fn(async () => 0) } as never,
       // CloudinaryService — profile photos.
       { uploadImage: jest.fn(async () => ({ url: 'https://cdn/x.jpg', publicId: 'x' })) } as never,
-      // SettingsService — only read for the `whatsapp_enabled` flag exposed
-      // on /users/me as `whatsappChannelEnabled`.
-      { get: jest.fn(async () => false) } as never,
     );
   });
 
@@ -217,7 +214,6 @@ describe('UsersService — address book & notification prefs', () => {
     prisma.user.findUnique.mockResolvedValue({
       notifyEmailEnabled: true,
       notifySmsEnabled: false,
-      notifyWhatsappEnabled: true,
     });
     await service.updateNotificationPrefs('clerk1', { smsEnabled: false });
     expect(prisma.user.updateMany).toHaveBeenCalledWith({
@@ -249,42 +245,7 @@ describe('UsersService — address book & notification prefs', () => {
     expect(prisma.user.updateMany).not.toHaveBeenCalled();
   });
 
-  // WhatsApp is settable now, but it carries sales/document messages only and
-  // stays operator-gated (whatsapp_enabled), so it still cannot stand in as
-  // the one channel a member is guaranteed to keep.
-  it('does not let WhatsApp satisfy the at-least-one-channel floor', async () => {
-    prisma.user.updateMany.mockResolvedValue({ count: 0 });
-    prisma.user.findUnique.mockResolvedValue({ id: 'u1' });
-    await expect(
-      service.updateNotificationPrefs('clerk1', {
-        emailEnabled: false,
-        whatsappEnabled: true,
-      }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.user.updateMany).toHaveBeenCalledWith({
-      where: { id: 'clerk1', notifySmsEnabled: true },
-      data: { notifyEmailEnabled: false, notifyWhatsappEnabled: true },
-    });
-  });
-
-  // …and the mirror image: WhatsApp is outside the floor, so setting it must
-  // work whatever the other two are — and it takes no guard at all, because
-  // the patch never touches the email/SMS pair.
-  it('lets WhatsApp be set even when email and SMS are both already off', async () => {
-    prisma.user.updateMany.mockResolvedValue({ count: 1 });
-    prisma.user.findUnique.mockResolvedValue({
-      notifyEmailEnabled: false,
-      notifySmsEnabled: false,
-      notifyWhatsappEnabled: false,
-    });
-    await service.updateNotificationPrefs('clerk1', { whatsappEnabled: false });
-    expect(prisma.user.updateMany).toHaveBeenCalledWith({
-      where: { id: 'clerk1' },
-      data: { notifyWhatsappEnabled: false },
-    });
-  });
-
-  // ── NotificationConsent (the Meta-audit trail) ────────────────────
+  // ── NotificationConsent (the consent audit trail) ─────────────────
   //
   // Append-only: one row per channel this call actually SET, tagged with the
   // caller's source.
@@ -294,19 +255,18 @@ describe('UsersService — address book & notification prefs', () => {
       prisma.user.findUnique.mockResolvedValue({
         notifyEmailEnabled: true,
         notifySmsEnabled: true,
-        notifyWhatsappEnabled: false,
       });
     });
 
     it('writes one row per channel actually set, defaulting to profile_settings', async () => {
       await service.updateNotificationPrefs('clerk1', {
         emailEnabled: true,
-        whatsappEnabled: false,
+        smsEnabled: true,
       });
       expect(prisma.notificationConsent.createMany).toHaveBeenCalledWith({
         data: [
           { userId: 'clerk1', channel: 'EMAIL', enabled: true, source: 'profile_settings' },
-          { userId: 'clerk1', channel: 'WHATSAPP', enabled: false, source: 'profile_settings' },
+          { userId: 'clerk1', channel: 'SMS', enabled: true, source: 'profile_settings' },
         ],
       });
     });
@@ -344,10 +304,41 @@ describe('UsersService — address book & notification prefs', () => {
     });
   });
 
-  describe('isWhatsappChannelEnabled', () => {
-    it('reads the whatsapp_enabled operator flag', async () => {
-      const on = await service.isWhatsappChannelEnabled();
-      expect(on).toBe(false);
+  describe('markPwaInstalled', () => {
+    it('stamps pwaInstalledAt the first time the app reports installed', async () => {
+      const at = new Date('2026-12-07T10:00:00.000Z');
+      prisma.user.updateMany.mockResolvedValue({ count: 1 });
+      prisma.user.findUnique.mockResolvedValue({ pwaInstalledAt: at });
+      await expect(service.markPwaInstalled('u1')).resolves.toEqual({
+        pwaInstalledAt: at,
+      });
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'u1', pwaInstalledAt: null },
+        data: { pwaInstalledAt: expect.any(Date) },
+      });
+    });
+
+    it('never overwrites an existing stamp (idempotent)', async () => {
+      const first = new Date('2026-12-01T09:00:00.000Z');
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      prisma.user.findUnique.mockResolvedValue({ pwaInstalledAt: first });
+      await expect(service.markPwaInstalled('u1')).resolves.toEqual({
+        pwaInstalledAt: first,
+      });
+      // The CAS on `pwaInstalledAt: null` is what makes the second call a
+      // no-op; the returned stamp is still the original one.
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'u1', pwaInstalledAt: null },
+        data: { pwaInstalledAt: expect.any(Date) },
+      });
+    });
+
+    it('404s when the member no longer exists', async () => {
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      prisma.user.findUnique.mockResolvedValue(null);
+      await expect(service.markPwaInstalled('gone')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 });
@@ -423,9 +414,6 @@ describe('UsersService.deleteById', () => {
       { revokeAllForUser: jest.fn(async () => 0) } as never,
       // CloudinaryService — profile photos.
       { uploadImage: jest.fn(async () => ({ url: 'https://cdn/x.jpg', publicId: 'x' })) } as never,
-      // SettingsService — only read for the `whatsapp_enabled` flag exposed
-      // on /users/me as `whatsappChannelEnabled`.
-      { get: jest.fn(async () => false) } as never,
     );
     return { svc, prisma, retention, licenceCentre, order, s: () => scrubbed };
   }
@@ -532,7 +520,6 @@ describe('UsersService.deleteById', () => {
     expect(s()).toMatchObject({
       notifyEmailEnabled: false,
       notifySmsEnabled: false,
-      notifyWhatsappEnabled: false,
     });
   });
 

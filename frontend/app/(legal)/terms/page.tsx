@@ -388,7 +388,7 @@ export default function TermsPage() {
         collected at checkout and held pending settlement. It is released when
         the Buyer confirms receipt, or automatically <strong>five days after
         payment</strong> if the Buyer has not reported that the item was never
-        handed over. We send WhatsApp, SMS, email and in-app notifications with a
+        handed over. We send email, SMS and in-app notifications with a
         one-tap confirmation link when the handover is due, subject to your
         notification settings. Either party may report a non-delivery before
         release, which holds the payment for review by our admin team. A
@@ -848,14 +848,9 @@ export default function TermsPage() {
       <h2>17. Notices and communications</h2>
       <p>
         Notices to you will be sent to the email address registered on your
-        account and, where appropriate, by SMS to your verified phone number. If
-        you have <strong>opted in and verified</strong> your phone number, we may
-        also send order, delivery and account notices over{' '}
-        <strong>WhatsApp</strong>. WhatsApp is an optional channel: you can
-        withdraw your consent at any time in your notification settings, after
-        which notices revert to SMS and email. No notice you are entitled to
-        receive is sent <em>only</em> by WhatsApp. You must keep your contact
-        details current.
+        account and, where appropriate, by SMS to your verified phone number.
+        Transactional notices also appear in your in-app inbox. You must keep
+        your contact details current.
       </p>
       <p>
         Notices to ALL Outdoor must be sent to{' '}

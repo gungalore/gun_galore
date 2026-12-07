@@ -1,7 +1,6 @@
-﻿// Data deletion instructions — public. Meta (and POPIA) expect a clear,
-// reachable page explaining how a user asks us to delete their data, what is
-// deleted, and what we must keep by law. Linked from the Privacy Policy and
-// usable without signing in.
+﻿// Data deletion instructions — public. A clear, reachable page explaining how a
+// user asks us to delete their data, what is deleted, and what we must keep by
+// law. Linked from the Privacy Policy and usable without signing in.
 
 import { SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY } from '@/lib/support-contact';
 
@@ -94,7 +93,7 @@ export default function DataDeletionPage() {
 
       <h2>Communications</h2>
       <p>
-        If you receive marketing or WhatsApp messages from us, you can opt out
+        If you receive marketing messages from us, you can opt out
         at any time without deleting your account — change your notification
         preferences in <strong>Account</strong>, reply <strong>STOP</strong> to
         a message, or use the unsubscribe link in any marketing email.

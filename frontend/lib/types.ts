@@ -287,10 +287,6 @@ export interface Me {
   // Per-channel notification mute (Phase 2). Default true.
   notifyEmailEnabled?: boolean;
   notifySmsEnabled?: boolean;
-  // Default true on the row, but nothing sends until the operator's
-  // `whatsapp_enabled` flag is on (see whatsappChannelEnabled below) — the
-  // sheet is what actually decides.
-  notifyWhatsappEnabled?: boolean;
   // Silences the Take a Shot offer notification ONLY (Default true). The
   // offer itself is still written and still appears in the seller's lists.
   notifyOffersEnabled?: boolean;
@@ -327,10 +323,6 @@ export interface Me {
   // Legacy stamp from the removed post-sign-up channel-preferences sheet.
   // Kept on the API shape for older rows; no current surface reads it.
   channelPrefsPromptedAt?: string | null;
-  // Whether the WhatsApp switch should render live or "coming soon" — the
-  // server's `whatsapp_enabled` operator flag, so the frontend never offers
-  // a channel that cannot actually be turned on yet.
-  whatsappChannelEnabled?: boolean;
 }
 
 export interface Listing {
@@ -649,12 +641,6 @@ export interface Transaction {
   privateArrangeReceivedAt: string | null;
   /** Store-pickup collection timestamp; null for every other rail. */
   collectedAt?: string | null;
-  /** Latest sales WhatsApp for this order (Meta status: SENT/DELIVERED/READ/FAILED). */
-  whatsappStatus?: {
-    status: string;
-    at: string;
-    templateKey: string;
-  } | null;
   // Dealer stock-in verification (firearm DEALER_TRANSFER only).
   // See backend/src/payments/dealer-verification.service.ts for the
   // lifecycle. Null on every other shipping method.

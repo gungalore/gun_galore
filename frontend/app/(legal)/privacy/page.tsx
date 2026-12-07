@@ -159,18 +159,16 @@ export default function PrivacyPage() {
         and opt out of marketing at any time.
       </p>
 
-      <h3>3.8 Communications (email, SMS and WhatsApp)</h3>
+      <h3>3.8 Communications (email, SMS and in-app)</h3>
       <p>
         We send transactional messages about your account, orders, dispatches,
-        disputes and payouts by email, by SMS and — where you have opted in —
-        by WhatsApp. To send a WhatsApp message we process your mobile number
-        and the content of the message (which may include an order reference
-        and a link to your order), and we receive delivery and read-status
-        information about it. WhatsApp messages are sent through Meta&apos;s
-        WhatsApp Business Platform, operated by Meta Platforms, Inc. (see
-        paragraph 7). You can turn WhatsApp messages off at any time in your
-        notification preferences, or by replying STOP; transactional email and
-        SMS remain as described in paragraph 12.
+        disputes and payouts by email, by SMS and to your in-app inbox. To send
+        an SMS we process your mobile number and the content of the message
+        (which may include an order reference and a link to your order), and we
+        receive delivery-status information about it. You can change your
+        notification preferences at any time in your account settings, or reply
+        STOP to an SMS. Transactional email and SMS remain as described in
+        paragraph 12.
       </p>
       <p>
         <strong>Buyer ↔ Seller messages.</strong> Where we provide an on-platform
@@ -255,7 +253,6 @@ export default function PrivacyPage() {
             ['Cloudinary', 'United States', 'Listing photos and compliance documents you upload'],
             ['Resend', 'United States', 'Email address, content of transactional emails'],
             ['SMSPortal', 'South Africa', 'Phone number, content of transactional SMS'],
-            ['Meta Platforms (WhatsApp Business Platform)', 'United States / Ireland', 'Your mobile number and the content of the WhatsApp messages we send you, and their delivery status'],
             ['Google (Gemini API)', 'United States', 'Listing title + description + photos (for moderation); pre-purchase question text (for Q&A moderation); and documents and photographs you ask us to read — licences, competency and training certificates, ID copies and dealer paperwork — for automated text extraction'],
             ['MapTiler', 'Switzerland', 'Map-tile and terrain requests, including the approximate area of a GPX route, when you open a community route map'],
           ].map(([op, country, share], i) => (
@@ -298,10 +295,10 @@ export default function PrivacyPage() {
       <h2>8. Cross-border transfers (POPIA § 72)</h2>
       <p>
         Some of the operators above are located outside South Africa
-        (notably Cloudinary, Resend, Google and Meta Platforms in
-        the United States, MapTiler in Switzerland, and Didit in the European
-        Union). Where personal information is transferred across
-        borders, we rely on the following POPIA § 72 grounds:
+        (notably Cloudinary, Resend and Google in the United States, MapTiler
+        in Switzerland, and Didit in the European Union). Where personal
+        information is transferred across borders, we rely on the following
+        POPIA § 72 grounds:
       </p>
       <ul>
         <li>Contractual safeguards requiring the recipient to apply standards substantially similar to POPIA;</li>

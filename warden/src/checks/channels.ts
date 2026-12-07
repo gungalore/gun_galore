@@ -1,11 +1,11 @@
 // warden/src/checks/channels.ts
 //
-// The four ways the site reaches a person: email, SMS, web push, WhatsApp.
+// The three ways the site reaches a person: email, SMS, web push.
 // Each check answers three separate questions and keeps them separate,
 // because they fail independently: is it CONFIGURED, when did it last
 // SUCCEED, and how many CONSECUTIVE FAILURES are there now.
 //
-// 🚨 THREE OF THESE HAVE A GENUINELY UNMEASURABLE ANSWER, AND SAY SO.
+// 🚨 TWO OF THESE HAVE A GENUINELY UNMEASURABLE ANSWER, AND SAY SO.
 //   · Email: EmailOutbox has attempts/nextAttemptAt/lastError but NO
 //     status or sentAt column — a sent mail is simply removed from the
 //     table. So "last successful send" cannot be read, and an EMPTY
@@ -15,8 +15,6 @@
 //     the VAPID pair still matches its subscriptions cannot be known
 //     without attempting a real send, which would burn a live subscription
 //     — Warden does not send to real people to satisfy a check.
-//   · WhatsApp: there is no provider behind the flag yet. The honest
-//     framing is "kill switch only", not a bare unknown.
 
 import type { CheckModule, CheckOutcome, Evidence } from '../types.js';
 import { ageWords, bad, ev, notMeasured, ok, parseDate, unknown, warn } from './result.js';
@@ -141,26 +139,7 @@ export const pushChannelCheck: CheckModule = {
   },
 };
 
-export const whatsappChannelCheck: CheckModule = {
-  id: 'channel-whatsapp',
-  title: 'WhatsApp',
-  cost: 'cheap',
-  cadenceMs: 60 * 60_000,
-  async run(ctx): Promise<CheckOutcome> {
-    const flag = await ctx.queryDb(`select value from "Setting" where key = 'whatsapp_enabled'`, { timeoutMs: 8_000 });
-    if (!flag.ok) return unknown(flag.error);
-    const value = flag.value[0]?.[0] ?? null;
-    const evidence: Evidence[] = [
-      ev('whatsapp_enabled', value ?? 'no Setting row', 'psql -c "select value from \\"Setting\\" where key=\'whatsapp_enabled\'"'),
-      // Not a bare unknown: the reason is that there is nothing behind the
-      // flag yet, which is a different fact from "we failed to look".
-      ev('provider', 'none wired yet — the Setting row is a kill switch, not a channel'),
-    ];
-    return ok(`WhatsApp has no provider behind it; the kill switch reads ${value ?? 'unset'}.`, evidence);
-  },
-};
-
-export const channelChecks: CheckModule[] = [emailChannelCheck, smsChannelCheck, pushChannelCheck, whatsappChannelCheck];
+export const channelChecks: CheckModule[] = [emailChannelCheck, smsChannelCheck, pushChannelCheck];
 
 // ── helper ──────────────────────────────────────────────────────────────
 

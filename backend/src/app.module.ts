@@ -55,7 +55,6 @@ import { AskGgModule } from './ask-gg/ask-gg.module';
 import { ReloadingModule } from './reloading/reloading.module';
 import { ManualPaymentsModule } from './manual-payments/manual-payments.module';
 import { MyShipmentsModule } from './my-shipments/my-shipments.module';
-import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { FeedModule } from './feed/feed.module';
 import { ValuationModule } from './valuation/valuation.module';
 import { LegalModule } from './legal/legal.module';
@@ -129,7 +128,6 @@ import { LegalModule } from './legal/legal.module';
     LicenceCentreModule,
     LicenceTrackerModule,
     ActivityModule,
-    WhatsappModule,
     FeedModule,
     ValuationModule,
     LegalModule,

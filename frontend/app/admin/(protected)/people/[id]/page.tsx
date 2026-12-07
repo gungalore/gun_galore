@@ -310,7 +310,6 @@ export default function MemberProfilePage() {
             user.notifyEmailEnabled ? 'email' : null,
             user.notifySmsEnabled ? 'sms' : null,
             user.notifyOffersEnabled ? 'offers' : null,
-            user.notifyWhatsappEnabled ? 'whatsapp' : null,
           ]
             .filter(Boolean)
             .join(', ') || 'none'}

@@ -66,7 +66,6 @@ describe('admin alert categories', () => {
       'WEBHOOK_SIGNATURE_INVALID',
       'YOCO_WEBHOOK_SIGNATURE_INVALID',
       'SMS_OUTAGE',
-      'WHATSAPP_OUTAGE',
       'SHIPMENT_BOOKING_FAILED',
     ]) {
       expect(categorizeAdminAlert(type)).toBe('SYSTEM');

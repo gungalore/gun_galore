@@ -56,6 +56,7 @@ function setWide(wide: boolean): void {
 
 function reset(): void {
   delete document.documentElement.dataset.splitFocus;
+  delete document.documentElement.dataset.splitCollapsed;
   delete document.documentElement.dataset.standalone;
   window.localStorage.clear();
   setSplitCollapsed(false);
@@ -123,8 +124,7 @@ describe('SplitWorkspace', () => {
     );
 
     expect(readSplitCollapsed()).toBe(true);
-    const root = document.querySelector('.gg-split');
-    expect(root?.getAttribute('data-collapsed')).toBe('true');
+    expect(document.documentElement.dataset.splitCollapsed).toBe('true');
     // Marketplace is dominant, so the COMMUNITY pane is the hidden one.
     const community = document.querySelector('.gg-split-community');
     expect(community?.getAttribute('aria-hidden')).toBe('true');
@@ -142,7 +142,7 @@ describe('SplitWorkspace', () => {
     );
 
     expect(readSplitCollapsed()).toBe(false);
-    expect(root?.getAttribute('data-collapsed')).toBeNull();
+    expect(document.documentElement.dataset.splitCollapsed).toBeUndefined();
     expect(community?.getAttribute('aria-hidden')).toBeNull();
     expect(community?.hasAttribute('inert')).toBe(false);
     expect(

@@ -198,7 +198,7 @@ detail:
    `/var/log/nginx/*.log` for the nginx error-rate and error-log checks.
 2. **Read access to `backend/.env`** (mode `600`, app-user-owned), for the
    env-presence check, the cron-freshness check (it needs
-   `HEALTH_PING_SECRET`), the payment-gate check, and all four channel
+   `HEALTH_PING_SECRET`), the payment-gate check, and all three channel
    checks.
 3. **Two narrow `sudoers` lines** — one per safe-list operation that needs a
    privilege the app user does not hold. They are the only two on the list

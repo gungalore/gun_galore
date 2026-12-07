@@ -548,15 +548,21 @@ export class DispatchSlaService {
     return { scanned: stuck.length, alerted };
   }
 
-  // 24h courier confirm-receipt nudge — sits UNDER the 24h stuck-funds admin
-  // payout-option alert above. A parcel DELIVERED >=24h ago that the buyer
-  // never confirmed is usually just a forgetful buyer: one push+SMS reminder
-  // self-heals most of them without a human chasing. One-shot via
-  // buyerConfirmNudgedAt. Courier legs only (COLLECTION has its own path).
-  async nudgeUnconfirmedReceipt(): Promise<{ scanned: number; nudged: number }> {
-    const NUDGE_AFTER_HOURS = 24;
-    const cutoff = new Date(Date.now() - NUDGE_AFTER_HOURS * 60 * 60 * 1000);
-    const due = await this.prisma.transaction.findMany({
+  // Confirm-receipt fallback ladder (operator, 2026-12-07). Two one-shot
+  // phases on courier sales delivered >=12h ago and still HELD/unconfirmed:
+  //   Phase 1 (12h): a push reminder; when the buyer has no push subscription
+  //   or is not in the installed app, an SMS with the direct confirm link.
+  //   Phase 2 (12h after phase 1): SMS + email.
+  // Both CAS-claim their own stamp so overlapping hourly sweeps cannot double-
+  // send. No auto-release: the buyer confirms or an admin releases.
+  async nudgeUnconfirmedReceipt(): Promise<{
+    scanned: number;
+    nudged: number;
+    finalNudged: number;
+  }> {
+    const cutoff = new Date(Date.now() - 12 * 60 * 60 * 1000);
+
+    const first = await this.prisma.transaction.findMany({
       where: {
         paymentStatus: 'HELD',
         paidAt: { not: null },
@@ -571,7 +577,7 @@ export class DispatchSlaService {
     });
 
     let nudged = 0;
-    for (const tx of due) {
+    for (const tx of first) {
       // CAS-claim the one-shot stamp so overlapping runs can't double-nudge.
       const claim = await this.prisma.transaction.updateMany({
         where: { id: tx.id, buyerConfirmNudgedAt: null },
@@ -579,30 +585,73 @@ export class DispatchSlaService {
       });
       if (claim.count === 0) continue;
       try {
-        const hoursElapsed = tx.deliveredAt
-          ? Math.floor((Date.now() - tx.deliveredAt.getTime()) / 3_600_000)
-          : NUDGE_AFTER_HOURS;
-        await this.notifications.confirmReceiptNudgeBuyer({
+        const pushEnabled = await this.notifications.pushEnabledFor(tx.buyerId);
+        await this.notifications.confirmReceiptFirstReminder({
+          transactionId: tx.id,
+          buyerId: tx.buyerId,
           buyerEmail: tx.buyer.email,
           buyerName:
             [tx.buyer.firstName, tx.buyer.lastName].filter(Boolean).join(' ') ||
             'Buyer',
           buyerPhone: tx.buyer.phone,
           listingTitle: tx.listing.title,
-          transactionId: tx.id,
-          hoursElapsed,
+          pushEnabled,
+          appInstalled: tx.buyer.pwaInstalledAt != null,
         });
         nudged++;
       } catch (err) {
         this.logger.warn(
-          `confirm-receipt nudge failed for ${tx.id}: ${(err as Error).message}`,
+          `confirm-receipt 12h reminder failed for ${tx.id}: ${(err as Error).message}`,
         );
       }
     }
-    if (nudged > 0) {
-      this.logger.log(`Confirm-receipt: nudged ${nudged} buyer(s)`);
+
+    const second = await this.prisma.transaction.findMany({
+      where: {
+        paymentStatus: 'HELD',
+        paidAt: { not: null },
+        confirmedDeliveryAt: null,
+        deliveredAt: { not: null },
+        buyerConfirmNudgedAt: { not: null, lte: cutoff },
+        buyerConfirmFinalNudgedAt: null,
+        swapId: null,
+        shippingMethod: 'COURIER',
+      },
+      include: { listing: { select: { title: true } }, buyer: true },
+      take: 200,
+    });
+
+    let finalNudged = 0;
+    for (const tx of second) {
+      const claim = await this.prisma.transaction.updateMany({
+        where: { id: tx.id, buyerConfirmFinalNudgedAt: null },
+        data: { buyerConfirmFinalNudgedAt: new Date() },
+      });
+      if (claim.count === 0) continue;
+      try {
+        await this.notifications.confirmReceiptFinalReminder({
+          transactionId: tx.id,
+          buyerEmail: tx.buyer.email,
+          buyerName:
+            [tx.buyer.firstName, tx.buyer.lastName].filter(Boolean).join(' ') ||
+            'Buyer',
+          buyerPhone: tx.buyer.phone,
+          listingTitle: tx.listing.title,
+        });
+        finalNudged++;
+      } catch (err) {
+        this.logger.warn(
+          `confirm-receipt 24h reminder failed for ${tx.id}: ${(err as Error).message}`,
+        );
+      }
     }
-    return { scanned: due.length, nudged };
+
+    if (nudged > 0 || finalNudged > 0) {
+      this.logger.log(
+        `Confirm-receipt: ${nudged} 12h reminder(s), ${finalNudged} 24h reminder(s)`,
+      );
+    }
+    return { scanned: first.length + second.length, nudged, finalNudged };
   }
 
   /**

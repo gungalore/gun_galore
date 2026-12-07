@@ -61,7 +61,7 @@ export interface RequestShape {
  *     member-only; they are named here because this list is read WITHOUT a
  *     session, and an over-broad exemption shipped accidentally would be a
  *     silent leak rather than a visible bounce.
- *   • token-bearing pages — `/a`, `/t`, `/v`, `/witness`, `/consent`,
+ *   • token-bearing pages — `/a`, `/v`, `/witness`, `/consent`,
  *     `/dealer-portal`, `/licence-centre/print/book`, `/scan`. The token in the
  *     URL IS the credential; a cached response can be handed to a second
  *     person on the same device (or rerun by the same person after it was
@@ -82,7 +82,6 @@ const PRIVATE_PATH_PREFIXES = [
   '/forgot-password',
   '/reset-password',
   '/a',
-  '/t',
   '/v',
   '/witness',
   '/consent',
