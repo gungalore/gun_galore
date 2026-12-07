@@ -35,8 +35,10 @@ gone, and the only channels left are **in-app (including push), SMS and email**.
   rollback point.**
 - ⚠️ **Final deploy/rollback dump:** deployed **full** `52237db7`; rollback dump
   `alloutdoor-20261207-204449.dump`; backend + frontend health OK ×2, warden
-  online, public gate 200 ×2, three PM2 services online. The migrations applied;
-  production verified that the four WhatsApp tables and the `whatsapp_enabled`
+  online, public gate 200 ×2, three PM2 services online. A docs-only redeploy of
+  `236fcdbf` followed on 2026-12-07 21:18 SAST (same code, no pending
+  migrations); latest rollback dump `alloutdoor-20261207-211817.dump`, health ×2
+  OK again. The migrations applied; production verified that the four WhatsApp tables and the `whatsapp_enabled`
   Setting are gone, 0 WhatsApp consents/alerts remain, and the new
   `Transaction.buyerConfirmFinalNudgedAt` / `User.pwaInstalledAt` columns exist.
 - **Existing delivered sale:** `cmx50h1jb02nib0vn793hr9al` (Turret Tags) is
