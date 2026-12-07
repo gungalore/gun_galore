@@ -33,10 +33,23 @@ gone, and the only channels left are **in-app (including push), SMS and email**.
   `20261207171000_remove_whatsapp_channel` drops the WhatsApp tables and deletes
   the consent/flag/admin-alert rows. **The pre-deploy database backup is the
   rollback point.**
-- ⚠️ **Final deploy/rollback dump:** _to be added by the root after the deploy._
-- ⚠️ **Operator follow-ups (manual, outside the code):** delete the Meta app /
-  WhatsApp webhook subscription, and remove the production `WHATSAPP_*` values
-  from the live `.env`.
+- ⚠️ **Final deploy/rollback dump:** deployed **full** `52237db7`; rollback dump
+  `alloutdoor-20261207-204449.dump`; backend + frontend health OK ×2, warden
+  online, public gate 200 ×2, three PM2 services online. The migrations applied;
+  production verified that the four WhatsApp tables and the `whatsapp_enabled`
+  Setting are gone, 0 WhatsApp consents/alerts remain, and the new
+  `Transaction.buyerConfirmFinalNudgedAt` / `User.pwaInstalledAt` columns exist.
+- **Existing delivered sale:** `cmx50h1jb02nib0vn793hr9al` (Turret Tags) is
+  DELIVERED since 2026-12-07 13:03 SAST and still unconfirmed. It was inside the
+  12h window at deploy; phase 1 becomes eligible at 01:03 SAST on 2026-12-08, so
+  the 02:00 SAST sweep sends the SMS (the buyer has no push subscription), and
+  phase 2 sends SMS + email at the 14:00 SAST sweep unless the buyer confirms
+  first. Production verified both stamps are still NULL and the payout is HELD.
+- ⚠️ **Operator follow-ups (manual, outside the code):** the production `.env`
+  `WHATSAPP_*` values were removed and the backend restarted on the clean env
+  (`/api/whatsapp/webhook` now returns 404). Still delete the WhatsApp webhook
+  subscription / app in Meta's console and rotate or delete the WhatsApp
+  credentials there.
 
 ## 2026-12-07 — DESKTOP SPLIT WORKSPACE, MARKETPLACE/AUCTION SELECTOR, HERO PITCH CARD, LIGHT DEFAULT, SELL-FORM FIXES (FULL DEPLOY `4570cf91`)
 
