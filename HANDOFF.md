@@ -5,7 +5,45 @@ pick up. **Rules do not live here — they live in `AGENTS.md` and
 `docs/project-reference.md`.** This file is state, and it is meant to be
 overwritten.
 
-Last updated: **2026-12-01**.
+Last updated: **2026-12-07**.
+
+## 2026-12-07 — DESKTOP SPLIT WORKSPACE, MARKETPLACE/AUCTION SELECTOR, HERO PITCH CARD, LIGHT DEFAULT, SELL-FORM FIXES (FULL DEPLOY `4570cf91`)
+
+Operator: "commit, push and deploy everything to production" — after a session of UI revisions and a production bug
+report (@jpvermeulen, "Does not exept dealer address", `/listings/new`).
+
+- **Desktop workspace.** On `/` at ≥1200px in a browser (not the installed PWA) the buying side and the Community feed
+  render side by side at 70/30, each its own scroll container (the wheel follows the cursor). The divider's chevron
+  points at the 70% side and flips the ratio; the second button minimizes the 30% side so the 70% side fills the
+  screen, then becomes a restore tab fully inside the screen edge. Collapse is in memory; the ratio is persisted
+  (`gg-split-focus`, applied before paint). Below 1200px and in the installed PWA the page is the old single column.
+  New: `lib/split-focus.ts`, `lib/split-collapse.ts`, `components/split-workspace.tsx`; shell wiring in
+  `components/shell/app-shell.tsx`; the split CSS block in `app/globals.css`.
+- **Top switch is Marketplace / Auction again.** It navigates (Auction is decided by `?listingType=AUCTION`); Community
+  is no longer a segment. When the split is collapsed on the Community side, picking a buying surface restores it
+  buy-dominant first. The `useSearchParams` + static-fallback Suspense pattern is back so the header stays in the
+  prerendered HTML.
+- **Hero.** One left-aligned pitch card (15% accent) with the sentence and a full-width Motivation Creator button;
+  Explore Gear is a small outlined secondary beneath it; the h1 is "Sellers list for FREE." and the mobile seller band
+  says the same. The "Browse everything →" and "Open feed →" links were removed.
+- **Theme.** A first visit opens **light** (no stored `gg-theme`), not the OS theme; System remains an explicit option
+  and any chosen value is remembered and applied before paint.
+- **Sell form / production bug.** The dealer-stock search is no longer establishment-only: it accepts a street address;
+  an address pick switches to Manual Entry with the address/province/area kept and asks for the dealer's name, and a
+  visible "Enter the dealer's details manually" fallback carries a typed address. The backend now returns the Google
+  place `types` (the field-mask change in `google-places.service.ts` is why this was a FULL deploy). No migrations.
+  Legacy `TCG`/`PUDO` shipping values render as **Courier**. The Marketplace "How the fees work" explainer was removed
+  from the sell form; the auction 5% seller / 5% buyer block remains. The four legacy local DB rows were repaired
+  locally only and are not part of the deploy.
+- **Checks:** backend **482 suites / 7,052 tests**; frontend **238 files / 2,579 passed, 1 skipped**; `tsc` clean both;
+  production build clean here and on the box. Deployed full `4570cf91`; rollback dump
+  `alloutdoor-20261207-150524.dump`; backend health OK ×2, frontend health OK ×2, public gate 200 ×2, three PM2
+  services online.
+- ⚠️ **Open item, unrelated to this deploy:** production logged two `PrismaClientValidationError` 500s on a
+  `listing.findMany` filtering `seller: { is: { userId } }` over ACTIVE listings with primary media (2026-12-07 07:40
+  and 10:09 SAST, a different user from the bug reporter). Not fixed; start there if a seller-listing page 500s.
+- ⚠️ Peach payouts remain ON for the three outstanding sales from the 2026-12-04 section; do not switch them off
+  before those settle.
 
 ## 2026-12-04 — OZOW ONLY AT CHECKOUT, AND THE BUTTON READS "SECURE PAY" (FULL DEPLOY `ff5a421a`)
 
