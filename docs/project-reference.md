@@ -147,15 +147,20 @@ change is wrong.
 
 ### Start surface (which page "/" opens on)
 
-The storefront is three destinations — Marketplace, Auction, Community — and a
-member picks which one greets them. **No choice means Marketplace** (operator,
-2026-12-02, reversing the short-lived Community default from earlier the same
-day): with no choice the bare landing page is already what they want, so nothing
-is redirected.
+The top view switch is the two **buying** surfaces — Marketplace and Auction —
+but a member still chooses which destination a bare `/` opens on, and Community
+is one of those destinations. On a desktop browser the home page shows the
+buying side and the feed at once as a 70/30 workspace (see **Desktop split
+workspace** below); the start surface still decides which destination greets a
+bare landing. **No choice means Marketplace** (operator, 2026-12-02, reversing
+the short-lived Community default from earlier the same day): with no choice the
+bare landing page is already what they want, so nothing is redirected.
 
 - `User.startSurface` (`SurfacePreference`, nullable) is the record. **NULL is a
   real state** — "never chosen" — and must not be back-filled; it behaves
-  exactly like MARKETPLACE.
+  exactly like MARKETPLACE. **AUCTION is still a valid value**: it opens
+  `/?listingType=AUCTION`, which is the Auction segment of the top switch (on
+  desktop, the split with the buying side expanded).
 - The same value is mirrored into the `gg_surface` cookie (not httpOnly) because
   the redirect runs in **edge middleware, which cannot read the database**. The
   cookie is a cache of the column, never a second source of truth; an unknown
@@ -165,9 +170,9 @@ is redirected.
 - `frontend/lib/start-surface.ts` decides: **only a bare `/`** (no query string)
   is redirected, and only when the choice is Community or Auction. `/?listingType=BUY_NOW`,
   `/?listingType=AUCTION`, `?q=`, `?sort=`, `?categoryId=`, `?page=` are explicit
-  intent and must never be redirected — the two tabs would otherwise be
-  unreachable for a member whose start page is Community.
-  `lib/start-surface.spec.ts` pins that.
+  intent and must never be redirected — the destination the member chose would
+  otherwise be unreachable from a bare landing, and on the split both sides are
+  on screen anyway. `lib/start-surface.spec.ts` pins that.
 - The redirect runs **after** the 18+ gate, so an undeclared visitor still meets
   `/gate` first and only reaches a surface once they have declared.
 - The PWA's `start_url` is `/`, so the installed app obeys the same rule.
@@ -1054,6 +1059,11 @@ change.
 
 - **Firearms / barrels:** `DEALER_TRANSFER` or `PRIVATE_ARRANGE` only, enforced
   server-side. Never by courier.
+- **Delivery vocabulary** (`frontend/lib/delivery-methods.ts`): the stored
+  method renders as Courier / Private / Dealer Stock. The retired courier rails
+  `TCG` (The Courier Guy) and `PUDO` are historical rows and MUST read as
+  **Courier** — not humanised to "Tcg"/"Pudo", which reads as an internal code.
+  There is no fourth label.
 - **Non-firearms:** the buyer chooses one of **three options** from ONE Bob Go
   quote — **Cheapest Door Delivery**, **Fastest Door Delivery**, or **Store
   Pickup** (the nearest Pargo counters; the buyer picks one). **Pargo is the
@@ -1423,6 +1433,13 @@ The canonical token source is **`frontend/app/globals.css`**, which carries the
 rationale inline. The old dark theme and the "Claude Design handoff mockup" are
 both retired.
 
+- **A first visit opens LIGHT** (operator, 2026-12-07). With no `gg-theme`
+  stored, the pre-paint script in `app/layout.tsx` and `lib/use-theme.ts`
+  resolve `light` — NOT the OS theme. `System` remains an explicit option the
+  member can choose (it then follows the OS), and any chosen value
+  (light/dark/system) is stored and applied before first paint, so the choice
+  is remembered. `/account`'s Theme control reads the same key.
+
 - **Surfaces:** `--bg` **#FFFFFF**, deep #FFFFFF, card #FFFFFF, card hover
   #FAF9F5, inset #F4F2EC. The page canvas is white (operator, 2026-08-27: "white
   back ground only on the whole website"). The page ground is `--bg` and has no
@@ -1498,6 +1515,118 @@ are for dark grounds only.
   captures of a retired hero. Recapture SIGNED OUT before re-adding.
 - Keep any replacement free of weapon imagery — the logo is the one asset that
   appears everywhere, including where the auth wall does not reach.
+
+---
+
+## Desktop split workspace
+
+On a desktop **browser** the home page (`/`, including every query variant) is a
+two-pane workspace: the buying side (Marketplace + Auctions) on the left and the
+Community feed on the right. One pane is 70% and the other 30%; the switch on the
+divider seam swaps them. Operator, 2026-12-06: "this is so people can social
+media scroll but always have the shopping side visible."
+
+- **Gates: `min-width: 1200px` AND not installed.** The number exists twice —
+  `SPLIT_QUERY` in `frontend/lib/split-focus.ts` and the `@media` block in
+  `app/globals.css` — and both must change together. The CSS also requires
+  `html:not([data-standalone='true'])`.
+- **Mobile web and the installed PWA are untouched.** The wrappers are
+  `display: contents` below the gate, the community pane and the gutter are
+  `display: none`, and `FeedClient` is not mounted, so there are no feed
+  requests. Same DOM, same layout.
+- **The split is a shell, not a route.** `components/split-workspace.tsx` is
+  rendered from `components/shell/app-shell.tsx` only when
+  `pathname === '/'`; the server-rendered page and footer become the left pane,
+  so no page data fetching changes.
+- **The ratio is `html[data-split-focus]`.** `frontend/lib/split-focus.ts` owns
+  it: localStorage key `gg-split-focus`, the pre-paint script in `app/layout.tsx`
+  sets `data-split-focus="buy|community"` before the first frame (default
+  `buy`), and a flip dispatches the `gg:split-focus` event. The width transition
+  is `--dur-split` (640ms) on `--ease-split`; a 2.5px blur runs on the two INNER
+  wrappers only while `data-flipping` is set (~700ms), and
+  `prefers-reduced-motion` removes both.
+- **Collapse is in memory, not a preference** (operator, 2026-12-07). The second
+  button on the seam minimizes the split so the 70% pane takes the whole
+  workspace: the 30% pane slides to 0 and is made `inert` + `aria-hidden`, while
+  the feed stays mounted. Collapsed, the ratio switch is hidden and the minimize
+  becomes a restore tab pinned FULLY inside the screen edge (right edge when
+  Marketplace is dominant, left edge when Community is), rounded on the inner
+  side. `frontend/lib/split-collapse.ts` owns the boolean
+  (`gg:split-collapse`); deliberately NOT in localStorage — a reload returns to
+  the 70/30 split. Collapse and restore replay the same flex-basis transition
+  and blur as a ratio flip.
+- **Both panes animate `flex-basis`, never `flex-grow`.** Buy is
+  `calc(var(--gg-split-left) - 6px)` and community
+  `calc(100% - var(--gg-split-left) - 6px)`; collapsed, the dominant one becomes
+  `calc(100% - 12px)` and the other `0`. ⚠️ The 12px gutter's BOX must stay 12px
+  (`min-width: 0`) even though its two 36px buttons overhang it. With the default
+  `min-width: auto` the seam's min-content width inflated it to 36px, the flex
+  line overflowed by 24px, and the `overflow: hidden` split could be scrolled
+  24px left — which clipped the buying pane's `px-4` inset at 1920px ("Latest
+  listings" lost its L).
+- **Scrolling follows the cursor natively.** Both panes are their own
+  scrollports (`overflow-y: auto`, `overscroll-behavior: contain`, scrollbars
+  hidden), the split is `position: fixed` below the measured nav +
+  quick-actions bar (`--gg-split-top`), and the document itself has nothing to
+  scroll. The panes are keyboard-scrollable (`tabIndex` only in the split).
+- **Two controls share the seam.** The ratio switch (top) flips which pane is
+  70%; its chevron ALWAYS points at the current 70% side — left when Marketplace
+  is dominant, right when Community is — and the label matches the direction
+  ("Move the split toward Marketplace" / "Move the split toward Community"). The
+  second button minimizes / restores; while expanded it is labelled "Open
+  Marketplace full screen" / "Open Community full screen".
+- **The community pane is a read/engage surface.** It mounts the real
+  `FeedClient` under a pinned "Community" header; composing stays on the full
+  page (`/community`), which still owns the member panel. The header's
+  "Open feed →" link was removed on 2026-12-07 (operator).
+
+### The top selector
+
+`components/view-mode-toggle.tsx` is two segments again — **Marketplace**
+(`/?listingType=BUY_NOW`) and **Auction** (`/?listingType=AUCTION`) — as of
+2026-12-07. Active is `pathname === '/' && listingType === 'AUCTION' ? auction :
+marketplace`; every other route reads as Marketplace. ⚠️ The `useSearchParams` +
+Suspense structure is RESTORED: reading the query in the header needs a boundary,
+so the exported wrapper renders a static two-link fallback (Marketplace active)
+and the header stays in the prerendered HTML.
+
+The selector **navigates**; it never changes the split ratio (that is the seam
+switch). One split-specific behaviour: if the split is on screen at `/` and is
+**collapsed on the Community side** (the buying pane is hidden), clicking
+Marketplace or Auction first sets the focus to buy and expands the split, then
+lets the link navigate — otherwise the member would land on a buying surface
+rendered in a 0px pane. Modified clicks are left alone.
+
+Community is no longer a segment of this switch. On desktop it is the split's
+feed pane; on a phone it is its own `/community` route; and it remains a
+`SurfacePreference` value in the start-surface setting. Auction is back
+in the switch, so the old split-only "Auctions →" landing link and its
+`gg-split-only-inline` class are gone.
+
+### Homepage hero: the motivation pitch card
+
+The h1 is **"Sellers list for FREE."** — FREE in caps, matching the phone-only
+seller band (`frontend/components/seller-promo-headline.tsx`), which says the
+same words. (Operator, 2026-12-07.)
+
+The primary CTA is a left-aligned pitch **card** (`components/hero.tsx`, in the
+`hero-reveal-3` slot): a 460px-max column with a 15%
+`--action-primary-bg` wash via `color-mix`, `14px 16px 16px` padding, 12px gap
+and `--r-sm`. Inside it is the sentence **"Bought a new Firearm? Create a
+motivation here"** (15px/600, fixed white ink, text-shadow) above a
+**full-width** `HeroMotivationButton` — the `fullWidth` prop makes its wrapper
+`display:flex; width:100%` and the Link `width:100%`, while the solid accent fill
+and orbiting glow are unchanged. Below the card, **Explore Gear is demoted** to
+a 38px outlined secondary button (`0 18px`, 13px/600), and the
+`100% payout on Marketplace.` badge follows. All three share the card's left
+edge in the same 460px column.
+
+⚠️ The stack must still fit the fixed 330px desktop band at the narrowest
+desktop width (768px) in both themes — the band is a dark plate either way, so
+the ink stays white and nothing may clip (the hero section is
+`overflow: hidden`). The old side-by-side row put a 46px outlined button beside
+a taller pitch box and read as two mismatched heights; the vertical stack is
+deliberate.
 
 ---
 

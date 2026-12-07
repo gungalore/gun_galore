@@ -39,7 +39,7 @@ describe('SellerPromoHeadline', () => {
     expect(heading).toHaveAttribute('id', 'seller-promo-heading');
     expect(
       heading.textContent?.replace(/\s+/g, ' ').trim(),
-    ).toBe('Sellers list for free. 100% payout on Marketplace.');
+    ).toBe('Sellers list for FREE. 100% payout on Marketplace.');
 
     const words = container.querySelectorAll('.gg-word');
     expect(words).toHaveLength(8);

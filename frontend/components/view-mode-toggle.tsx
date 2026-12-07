@@ -1,38 +1,48 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useMotivationBusy } from '@/lib/motivation-busy';
+import {
+  isSplitRoute,
+  setSplitFocus,
+  useSplitFocus,
+  useSplitViewport,
+} from '@/lib/split-focus';
+import { setSplitCollapsed, useSplitCollapsed } from '@/lib/split-collapse';
 
 /**
- * The always-on Marketplace / Auction / Community switch.
+ * The always-on Marketplace / Auction switch.
  *
- * ⚠️ THE "SHOP" TAB IS GONE ON PURPOSE (operator, 2026-11-23). The storefront
- * is three destinations now: the fixed-price Marketplace, timed Auctions, and
- * the members' Community feed. The logo is the way home, so a fourth "Shop"
- * segment only repeated it.
+ * ⚠️ TWO BUYING SURFACES, NOT MARKETPLACE/COMMUNITY (operator, 2026-12-07).
+ * Community is no longer a segment of this control: on a desktop browser it is
+ * the right-hand pane of the split workspace (with its own "Open feed →"), and
+ * on a phone it is reached from the account menu and its own route. The switch
+ * is the two shopping surfaces again — Marketplace (fixed price) and Auction
+ * (timed bidding) — which is what a buyer is choosing between up there.
  *
- * It lives in the global chrome (desktop nav, the mobile drawer, and the
- * installed-PWA root header) and it NAVIGATES. The active segment follows the
- * pathname, plus `listingType=AUCTION` on `/` for the auction surface.
+ * ⚠️ IT NAVIGATES, INCLUDING ON THE SPLIT. This control no longer changes the
+ * ratio; that is the divider switch in components/split-workspace.tsx. The one
+ * split-specific thing it does is restore the buying side before a navigation
+ * when the split is collapsed on the Community side — see onSelect below.
  *
- * ⚠️ THE QUERY PARAM IS READ BEHIND A SUSPENSE BOUNDARY. `useSearchParams` in
- * the header used to put the whole header behind a boundary, so the
- * prerendered HTML shipped with no header and it popped in after hydration.
- * The exported wrapper renders a static three-link fallback (Marketplace
- * active) and only the tiny inner component opts into the search params, so
- * the header itself is always present in the first payload.
+ * ⚠️ useSearchParams IS BEHIND A SUSPENSE BOUNDARY, ON PURPOSE. The Auction
+ * segment is decided by `listingType=AUCTION`, and reading the query params in
+ * the header put the whole header behind a boundary: the prerendered HTML
+ * shipped with no header and it popped in after hydration. The exported wrapper
+ * therefore renders a static two-link fallback (Marketplace active) and only the
+ * tiny inner component opts into the search params, so the header is always in
+ * the first payload.
  */
 
-type Mode = 'marketplace' | 'auction' | 'community';
+type Mode = 'marketplace' | 'auction';
 
 const MODES: ReadonlyArray<{ key: Mode; label: string; href: string }> = [
-  // Marketplace is the BUY_NOW surface, not the bare "/" landing page. The
-  // logo and the Home tab already own "/".
+  // Marketplace is the BUY_NOW surface, not the bare "/" landing page. The logo
+  // and the Home tab already own "/".
   { key: 'marketplace', label: 'Marketplace', href: '/?listingType=BUY_NOW' },
   { key: 'auction', label: 'Auction', href: '/?listingType=AUCTION' },
-  { key: 'community', label: 'Community', href: '/community' },
 ];
 
 type Props = {
@@ -46,7 +56,16 @@ function ToggleView({
   active,
   full = false,
   size = 'md',
-}: Props & { active: Mode }) {
+  onSelect,
+}: Props & {
+  active: Mode;
+  /**
+   * Optional because the static Suspense fallback must stay free of the
+   * split-state hooks (and because a plain link is the correct fallback
+   * behaviour anyway).
+   */
+  onSelect?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
   const activeIndex = Math.max(
     0,
     MODES.findIndex((mode) => mode.key === active),
@@ -60,8 +79,8 @@ function ToggleView({
   // full-width block that sizes itself.
   const fixedHeight = size === 'md' && !full;
   const linkRefs = useRef<Array<HTMLAnchorElement | null>>([]);
-  // Measured, not a fixed third. The labels are different lengths
-  // ("Marketplace" is nearly twice "Auction"), and an equal-thirds indicator
+  // Measured, not a fixed half. The labels are different lengths
+  // ("Marketplace" is nearly twice "Auction"), and an equal-halves indicator
   // would sit under the wrong segment on a narrow PWA header. offsetLeft/Width
   // are relative to the padded container, so the indicator hugs the active
   // label exactly at every width.
@@ -86,8 +105,8 @@ function ToggleView({
         position: 'relative',
         display: 'inline-flex',
         // The labels are nowrap; if this shrinks they overlap rather than
-        // wrapping. It is ~190px at size="sm", which fits the 360px root row
-        // once the 400px wishlist rule drops the heart.
+        // wrapping. It is ~150px at size="sm", which leaves the 360px root row
+        // room to spare.
         flexShrink: 0,
         width: full ? '100%' : undefined,
         height: fixedHeight ? 36 : undefined,
@@ -116,8 +135,6 @@ function ToggleView({
           // on a see-through pill — it read as "hovered", not "selected".
           // Solid, the segment is unmistakably the current one, and the label
           // flips to white (7.74:1 on the dark accent, 7.09:1 on the light one).
-          // The old note here said blue belongs to Sell alone; the operator has
-          // overruled that for this control, which is the row's navigation.
           background: 'var(--action-primary-bg)',
           border: '1px solid var(--action-primary-bg)',
           transform: `translateX(${indicator.left}px)`,
@@ -134,6 +151,7 @@ function ToggleView({
             }}
             href={mode.href}
             aria-current={selected ? 'page' : undefined}
+            onClick={onSelect}
             className="gg-view-toggle-link"
             style={{
               position: 'relative',
@@ -154,7 +172,7 @@ function ToggleView({
               borderRadius: 999,
               // White on the solid accent (see the indicator note). The label is
               // inline because the CSS hover rule must not repaint the active
-              // segment — that rule now excludes aria-current="page".
+              // segment — that rule excludes aria-current="page".
               color: selected ? '#FFFFFF' : 'var(--text-secondary)',
               fontSize: size === 'sm' && !full ? 11 : 13,
               fontWeight: 600,
@@ -174,23 +192,43 @@ function ToggleView({
 function ViewModeToggleWithParams(props: Props) {
   const pathname = usePathname() ?? '/';
   const searchParams = useSearchParams();
+  const wide = useSplitViewport();
+  const focus = useSplitFocus();
+  const collapsed = useSplitCollapsed();
 
-  const community =
-    pathname === '/community' || pathname.startsWith('/community/');
-  // Hero landing pages, category pages and every other shop route are the
-  // Marketplace surface. Only the explicit auction surface on "/" is Auction.
+  // The auction surface is a query variant of "/" — nowhere else in the app
+  // does the word appear as a route. Everything else (including /community,
+  // which is not a segment of this control any more) reads as Marketplace.
   const auction =
-    !community &&
-    pathname === '/' &&
-    searchParams.get('listingType') === 'AUCTION';
+    pathname === '/' && searchParams.get('listingType') === 'AUCTION';
+  const active: Mode = auction ? 'auction' : 'marketplace';
 
-  const active: Mode = community
-    ? 'community'
-    : auction
-      ? 'auction'
-      : 'marketplace';
+  function onSelect(event: MouseEvent<HTMLAnchorElement>) {
+    // A buy-surface link is about to navigate. If the split is on screen and
+    // collapsed on the Community side, the buying pane is currently hidden, so
+    // restore it (buy dominant, expanded) FIRST — without preventing the
+    // navigation. Otherwise the member would arrive at a new buying surface
+    // that is still 0px wide.
+    //
+    // Modified clicks are the member asking for a new tab/window; the current
+    // page does not navigate, so it must not change under them either.
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    if (!isSplitRoute(pathname) || !wide || !collapsed || focus === 'buy') {
+      return;
+    }
+    setSplitFocus('buy');
+    setSplitCollapsed(false);
+  }
 
-  return <ToggleView {...props} active={active} />;
+  return <ToggleView {...props} active={active} onSelect={onSelect} />;
 }
 
 export function ViewModeToggle(props: Props) {

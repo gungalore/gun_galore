@@ -5,7 +5,7 @@
 // is untouched — COURIER, PRIVATE_ARRANGE, COLLECTION, DEALER_TRANSFER all keep
 // their exact meaning on the wire — but the member sees only three labels:
 //
-//   COURIER          → Courier
+//   COURIER          → Courier   (historical TCG / PUDO rows are Courier too)
 //   PRIVATE_ARRANGE  → Private   (meet in person / arrange privately)
 //   COLLECTION       → Private   (collection only is still a private handover)
 //   DEALER_TRANSFER  → Dealer Stock
@@ -43,7 +43,17 @@ export interface DeliveryMethodOption {
 export function deliveryLabel(method: string): string {
   const key = (method ?? '').trim().toUpperCase();
   if (!key) return 'Private';
-  if (key === 'COURIER' || key === 'SHIPPING' || key === 'SHIP') {
+  if (
+    key === 'COURIER' ||
+    key === 'SHIPPING' ||
+    key === 'SHIP' ||
+    // ⚠️ RETIRED COURIER RAILS. The Courier Guy (`TCG`) and Pudo (`PUDO`) were
+    // removed in favour of Bob Go, but historical rows still carry them. They
+    // are the member's Courier, never a fourth label — do not humanise them to
+    // "Tcg"/"Pudo", which reads as an internal code.
+    key === 'TCG' ||
+    key === 'PUDO'
+  ) {
     return 'Courier';
   }
   if (

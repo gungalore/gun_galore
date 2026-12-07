@@ -14,13 +14,17 @@ function getSystemTheme(): ResolvedTheme {
     : 'light';
 }
 
+// ⚠️ NOTHING STORED MEANS LIGHT, NOT SYSTEM (operator, 2026-12-07): "default
+// mode when first opening the website should be light mode. Then it should be
+// remembered if the user has changed it." An explicit 'system' is still a
+// choice the member can make (and is remembered); it is no longer the fallback.
 function getStoredTheme(): ThemeValue {
-  if (typeof window === 'undefined') return 'system';
+  if (typeof window === 'undefined') return 'light';
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored === 'light' || stored === 'dark' || stored === 'system') {
     return stored;
   }
-  return 'system';
+  return 'light';
 }
 
 function resolveTheme(preference: ThemeValue): ResolvedTheme {
@@ -56,8 +60,8 @@ export function useTheme() {
   // ⚠️ THE FIRST RENDER IS ALWAYS 'light', AND THAT IS THE FIX FOR A REAL
   // HYDRATION MISMATCH (found 2026-09-30, once the toggle was mounted in the
   // PWA's shell header on every page). Computing the initial state from
-  // `window` made the server say "light" (no window → system resolves light)
-  // and the client say "dark" on an OS-dark device, so React threw
+  // `window` made the server say "light" (no window → the default) and the
+  // client say "dark" on an OS-dark device, so React threw
   // "Hydration failed because the server rendered HTML didn't match" and
   // regenerated the tree. The PRE-PAINT script in layout.tsx has already set
   // data-theme before React runs, so the page itself never flashes — only this
@@ -71,8 +75,8 @@ export function useTheme() {
   }, []);
 
   // Adopt whatever the pre-paint script decided (stored preference, else the
-  // OS). Runs once on mount — after hydration, so it cannot reintroduce the
-  // mismatch.
+  // first-visit default of light). Runs once on mount — after hydration, so it
+  // cannot reintroduce the mismatch.
   //
   // ⚠️ ALSO RE-ASSERT THE THEME-COLOUR META HERE. On an Android PWA launch the
   // pre-paint script can run before Next has emitted the meta tags, leaving

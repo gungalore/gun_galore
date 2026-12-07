@@ -815,6 +815,31 @@ the one view switch, present in the global chrome on every page, and it
 **navigates** — Shop → `/`, Community → `/community`. The active tab follows the
 pathname.
 
+**Status addendum (operator, 2026-12-06): the desktop split is back, as a
+workspace rather than as a navigation toggle.** On a desktop browser at
+`min-width: 1200px` (and never in the installed PWA) `/` renders two panes:
+buying on the left, this feed on the right, 70/30 with a switch on the divider
+seam. Mobile web and the PWA keep the single-column interface exactly as
+described below. The historical note below is kept for provenance; where it says
+the split is retired, read "retired for phones, restored for desktop browsers".
+
+**Follow-up (operator, 2026-12-07):** the top switch is the two **buying**
+surfaces again — Marketplace and Auction — not Marketplace/Community. Community
+is reached from the split's own "Open feed →", from `/community` on a phone, and
+as a start-surface value; it is no longer a segment of the switch. The divider
+seam carries a second control: a minimize that collapses the split so the 70%
+pane fills the workspace (the other pane slides to 0 and is `inert`; the feed
+stays mounted), becoming a restore tab pinned inside the screen edge. Collapse is
+in memory only — a reload returns to 70/30 — and the ratio switch's chevron
+always points at the 70% side ("Move the split toward Marketplace" / "…toward
+Community"). If the split is collapsed on the Community side, a
+Marketplace/Auction link first restores the buy-dominant split and then navigates.
+Implementation: `components/split-workspace.tsx`, `lib/split-focus.ts`,
+`lib/split-collapse.ts`, the split block in `app/globals.css`, and the **Desktop
+split workspace** section of `docs/project-reference.md`. Unrelated follow-up in
+the same change: the retired `TCG`/`PUDO` shipping enum values now render as
+**Courier** (`lib/delivery-methods.ts`).
+
 ### 11A.1 The global toggle
 
 - **Where:** the sticky nav (`components/nav.tsx`) on every public page —

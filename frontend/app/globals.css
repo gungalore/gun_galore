@@ -386,11 +386,15 @@
    --ease-odo:      cubic-bezier(0.16, 0.9, 0.24, 1);
    --ease-in-out:   cubic-bezier(0.65, 0, 0.35, 1);
    --ease-spring:   cubic-bezier(0.34, 1.56, 0.64, 1);
+   /* The desktop split's ratio swap — acceleration then deceleration. Same
+      curve as --ease-in-out, named for the one control that uses it. */
+   --ease-split:    cubic-bezier(0.65, 0, 0.35, 1);
 
    --dur-press: 120ms;   /* :active feedback on high-frequency controls */
    --dur-fast:  200ms;   /* colour, image fade, small state swaps          */
    --dur-base:  300ms;   /* entrances, outcome cards                       */
    --dur-sheet: 420ms;   /* sheets and drawers                             */
+   --dur-split: 640ms;   /* desktop 70/30 workspace ratio swap             */
    /* Duration aliases matching pack spec (120/200/320/500ms ladder). */
    --dur-1: 120ms;   /* press, colour */
    --dur-2: 200ms;   /* hover, focus */
@@ -2664,6 +2668,342 @@ canvas,
      Motivation moved into the hero. Hide the empty band entirely. */
   [data-shop-mode-bar][data-signed-out='true'] {
     display: none;
+  }
+}
+
+/* ============ The desktop split workspace =================================
+   The home page is two panes on a desktop browser: buying on the left and the
+   Community feed on the right. One is 70%, the other 30%, and the switch on the
+   divider seam swaps them (operator, 2026-12-06: "this is so people can social
+   media scroll but always have the shopping side visible").
+
+   ⚠️ THE MOBILE DOM IS THE SAME DOM. Below 1200px, and in the installed PWA,
+   the wrapper, the buying pane and its inner wrapper are `display: contents`,
+   the community pane and the gutter are `display: none`, and the page lays out
+   exactly as it did before this block existed. Nothing is conditionally
+   rendered on a width in React, so the server HTML is identical everywhere —
+   the property the .gg-shell block above is written to protect.
+
+   ⚠️ NO transform/filter/contain IS LEFT ON THE SPLIT OR THE PANES. Only the
+   INNER wrappers get a temporary blur while a flip is running, and it is
+   removed with the attribute, because filter makes an element the containing
+   block for every position: fixed descendant (sheets, lightboxes, the feed's
+   post modal).
+
+   The split is `position: fixed` below the live chrome height, so the document
+   itself has nothing to scroll: the panes are the only scrollports, and the
+   wheel follows whichever one the cursor is over. That is native scroll
+   behaviour — no pointer bookkeeping in JS. */
+
+.gg-split,
+.gg-split-buy,
+.gg-split-buy-inner {
+  display: contents;
+}
+.gg-split-community,
+.gg-split-gutter {
+  display: none;
+}
+
+.gg-split {
+  --gg-split-gutter: 12px;
+  /* Half of the gutter: the two panes keep exactly 70%/30% of the viewport
+     between them, with the 12px seam carved out symmetrically. */
+  --gg-split-buy-half-gutter: 6px;
+  --gg-split-left: 70%;
+  --gg-split-blur: 2.5px;
+}
+/* The side the pre-paint script selected. The switch and the top selector both
+   write this through lib/split-focus.ts; CSS never needs React to animate. */
+html[data-split-focus='community'] .gg-split {
+  --gg-split-left: 30%;
+}
+
+@media (min-width: 1200px) {
+  /* ⚠️ THE WIDTH GATE LIVES HERE AND AS SPLIT_QUERY IN lib/split-focus.ts. They
+     are one decision in two languages; change both. The standalone exclusion is
+     the operator's "PWA keeps the interface exactly as it is today". */
+  html:not([data-standalone='true']) .gg-split {
+    position: fixed;
+    /* Measured by components/split-workspace.tsx (nav + quick-actions bar). The
+       fallback is the nav height, which is also what is true on the first
+       painted frame signed out, when the bar is not rendered. */
+    top: var(--gg-split-top, var(--nav-h));
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  html:not([data-standalone='true']) .gg-split-buy {
+    display: block;
+    flex: 0 0 calc(var(--gg-split-left) - var(--gg-split-buy-half-gutter));
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    /* The seam is this pane's edge; nothing may chain to the document (it has
+       nothing to scroll) or across to the other pane. */
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    /* ⚠️ HIDDEN, DELIBERATELY. Two classic scrollbars on one screen read as a
+       browser frame and the right-hand one collides with the switch handle; the
+       divider already says the screen is split and the wheel follows the
+       cursor. The panes remain keyboard-scrollable (tabIndex in
+       split-workspace.tsx). */
+    scrollbar-width: none;
+    transition: flex-basis var(--dur-split) var(--ease-split);
+  }
+  html:not([data-standalone='true']) .gg-split-buy::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+  html:not([data-standalone='true']) .gg-split-buy:focus-visible {
+    outline: 2px solid var(--border-visible);
+    outline-offset: -2px;
+  }
+  html:not([data-standalone='true']) .gg-split-buy-inner {
+    display: block;
+    transition: filter 220ms var(--ease-standard);
+  }
+
+  html:not([data-standalone='true']) .gg-split-gutter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: relative;
+    flex: 0 0 var(--gg-split-gutter);
+    /* ⚠️ min-width: 0 IS LOAD-BEARING, NOT TIDY-UP. The two 36px buttons are
+       this flex item's min-content width; with the default `min-width: auto`
+       the seam's BOX grew to 36px, the flex line overflowed the split by 24px,
+       and the overflow:hidden split could be scrolled that 24px left — which
+       clipped the buying pane's px-4 inset at 1920px ("Latest listings" lost
+       its L). The buttons are allowed to overhang the seam visually; the
+       gutter's box must stay exactly 12px so the panes keep their 70/30 and
+       nothing overflows to scroll. */
+    min-width: 0;
+    background: var(--bg);
+    /* The buttons are wider than the 12px seam and overhang both panes; the
+       gutter paints above them so no half of a control is ever covered. */
+    z-index: 2;
+  }
+  html:not([data-standalone='true']) .gg-split-gutter::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    background: var(--border);
+  }
+  html:not([data-standalone='true']) .gg-split-switch,
+  html:not([data-standalone='true']) .gg-split-collapse {
+    width: 36px;
+    height: 52px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 999px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-visible);
+    color: var(--text-secondary);
+    cursor: pointer;
+    z-index: 1;
+    transition:
+      background-color var(--dur-fast) var(--ease-standard),
+      border-color var(--dur-fast) var(--ease-standard);
+  }
+  html:not([data-standalone='true']) .gg-split-switch:focus-visible,
+  html:not([data-standalone='true']) .gg-split-collapse:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+  .gg-split-switch-icon {
+    transition: transform var(--dur-split) var(--ease-split);
+  }
+  /* ⚠️ THE CHEVRON POINTS AT THE 70% SIDE (operator, 2026-12-07). Buy is on the
+     left, so buy-dominant turns it 180deg; community-dominant leaves it
+     pointing right. The label in split-workspace.tsx matches this direction. */
+  html[data-split-focus='buy'] .gg-split-switch-icon {
+    transform: rotate(180deg);
+  }
+
+  html:not([data-standalone='true']) .gg-split-community {
+    display: flex;
+    flex-direction: column;
+    /* ⚠️ AN EXPLICIT BASIS, NOT flex-grow. Both panes must animate flex-basis for
+       the ratio swap AND the collapse/restore to travel; a grown pane would snap
+       to its new width on the first frame and break the motion. Buy + this + the
+       12px gutter add up to exactly 100%. */
+    flex: 0 0 calc(100% - var(--gg-split-left) - var(--gg-split-buy-half-gutter));
+    min-width: 0;
+    overflow: hidden;
+    background: var(--bg);
+    transition: flex-basis var(--dur-split) var(--ease-split);
+  }
+
+  /* ── Collapsed: the dominant (70%) pane takes the whole workspace ──────
+     The gutter lands on the screen edge, the ratio switch disappears, and the
+     minimize becomes the restore tab, pinned FULLY inside the viewport (its
+     outer edge flush with the screen, rounded on the inner side). Only the
+     dominant pane carries the width; the other slides to 0 and is made inert in
+     split-workspace.tsx. Collapse is in memory only (lib/split-collapse.ts). */
+  html:not([data-standalone='true']) .gg-split[data-collapsed='true'] .gg-split-switch {
+    display: none;
+  }
+  html:not([data-standalone='true'])[data-split-focus='buy']
+    .gg-split[data-collapsed='true'] .gg-split-buy,
+  html:not([data-standalone='true'])[data-split-focus='community']
+    .gg-split[data-collapsed='true'] .gg-split-community {
+    flex-basis: calc(100% - var(--gg-split-gutter));
+  }
+  html:not([data-standalone='true'])[data-split-focus='buy']
+    .gg-split[data-collapsed='true'] .gg-split-community,
+  html:not([data-standalone='true'])[data-split-focus='community']
+    .gg-split[data-collapsed='true'] .gg-split-buy {
+    flex-basis: 0;
+  }
+  /* Marketplace dominant: the gutter is the RIGHT edge; the restore tab sits
+     inside it, rounded on the left. */
+  html:not([data-standalone='true'])[data-split-focus='buy']
+    .gg-split[data-collapsed='true'] .gg-split-collapse {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    border-radius: 999px 0 0 999px;
+  }
+  /* Community dominant: the gutter is the LEFT edge, mirrored. */
+  html:not([data-standalone='true'])[data-split-focus='community']
+    .gg-split[data-collapsed='true'] .gg-split-collapse {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+    border-radius: 0 999px 999px 0;
+  }
+  html:not([data-standalone='true']) .gg-split-community-inner {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    transition: filter 220ms var(--ease-standard);
+  }
+  html:not([data-standalone='true']) .gg-split-community-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    height: 46px;
+    padding: 0 16px;
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+  }
+  .gg-split-community-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+  }
+  html:not([data-standalone='true']) .gg-split-community-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  html:not([data-standalone='true']) .gg-split-community-scroll::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+  html:not([data-standalone='true']) .gg-split-community-scroll:focus-visible {
+    outline: 2px solid var(--border-visible);
+    outline-offset: -2px;
+  }
+  .gg-split-community-body {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px 18px 48px;
+  }
+
+  .gg-split-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .gg-split-skeleton-card {
+    height: 150px;
+    border-radius: var(--r-sm);
+    background: var(--bg-card);
+    border: 0.5px solid var(--border);
+  }
+
+  /* The flip: a short focus-pull on BOTH inner wrappers, in step with the width
+     transition. will-change is declared only here and disappears with the
+     attribute, so no compositor layer is left behind. */
+  html:not([data-standalone='true']) .gg-split[data-flipping='true'] .gg-split-buy-inner,
+  html:not([data-standalone='true']) .gg-split[data-flipping='true'] .gg-split-community-inner {
+    filter: blur(var(--gg-split-blur));
+    will-change: filter;
+  }
+
+  /* The buying page's grids are viewport-responsive by default, but the pane is
+     not the viewport. At 70% the 3/4-column ladder still fits; in the 30% rail
+     it collapses to two. The community-focused selectors are deliberately more
+     specific so they win at every width above the gate, including the 1440px
+     four-column rule below. */
+  html:not([data-standalone='true']) .gg-split-buy .gg-buy-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  html[data-split-focus='community']:not([data-standalone='true']) .gg-split-buy .gg-buy-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* A 330px hero cannot live in a 30% column. While the member is reading the
+     feed, the buying side is the compact rail: the latest-listings grid starts
+     at the top instead. */
+  html[data-split-focus='community']:not([data-standalone='true']) .gg-split-buy .hero-section {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+  html:not([data-standalone='true']) .gg-split-switch:hover,
+  html:not([data-standalone='true']) .gg-split-collapse:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--text-tertiary);
+  }
+}
+
+@media (min-width: 1440px) {
+  html:not([data-standalone='true']) .gg-split-buy .gg-buy-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* No motion, no blur: the ratio still switches, it just does not travel. */
+@media (prefers-reduced-motion: reduce) and (min-width: 1200px) {
+  html:not([data-standalone='true']) .gg-split-buy,
+  html:not([data-standalone='true']) .gg-split-community,
+  html:not([data-standalone='true']) .gg-split-buy-inner,
+  html:not([data-standalone='true']) .gg-split-community-inner,
+  .gg-split-switch,
+  .gg-split-collapse,
+  .gg-split-switch-icon {
+    transition: none !important;
+  }
+  html:not([data-standalone='true']) .gg-split[data-flipping='true'] .gg-split-buy-inner,
+  html:not([data-standalone='true']) .gg-split[data-flipping='true'] .gg-split-community-inner {
+    filter: none !important;
+    will-change: auto;
   }
 }
 

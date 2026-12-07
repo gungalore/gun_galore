@@ -24,6 +24,13 @@ describe('deliveryLabel', () => {
     expect(deliveryLabel('DEALER')).toBe('Dealer Stock');
   });
 
+  it('maps the retired courier rails (TCG, PUDO) to Courier', () => {
+    // Historical rows written before Bob Go still carry these; they must read
+    // as the member's Courier, not as "Tcg" / "Pudo".
+    expect(deliveryLabel('TCG')).toBe('Courier');
+    expect(deliveryLabel('PUDO')).toBe('Courier');
+  });
+
   it('humanises anything new rather than printing an enum', () => {
     expect(deliveryLabel('DRONE_DROP')).toBe('Drone Drop');
     expect(deliveryLabel('')).toBe('Private');

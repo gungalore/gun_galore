@@ -344,7 +344,10 @@ export function Hero() {
               sale. The buyer now learns that from the listings themselves; the
               one line worth spending the hero on is the reason to sell here, so
               the h1 carries the same claim the phone band and the fee pages
-              already publish. Do not put a catalogue description back in it. */}
+              already publish. Do not put a catalogue description back in it.
+              ⚠️ "FREE" IS CAPS (operator, 2026-12-07) — the desktop h1 and the
+              phone band must say the same words, so the band's copy was capped
+              to match. */}
           {/* 44px at md+, not 54px. The old lg:text-[3.4rem] was sized for a
               706px hero; in a 330px band two lines of it plus the eyebrow,
               seller line and CTA simply do not fit. 44/1.1 is the design's own
@@ -365,89 +368,122 @@ export function Hero() {
               textWrap: 'balance',
             }}
           >
-            Sellers list for free.
+            Sellers list for FREE.
           </h1>
 
-          {/* ⚠️ ONE PROOF LINE, NOT TWO (operator, 2026-12-02). The badge row
-              used to read "Sellers list for free." | "100% payout on
-              Marketplace." The first of those is now the headline, so keeping it
-              here would say the same sentence twice, four lines apart. Only the
-              payout line stays — and "on Marketplace" is load-bearing, not
-              padding: the seller receives their full asking price on a
-              Marketplace sale, while an auction deducts 5% from the payout, so
-              dropping the qualifier would contradict the published fee schedule.
-              On phones the hero is hidden and the mobile-only band below still
-              carries both claims. */}
+          {/* ⚠️ THE PITCH CARD IS THE PRIMARY CTA (operator, 2026-12-07). The
+              old row put a 46px outlined Explore Gear button beside a taller
+              pitch box, so the pair read as two mismatched heights, and the
+              short Motivation label left dead space inside the box. The stack
+              is now vertical and left-aligned:
+                [ pitch card: sentence + FULL-WIDTH Motivation button ]
+                [ Explore Gear: 38px outlined secondary ]
+                [ 100% payout badge ]
+              The card is the visual focus; Explore Gear is still one tap away,
+              just demoted. The card keeps the 15% accent wash (a highlight on
+              the photograph, not a second solid surface), and its sentence is
+              fixed light ink because the band is a dark plate in both themes.
 
-          {/* Two actions, one primary. Explore Gear opens the ALL-listing feed,
-              not the fixed-price surface; Motivation Creator sits beside it
-              (operator, 2026-11-24). The pair is one flex row so they share a
-              baseline and wrap together on a narrow desktop/tablet.
+              ⚠️ THE CARD, THE LINK AND THE BADGE SHARE ONE 460px COLUMN, so
+              their left edges line up and the composition reads as one stack
+              rather than three independently placed rows. The wrapper is not a
+              .hero-reveal itself; each child keeps its own reveal delay (card
+              3, the secondary CTA and the badge 4). */}
+          <div className="self-start flex w-full max-w-[460px] flex-col gap-3">
+            <div
+              className="hero-reveal hero-reveal-3 flex w-full flex-col"
+              style={{
+                maxWidth: 460,
+                gap: 12,
+                padding: '14px 16px 16px',
+                borderRadius: 'var(--r-sm)',
+                // A wash, not a surface: colour-mix so the photograph still
+                // reads through it and the fill follows the theme accent.
+                background:
+                  'color-mix(in srgb, var(--action-primary-bg) 15%, transparent)',
+              }}
+            >
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 15,
+                  fontWeight: 600,
+                  lineHeight: 1.35,
+                  // Fixed light ink — the hero is a dark plate in both themes.
+                  color: '#FFFFFF',
+                  textShadow: '0 2px 8px rgba(0, 0, 0, 0.45)',
+                }}
+              >
+                Bought a new Firearm? Create a motivation here
+              </p>
+              <HeroMotivationButton fullWidth />
+            </div>
 
-              ⚠️ HIERARCHY SWAPPED (operator, 2026-12-02). Motivation Creator is
-              now the loud one (solid accent fill + orbiting glow) and Explore
-              Gear is the quiet one: transparent, carrying only the accent edge.
-              Exploration is not the thing the operator wants a new visitor to
-              miss; paying for a motivation is. */}
-          <div className="hero-reveal hero-reveal-3 self-start flex flex-wrap items-center gap-2">
+            {/* The quiet secondary CTA. Still the accent edge and no fill; the
+                size comes down so the card above is unmistakably primary. */}
             <Link
               href="/?sort=newest"
-              className="hero-cta gg-press inline-flex items-center justify-center text-sm"
+              className="hero-cta hero-reveal hero-reveal-4 gg-press inline-flex items-center justify-center"
               style={{
-                // Quiet CTA: NO fill. The accent edge is the whole affordance —
-                // the same --action-primary-bg as the loud button, so the pair
-                // follows the theme (blue in dark, ochre in light) instead of
-                // hard-coding one brand colour.
+                alignSelf: 'flex-start',
+                height: 38,
+                padding: '0 18px',
+                fontSize: 13,
+                fontWeight: 600,
                 background: 'transparent',
                 border: '1.5px solid var(--action-primary-bg)',
                 color: '#fff',
-                fontWeight: 600,
                 textDecoration: 'none',
-                height: 46,
-                padding: '0 32px',
                 borderRadius: 'var(--r-sm)',
                 letterSpacing: '0.01em',
               }}
             >
               Explore Gear
             </Link>
-            <HeroMotivationButton />
-          </div>
 
-          {/* The single proof line. It is not a list any more — see the note
-              above — so it renders as one badge rather than mapping an array. */}
-          <div className="hero-reveal hero-reveal-4 self-start flex flex-wrap items-center gap-2">
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '5px 9px',
-                borderRadius: 999,
-                background: 'rgba(255,255,255,0.08)',
-                border: '1px solid rgba(255,255,255,0.16)',
-                color: 'rgba(255,250,245,0.88)',
-                fontSize: 12,
-                lineHeight: 1.2,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-                style={{ flexShrink: 0 }}
+            {/* ⚠️ ONE PROOF LINE, NOT TWO (operator, 2026-12-02). The badge row
+                used to read "Sellers list for free." | "100% payout on
+                Marketplace." The first of those is now the headline, so keeping
+                it here would say the same sentence twice, four lines apart. Only
+                the payout line stays — and "on Marketplace" is load-bearing,
+                not padding: the seller receives their full asking price on a
+                Marketplace sale, while an auction deducts 5% from the payout, so
+                dropping the qualifier would contradict the published fee
+                schedule. On phones the hero is hidden and the mobile-only band
+                below still carries both claims. */}
+            <div className="hero-reveal hero-reveal-4 flex flex-wrap items-center gap-2">
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '5px 9px',
+                  borderRadius: 999,
+                  background: 'rgba(255,255,255,0.08)',
+                  border: '1px solid rgba(255,255,255,0.16)',
+                  color: 'rgba(255,250,245,0.88)',
+                  fontSize: 12,
+                  lineHeight: 1.2,
+                  whiteSpace: 'nowrap',
+                }}
               >
-                <path d="M4 12.5 8.5 17 20 5.5" />
-              </svg>
-              100% payout on Marketplace.
-            </span>
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                  style={{ flexShrink: 0 }}
+                >
+                  <path d="M4 12.5 8.5 17 20 5.5" />
+                </svg>
+                100% payout on Marketplace.
+              </span>
+            </div>
           </div>
         </div>
       </div>

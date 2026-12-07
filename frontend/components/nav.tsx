@@ -203,9 +203,9 @@ export function Nav() {
         <div className="max-w-[var(--page-max)] mx-auto px-4 h-[var(--nav-h)] flex items-center gap-3 sm:gap-6">
           {/* ⚠️ EMBLEM ONLY (operator, 2026-11-23). The wordmark lockup was
               259px wide at the old 44px height and it was eating the space the
-              three-way Marketplace/Auction/Community switch now needs. The
-              emblem is ~70px, the accessible name still says "ALL Outdoor",
-              and the home destination is unchanged. */}
+              Marketplace/Auction switch now needs. The emblem is ~70px, the
+              accessible name still says "ALL Outdoor", and the home
+              destination is unchanged. */}
           <Link
             href="/"
             className="shrink min-w-0 flex items-center"
@@ -223,7 +223,7 @@ export function Nav() {
               (Takealot-style): a "Categories ▾" segment on the left of a
               wide search box. Desktop only + flex-1 so the search fills the
               available width; the cap drops to 520px to leave room for the
-              three-way switch. Mobile keeps search in the shell header. */}
+              two-way switch. Mobile keeps search in the shell header. */}
           <div
             className="hidden md:flex flex-1 max-w-[520px] items-stretch"
             style={{
@@ -299,9 +299,11 @@ export function Nav() {
             </button>
           </div>
 
-          {/* Marketplace/Auction/Community — the always-on view switch (desktop). Navigates
-              between the storefront and the feed; hides itself only while a
-              motivation is busy. See components/view-mode-toggle.tsx. */}
+          {/* Marketplace/Auction — the always-on view switch (desktop). It
+              navigates between the two buying surfaces and hides itself only
+              while a motivation is busy. The split's ratio and full-screen
+              controls live on its divider, not here. See
+              components/view-mode-toggle.tsx. */}
           <div className="hidden md:flex shrink-0">
             <ViewModeToggle />
           </div>
@@ -338,9 +340,10 @@ export function Nav() {
               <div className="hidden md:flex items-center gap-3">
                 {isSignedIn ? (
                   <>
-                    {/* The Community entry point is the homepage
-                        Marketplace/Auction/Community switch, NOT a nav pill (operator,
-                        2026-09-22). See
+                    {/* The Community entry point is NOT a nav pill (operator,
+                        2026-09-22). On desktop it is the split's right-hand
+                        pane (with its own "Open feed →"); on a phone it is
+                        reached from the account menu and /community. See
                         docs/design/community-feed/spec.md §11A.2. */}
                     {/* `relative` and the menuRef were positioning
                         context for the dropdown that used to hang off
@@ -654,7 +657,7 @@ export function Nav() {
               </button>
             </div>
 
-            {/* Marketplace/Auction/Community — the always-on view switch (drawer). */}
+            {/* Marketplace/Auction — the always-on view switch (drawer). */}
             <div className="px-4 pt-4">
               <ViewModeToggle full />
             </div>

@@ -26,6 +26,7 @@ import { AdCard } from './ad-card';
 import { PostCard } from './post-card';
 import { PostModal } from './post-modal';
 import { ChipRail, type Chip } from '../ui/ChipRail';
+import { useShellScroller } from '../shell/shell-scroll';
 
 /** Insert a featured ad after every Nth post. */
 const AD_EVERY = 4;
@@ -85,13 +86,15 @@ function writeFeedState(state: FeedState): void {
   }
 }
 
-/** The id of the topmost post still visible in the viewport. */
-function topAnchorId(): string | null {
+/** The id of the topmost post still visible in the scrollport. */
+function topAnchorId(top: number): string | null {
   const els = Array.from(
     document.querySelectorAll<HTMLElement>('[data-post-id]'),
   );
   for (const el of els) {
-    if (el.getBoundingClientRect().bottom > 0) {
+    // `top` is the scrollport's own top: 0 for the window, the pane's
+    // getBoundingClientRect().top when a pane is scrolling.
+    if (el.getBoundingClientRect().bottom > top) {
       return el.dataset.postId ?? null;
     }
   }
@@ -102,6 +105,14 @@ export function FeedClient() {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useUser();
   const { getToken } = useAuth();
+
+  // ⚠️ WHICH ELEMENT IS SCROLLING IS RESOLVED AT CALL TIME. On /community in a
+  // browser it is the window; in the installed app it is the shell pane; on the
+  // desktop split it is the community pane (components/split-workspace.tsx
+  // wraps this feed in a ShellScrollProvider pointing at it). Reading the
+  // window directly made the saved place silently useless in the last two —
+  // window.scrollY never moves there and window.scrollTo does nothing.
+  const getScroller = useShellScroller();
 
   // Restore the member's place in the feed (filter/sort/search) exactly once,
   // read synchronously so the very first fetch already uses it.
@@ -316,13 +327,17 @@ export function FeedClient() {
         }
       }
       requestAnimationFrame(() => {
+        const scroller = getScroller();
         const anchor = saved.anchorId
           ? document.querySelector<HTMLElement>(
               `[data-post-id="${CSS.escape(saved.anchorId)}"]`,
             )
           : null;
         if (anchor) anchor.scrollIntoView({ block: 'start' });
-        else if (saved.scrollY > 0) window.scrollTo(0, saved.scrollY);
+        else if (saved.scrollY > 0) {
+          if (scroller === window) window.scrollTo(0, saved.scrollY);
+          else scroller.scrollTo({ top: saved.scrollY });
+        }
       });
     })();
     // Runs once, guarded by restoredRef.
@@ -330,30 +345,58 @@ export function FeedClient() {
   }, [loading, posts.length]);
 
   // Remember the place on scroll (throttled to a frame) and on unmount.
+  //
+  // ⚠️ THE SCROLLER IS CAPTURED IN THE EFFECT AND ITS POSITION IS CACHED ON
+  // EVERY EVENT. By the time a passive-effect cleanup runs on unmount the pane
+  // may already be out of the document, where scrollTop reads 0 and
+  // getBoundingClientRect() reads all-zero; saving then would overwrite the
+  // member's real place with the top of the feed.
   useEffect(() => {
     let scheduled = false;
-    function persist() {
-      scheduled = false;
+    const scroller = getScroller();
+    const onWindow = scroller === window;
+    const readTop = () =>
+      onWindow ? window.scrollY : (scroller as HTMLElement).scrollTop;
+    const scrollportTop = () =>
+      onWindow ? 0 : (scroller as HTMLElement).getBoundingClientRect().top;
+
+    let lastTop = readTop();
+    let lastAnchor = topAnchorId(scrollportTop());
+
+    function capture() {
+      lastTop = readTop();
+      lastAnchor = topAnchorId(scrollportTop());
+    }
+    function save() {
       writeFeedState({
         filterType,
         sortBy,
         searchText,
-        scrollY: window.scrollY,
-        anchorId: topAnchorId(),
+        scrollY: lastTop,
+        anchorId: lastAnchor,
         loadedCount: posts.length,
       });
     }
     function onScroll() {
+      capture();
       if (scheduled) return;
       scheduled = true;
-      requestAnimationFrame(persist);
+      requestAnimationFrame(() => {
+        scheduled = false;
+        save();
+      });
     }
-    window.addEventListener('scroll', onScroll, { passive: true });
+
+    // Scroll events on an element do not bubble, so listen on the element
+    // itself when there is one. When the window is the scroller this is the
+    // same listener the feed always had.
+    const target: EventTarget = scroller;
+    target.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      persist();
+      target.removeEventListener('scroll', onScroll);
+      save();
     };
-  }, [filterType, sortBy, searchText, posts.length]);
+  }, [filterType, sortBy, searchText, posts.length, getScroller]);
 
   async function loadMore() {
     if (!nextBefore || loadingMore) return;
@@ -380,13 +423,18 @@ export function FeedClient() {
   }
 
   // Manual refresh: re-pull the first page with the spinner, then return to the
-  // top of the feed.
+  // top of the feed — the pane's top when a pane owns the scroll.
   async function refresh() {
     if (loading || refreshing) return;
     setRefreshing(true);
     try {
       await loadFirst();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const scroller = getScroller();
+      if (scroller === window) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        scroller.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } finally {
       setRefreshing(false);
     }

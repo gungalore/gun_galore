@@ -48,6 +48,13 @@ export interface PlaceAddress {
   postalCode: string | null;
   lat: number | null;
   lng: number | null;
+  /**
+   * Google place types. The sell form uses these to tell a gunshop
+   * (`establishment`) from a street address — an address is a valid way to
+   * find a dealer's location, but it carries no dealer name, so the form
+   * switches to manual entry for the name (operator bug report, 2026-12-07).
+   */
+  types: string[] | null;
 }
 
 interface CacheRow {
@@ -72,6 +79,7 @@ const ADDRESS_FIELD_MASK = [
   'formattedAddress',
   'location',
   'addressComponents',
+  'types',
 ].join(',');
 
 @Injectable()
@@ -185,6 +193,7 @@ export class GooglePlacesService {
         displayName?: { text?: string };
         formattedAddress?: string;
         location?: { latitude?: number; longitude?: number };
+        types?: string[];
         addressComponents?: {
           longText?: string;
           shortText?: string;
@@ -215,6 +224,7 @@ export class GooglePlacesService {
         postalCode: comp('postal_code'),
         lat: body.location?.latitude ?? null,
         lng: body.location?.longitude ?? null,
+        types: Array.isArray(body.types) ? body.types : null,
       };
       this.addressCache.set(id, { at: Date.now(), value });
       return value;

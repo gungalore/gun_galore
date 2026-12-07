@@ -35,6 +35,8 @@ interface Props {
     formattedAddress?: string;
     placeId?: string;
     components: ParsedAddressComponents;
+    /** Google place types — tells a gunshop from a street address. */
+    types?: string[];
   }) => void;
   placeholder?: string;
   /**
@@ -63,6 +65,7 @@ interface PlaceDetail {
   postalCode: string | null;
   lat: number | null;
   lng: number | null;
+  types: string[] | null;
 }
 
 // ── Minimal Geocoder types (the Maps script still supplies this) ─────
@@ -353,6 +356,7 @@ export function AddressAutocomplete({
         formattedAddress: address,
         placeId: p.placeId,
         components,
+        types: p.types ?? undefined,
       });
     } catch {
       if (inputRef.current) inputRef.current.value = s.text;

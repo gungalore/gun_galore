@@ -1,9 +1,14 @@
-// The member's START SURFACE — which of the three destinations "/" opens on.
+// The member's START SURFACE — which destination a bare "/" opens on.
 //
-// The storefront is three destinations (Marketplace / Auction / Community) and
-// the always-on switch at the top already navigates between them. This module
-// answers a different question: when someone types the domain, or opens the
-// installed app (whose start_url is "/"), which one should greet them?
+// The top switch is the two BUYING surfaces (Marketplace / Auction). Community
+// is no longer a segment of it: on a desktop browser it is the split's
+// right-hand pane (components/split-workspace.tsx), on a phone it is its own
+// /community page — and it is still a valid START surface here. Auction is both
+// a switch segment and a valid START surface.
+//
+// This module answers a different question from the switch: when someone types
+// the domain, or opens the installed app (whose start_url is "/"), which one
+// should greet them?
 //
 // ⚠️ WHY A PURE MODULE AND NOT LOGIC IN middleware.ts. The middleware is where
 // the answer is USED, but it cannot be unit tested in isolation there (it needs
@@ -32,13 +37,12 @@ function cookieValueFor(surface: Surface): string {
  *
  * ⚠️ ONLY A BARE "/" COUNTS. Every other shop URL is an explicit intent and
  * must never be redirected:
- *   /?listingType=BUY_NOW   the Marketplace tab
- *   /?listingType=AUCTION   the Auction tab
+ *   /?listingType=BUY_NOW   the Marketplace surface
+ *   /?listingType=AUCTION   the Auction surface
  *   /?q=…, /?sort=…, /?page=…, /?categoryId=…   search, filters, paging
  *   /community, /category/…  already a destination
  * Redirecting any of those would bounce a member out of the page they asked
- * for, and would make the two tabs unreachable for anyone whose start surface
- * is Community.
+ * for, and would make the destination they chose unreachable.
  */
 export function resolveStartSurface(
   pathname: string,

@@ -41,6 +41,7 @@ describe('AddressAutocomplete — server-backed suggestions', () => {
                 postalCode: '7560',
                 lat: -33.85,
                 lng: 18.7,
+                types: ['establishment', 'store', 'point_of_interest'],
               },
             }),
           };
@@ -65,7 +66,6 @@ describe('AddressAutocomplete — server-backed suggestions', () => {
         onChange={onChange}
         onComponents={onComponents}
         onPlaceSelected={onPlaceSelected}
-        placeTypes={['establishment']}
         hideLocate
       />,
     );
@@ -99,6 +99,9 @@ describe('AddressAutocomplete — server-backed suggestions', () => {
       expect.objectContaining({
         name: 'Wildman Cape Gate',
         placeId: 'p1',
+        // The dealer step uses the Google types to tell a gunshop from a
+        // street address (2026-12-07 bug fix).
+        types: ['establishment', 'store', 'point_of_interest'],
       }),
     );
     expect((input as HTMLInputElement).value).toBe(
@@ -106,7 +109,10 @@ describe('AddressAutocomplete — server-backed suggestions', () => {
     );
   });
 
-  it('uses the establishment type for a dealer search', async () => {
+  // The prop still exists for a caller that genuinely wants business-only
+  // predictions. The SELL FORM no longer uses it: its dealer search must accept
+  // a typed address too (operator bug report, 2026-12-07).
+  it('honours an establishment-only search when the caller asks for one', async () => {
     render(
       <AddressAutocomplete
         value=""

@@ -16,7 +16,6 @@ import {
   isAuctionDurationAllowed,
 } from '@/lib/auction-minimums';
 import {
-  PLATFORM_FEE_BANDS as COMMISSION_BANDS,
   MIN_PLATFORM_FEE_CENTS as MIN_COMMISSION_CENTS,
   AUCTION_SPLIT_RATE,
   platformFeeCents,
@@ -57,6 +56,7 @@ import {
 import { HelpTip } from '@/components/help-tip';
 import { useMediaReview } from '@/lib/use-media-review';
 import { requiresAdminReview } from '@/lib/listing-publish-review';
+import { isDealerAddressPlace } from '@/lib/dealer-address';
 import { VideoDecisionModal } from '@/components/media/video-decision-modal';
 import { MediaNoticeModal } from '@/components/media/media-notice-modal';
 
@@ -4137,10 +4137,13 @@ export default function NewListingPage() {
                     <span style={{ color: 'var(--red)' }}>*required</span>
                   </label>
                   <div className="space-y-2">
-                    {/* One visible mode switch. Auto search is the primary
-                        path: the seller picks the gunshop once and every
-                        detail is resolved from Google. Manual Entry is the
-                        fallback for a dealer Google does not know. */}
+                    {/* One visible mode switch. Auto search resolves a
+                        gunshop, and now also accepts a street address — an
+                        address pick opens Manual Entry for the dealer's name
+                        (the old establishment-only filter is why a typed
+                        dealer address matched nothing; operator bug report,
+                        2026-12-07). Manual Entry remains the fallback for a
+                        dealer Google does not know. */}
                     <div
                       className="grid grid-cols-2 gap-2"
                       role="group"
@@ -4267,7 +4270,6 @@ export default function NewListingPage() {
                       <>
                         <AddressAutocomplete
                           value={plannedDealerAddress}
-                          placeTypes={['establishment']}
                           onChange={(address, placeId) => {
                             setPlannedDealerAddress(address);
                             setPlannedDealerPlaceId(placeId ?? '');
@@ -4277,10 +4279,13 @@ export default function NewListingPage() {
                             }
                           }}
                           onPlaceSelected={(place) => {
-                            if (place.name) setPlannedDealerName(place.name);
+                            // A pick always carries the address + components;
+                            // a GUNSHOP also has a name and contact details,
+                            // while an ADDRESS (allowed since the 2026-12-07
+                            // fix) has none — that pick opens Manual Entry so
+                            // the seller can type the dealer's name.
                             if (place.placeId) {
                               setPlannedDealerPlaceId(place.placeId);
-                              void lookupDealer(place.placeId);
                             }
                             setPlannedDealerLat(place.components.lat ?? null);
                             setPlannedDealerLng(place.components.lng ?? null);
@@ -4290,6 +4295,19 @@ export default function NewListingPage() {
                             const area =
                               place.components.city || place.components.suburb;
                             if (area) setPlannedDealerArea(area);
+
+                            if (isDealerAddressPlace(place)) {
+                              setDealerManual(true);
+                              setPlannedDealerName('');
+                              setPlannedDealerPhone('');
+                              setPlannedDealerWebsite('');
+                              setPlannedDealerEmail('');
+                              return;
+                            }
+                            if (place.name) setPlannedDealerName(place.name);
+                            if (place.placeId) {
+                              void lookupDealer(place.placeId);
+                            }
                           }}
                           onComponents={(components) => {
                             setPlannedDealerLat(components.lat ?? null);
@@ -4303,6 +4321,30 @@ export default function NewListingPage() {
                           placeholder="Search the gunshop by name or address…"
                           hideLocate
                         />
+                        <p
+                          className="text-xs"
+                          style={{
+                            color: 'var(--text-tertiary)',
+                            lineHeight: 1.4,
+                          }}
+                        >
+                          Can&apos;t find the gunshop?{' '}
+                          <button
+                            type="button"
+                            onClick={() => setDealerManual(true)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: 0,
+                              color: 'var(--red)',
+                              textDecoration: 'underline',
+                              cursor: 'pointer',
+                              font: 'inherit',
+                            }}
+                          >
+                            Enter the dealer&apos;s details manually
+                          </button>
+                        </p>
                         {(plannedDealerName || plannedDealerAddress) && (
                           <div
                             className="rounded-[6px] p-3"
@@ -4432,8 +4474,9 @@ export default function NewListingPage() {
                     className="text-xs mt-1"
                     style={{ color: 'var(--text-tertiary)', lineHeight: 1.4 }}
                   >
-                    Pick the gunshop once and we resolve its address, phone and
-                    email. Buyers see the area; the phone and email stay private
+                    Search for the gunshop and we resolve its address, phone
+                    and email — or type its address and add the dealer&apos;s
+                    name. Buyers see the area; the phone and email stay private
                     and are used to verify the dealer.
                   </p>
                 </div>
@@ -5112,6 +5155,12 @@ function PriceBreakdown({ priceCents }: { priceCents: number }) {
 // nothing is added to the number on the card and nothing is deducted from the
 // seller. The fee shown here is an estimate on the item alone; delivery can
 // raise it slightly because the fee is charged on both.
+//
+// ⚠️ THE DETAILED FEE EXPLAINER IS NOT ON THIS CARD (operator, 2026-12-07).
+// The tiers / R10 minimum / courier paragraph used to repeat here; the seller
+// form now keeps only the AUCTION breakdown's explanation (seller pays 5% of
+// the hammer, buyer pays a separate 5%). Do not move the full schedule back
+// into the sell form — it lives at /fees.
 function SellerAskBreakdown({ askCents }: { askCents: number }) {
   if (askCents <= 0) return null;
   const { commissionZar, listPrice } = listPriceFromSellerAsk(askCents);
@@ -5183,43 +5232,6 @@ function SellerAskBreakdown({ askCents }: { askCents: number }) {
         on your price plus delivery — and the delivery charge. Nothing is
         deducted from your payout.
       </p>
-      <div
-        className="text-xs mt-3 pt-3"
-        style={{
-          color: 'var(--text-tertiary)',
-          lineHeight: 1.55,
-          borderTop: '0.5px solid var(--border)',
-        }}
-      >
-        <p
-          className="mb-1"
-          style={{ color: 'var(--text-secondary)', fontWeight: 500 }}
-        >
-          How the fees work
-        </p>
-        <ul style={{ listStyle: 'disc', paddingLeft: 18, margin: 0 }}>
-          <li>
-            The fee is charged to the buyer at checkout, last, on the item plus
-            delivery.
-          </li>
-          {COMMISSION_BANDS.map((b) => (
-            <li key={b.label}>{b.label}</li>
-          ))}
-          <li>
-            Minimum Platform Fee:{' '}
-            <span style={{ color: 'var(--text-secondary)' }}>
-              R{(MIN_COMMISSION_CENTS / 100).toFixed(0)} per sale
-            </span>
-          </li>
-          <li>
-            Courier shipping is added for the buyer at checkout at the
-            courier&apos;s live rate — no handling margin, so the buyer sees a
-            single delivery charge. It can&apos;t be known until there&apos;s a
-            delivery address. A firearm handed over through a dealer has no
-            waybill, so none applies.
-          </li>
-        </ul>
-      </div>
     </div>
   );
 }

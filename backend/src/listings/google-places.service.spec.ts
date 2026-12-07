@@ -73,11 +73,23 @@ describe('GooglePlacesService — server-side autocomplete', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('does not restrict a plain address search to establishments', async () => {
+    // The sell form's dealer search must accept a typed street address as
+    // well as a gunshop name (production bug, 2026-12-07): without an
+    // `establishment` filter Google returns both prediction kinds.
+    const fetchMock = mockFetch({ suggestions: [] });
+    const service = new GooglePlacesService();
+    await service.autocomplete('12 Church Street Pretoria', 'address');
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.includedPrimaryTypes).toBeUndefined();
+  });
+
   it('maps a selected place into the address components the form uses', async () => {
     mockFetch({
       displayName: { text: 'Wildman Cape Gate' },
       formattedAddress: 'Wildman Cape Gate, Okavango Road, Cape Town',
       location: { latitude: -33.85, longitude: 18.7 },
+      types: ['establishment', 'store', 'point_of_interest'],
       addressComponents: [
         { longText: 'Okavango Road', types: ['route'] },
         { longText: '12', types: ['street_number'] },
@@ -102,6 +114,7 @@ describe('GooglePlacesService — server-side autocomplete', () => {
       postalCode: '7560',
       lat: -33.85,
       lng: 18.7,
+      types: ['establishment', 'store', 'point_of_interest'],
     });
   });
 });

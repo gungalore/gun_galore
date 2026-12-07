@@ -82,10 +82,25 @@ const DEV_SW_CLEANUP_SCRIPT = `(function(){try{if(!('serviceWorker' in navigator
 // this, the page flashes the OS default (usually light) before the client-side
 // useTheme() hook reads localStorage and applies the stored preference.
 //
-// Reads localStorage 'gg-theme' (light|dark|system). Falls back to
-// prefers-color-scheme when 'system'. Writes data-theme to <html>.
-// Does NOT write to localStorage — that is the client hook's job.
-const THEME_DETECT_SCRIPT = `(function(){try{var KEY='gg-theme';var stored=localStorage&&localStorage.getItem(KEY);var pref=stored==='light'||stored==='dark'?stored:'system';var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;var theme=pref==='system'? (dark?'dark':'light') : pref;document.documentElement.dataset.theme=theme;var standalone=document.documentElement.dataset.standalone==='true';var color=standalone?'#F7F6F3':(theme==='dark'?'#131110':'#F7F6F3');var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++){metas[i].setAttribute('content',color);}}catch(_){}})();`;
+// Reads localStorage 'gg-theme' (light|dark|system). With NOTHING stored it
+// opens LIGHT (operator, 2026-12-07: "default mode when first opening the
+// website should be light mode. Then it should be remembered if the user has
+// changed it"); an explicit 'system' still follows prefers-color-scheme.
+// Writes data-theme to <html>. Does NOT write to localStorage — that is the
+// client hook's job.
+const THEME_DETECT_SCRIPT = `(function(){try{var KEY='gg-theme';var stored=localStorage&&localStorage.getItem(KEY);var pref=stored==='light'||stored==='dark'||stored==='system'?stored:'light';var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;var theme=pref==='system'? (dark?'dark':'light') : pref;document.documentElement.dataset.theme=theme;var standalone=document.documentElement.dataset.standalone==='true';var color=standalone?'#F7F6F3':(theme==='dark'?'#131110':'#F7F6F3');var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++){metas[i].setAttribute('content',color);}}catch(_){}})();`;
+
+// Pre-paint desktop-split detection — which side of the 70/30 workspace is
+// expanded. The CSS reads `html[data-split-focus='community']`, so writing this
+// before the first frame is what makes a reload open on the side the member last
+// chose and never flash the other ratio.
+//
+// ⚠️ THE KEY AND THE PARSER MIRROR lib/split-focus.ts. This is an inline string
+// that runs before the bundle, so it cannot import SPLIT_FOCUS_STORAGE_KEY or
+// splitFocusFromStored; that module is where the rule is unit-tested, and the
+// two must be changed together. Only an unknown value falls back to 'buy' — the
+// same default the module and the CSS use.
+const SPLIT_FOCUS_SCRIPT = `(function(){try{var KEY='gg-split-focus';var v=window.localStorage&&window.localStorage.getItem(KEY);document.documentElement.dataset.splitFocus=(v==='community'?'community':'buy');}catch(_){try{document.documentElement.dataset.splitFocus='buy';}catch(__){}}})();`;
 
 // Canonical origin now lives in lib/brand.ts so the manifest and this file
 // cannot disagree — see the note there.
@@ -283,6 +298,13 @@ export default function RootLayout({
                (usually light) before useTheme() reads localStorage. */}
           <script
             dangerouslySetInnerHTML={{ __html: THEME_DETECT_SCRIPT }}
+          />
+          {/* Pre-paint split-side detection — sets
+              <html data-split-focus="buy|community"> before the first frame so
+              the desktop 70/30 workspace opens on the stored side with no flash.
+              See SPLIT_FOCUS_SCRIPT above and lib/split-focus.ts. */}
+          <script
+            dangerouslySetInnerHTML={{ __html: SPLIT_FOCUS_SCRIPT }}
           />
           {/* Google Maps Places API — loads the Places library for the
                location autocomplete in the post composer and sell form.

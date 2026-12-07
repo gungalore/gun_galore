@@ -22,8 +22,9 @@ import { isTabRoute } from '@/lib/shell-routes';
  * ⚠️ THE OLD FOUR-BOX STRIP IS GONE (operator, 2026-11-23). It had grown
  * descriptions, live counts, a primary-fill button, a gold-fill button and an
  * Armory panel; every one of those competed with the nav, the hero and the
- * product feed. The shopping surfaces (Marketplace / Auction) now live in the
- * three-way switch above, and this bar is three label-only buttons.
+ * product feed. The two buying surfaces (Marketplace / Auction) now live in the
+ * top switch; Community is the split's right-hand pane on desktop and its own
+ * /community destination on a phone. This bar is three label-only buttons.
  *
  * Armory is the one disclosure. Signed in, it opens three child buttons, each
  * carrying its own short description INSIDE the button. Signed out it is a
@@ -150,7 +151,7 @@ export function ShopModeBar() {
     path === '/checkout' ||
     path.startsWith('/checkout/') ||
     // The Community feed and Messages are main screens, not shop surfaces.
-    // Community's ROOT header carries the three-way switch; Messages now has
+    // Community's ROOT header carries the two-way switch; Messages now has
     // its own bottom tab. The Sell/Motivation/Armory shortcuts would be a
     // second navigation band over either.
     path === '/community' ||

@@ -32,7 +32,9 @@ const POP_DURATION_MS = 380;
 // the brand accent; the whole phrase "100% payout" stays red, the qualifier
 // after it stays ink.
 const WORD_ROWS: { text: string; red?: boolean }[][] = [
-  [{ text: 'Sellers' }, { text: 'list' }, { text: 'for' }, { text: 'free.' }],
+  // "FREE." in caps so the phone band and the desktop h1 say the same words
+  // (operator, 2026-12-07).
+  [{ text: 'Sellers' }, { text: 'list' }, { text: 'for' }, { text: 'FREE.' }],
   [
     { text: '100%', red: true },
     { text: 'payout', red: true },

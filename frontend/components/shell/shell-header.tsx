@@ -31,8 +31,8 @@ import { Logo } from '@/components/brand/Logo';
 
 // Routes that get the ROOT header. Everything else gets PUSH.
 // `/community` is a main screen, not a pushed detail. It keeps the ROOT header
-// (logo, three-way switch, cart) and the search row so the member can still
-// search and switch surfaces from the feed (operator, 2026-11-24).
+// (logo, Marketplace/Auction switch, cart) and the search row so the member can
+// still search and switch buying surfaces from the feed (operator, 2026-11-24).
 const ROOT_PATHS = new Set(['/', '/account', '/community']);
 
 // Routes that carry the search row under the header.
@@ -177,8 +177,8 @@ function RootHeader() {
       }}
     >
       {/* ⚠️ EMBLEM ONLY (operator, 2026-11-23). Dropping the wordmark buys
-          the width the three-way Marketplace/Auction/Community switch needs in
-          the 54px root row. The accessible name is still "ALL Outdoor". */}
+          the width the Marketplace/Auction switch needs in the 54px root row.
+          The accessible name is still "ALL Outdoor". */}
       <Link
         href="/"
         aria-label="ALL Outdoor"
@@ -195,8 +195,8 @@ function RootHeader() {
       {/* ⚠️ ABSOLUTELY CENTRED, NOT PUSHED RIGHT BY margin-left:auto. The
           selector is the main navigation on a phone; it belongs on the screen's
           centre line, with the logo and cart flanking it (operator,
-          2026-11-24). At 360px the enlarged pill is ~204px, which leaves a
-          ~17px gap to the emblem and ~26px to the cart; at 402px (where the
+          2026-11-24). At 360px the two-way pill is ~141px, which leaves a
+          comfortable gap to the emblem and to the cart; at 402px (where the
           wishlist reappears) it still clears the right-hand icons. */}
       <div
         style={{
@@ -312,11 +312,11 @@ function PushHeader({ pathname }: { pathname: string }) {
       >
         {title}
       </span>
-      {/* ⚠️ NO VIEW SWITCH ON A PUSH SCREEN. The three-way control needs ~186px
-          at size="sm"; with back + title + theme + cart there is nothing left
-          for the title on a 360px phone, even at a two-way 141px. A push screen
-          is a task with a back button, not a place to change section; the root
-          header and the desktop nav carry the switch. */}
+      {/* ⚠️ NO VIEW SWITCH ON A PUSH SCREEN. The two-way control still needs
+          ~141px at size="sm"; with back + title + theme + cart there is nothing
+          left for the title on a 360px phone. A push screen is a task with a
+          back button, not a place to change section; the root header and the
+          desktop nav carry the switch. */}
       {/* Theme — the ROOT header has no room for this (the switch, wishlist,
           cart and avatar already fill it), so a push screen carries the icon
           and /account carries the labelled three-way control. */}

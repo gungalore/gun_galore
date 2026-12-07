@@ -22,13 +22,27 @@ const MOTIVATION_PRICE_LABEL = 'R295';
  * globals.css carries the house "cloudy" recipe as a fill plus a blur filter,
  * and the glow here is exactly that, sized and animated in CSS under
  * .hero-motiv-* (see the hero attention glow block in app/globals.css).
+ *
+ * ⚠️ `fullWidth` IS FOR THE HERO'S PITCH CARD (operator, 2026-12-07). Inside the
+ * card the button fills the card's inner width under the sentence, so the card
+ * has no dead space beside a short label. The wrapper keeps `position`/
+ * `isolation` (the halo and orbit are its children), so only `display` and the
+ * width change; every other use stays the inline-flex pill.
  */
-export function HeroMotivationButton() {
+export function HeroMotivationButton({
+  fullWidth = false,
+}: {
+  /** Stretch to the parent's width. Default: the inline-flex pill. */
+  fullWidth?: boolean;
+} = {}) {
   const { isSignedIn } = useUser();
   const href = isSignedIn ? '/licence-centre/applications' : '/motivation';
 
   return (
-    <span className="hero-motiv-wrap">
+    <span
+      className="hero-motiv-wrap"
+      style={fullWidth ? { display: 'flex', width: '100%' } : undefined}
+    >
       {/* Steady accent cloud: reads as elevated even when nothing moves. */}
       <span className="hero-motiv-halo" aria-hidden="true" />
       {/* The orbiting dots travel along an ellipse hugging the pill. */}
@@ -55,6 +69,9 @@ export function HeroMotivationButton() {
           border: 'none',
           letterSpacing: '0.01em',
           whiteSpace: 'nowrap',
+          // The card asks for a full-width button; the label is already centred
+          // by the inline-flex + justify-center above.
+          ...(fullWidth ? { width: '100%' } : null),
         }}
       >
         Motivation Creator - {MOTIVATION_PRICE_LABEL}

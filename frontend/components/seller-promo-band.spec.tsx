@@ -18,7 +18,7 @@ describe('SellerPromoBand', () => {
   it('states the offer with the 100% claim scoped to Marketplace', () => {
     render(<SellerPromoBand />);
     const heading = screen.getByRole('heading', { level: 2 });
-    expect(heading).toHaveTextContent('Sellers list for free.');
+    expect(heading).toHaveTextContent('Sellers list for FREE.');
     expect(heading).toHaveTextContent('100% payout on Marketplace.');
   });
 

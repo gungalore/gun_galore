@@ -25,6 +25,7 @@ import { ShopModeBar } from '@/components/shop-mode-tiles';
 import { ShellHeader } from '@/components/shell/shell-header';
 import { ShellScrollProvider } from '@/components/shell/shell-scroll';
 import { ShellStepProvider } from '@/components/shell/shell-step';
+import { SplitWorkspace } from '@/components/split-workspace';
 import { hasShell } from '@/lib/shell-routes';
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -37,6 +38,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   // else — not even the wrapper, so no context, no pane, and useShellScroller
   // correctly falls back to the window.
   if (!hasShell(pathname)) return <>{children}</>;
+
+  // The desktop split workspace lives on the home page only. Every query
+  // variant of "/" is still pathname "/" (the buying surface is chosen by
+  // ?listingType=…), which is exactly the page the split is for; /community
+  // and every other route keep their own full-width page. The component itself
+  // decides by CSS width and standalone mode whether it renders as two panes or
+  // as the mobile page — this check is only "is this the route at all".
+  const isSplitHome = pathname === '/';
 
   return (
     <ShellScrollProvider paneRef={paneRef}>
@@ -56,6 +65,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             lands in normal flow after the sticky <Nav> (components/nav.tsx)
             and is simply the first thing on the page.
 
+            ⚠️ THE BAR STAYS OUTSIDE THE PANE, INCLUDING ON THE SPLIT. Moving it
+            inside the buying pane would put it inside that pane's scroll
+            container on desktop (it would scroll away with the products) and,
+            worse, would put it inside the shell's scrolling pane in the
+            installed app, changing the PWA's pinned layout. The split measures
+            its top offset from this bar instead; see components/split-workspace.
+
             ⚠️ THE BAR IS NOT STICKY, unlike the nav above it — an operator
             decision, and the reason it lives inside the flow rather than in a
             fixed layer. See the [data-shop-mode-bar] block in globals.css.
@@ -67,7 +83,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ShopModeBar />
 
         <div ref={paneRef} className="gg-shell-pane" data-shell-pane>
-          {children}
+          {isSplitHome ? (
+            <SplitWorkspace shellPaneRef={paneRef}>{children}</SplitWorkspace>
+          ) : (
+            children
+          )}
         </div>
 
         <Suspense fallback={null}>

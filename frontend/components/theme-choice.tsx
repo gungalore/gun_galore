@@ -11,9 +11,11 @@
 // surface every signed-in member can reach in the PWA, and it costs the
 // crowded header nothing.
 //
-// Three states, because the pre-paint script and the hook both default to
-// `system` (follows the OS). Showing only a two-way Light/Dark switch would
-// silently destroy that default with no way back.
+// Three states, because "System" is a real, remembered choice (follows the OS)
+// even though an unset preference now opens LIGHT (operator, 2026-12-07:
+// "default mode when first opening the website should be light mode. Then it
+// should be remembered if the user has changed it"). Showing only a two-way
+// Light/Dark switch would silently destroy the System choice with no way back.
 
 import { useEffect, useState } from 'react';
 import { useTheme, STORAGE_KEY } from '@/lib/use-theme';
@@ -28,24 +30,24 @@ const OPTIONS: { value: ThemeValue; label: string }[] = [
 
 /**
  * The STORED preference, which is not the same as the resolved theme the hook
- * returns: with nothing stored the page may render dark because the OS says
- * so, and the control must still show "System".
+ * returns: with nothing stored the page now opens LIGHT (not the OS theme), so
+ * the control must show "Light" rather than "System".
  *
  * Read after mount, never during render — localStorage does not exist on the
- * server, and a first render that disagreed with the server's "System" would
+ * server, and a first render that disagreed with the server's "Light" would
  * be a hydration mismatch.
  */
 function readPreference(): ThemeValue {
-  if (typeof window === 'undefined') return 'system';
+  if (typeof window === 'undefined') return 'light';
   const stored = window.localStorage.getItem(STORAGE_KEY);
   return stored === 'light' || stored === 'dark' || stored === 'system'
     ? stored
-    : 'system';
+    : 'light';
 }
 
 export function ThemeChoice() {
   const { setTheme } = useTheme();
-  const [preference, setPreference] = useState<ThemeValue>('system');
+  const [preference, setPreference] = useState<ThemeValue>('light');
 
   useEffect(() => {
     setPreference(readPreference());

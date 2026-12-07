@@ -331,7 +331,7 @@ export default async function HomePage({
                section's own pt-5 is the whole gap — a 40px mt-10 on top of it
                would waste a third of the space the change reclaimed. */
             <div className="mt-0 sm:mt-10">
-              <div className="flex items-end justify-between mb-3 sm:mb-5 gap-4 flex-wrap">
+              <div className="mb-3 sm:mb-5">
                 <h2
                   className="m-0"
                   style={{
@@ -346,13 +346,6 @@ export default async function HomePage({
                 >
                   Latest listings
                 </h2>
-                <Link
-                  href="/?sort=newest"
-                  className="text-sm"
-                  style={{ color: 'var(--red)' }}
-                >
-                  Browse everything →
-                </Link>
               </div>
               {/* Explicit column counts, matching the boards (2-up mobile,
                   4-up desktop) and the same grid-cols-N pattern used below
@@ -361,7 +354,7 @@ export default async function HomePage({
                   are the nearest Tailwind steps to the boards' 11px
                   mobile / 13px desktop. */}
               <DistanceProvider ids={browse.listings.map((listing) => listing.id)}>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 lg:gap-3.5">
+                <div className="gg-buy-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 lg:gap-3.5">
                   {browse.listings.map((l) => (
                     <ListingCard key={l.id} listing={l} />
                   ))}
@@ -674,7 +667,7 @@ export default async function HomePage({
             <DistanceProvider ids={browse.listings.map((listing) => listing.id)}>
               <div
                 data-reveal
-                className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-4"
+                className="gg-buy-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-4"
               >
                 {browse.listings.map((listing) => (
                   <ListingCard key={listing.id} listing={listing} />
