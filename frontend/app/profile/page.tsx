@@ -518,7 +518,18 @@ export default async function ProfilePage() {
       )}
 
       {/* ── Stats ───────────────────────────────────────────────────── */}
-      <div data-reveal className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* ⚠️ relative + z-[2] IS LOAD-BEARING (2026-12-09). PageReveal leaves a
+          non-none transform on every direct `data-reveal` child (the animation
+          fills "both" with translateY(0)), so BOTH this grid and the later
+          account/reviews grid are sibling stacking contexts. The HelpTip
+          popover's z-index:60 is therefore trapped inside this grid; without a
+          z-index on the grid itself the later Account/reviews row paints over
+          the open TRUST SCORE / TIER tooltips. Raising this row above the later
+          one lets the portal-free popover clear it. */}
+      <div
+        data-reveal
+        className="relative z-[2] grid grid-cols-2 lg:grid-cols-4 gap-4"
+      >
         <StatCard
           label="Total sales"
           value={(me?.totalSales ?? 0).toLocaleString('en-ZA')}
