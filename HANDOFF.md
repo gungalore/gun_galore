@@ -5,7 +5,38 @@ pick up. **Rules do not live here — they live in `AGENTS.md` and
 `docs/project-reference.md`.** This file is state, and it is meant to be
 overwritten.
 
-Last updated: **2026-12-07**.
+Last updated: **2026-12-08**.
+
+## 2026-12-08 — PWA/MOBILE BOTTOM BAR + THREE-WAY SWITCH (FRONTEND-ONLY DEPLOY `4dfd91a3`)
+
+Operator: "Android still does not show the bottom navbar…" and "can we have the
+Marketplace/Auction/Community switch but just on the PWA and mobile not on the
+desktop".
+
+- **The bottom bar is server-rendered now.** It was client-only behind a
+  `useSearchParams` Suspense with a `null` fallback, so an installed PWA could
+  paint the page with no navigation until (or unless) hydration completed — the
+  Account/Community entry went with it. The Shop sheet now reads the live query
+  when it opens and the AppShell no longer wraps the bar in a null Suspense; the
+  five tabs are in the first HTML payload.
+- **Three-way switch on the mobile/PWA chrome only.** The shell header and the
+  mobile drawer render **Marketplace / Auction / Community** (`/community`).
+  The desktop public nav keeps the two-way **Marketplace / Auction** switch and
+  the Community split pane, unchanged. The static pre-hydration fallback
+  includes the third segment and marks Community active on `/community`; the
+  split-restore handler stays on the two buying links.
+- **Header width stays safe.** At ≤400px the three-way pill sits beside the cart
+  (the wishlist heart still gives way); at 402px the pill + heart + cart fit
+  with no horizontal overflow, so the old "fixed tab bar below the visible
+  screen" layout-viewport failure cannot return.
+- Checks: backend **474 suites / 6,895 tests**; frontend **238 files / 2,574
+  passed (1 skipped)**; `tsc` clean both; production build clean. Deployed
+  **frontend-only** `4dfd91a3`; rollback dump
+  `alloutdoor-20261208-130512.dump`; frontend health OK ×2, backend untouched
+  (15h uptime), warden online, public gate 200 ×2.
+- ⚠️ Installed PWAs pick the new frontend up on the next launch/refresh (the
+  service-worker update); the bar is in the HTML already, so navigation is
+  there before hydration.
 
 ## 2026-12-07 — WHATSAPP REMOVED PERMANENTLY
 
