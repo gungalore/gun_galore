@@ -5,7 +5,27 @@ pick up. **Rules do not live here — they live in `AGENTS.md` and
 `docs/project-reference.md`.** This file is state, and it is meant to be
 overwritten.
 
-Last updated: **2026-12-08**.
+Last updated: **2026-12-09**.
+
+## 2026-12-09 — PROFILE STAT TOOLTIPS ABOVE THE ACCOUNT/REVIEWS ROW (FRONTEND-ONLY DEPLOY `59edb0d1`)
+
+Operator: "On the view profile page these tool tips are hidden behind the
+Account and recent reiveiws."
+
+- **Cause.** `PageReveal`'s animation fills `both` and ends at `translateY(0)`,
+  so every direct `data-reveal` child keeps a non-none transform and becomes its
+  own stacking context. The stats grid and the later Account/reviews grid are
+  siblings in paint order; the HelpTip popover's `z-index: 60` only competes
+  inside the stats grid, so the later row painted over the open **TRUST SCORE**
+  and **TIER** tooltips.
+- **Fix.** The stats row is now `position: relative; z-index: 2`, above the later
+  Account/reviews row, so the open tooltips clear it. `HelpTip` itself is
+  unchanged; its popover stays portal-free and page-local.
+- Checks: frontend **238 files / 2,574 passed (1 skipped)**; backend **474
+  suites / 6,895 tests**; `tsc` + production build clean. Deployed
+  **frontend-only** `59edb0d1`; rollback dump
+  `alloutdoor-20261209-003730.dump`; frontend health OK ×2, backend + warden kept
+  (6h uptime), public gate 200 ×2.
 
 ## 2026-12-08 — LISTING WINDOW RESTORED TO FULL HEIGHT (FRONTEND-ONLY DEPLOY `6d9fd756`)
 
