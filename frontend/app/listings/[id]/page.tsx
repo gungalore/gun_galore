@@ -462,20 +462,22 @@ export default async function ListingDetailPage({
   })();
 
   return (
-    // At lg this page stops scrolling and its two columns scroll instead
-    // (see .gg-twopane in globals.css). <main> owns the height — one viewport
-    // less the sticky header — and lays its children out in a column so the
-    // shell below can take whatever the back link and padding leave, without
-    // anybody hardcoding a pixel figure for that remainder.
-    <main
-      className="gg-listing-main relative max-w-[var(--page-max)] mx-auto px-4 py-6 lg:h-[calc(100vh-var(--nav-h))] lg:flex lg:flex-col lg:overflow-hidden"
+    <DistanceProvider
+      ids={[listing.id, ...moreFromSellerListings.map((item) => item.id)]}
     >
       {/* ⚠️ ONE DISTANCE READ FOR THE WHOLE PAGE. This listing and the
           "more from this seller" cards share one location resolution and one
           batch request; a card never fires its own. Cards outside a provider
           simply show no distance. */}
-      <DistanceProvider
-        ids={[listing.id, ...moreFromSellerListings.map((item) => item.id)]}
+      {/* At lg the listing main stops scrolling and its two columns scroll
+          instead (see .gg-twopane in globals.css). <main> owns the height —
+          one viewport less the sticky header — and lays its children out in a
+          column so the two-pane shell can take whatever the back link and
+          padding leave. THE CROSS-SELL SECTIONS BELOW THE MAIN ARE NOT PART OF
+          THAT HEIGHT-LOCKED SHELL: they live outside it and scroll normally, so
+          they can never squeeze the listing window (operator, 2026-12-08). */}
+      <main
+        className="gg-listing-main relative max-w-[var(--page-max)] mx-auto px-4 py-6 lg:h-[calc(100vh-var(--nav-h))] lg:flex lg:flex-col lg:overflow-hidden"
       >
       {/* Product/Offer structured data for search engines (not visible).
           Suppressed for members-only stock: the schema publishes name,
@@ -1321,53 +1323,6 @@ export default async function ListingDetailPage({
       </div>
       </PageReveal>
 
-      {/*
-        ⚠️ MORE FROM THIS SELLER. Other ACTIVE BUY_NOW listings, up to four,
-        below the seller card and above "Complete your kit". Self-hides when
-        there is nothing else — a section with one card that is the page you are
-        on is worse than no section.
-      */}
-      {showsMoreFromSeller(moreFromSellerListings, listing.id) ? (
-        <section aria-label="More listings from this seller" className="mt-8">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2
-              className="m-0 font-[family-name:var(--font-head)] text-[17px] font-medium"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              More listings from this seller
-            </h2>
-            <Link
-              href={`/sellers/${sellerUserId}`}
-              className="text-xs"
-              style={{ color: 'var(--red)' }}
-            >
-              View all
-            </Link>
-          </div>
-          <p
-            className="mt-1 mb-3 text-xs"
-            style={{ color: 'var(--text-tertiary)' }}
-          >
-            Save on shipping when you buy more from this seller.
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {moreFromSellerListings.map((item) => (
-              <ListingCard key={item.id} listing={item} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {/* Cross-sell — "Complete your kit". Complements for THIS listing's
-          category, calibre-matched where relevant (uses the listing's
-          structured calibre). Self-hides when nothing eligible to show. */}
-      <div style={{ padding: '0 16px' }}>
-        <CrossSellRow listingId={listing.id} title="Complete your kit" />
-      </div>
-
-      {/* Recently-viewed cross-sell removed: the product no longer surfaces
-          previously viewed listings on any page. */}
-
       {/* ── UX-28 · sticky mobile buy bar ──────────────────────────────
           Rendered inside <main> ON PURPOSE. <main> is position:relative
           z-index:1, i.e. its own stacking context, so nothing in here can
@@ -1383,9 +1338,6 @@ export default async function ListingDetailPage({
           z-index alone would not be enough. */}
       {showBuyBar && (
         <>
-          {/* Spacer so the last content on the page can always be scrolled
-              clear of the fixed bar. lg:hidden mirrors the bar itself. */}
-          <div aria-hidden className="lg:hidden" style={{ height: 84 }} />
           <style
             dangerouslySetInnerHTML={{
               __html: [
@@ -1494,7 +1446,60 @@ export default async function ListingDetailPage({
           </div>
         </>
       )}
-      </DistanceProvider>
-    </main>
+      </main>
+
+      {/*
+        ⚠️ MORE FROM THIS SELLER — OUTSIDE <main> ON PURPOSE. <main> is the
+        viewport-height two-pane shell; a section inside it takes height from
+        the panes and is clipped by its overflow:hidden. Below the shell, these
+        cards are ordinary page content and the document scrolls to them.
+        Other ACTIVE BUY_NOW listings, up to four; self-hides when there is
+        nothing else.
+      */}
+      {showsMoreFromSeller(moreFromSellerListings, listing.id) ? (
+        <section
+          aria-label="More listings from this seller"
+          className="mt-8 max-w-[var(--page-max)] mx-auto px-4"
+        >
+          <div className="flex items-baseline justify-between gap-3">
+            <h2
+              className="m-0 font-[family-name:var(--font-head)] text-[17px] font-medium"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              More listings from this seller
+            </h2>
+            <Link
+              href={`/sellers/${sellerUserId}`}
+              className="text-xs"
+              style={{ color: 'var(--red)' }}
+            >
+              View all
+            </Link>
+          </div>
+          <p
+            className="mt-1 mb-3 text-xs"
+            style={{ color: 'var(--text-tertiary)' }}
+          >
+            Save on shipping when you buy more from this seller.
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {moreFromSellerListings.map((item) => (
+              <ListingCard key={item.id} listing={item} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Cross-sell — "Complete your kit", also below the height-locked main. */}
+      <div className="max-w-[var(--page-max)] mx-auto px-4">
+        <CrossSellRow listingId={listing.id} title="Complete your kit" />
+      </div>
+
+      {/* Spacer so the last content on the page can always be scrolled clear of
+          the fixed mobile buy bar. lg:hidden mirrors the bar itself. */}
+      {showBuyBar && (
+        <div aria-hidden className="lg:hidden" style={{ height: 84 }} />
+      )}
+    </DistanceProvider>
   );
 }
