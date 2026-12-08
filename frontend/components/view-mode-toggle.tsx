@@ -13,14 +13,15 @@ import {
 import { setSplitCollapsed, useSplitCollapsed } from '@/lib/split-collapse';
 
 /**
- * The always-on Marketplace / Auction switch.
+ * The Marketplace / Auction switch, with an optional Community segment for the
+ * mobile / PWA chrome.
  *
- * ⚠️ TWO BUYING SURFACES, NOT MARKETPLACE/COMMUNITY (operator, 2026-12-07).
- * Community is no longer a segment of this control: on a desktop browser it is
- * the right-hand pane of the split workspace (with its own "Open feed →"), and
- * on a phone it is reached from the account menu and its own route. The switch
- * is the two shopping surfaces again — Marketplace (fixed price) and Auction
- * (timed bidding) — which is what a buyer is choosing between up there.
+ * ⚠️ DESKTOP STAYS TWO-WAY (operator, 2026-12-08). On a desktop browser this is
+ * Marketplace and Auction and nothing else: Community is the split workspace's
+ * right-hand pane (and its own route), exactly as before. The installed PWA,
+ * the mobile shell header and the mobile drawer pass `showCommunity`, adding
+ * `/community` as a third destination because on those surfaces the split does
+ * not exist and the feed would otherwise have no top-level entry.
  *
  * ⚠️ IT NAVIGATES, INCLUDING ON THE SPLIT. This control no longer changes the
  * ratio; that is the divider switch in components/split-workspace.tsx. The one
@@ -31,31 +32,49 @@ import { setSplitCollapsed, useSplitCollapsed } from '@/lib/split-collapse';
  * segment is decided by `listingType=AUCTION`, and reading the query params in
  * the header put the whole header behind a boundary: the prerendered HTML
  * shipped with no header and it popped in after hydration. The exported wrapper
- * therefore renders a static two-link fallback (Marketplace active) and only the
- * tiny inner component opts into the search params, so the header is always in
- * the first payload.
+ * therefore renders a static fallback (Marketplace active) and only the tiny
+ * inner component opts into the search params, so the header is always in the
+ * first payload.
  */
 
-type Mode = 'marketplace' | 'auction';
+type Mode = 'marketplace' | 'auction' | 'community';
 
-const MODES: ReadonlyArray<{ key: Mode; label: string; href: string }> = [
+const BUY_MODES: ReadonlyArray<{ key: Mode; label: string; href: string }> = [
   // Marketplace is the BUY_NOW surface, not the bare "/" landing page. The logo
   // and the Home tab already own "/".
   { key: 'marketplace', label: 'Marketplace', href: '/?listingType=BUY_NOW' },
   { key: 'auction', label: 'Auction', href: '/?listingType=AUCTION' },
 ];
 
+const COMMUNITY_MODE = {
+  key: 'community' as const,
+  label: 'Community',
+  href: '/community',
+};
+
+function modesFor(
+  showCommunity: boolean,
+): ReadonlyArray<{ key: Mode; label: string; href: string }> {
+  return showCommunity ? [...BUY_MODES, COMMUNITY_MODE] : BUY_MODES;
+}
+
 type Props = {
   /** Full-width variant for the mobile drawer. */
   full?: boolean;
   /** `sm` is the tighter variant for the installed-PWA shell header. */
   size?: 'md' | 'sm';
+  /**
+   * Add the Community segment. Only the mobile/PWA chrome (shell header and
+   * mobile drawer) passes this; the desktop nav stays two-way.
+   */
+  showCommunity?: boolean;
 };
 
 function ToggleView({
   active,
   full = false,
   size = 'md',
+  showCommunity = false,
   onSelect,
 }: Props & {
   active: Mode;
@@ -66,9 +85,10 @@ function ToggleView({
    */
   onSelect?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
+  const modes = modesFor(showCommunity);
   const activeIndex = Math.max(
     0,
-    MODES.findIndex((mode) => mode.key === active),
+    modes.findIndex((mode) => mode.key === active),
   );
   const pad = 3;
   // ⚠️ SAME HEIGHT AS THE NAV'S SEARCH UNIT (operator, 2026-12-03). The
@@ -141,7 +161,7 @@ function ToggleView({
           opacity: indicator.width > 0 ? 1 : 0,
         }}
       />
-      {MODES.map((mode, index) => {
+      {modes.map((mode, index) => {
         const selected = mode.key === active;
         return (
           <Link
@@ -151,7 +171,10 @@ function ToggleView({
             }}
             href={mode.href}
             aria-current={selected ? 'page' : undefined}
-            onClick={onSelect}
+            // Only the buying links carry the split-restore handler; tapping
+            // Community navigates to its own page and must not touch the
+            // desktop split state under the member's finger.
+            onClick={mode.key === 'community' ? undefined : onSelect}
             className="gg-view-toggle-link"
             style={{
               position: 'relative',
@@ -189,19 +212,22 @@ function ToggleView({
   );
 }
 
-function ViewModeToggleWithParams(props: Props) {
+function ViewModeToggleWithParams({ showCommunity = false, ...props }: Props) {
   const pathname = usePathname() ?? '/';
   const searchParams = useSearchParams();
   const wide = useSplitViewport();
   const focus = useSplitFocus();
   const collapsed = useSplitCollapsed();
 
-  // The auction surface is a query variant of "/" — nowhere else in the app
-  // does the word appear as a route. Everything else (including /community,
-  // which is not a segment of this control any more) reads as Marketplace.
+  // The auction surface is a query variant of "/"; Community is its own route.
   const auction =
     pathname === '/' && searchParams.get('listingType') === 'AUCTION';
-  const active: Mode = auction ? 'auction' : 'marketplace';
+  const community = showCommunity && pathname === '/community';
+  const active: Mode = community
+    ? 'community'
+    : auction
+      ? 'auction'
+      : 'marketplace';
 
   function onSelect(event: MouseEvent<HTMLAnchorElement>) {
     // A buy-surface link is about to navigate. If the split is on screen and
@@ -228,18 +254,34 @@ function ViewModeToggleWithParams(props: Props) {
     setSplitCollapsed(false);
   }
 
-  return <ToggleView {...props} active={active} onSelect={onSelect} />;
+  return (
+    <ToggleView
+      {...props}
+      showCommunity={showCommunity}
+      active={active}
+      onSelect={onSelect}
+    />
+  );
 }
 
 export function ViewModeToggle(props: Props) {
   const busy = useMotivationBusy();
+  const pathname = usePathname() ?? '/';
+
+  // The static fallback is the first payload. It cannot know the auction query,
+  // but it DOES know the route, so /community renders with its own segment
+  // active before hydration instead of flashing Marketplace.
+  const fallbackActive: Mode =
+    props.showCommunity && pathname === '/community'
+      ? 'community'
+      : 'marketplace';
 
   // Switching views mid-save would drop the member out of an in-flight action;
   // see lib/motivation-busy.ts.
   if (busy) return null;
 
   return (
-    <Suspense fallback={<ToggleView {...props} active="marketplace" />}>
+    <Suspense fallback={<ToggleView {...props} active={fallbackActive} />}>
       <ViewModeToggleWithParams {...props} />
     </Suspense>
   );

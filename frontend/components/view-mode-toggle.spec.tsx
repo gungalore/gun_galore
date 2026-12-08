@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
 //
-// The top switch is the two BUYING surfaces again (operator, 2026-12-07):
-// Marketplace and Auction. What this spec pins:
-//   * exactly two destinations, with the URLs the rest of the app expects, and
-//     no Community segment;
+// The top switch is two buying surfaces on the DESKTOP (operator, 2026-12-08):
+// Marketplace and Auction. The mobile/PWA chrome passes `showCommunity`, which
+// adds /community as the third destination because the split does not exist
+// there. What this spec pins:
+//   * the default is exactly two destinations, with the URLs the rest of the
+//     app expects, and no Community segment;
+//   * `showCommunity` adds exactly the Community segment, pointing at
+//     /community, and marks it active there;
 //   * the active segment follows `listingType=AUCTION` on "/" and is
 //     Marketplace everywhere else;
 //   * the one split-specific job: when the split is on screen and collapsed on
 //     the Community side, a buy link restores the buying pane before it
-//     navigates (the link is never prevented).
+//     navigates (the link is never prevented); the Community link does not.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
@@ -127,6 +131,53 @@ describe('ViewModeToggle', () => {
         'aria-current',
       ),
     ).toBe('page');
+  });
+
+  it('adds exactly the Community segment for the mobile/PWA variant', () => {
+    render(<ViewModeToggle showCommunity />);
+
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Marketplace',
+      'Auction',
+      'Community',
+    ]);
+    expect(
+      screen.getByRole('link', { name: 'Community' }).getAttribute('href'),
+    ).toBe('/community');
+  });
+
+  it('marks Community active on /community only in the mobile/PWA variant', () => {
+    nav.path = '/community';
+    const { rerender } = render(<ViewModeToggle />);
+    expect(
+      screen.getByRole('link', { name: 'Marketplace' }).getAttribute(
+        'aria-current',
+      ),
+    ).toBe('page');
+
+    rerender(<ViewModeToggle showCommunity />);
+    expect(
+      screen.getByRole('link', { name: 'Community' }).getAttribute(
+        'aria-current',
+      ),
+    ).toBe('page');
+    expect(
+      screen.getByRole('link', { name: 'Marketplace' }).getAttribute(
+        'aria-current',
+      ),
+    ).toBeNull();
+  });
+
+  it('does not restore the split from the Community link', () => {
+    setWide(true);
+    setSplitFocus('community');
+    setSplitCollapsed(true);
+    render(<ViewModeToggle showCommunity />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Community' }));
+
+    expect(readSplitCollapsed()).toBe(true);
+    expect(readSplitFocus()).toBe('community');
   });
 
   it('restores the buying side before a buy link navigates from a collapsed split', () => {

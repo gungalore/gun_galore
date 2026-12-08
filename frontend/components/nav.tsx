@@ -657,9 +657,11 @@ export function Nav() {
               </button>
             </div>
 
-            {/* Marketplace/Auction — the always-on view switch (drawer). */}
+            {/* Marketplace/Auction/Community — the mobile drawer switch. The
+                desktop nav above keeps the two-way control; the mobile/PWA
+                chrome adds Community because the split does not exist there. */}
             <div className="px-4 pt-4">
-              <ViewModeToggle full />
+              <ViewModeToggle full showCommunity />
             </div>
 
             {/* Search */}

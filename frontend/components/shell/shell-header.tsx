@@ -195,9 +195,11 @@ function RootHeader() {
       {/* ⚠️ ABSOLUTELY CENTRED, NOT PUSHED RIGHT BY margin-left:auto. The
           selector is the main navigation on a phone; it belongs on the screen's
           centre line, with the logo and cart flanking it (operator,
-          2026-11-24). At 360px the two-way pill is ~141px, which leaves a
-          comfortable gap to the emblem and to the cart; at 402px (where the
-          wishlist reappears) it still clears the right-hand icons. */}
+          2026-11-24). The mobile/PWA pill is three-way
+          (Marketplace/Auction/Community) and ~190px at size="sm": at 360px it
+          sits between the emblem and the cart, and at 402px (where the wishlist
+          reappears) it still clears the right-hand icons because the heart is
+          dropped below 401px. The desktop nav keeps the two-way pill. */}
       <div
         style={{
           position: 'absolute',
@@ -207,18 +209,19 @@ function RootHeader() {
           zIndex: 1,
         }}
       >
-        <ViewModeToggle size="sm" />
+        <ViewModeToggle size="sm" showCommunity />
       </div>
 
       <span style={{ display: 'flex', alignItems: 'center' }}>
         {/* ⚠️ THE WISHLIST HEART IS THE ONE CONTROL THAT GIVES WAY ON A NARROW
-            PHONE, AND IT IS WRAPPED SO CSS CAN DROP IT. The pill is centred
-            independently; the heart and cart stay right. A 360px Android phone
-            still fits; the 400px rule prevents the LAYOUT viewport expanding
-            above the media query, which used to push the fixed tab bar below
-            the visible screen. The heart is duplicated in the More sheet and
-            the account menu, so it is the cheapest thing to lose on a small
-            screen. See the .gg-header-wishlist rule in globals.css. */}
+            PHONE, AND IT IS WRAPPED SO CSS CAN DROP IT. The three-way pill is
+            centred independently; the heart and cart stay right. A 360px
+            Android phone still fits because the 400px rule drops the heart;
+            that rule also prevents the LAYOUT viewport expanding above the
+            media query, which used to push the fixed tab bar below the visible
+            screen. The heart is duplicated in the account page's Buying group,
+            so it is the cheapest thing to lose on a small screen. See the
+            .gg-header-wishlist rule in globals.css. */}
         <span className="gg-header-wishlist" style={{ display: 'contents' }}>
           <TapTarget href="/wishlist" aria-label={`Wishlist, ${savedCount} saved`} badge={savedCount}>
             <IconHeart />

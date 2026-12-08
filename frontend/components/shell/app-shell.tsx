@@ -18,7 +18,7 @@
 // chrome on the server and possibly another after hydration, which is the exact
 // failure components/public-chrome.tsx was written to avoid.
 
-import { Suspense, useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { BottomTabBar } from '@/components/bottom-tab-bar';
 import { ShopModeBar } from '@/components/shop-mode-tiles';
@@ -97,9 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </div>
 
-        <Suspense fallback={null}>
-          <BottomTabBar />
-        </Suspense>
+        <BottomTabBar />
         </div>
       </ShellStepProvider>
     </ShellScrollProvider>

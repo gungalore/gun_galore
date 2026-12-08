@@ -34,7 +34,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SignInButton, useUser, useClerk, useAuth } from '../lib/auth';
 import { useStandalone } from '@/lib/use-standalone';
@@ -106,7 +106,7 @@ interface Tab {
   label: string;
   href: string;
   // Returns true when the active route belongs to this tab.
-  isActive: (pathname: string, search: URLSearchParams) => boolean;
+  isActive: (pathname: string) => boolean;
   // Centred-prominent tabs (currently just Sell) get the raised
   // circular-FAB treatment. Only works at 5 tabs (position 3 = 50%).
   prominent?: boolean;
@@ -309,7 +309,6 @@ function IconChevronRight() {
 export function BottomTabBar() {
   const isStandalone = useStandalone();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const { isSignedIn, user } = useUser();
   const { getToken } = useAuth();
   const { signOut } = useClerk();
@@ -551,8 +550,7 @@ export function BottomTabBar() {
       key: 'home',
       label: 'Home',
       href: '/',
-      isActive: (p, sp) =>
-        (p === '/' && !sp?.get('q')) || p.startsWith('/category/'),
+      isActive: (p) => p === '/' || p.startsWith('/category/'),
     },
     {
       // ⚠️ THIS SLOT WAS "REPORT" UNTIL 2026-11-24. The floating Report a bug
@@ -738,7 +736,7 @@ export function BottomTabBar() {
           }}
         >
           {tabs.map((tab) => {
-            const active = tab.isActive(pathname, searchParams);
+            const active = tab.isActive(pathname);
             // Active is INK, not the action accent (operator, 2026-11-23):
             // blue is reserved for the one primary CTA, and the only primary
             // CTA in this row is the raised Sell button. Contrast fix
@@ -820,7 +818,6 @@ export function BottomTabBar() {
       {shopOpen && (
         <ShopSheet
           pathname={pathname}
-          searchParams={searchParams}
           onClose={dismissSheet}
           onNavigate={closeSheetForNavigation}
         />
@@ -967,12 +964,10 @@ function SheetHandle({ onClose }: { onClose: () => void }) {
 // Patterned after the App Store's "Today / Games / Apps / ..." selector.
 function ShopSheet({
   pathname,
-  searchParams,
   onClose,
   onNavigate,
 }: {
   pathname: string;
-  searchParams: URLSearchParams;
   // Dismiss (backdrop / handle / Escape / swipe) — unwinds the sheet's
   // history entry. onNavigate closes without touching history because the
   // router is about to push its own entry.
@@ -980,6 +975,15 @@ function ShopSheet({
   onNavigate: () => void;
 }) {
   const { panelRef, dragHandlers, dragStyle } = useSwipeDown(onClose);
+
+  // ⚠️ NO useSearchParams HERE EITHER. The sheet only mounts after the member
+  // opens it (client-side), so reading the live query at render is safe — and
+  // keeping the hook out of the bar's server render is what lets the nav be in
+  // the installed app's initial HTML instead of waiting for hydration.
+  const searchParams =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search)
+      : new URLSearchParams();
 
   // Categories load LAZILY on first open — the sheet is only mounted while
   // it's open (`{shopOpen && <ShopSheet/>}`), so mount === the user just
