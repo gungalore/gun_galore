@@ -7,6 +7,28 @@ overwritten.
 
 Last updated: **2026-12-08**.
 
+## 2026-12-08 — LISTING WINDOW RESTORED TO FULL HEIGHT (FRONTEND-ONLY DEPLOY `6d9fd756`)
+
+Operator: "Look how squashed the listing window is now."
+
+- **Cause.** The listing `<main>` is the viewport-height two-pane shell
+  (`calc(100vh - var(--nav-h))`, `overflow:hidden`) so its two columns own the
+  scroll. "More listings from this seller" and "Complete your kit" were rendered
+  INSIDE it: they consumed the height, squeezed the two-pane to ~220px and were
+  themselves clipped by the main's overflow.
+- **Fix.** Both sections moved outside the main (still under the
+  `DistanceProvider`) with the page container, and the mobile buy-bar spacer
+  moved to the page end. The listing window fills the viewport; the cross-sell
+  rows are ordinary page content and scroll below it.
+- Verified at 1920×1032: listing main **970px**, two-pane **855px**, cross-sell
+  starts at **1065px**, document scroll height **2030px**, no horizontal
+  overflow.
+- Checks: frontend **238 files / 2,574 passed (1 skipped)**; `tsc` + production
+  build clean; backend untouched (last green 474 suites / 6,895 tests). Deployed
+  **frontend-only** `6d9fd756`; rollback dump
+  `alloutdoor-20261208-195704.dump`; frontend health OK ×2, backend kept
+  (87m uptime), warden online, public gate 200 ×2.
+
 ## 2026-12-08 — SELLER PROFILE 404 + STOREFRONT LISTINGS 500 FIXED (FULL DEPLOY `9d46f259`)
 
 Operator: "when clicking on the seller to see their rating I get a 404."
