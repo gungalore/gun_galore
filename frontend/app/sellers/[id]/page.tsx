@@ -73,10 +73,21 @@ export default async function SellerProfilePage({
   if (sp.attrs) qs.set('attrs', sp.attrs);
   qs.set('limit', '24');
 
-  // Forwarded to the reviews call below so a declared 18+ visitor or a member
-  // sees every review (the API's ContentAccessGuard needs one of the two).
   const viewerToken = await (await auth()).getToken().catch(() => null);
   const catalogueDeclaration = await catalogueDeclarationToken();
+
+  // Forwarded to BOTH public reads below. The profile endpoint sits behind the
+  // same OptionalAuthGuard + ContentAccessGuard as the reviews endpoint
+  // (sellers-public.controller.ts), so a server-side fetch with no credential
+  // is refused with 404 — which the page then turned into notFound(). That is
+  // what made every /sellers/<id> link a 404: the viewer's session token and
+  // the ao_cat declaration have to travel with the SSR request.
+  const viewerHeaders: Record<string, string> = {
+    ...(viewerToken ? { Authorization: `Bearer ${viewerToken}` } : {}),
+    ...(catalogueDeclaration
+      ? { Cookie: `ao_cat=${catalogueDeclaration}` }
+      : {}),
+  };
 
   /**
    * ⚠️ EVERY SELLER READ USES `sellerId`, NEVER `userId`. `userId` is the person
@@ -91,8 +102,13 @@ export default async function SellerProfilePage({
     await Promise.all([
       // Phase E1 — public seller profile with badge fields. 404 here
       // is the canonical "no such seller" so we propagate it to the
-      // page's notFound() below.
-      fetch(`${API_URL}${sellerPaths.profile}`, { cache: 'no-store' }),
+      // page's notFound() below — but only after the viewer's gate
+      // credential has been forwarded; without it the guard returns 404
+      // for every seller.
+      fetch(`${API_URL}${sellerPaths.profile}`, {
+        cache: 'no-store',
+        headers: viewerHeaders,
+      }),
       // Reviews embed the listing TITLE. Content no longer varies by sign-in,
       // but the read still sits behind the 18+ gate: forward whichever
       // credential this viewer holds. Raw fetch (not viewerFetch) because the
@@ -100,12 +116,7 @@ export default async function SellerProfilePage({
       // review list.
       fetch(`${API_URL}${sellerPaths.ratings}`, {
         cache: 'no-store',
-        headers: {
-          ...(viewerToken ? { Authorization: `Bearer ${viewerToken}` } : {}),
-          ...(catalogueDeclaration
-            ? { Cookie: `ao_cat=${catalogueDeclaration}` }
-            : {}),
-        },
+        headers: viewerHeaders,
       }),
       // Scope by sellerId + the active filters. Same browse assembly the
       // homepage uses (24/page). The backend routes sellerId to the

@@ -3157,15 +3157,15 @@ export class ListingsService {
       where.price = priceFilter;
     }
     // Seller filter — used by /sellers/[userId] to show only that
-    // seller's active listings. Resolved via the User row's userId
-    // (relation filter) so we don't need an extra round-trip.
-    // ⚠️ `is`, NOT A BARE FIELD MAP (2026-11-27). Prisma 7 requires the
-    // to-one relation filter to be wrapped: `seller: { userId }` throws
+    // seller's active listings.
+    // ⚠️ THE RELATION IS TO `User`, SO THE MATCH IS ON ITS `id`, NOT `userId`
+    // (2026-12-08). Prisma 7 requires the to-one relation filter to be wrapped
+    // (`is`), but `User.userId` is the auth-provider subject, not the row id the
+    // seller storefront URL carries. Matching on it produced a
     // `PrismaClientValidationError` ("is?: UserWhereInput") and every seller
-    // storefront browse returned 500. The scalar `sellerId` would also work,
-    // but this keeps the existing "match the seller's userId" intent rather
-    // than assuming the two columns are interchangeable.
-    if (sellerId) where.seller = { is: { userId: sellerId } };
+    // storefront browse returned 500; the storefront 404 was the profile fetch's
+    // missing gate credential (see frontend/app/sellers/[id]/page.tsx).
+    if (sellerId) where.seller = { is: { id: sellerId } };
 
     const orderBy =
       sort === 'price_asc'
