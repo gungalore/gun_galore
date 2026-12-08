@@ -7,6 +7,33 @@ overwritten.
 
 Last updated: **2026-12-08**.
 
+## 2026-12-08 — SELLER PROFILE 404 + STOREFRONT LISTINGS 500 FIXED (FULL DEPLOY `9d46f259`)
+
+Operator: "when clicking on the seller to see their rating I get a 404."
+
+- **The 404.** `/sellers/<id>`'s server-side profile fetch sent neither the
+  viewer's session token nor the `ao_cat` declaration to the gate-protected
+  `/sellers/:id` endpoint (`OptionalAuthGuard + ContentAccessGuard`), so the
+  guard returned 404 and the page's `if (!profileRes.ok) notFound()` turned every
+  seller link into a 404. The profile and reviews reads now share one forwarded
+  `viewerHeaders` object (`Authorization` + `ao_cat`).
+- **The storefront listing 500.** The seller-scoped browse filtered
+  `seller: { is: { userId } }`, but the relation is to `User` and the URL carries
+  the User row's `id` (not the auth-provider `userId`), so Prisma threw
+  `PrismaClientValidationError` and every seller storefront 500'd. It now
+  matches `{ is: { id: sellerId } }`; `content-visibility.spec` pins the filter.
+- Verified locally: profile 200, ratings 200, seller browse 200 with listings,
+  and `/sellers/<id>` renders the seller instead of not-found.
+- Checks: backend **474 suites / 6,895 tests**; frontend full run **2,573 passed
+  + 1 skipped** (the only failure was the licence design-picker's 5s timeout
+  under load; the spec re-ran **7/7** green); `tsc` clean both; production build
+  clean. Deployed **full** `9d46f259`; rollback dump
+  `alloutdoor-20261208-183011.dump`; backend + frontend health OK ×2, warden
+  online, public gate 200 ×2, three PM2 services online.
+- The earlier production `PrismaClientValidationError` on the seller-listing
+  query is closed with this deploy. Seller pages now load profile, reviews and
+  active listings.
+
 ## 2026-12-08 — PWA/MOBILE BOTTOM BAR + THREE-WAY SWITCH (FRONTEND-ONLY DEPLOY `4dfd91a3`)
 
 Operator: "Android still does not show the bottom navbar…" and "can we have the
