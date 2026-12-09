@@ -7,6 +7,45 @@ overwritten.
 
 Last updated: **2026-12-09**.
 
+## 2026-12-09 — MULTI-ITEM OFFERS WITH PER-ITEM PRICING (FULL DEPLOY `8b59f8f3`)
+
+Operator: the buyer of #SYD30V4V claimed an offer on two Turret Tags; the check
+showed the system could not represent a multi-item offer. "Check if an offer is
+made for more than one item that it is able to be checked out and paid. For this
+example the offer will be R80 per item and not R80 for the whole package." →
+implemented and deployed.
+
+- **Data model:** `Offer.quantity Int @default(1)` (migration
+  `20261209110000_offer_quantity`; existing offers backfilled to 1).
+  `offerAmount` / `counterAmount` are now **per-item** ZAR cents;
+  total = `(counterAmount ?? offerAmount) × quantity`.
+- **Backend:** `POST /offers` accepts a quantity and validates it against the
+  listing's available stock (single-item, auction and non-tracked listings stay
+  1); accept/accept-counter reserve the offer's units and decline/lapse releases
+  them; `POST /transactions` with `{ offerId }` sets
+  `transaction.quantity = offer.quantity` and
+  `listingPrice = settled unit × quantity`, computes the Platform Fee and
+  shipping on the whole line, reserves inventory once at accept, sets the offer
+  CONVERTED, and rejects a checkout whose units are no longer reserved. Offer
+  API, action-token and notification payloads carry quantity and the total.
+- **Frontend:** multi-stock listings get a quantity stepper capped at stock; the
+  shared `OfferPriceLine` renders "R 80 per item × 2 = R 160" on the listing
+  form, `/my/offers`, `/offers/received`, the seller accept copy and the
+  accepted-offer checkout; the checkout computes the Platform Fee/Pay on the
+  multi-unit total and passes the quantity to the courier quote;
+  `settledOfferTotal` is the shared maths.
+- **Verified:** backend **474 suites / 6,902 tests**; frontend **2,583 passed
+  (1 skipped)**; `tsc` clean both; production build clean. Local E2E: buyer
+  `flowtester` submitted a 2 × R80 offer on the stock-3 listing, seller
+  `turbosnail` accepted (stock reserved 2), checkout produced transaction
+  **quantity 2**, **listingPrice 16000**, processingFee 1600,
+  **buyerTotal 17600**, offer **CONVERTED**, and an Ozow payment redirect.
+- **Deployed full** `8b59f8f3`; the migration applied on production; rollback
+  dump `alloutdoor-20261209-120355.dump`; backend + frontend health OK ×2,
+  warden online, public gate 200 ×2, three PM2 services online.
+- The original #SYD30V4V sale remains a one-unit R80 order; the new flow covers
+  offers made from now on.
+
 ## 2026-12-09 — PROFILE STAT TOOLTIPS ABOVE THE ACCOUNT/REVIEWS ROW (FRONTEND-ONLY DEPLOY `59edb0d1`)
 
 Operator: "On the view profile page these tool tips are hidden behind the
