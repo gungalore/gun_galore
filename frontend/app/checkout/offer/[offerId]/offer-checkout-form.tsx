@@ -9,6 +9,7 @@ import { PaymentMethodSection } from '@/components/payment-method-section';
 import { usePaymentMethods } from '@/lib/payment-methods';
 import { FeeBreakdown, ListingType, ShippingMethod, Address } from '@/lib/types';
 import { DeliveryOptionsPicker, type DeliveryOption } from '@/components/delivery-options-picker';
+import { OfferPriceLine } from '@/components/offer-price-line';
 import { DeliveryAddressSummary } from '@/components/delivery-address-summary';
 import { DeliveryAddressDialog } from '@/components/delivery-address-dialog';
 import { DeliveryMethodCards } from '@/components/delivery-method-cards';
@@ -74,6 +75,7 @@ export function OfferCheckoutForm({
   offerId,
   listingId,
   settledAmount,
+  quantity,
   isFirearm,
   listingType,
   dealerName,
@@ -82,7 +84,10 @@ export function OfferCheckoutForm({
 }: {
   offerId: string;
   listingId: string;
+  /** The agreed PER-ITEM price; the buyer pays quantity × this. */
   settledAmount: number;
+  /** Units the accepted offer covers; the server charges the same total. */
+  quantity: number;
   isFirearm: boolean;
   listingType: ListingType;
   dealerName?: string | null;
@@ -421,11 +426,15 @@ export function OfferCheckoutForm({
   // A dealer transfer has no courier leg and no waybill, so its total is
   // knowable in full: agreed price + Platform Fee, nothing else.
   const isCourier = effectiveMethod === 'COURIER';
+  // ⚠️ settledAmount IS THE PER-ITEM PRICE. The buyer pays that × quantity,
+  // and the Platform Fee is charged on the item total — the exact figures the
+  // server's multi-unit transaction will charge.
+  const settledTotal = settledAmount * quantity;
   const feeOnAgreedPrice = platformFeeForCents(
-    settledAmount,
+    settledTotal,
     listingType === 'AUCTION',
   );
-  const knownTotal = isCourier ? null : settledAmount + feeOnAgreedPrice;
+  const knownTotal = isCourier ? null : settledTotal + feeOnAgreedPrice;
 
   function buildPayload() {
     const base = {
@@ -645,6 +654,7 @@ export function OfferCheckoutForm({
               deliveryAddress={pickerAddress}
               onSelect={setDeliveryOption}
               getToken={getToken}
+              quantity={quantity}
             />
           </div>
         </div>
@@ -710,7 +720,12 @@ export function OfferCheckoutForm({
         >
           What you&apos;ll pay
         </p>
-        <SummaryLine label="Agreed price" value={formatPrice(settledAmount)} />
+        <SummaryLine label="Agreed price" value={formatPrice(settledTotal)} />
+        {quantity > 1 && (
+          <p className="text-xs mb-1" style={{ color: 'var(--text-tertiary)' }}>
+            <OfferPriceLine unitAmount={settledAmount} quantity={quantity} />
+          </p>
+        )}
         {isCourier ? (
           <>
             <SummaryLine

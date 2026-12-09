@@ -133,6 +133,19 @@ function tasListing(overrides: Record<string, unknown> = {}) {
   };
 }
 
+// Inventory-tracked BUY_NOW listing — the only shape that can take a
+// multi-unit offer (2026-12-09).
+function trackedListing(overrides: Record<string, unknown> = {}) {
+  return tasListing({
+    listingType: 'BUY_NOW',
+    trackInventory: true,
+    quantityAvailable: 5,
+    quantityReserved: 0,
+    price: 10_000,
+    ...overrides,
+  });
+}
+
 describe('submit — the 30% floor', () => {
   // Operator, 2026-08-28: "offers can only go below 30% of the value."
   // R 100.00 listed → R 70.00 is the least we take.
@@ -354,6 +367,60 @@ describe('submit — resolution', () => {
   });
 });
 
+describe('submit — multi-unit offers (quantity, per-item price)', () => {
+  it('stores the requested quantity with the per-item offer on a tracked listing', async () => {
+    const { service, prisma } = makeMocks();
+    prisma.listing.findUnique.mockResolvedValue(trackedListing());
+    const res = await service.submit('clerk-b', {
+      listingId: 'L1',
+      offerAmount: 8_000,
+      quantity: 2,
+    });
+    expect(prisma.offer.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ offerAmount: 8_000, quantity: 2 }),
+    });
+    expect(res.offer.quantity).toBe(2);
+  });
+
+  it('refuses a quantity above the available stock', async () => {
+    const { service, prisma } = makeMocks();
+    prisma.listing.findUnique.mockResolvedValue(
+      trackedListing({ quantityAvailable: 1 }),
+    );
+    await expect(
+      service.submit('clerk-b', {
+        listingId: 'L1',
+        offerAmount: 8_000,
+        quantity: 2,
+      }),
+    ).rejects.toThrow(/Only 1 left/);
+    expect(prisma.offer.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses multi-unit offers on a single-item listing and on an auction', async () => {
+    const { service, prisma } = makeMocks();
+    prisma.listing.findUnique.mockResolvedValue(tasListing());
+    await expect(
+      service.submit('clerk-b', {
+        listingId: 'L1',
+        offerAmount: 8_000,
+        quantity: 2,
+      }),
+    ).rejects.toThrow(/single item/i);
+    prisma.listing.findUnique.mockResolvedValue(
+      tasListing({ listingType: 'AUCTION' }),
+    );
+    await expect(
+      service.submit('clerk-b', {
+        listingId: 'L1',
+        offerAmount: 8_000,
+        quantity: 2,
+      }),
+    ).rejects.toThrow(/single item/i);
+    expect(prisma.offer.create).not.toHaveBeenCalled();
+  });
+});
+
 describe('accept — single-promise + CAS', () => {
   function primeAccept(prisma: ReturnType<typeof makeMocks>['prisma']) {
     prisma.offer.findUnique.mockResolvedValue({
@@ -426,6 +493,31 @@ describe('accept — single-promise + CAS', () => {
     expect(prisma.listing.updateMany).toHaveBeenCalledWith({
       where: { id: 'L1', status: 'ACTIVE' },
       data: { status: 'PAYMENT_PENDING' },
+    });
+  });
+
+  it('reserves the offer quantity units on a tracked listing', async () => {
+    const { service, prisma } = makeMocks();
+    prisma.offer.findUnique.mockResolvedValue({
+      id: 'O1',
+      listingId: 'L1',
+      status: OfferStatus.PENDING,
+      offerAmount: 8_000,
+      quantity: 2,
+      counterAmount: null,
+      buyerId: 'B1',
+      expiresAt: new Date(Date.now() + 12 * 3_600_000),
+      listing: trackedListing({ quantityAvailable: 5, quantityReserved: 0 }),
+    });
+
+    await service.accept('seller-clerk', 'O1');
+
+    expect(prisma.listing.updateMany).toHaveBeenCalledWith({
+      where: { id: 'L1', status: 'ACTIVE', quantityAvailable: { gte: 2 } },
+      data: {
+        quantityAvailable: { decrement: 2 },
+        quantityReserved: { increment: 2 },
+      },
     });
   });
 
@@ -706,6 +798,38 @@ describe('expireStale — notifying + striking sweep', () => {
         }),
       }),
     );
+  });
+
+  it('releases the accepted offer quantity units on lapse', async () => {
+    const { service, prisma, spies } = makeMocks();
+    prisma.offer.findMany.mockResolvedValue([
+      {
+        id: 'A1',
+        status: OfferStatus.ACCEPTED,
+        buyerId: 'B3',
+        listingId: 'L3',
+        quantity: 2,
+        listing: {
+          id: 'L3',
+          listingType: 'BUY_NOW',
+          status: 'PAYMENT_PENDING',
+          trackInventory: true,
+          quantityAvailable: 3,
+          quantityReserved: 2,
+        },
+      },
+    ]);
+    await service.expireStale();
+    await flush();
+    expect(prisma.listing.updateMany).toHaveBeenCalledWith({
+      where: { id: 'L3', quantityReserved: { gte: 2 } },
+      data: {
+        quantityAvailable: { increment: 2 },
+        quantityReserved: { decrement: 2 },
+        status: 'ACTIVE',
+      },
+    });
+    expect(spies.notifyAcceptedLapsed).toHaveBeenCalledWith('A1');
   });
 
   it('a decision landing mid-sweep wins over the expiry (claim 0 → no notice)', async () => {

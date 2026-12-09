@@ -6,7 +6,17 @@ export class CreateOfferDto {
 
   @IsInt()
   @Min(100)
-  offerAmount: number; // ZAR cents
+  offerAmount: number; // ZAR cents — PER ITEM
+
+  /**
+   * Units the buyer is offering for (2026-12-09). Omitted = 1. Only an
+   * inventory-tracked BUY_NOW listing accepts >1; the service validates it
+   * against quantityAvailable and stores it on the offer.
+   */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  quantity?: number;
 
   @IsOptional()
   @IsString()

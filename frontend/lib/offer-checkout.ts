@@ -39,6 +39,29 @@ export function settledOfferAmount(offer: {
   return offer.counterAmount ?? offer.offerAmount;
 }
 
+/** Units on an offer; pre-quantity rows (and malformed values) are one item. */
+function offerQuantity(quantity: number | null | undefined): number {
+  return quantity != null && Number.isFinite(quantity) && quantity >= 1
+    ? Math.floor(quantity)
+    : 1;
+}
+
+/**
+ * The TOTAL an accepted offer settles at: (counter ?? offer) × quantity.
+ *
+ * ⚠️ `offerAmount` / `counterAmount` are PER-ITEM amounts (Offer.quantity).
+ * A buyer who offered 2 × R80.00 has a total of R160.00, and the server
+ * charges that same total from the offer's quantity — never multiply the
+ * already-multiplied figure again.
+ */
+export function settledOfferTotal(offer: {
+  offerAmount: number;
+  counterAmount?: number | null;
+  quantity?: number | null;
+}): number {
+  return settledOfferAmount(offer) * offerQuantity(offer.quantity);
+}
+
 /**
  * Has the 24-hour payment window on an accepted offer already closed?
  *

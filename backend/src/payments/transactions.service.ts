@@ -341,7 +341,7 @@ export class TransactionsService {
     // TAKE_A_SHOT is retired but accepted here as a LEGACY completion path:
     // offers already accepted on old rows must still be payable after the
     // listing-type retirement. New offers are made on BUY_NOW and AUCTION.
-    let offerRecord: { id: string; offerAmount: number; counterAmount: number | null; buyerId: string; status: string; listingId: string; expiresAt: Date } | null = null;
+    let offerRecord: { id: string; offerAmount: number; counterAmount: number | null; buyerId: string; status: string; listingId: string; quantity: number; expiresAt: Date } | null = null;
     // P0.2 - auction-winner checkout takes a different validation +
     // reservation path (the listing is ALREADY reserved for the winner).
     // An accepted offer on an auction is promoted to this same state by
@@ -495,8 +495,9 @@ export class TransactionsService {
       if (!dealer || !dealer.isActive) throw new NotFoundException('Dealer not found or inactive');
     }
 
-    // The settled price: offers use counter (if accepted) or original offer;
-    // auction winners pay the winning bid; else the listed price.
+    // The settled PER-ITEM price: offers use counter (if accepted) or the
+    // original offer; auction winners pay the winning bid; else the listed
+    // price. Offer totals are this unit price × the offer's quantity.
     const agreedPrice = offerRecord
       ? (offerRecord.counterAmount ?? offerRecord.offerAmount)
       : auctionWin
@@ -542,34 +543,49 @@ export class TransactionsService {
     const buyerPaysProcessingFee = true;
 
     // Accepted-offer reservation. OffersService.accept/acceptCounter reserves
-    // the item the moment the seller accepts: a single-item listing flips to
-    // PAYMENT_PENDING, and a tracked listing moves one unit from available to
-    // reserved. This checkout must therefore NOT reserve a second time.
+    // the offer's units the moment the seller accepts: a single-item listing
+    // flips to PAYMENT_PENDING, and a tracked listing moves offer.quantity
+    // units from available to reserved. This checkout must therefore NOT
+    // reserve a second time, and it must settle the SAME number of units the
+    // seller accepted (the client's dto.quantity is not authoritative here).
     // Auction offers are excluded: they were promoted to the auction-win
     // state, and the expiresAt CAS below is their one-time claim.
+    const offerQuantity = offerRecord
+      ? auctionWin
+        ? 1
+        : Math.max(1, Math.floor(offerRecord.quantity ?? 1))
+      : 1;
     const offerReserved =
       offerRecord !== null &&
       !auctionWin &&
       (listing.trackInventory
-        ? listing.quantityReserved > 0
+        ? listing.quantityReserved >= offerQuantity
         : listing.status === ListingStatus.PAYMENT_PENDING);
+    if (offerRecord && !auctionWin && !offerReserved) {
+      throw new BadRequestException(
+        'This accepted offer is no longer reserved — its payment window may have lapsed. Start a fresh offer.',
+      );
+    }
 
     // Quantity (Phase 8a). For every legacy/single-item listing
     // (trackInventory=false - the default) this resolves to exactly 1, so
     // the entire flow below is byte-for-byte unchanged. Only an
-    // inventory-tracked BUY_NOW listing can resolve quantity > 1. Offers
-    // are always single-item.
+    // inventory-tracked BUY_NOW listing can resolve quantity > 1; a
+    // Marketplace offer settles at the quantity its seller accepted.
     const qres = resolvePurchaseQuantity({
-      // Offers and auction wins are always single-item.
-      requested: offerRecord || auctionWin ? 1 : (dto as { quantity?: number }).quantity,
+      requested: offerRecord
+        ? offerQuantity
+        : auctionWin
+          ? 1
+          : (dto as { quantity?: number }).quantity,
       trackInventory: listing.trackInventory,
-      // The hold already removed its ONE unit from quantityAvailable; add it
-      // back so the buyer is not told their own held unit is sold out. The
-      // same is true of a unit reserved when an offer was accepted.
+      // The hold already removed its own units from quantityAvailable; add
+      // them back so the buyer is not told their own units are sold out. The
+      // same is true of the units reserved when an offer was accepted.
       quantityAvailable:
         listing.quantityAvailable +
         (checkoutHold?.quantity ?? 0) +
-        (offerReserved && listing.trackInventory ? 1 : 0),
+        (offerReserved && listing.trackInventory ? offerQuantity : 0),
       quantityReserved: listing.quantityReserved,
     });
     if ('error' in qres) throw new BadRequestException(qres.error);

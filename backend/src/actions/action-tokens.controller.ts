@@ -232,6 +232,9 @@ export class ActionTokensController {
         status: true,
         offerAmount: true,
         counterAmount: true,
+        // PER-ITEM + units (2026-12-09): the offer checkout page must quote
+        // quantity × unit price, not treat the unit price as the total.
+        quantity: true,
         expiresAt: true,
         buyerId: true,
         listingId: true,

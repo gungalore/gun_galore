@@ -1012,6 +1012,8 @@ export class NotificationsService {
     listingId: string;
     offerId: string;
     offerAmount: number;
+    quantity?: number;
+    totalAmount?: number;
     hoursLeft: number;
     actionUrl?: string;
   }) {
@@ -1020,7 +1022,7 @@ export class NotificationsService {
       category: 'SELLER',
       type: 'offer_expiry_reminder',
       title: `~${d.hoursLeft}h left to answer an offer`,
-      body: `${d.buyerName}'s ${formatRand(d.offerAmount)} offer on ${d.listingTitle} expires soon — accept, counter or decline before it lapses.`,
+      body: `${d.buyerName}'s ${this.offerPriceLabel(d.offerAmount, d.quantity, d.totalAmount)} offer on ${d.listingTitle} expires soon — accept, counter or decline before it lapses.`,
       url: d.actionUrl ?? '/offers/received',
       iconKey: 'offer',
       linkedType: 'offer',
@@ -1031,10 +1033,10 @@ export class NotificationsService {
     const html = this.email({
       status: { tone: 'pending', label: 'Offer expiring' },
       headline: 'An offer is about to expire',
-      body: `Hi ${b(d.sellerName)}, ${b(d.buyerName)}'s offer of ${b(formatRand(d.offerAmount))} on ${b(d.listingTitle)} expires in about ${b(String(d.hoursLeft))} hours. Accept, counter, or decline it before then — once it lapses the buyer is told you didn't respond and the sale is lost. A lapse records no strike, but responding keeps the sale.`,
+      body: `Hi ${b(d.sellerName)}, ${b(d.buyerName)}'s offer of ${b(this.offerPriceLabel(d.offerAmount, d.quantity, d.totalAmount))} on ${b(d.listingTitle)} expires in about ${b(String(d.hoursLeft))} hours. Accept, counter, or decline it before then — once it lapses the buyer is told you didn't respond and the sale is lost. A lapse records no strike, but responding keeps the sale.`,
       rows: [
         { label: 'Item', value: d.listingTitle },
-        { label: 'Offer amount', value: formatRand(d.offerAmount) },
+        { label: 'Offer amount', value: this.offerPriceLabel(d.offerAmount, d.quantity, d.totalAmount) },
       ],
       cta: { label: 'Review offer', url },
       preheader: `~${d.hoursLeft}h left to answer ${d.buyerName}'s offer`,
@@ -1047,7 +1049,7 @@ export class NotificationsService {
     if (d.actionUrl) {
       await this.sendSms(
         d.sellerPhone,
-        `ALL Outdoor: ~${d.hoursLeft}h left to answer R${Math.round(d.offerAmount / 100)} offer on ${truncate(d.listingTitle, 22)}. Accept/decline/counter: ${d.actionUrl}`,
+        `ALL Outdoor: ~${d.hoursLeft}h left to answer ${this.offerPriceSms(d.offerAmount, d.quantity, d.totalAmount)} offer on ${truncate(d.listingTitle, 22)}. Accept/decline/counter: ${d.actionUrl}`,
         `offer-reminder-${d.offerId}`,
       );
     }
@@ -1066,12 +1068,14 @@ export class NotificationsService {
     listingId: string;
     offerId: string;
     offerAmount: number;
+    quantity?: number;
+    totalAmount?: number;
   }) {
     await this.persistByEmail(d.sellerEmail, {
       category: 'SELLER',
       type: 'offer_expired_seller',
       title: 'You missed an offer',
-      body: `${d.buyerName ?? 'A buyer'}'s ${formatRand(d.offerAmount)} offer on ${d.listingTitle} expired before you responded.`,
+      body: `${d.buyerName ?? 'A buyer'}'s ${this.offerPriceLabel(d.offerAmount, d.quantity, d.totalAmount)} offer on ${d.listingTitle} expired before you responded.`,
       url: `/listings/${d.listingId}`,
       iconKey: 'offer',
       linkedType: 'offer',
@@ -1081,7 +1085,7 @@ export class NotificationsService {
     const html = this.email({
       status: { tone: 'pending', label: 'Offer expired' },
       headline: 'An offer expired unanswered',
-      body: `Hi ${b(d.sellerName)}, an offer of ${b(formatRand(d.offerAmount))} on ${b(d.listingTitle)} expired because it wasn't answered in time. Your listing is still active — responding faster next time keeps buyers from walking. No strike is recorded for a lapse.`,
+      body: `Hi ${b(d.sellerName)}, an offer of ${b(this.offerPriceLabel(d.offerAmount, d.quantity, d.totalAmount))} on ${b(d.listingTitle)} expired because it wasn't answered in time. Your listing is still active — responding faster next time keeps buyers from walking. No strike is recorded for a lapse.`,
       rows: [{ label: 'Item', value: d.listingTitle }],
       cta: {
         label: 'View listing',
@@ -1105,6 +1109,8 @@ export class NotificationsService {
     listingId: string;
     offerId: string;
     amount: number;
+    quantity?: number;
+    totalAmount?: number;
     hoursLeft: number;
     actionUrl?: string;
   }) {
@@ -1124,10 +1130,10 @@ export class NotificationsService {
     const html = this.email({
       status: { tone: 'pending', label: 'Payment due' },
       headline: 'Pay for your accepted offer',
-      body: `Hi ${b(d.buyerName)}, the seller accepted your offer of ${b(formatRand(d.amount))} on ${b(d.listingTitle)}. About ${b(String(d.hoursLeft))} hours remain to pay — if the window lapses the sale is cancelled and it counts against your buyer standing.`,
+      body: `Hi ${b(d.buyerName)}, the seller accepted your offer of ${b(this.offerPriceLabel(d.amount, d.quantity, d.totalAmount))} on ${b(d.listingTitle)}. About ${b(String(d.hoursLeft))} hours remain to pay — if the window lapses the sale is cancelled and it counts against your buyer standing.`,
       rows: [
         { label: 'Item', value: d.listingTitle },
-        { label: 'Agreed price', value: formatRand(d.amount) },
+        { label: 'Agreed price', value: this.offerPriceLabel(d.amount, d.quantity, d.totalAmount) },
       ],
       cta: { label: 'Pay now', url },
       preheader: `~${d.hoursLeft}h left to pay for ${d.listingTitle}`,
@@ -1159,6 +1165,8 @@ export class NotificationsService {
     listingId: string;
     offerId: string;
     counterAmount: number;
+    quantity?: number;
+    totalAmount?: number;
     hoursLeft: number;
     actionUrl?: string;
   }) {
@@ -1167,7 +1175,7 @@ export class NotificationsService {
       category: 'BUYER',
       type: 'offer_counter_expiry_reminder',
       title: `~${d.hoursLeft}h left to answer a counter`,
-      body: `The seller countered your offer on ${d.listingTitle} at ${formatRand(d.counterAmount)} — accept or reject it before it expires.`,
+      body: `The seller countered your offer on ${d.listingTitle} at ${this.offerPriceLabel(d.counterAmount, d.quantity, d.totalAmount)} — accept or reject it before it expires.`,
       url: d.actionUrl ?? '/my/offers',
       iconKey: 'offer',
       linkedType: 'offer',
@@ -1178,10 +1186,10 @@ export class NotificationsService {
     const html = this.email({
       status: { tone: 'pending', label: 'Counter expiring' },
       headline: 'A counter-offer is about to expire',
-      body: `Hi ${b(d.buyerName)}, the seller countered your offer on ${b(d.listingTitle)} at ${b(formatRand(d.counterAmount))}. You have about ${b(String(d.hoursLeft))} hours to accept or reject it — if it lapses the counter is gone and the item stays on sale.`,
+      body: `Hi ${b(d.buyerName)}, the seller countered your offer on ${b(d.listingTitle)} at ${b(this.offerPriceLabel(d.counterAmount, d.quantity, d.totalAmount))}. You have about ${b(String(d.hoursLeft))} hours to accept or reject it — if it lapses the counter is gone and the item stays on sale.`,
       rows: [
         { label: 'Item', value: d.listingTitle },
-        { label: 'Seller counter', value: formatRand(d.counterAmount) },
+        { label: 'Seller counter', value: this.offerPriceLabel(d.counterAmount, d.quantity, d.totalAmount) },
       ],
       cta: { label: 'Answer the counter', url },
       preheader: `~${d.hoursLeft}h left to answer the counter on ${d.listingTitle}`,
@@ -1194,7 +1202,7 @@ export class NotificationsService {
     if (d.actionUrl) {
       await this.sendSms(
         d.buyerPhone,
-        `ALL Outdoor: ~${d.hoursLeft}h left to answer the seller's R${Math.round(d.counterAmount / 100)} counter on ${truncate(d.listingTitle, 22)}. Accept/decline: ${d.actionUrl}`,
+        `ALL Outdoor: ~${d.hoursLeft}h left to answer the seller's ${this.offerPriceSms(d.counterAmount, d.quantity, d.totalAmount)} counter on ${truncate(d.listingTitle, 22)}. Accept/decline: ${d.actionUrl}`,
         `counter-reminder-${d.offerId}`,
       );
     }
@@ -2527,6 +2535,28 @@ export class NotificationsService {
   // ---------------------------------------------------------------
   // Offer notifications
   // ---------------------------------------------------------------
+  /**
+   * Per-item offer pricing for copy. Offers carry a PER-ITEM amount and a
+   * quantity (2026-12-09); a multi-unit offer must read as
+   * "R80.00 × 2 = R160.00", not "R80.00" (which is what made the original
+   * buyer think R80 bought two tags).
+   */
+  private offerPriceLabel(unit: number, quantity?: number, total?: number): string {
+    const qty = Math.max(1, Math.floor(quantity ?? 1));
+    const sum = total ?? unit * qty;
+    return qty > 1
+      ? `${formatRand(unit)} × ${qty} = ${formatRand(sum)}`
+      : formatRand(unit);
+  }
+
+  private offerPriceSms(unit: number, quantity?: number, total?: number): string {
+    const qty = Math.max(1, Math.floor(quantity ?? 1));
+    const sum = total ?? unit * qty;
+    return qty > 1
+      ? `R${Math.round(unit / 100)} x ${qty} (R${Math.round(sum / 100)})`
+      : `R${Math.round(unit / 100)}`;
+  }
+
   async offerReceived(d: {
     sellerEmail: string;
     sellerName: string;
@@ -2535,6 +2565,8 @@ export class NotificationsService {
     listingTitle: string;
     listingId: string;
     offerAmount: number;
+    quantity?: number;
+    totalAmount?: number;
     offerId: string;
     /** Offer is at/above the seller's auto-accept threshold — louder copy,
      *  force-push, and a heads-up that declining it has consequences. */
@@ -2562,8 +2594,8 @@ export class NotificationsService {
       type: 'offer_received',
       title: qualifies ? 'Offer at your asking price!' : 'New offer received',
       body: qualifies
-        ? `${d.buyerName} offered ${formatRand(d.offerAmount)} on ${d.listingTitle} — meets your auto-accept price. Confirm to sell.`
-        : `${d.buyerName} offered ${formatRand(d.offerAmount)} on ${d.listingTitle}`,
+        ? `${d.buyerName} offered ${this.offerPriceLabel(d.offerAmount, d.quantity, d.totalAmount)} on ${d.listingTitle} — meets your auto-accept price. Confirm to sell.`
+        : `${d.buyerName} offered ${this.offerPriceLabel(d.offerAmount, d.quantity, d.totalAmount)} on ${d.listingTitle}`,
       url: d.actionUrl ?? '/offers/received',
       iconKey: 'offer',
       linkedType: 'offer',
@@ -2575,14 +2607,14 @@ export class NotificationsService {
       status: { tone: 'pending', label: qualifies ? 'Offer at your price' : 'New offer' },
       headline: qualifies ? 'Offer meets your asking price' : 'New offer',
       body: qualifies
-        ? `Hi ${b(d.sellerName)}, ${b(d.buyerName)} offered ${b(formatRand(d.offerAmount))} on ${b(d.listingTitle)} — at or above the auto-accept price you set. Please confirm (accept) or decline it. Note: declining any offer records a strike against your seller standing (except genuine buyer concerns, which go to review). Three strikes suspends selling on your account.`
+        ? `Hi ${b(d.sellerName)}, ${b(d.buyerName)} offered ${b(this.offerPriceLabel(d.offerAmount, d.quantity, d.totalAmount))} on ${b(d.listingTitle)} — at or above the auto-accept price you set. Please confirm (accept) or decline it. Note: declining any offer records a strike against your seller standing (except genuine buyer concerns, which go to review). Three strikes suspends selling on your account.`
         : `Hi ${b(d.sellerName)}, ${b(d.buyerName)} has made an offer on your listing ${b(d.listingTitle)}. You can accept, reject, or make a single counter-offer. The offer expires in 48 hours.`,
       rows: [
         { label: 'Item', value: d.listingTitle },
-        { label: 'Offer amount', value: formatRand(d.offerAmount) },
+        { label: 'Offer amount', value: this.offerPriceLabel(d.offerAmount, d.quantity, d.totalAmount) },
       ],
       cta: { label: 'Review offer', url },
-      preheader: `${d.buyerName} offered ${formatRand(d.offerAmount)}`,
+      preheader: `${d.buyerName} offered ${this.offerPriceLabel(d.offerAmount, d.quantity, d.totalAmount)}`,
     });
     await this.send(
       d.sellerEmail,
@@ -2597,8 +2629,8 @@ export class NotificationsService {
       await this.sendSms(
         d.sellerPhone,
         qualifies
-          ? `ALL Outdoor: R${Math.round(d.offerAmount / 100)} offer on ${truncate(d.listingTitle, 24)} MEETS your asking price. Confirm: ${d.actionUrl}`
-          : `ALL Outdoor: ${truncate(d.buyerName, 20)} offered R${Math.round(d.offerAmount / 100)} on ${truncate(d.listingTitle, 28)}. Accept/decline/counter: ${d.actionUrl}`,
+          ? `ALL Outdoor: ${this.offerPriceSms(d.offerAmount, d.quantity, d.totalAmount)} offer on ${truncate(d.listingTitle, 24)} MEETS your asking price. Confirm: ${d.actionUrl}`
+          : `ALL Outdoor: ${truncate(d.buyerName, 20)} offered ${this.offerPriceSms(d.offerAmount, d.quantity, d.totalAmount)} on ${truncate(d.listingTitle, 28)}. Accept/decline/counter: ${d.actionUrl}`,
         `offer-${d.offerId}`,
         {
         },
@@ -2681,6 +2713,8 @@ export class NotificationsService {
     listingTitle: string;
     listingId: string;
     acceptedAmount: number;
+    quantity?: number;
+    totalAmount?: number;
     offerId: string;
     /**
      * Optional CHECKOUT token URL. When set, the email CTA + SMS
@@ -2699,7 +2733,7 @@ export class NotificationsService {
       category: 'BUYER',
       type: 'offer_accepted',
       title: 'Offer accepted — pay within 24h',
-      body: `${d.listingTitle} — ${formatRand(d.acceptedAmount)}`,
+      body: `${d.listingTitle} — ${this.offerPriceLabel(d.acceptedAmount, d.quantity, d.totalAmount)}`,
       url: d.actionUrl ?? `/checkout/offer/${d.offerId}`,
       iconKey: 'offer',
       linkedType: 'offer',
@@ -2709,15 +2743,15 @@ export class NotificationsService {
     const html = this.email({
       status: { tone: 'success', label: 'Accepted' },
       headline: 'Your offer was accepted',
-      body: `Hi ${b(d.buyerName)}, your offer of ${b(formatRand(d.acceptedAmount))} on ${b(d.listingTitle)} has been accepted. Complete your checkout within 24 hours to secure the item.`,
+      body: `Hi ${b(d.buyerName)}, your offer of ${b(this.offerPriceLabel(d.acceptedAmount, d.quantity, d.totalAmount))} on ${b(d.listingTitle)} has been accepted. Complete your checkout within 24 hours to secure the item.`,
       cta: { label: 'Pay now', url },
-      preheader: `Your ${formatRand(d.acceptedAmount)} offer was accepted`,
+      preheader: `Your ${this.offerPriceLabel(d.acceptedAmount, d.quantity, d.totalAmount)} offer was accepted`,
     });
     await this.send(d.buyerEmail, 'Offer accepted — ' + d.listingTitle, html);
     if (d.actionUrl) {
       await this.sendSms(
         d.buyerPhone,
-        `ALL Outdoor: Your offer R${Math.round(d.acceptedAmount / 100)} on ${truncate(d.listingTitle, 30)} was accepted. Pay within 24h: ${d.actionUrl}`,
+        `ALL Outdoor: Your offer ${this.offerPriceSms(d.acceptedAmount, d.quantity, d.totalAmount)} on ${truncate(d.listingTitle, 30)} was accepted. Pay within 24h: ${d.actionUrl}`,
         `offer-acc-${d.offerId}`,
         {
         },
@@ -2767,6 +2801,9 @@ export class NotificationsService {
     listingId: string;
     originalAmount: number;
     counterAmount: number;
+    quantity?: number;
+    originalTotalAmount?: number;
+    totalAmount?: number;
     sellerNote?: string;
     offerId: string;
     /**
@@ -2779,8 +2816,8 @@ export class NotificationsService {
     const url = d.actionUrl ?? `${this.appUrl}/my/offers`;
     const rows: { label: string; value: string }[] = [
       { label: 'Item', value: d.listingTitle },
-      { label: 'Your offer', value: formatRand(d.originalAmount) },
-      { label: 'Seller counter', value: formatRand(d.counterAmount) },
+      { label: 'Your offer', value: this.offerPriceLabel(d.originalAmount, d.quantity, d.originalTotalAmount) },
+      { label: 'Seller counter', value: this.offerPriceLabel(d.counterAmount, d.quantity, d.totalAmount) },
     ];
     if (d.sellerNote) {
       rows.push({ label: 'Seller note', value: d.sellerNote });
@@ -2791,7 +2828,7 @@ export class NotificationsService {
       body: `Hi ${b(d.buyerName)}, the seller has countered your offer on ${b(d.listingTitle)}. You can accept or reject the counter. This is the final offer and it expires in 24 hours.`,
       rows,
       cta: { label: 'Accept or decline', url },
-      preheader: `Seller countered at ${formatRand(d.counterAmount)}`,
+      preheader: `Seller countered at ${this.offerPriceLabel(d.counterAmount, d.quantity, d.totalAmount)}`,
     });
     await this.send(d.buyerEmail, 'Counter-offer on: ' + d.listingTitle, html);
     // In-app inbox: buyer must respond to the counter → action-required.
@@ -2803,7 +2840,7 @@ export class NotificationsService {
       category: 'BUYER',
       type: 'offer_countered',
       title: 'Seller countered your offer',
-      body: `${d.listingTitle} — ${formatRand(d.originalAmount)} → ${formatRand(d.counterAmount)}`,
+      body: `${d.listingTitle} — ${this.offerPriceLabel(d.originalAmount, d.quantity, d.originalTotalAmount)} → ${this.offerPriceLabel(d.counterAmount, d.quantity, d.totalAmount)}`,
       url: d.actionUrl ?? '/my/offers',
       iconKey: 'offer',
       linkedType: 'offer',
@@ -2813,7 +2850,7 @@ export class NotificationsService {
     if (d.actionUrl) {
       await this.sendSms(
         d.buyerPhone,
-        `ALL Outdoor: Seller countered at R${Math.round(d.counterAmount / 100)} on ${truncate(d.listingTitle, 28)}. Accept/decline within 24h: ${d.actionUrl}`,
+        `ALL Outdoor: Seller countered at ${this.offerPriceSms(d.counterAmount, d.quantity, d.totalAmount)} on ${truncate(d.listingTitle, 28)}. Accept/decline within 24h: ${d.actionUrl}`,
         `counter-${d.offerId}`,
         {
         },
@@ -2828,6 +2865,8 @@ export class NotificationsService {
     listingTitle: string;
     listingId: string;
     counterAmount: number;
+    quantity?: number;
+    totalAmount?: number;
     offerId: string;
   }) {
     // In-app inbox: informational — seller just needs to know the
@@ -2837,7 +2876,7 @@ export class NotificationsService {
       category: 'SELLER',
       type: 'counter_accepted',
       title: 'Counter accepted',
-      body: `${d.buyerName} accepted your ${formatRand(d.counterAmount)} counter on ${d.listingTitle}.`,
+      body: `${d.buyerName} accepted your ${this.offerPriceLabel(d.counterAmount, d.quantity, d.totalAmount)} counter on ${d.listingTitle}.`,
       url: `/offers/received`,
       iconKey: 'offer',
       linkedType: 'offer',
@@ -2847,7 +2886,7 @@ export class NotificationsService {
     const html = this.email({
       status: { tone: 'success', label: 'Counter accepted' },
       headline: 'Counter accepted',
-      body: `Hi ${b(d.sellerName)}, ${b(d.buyerName)} has accepted your counter-offer of ${b(formatRand(d.counterAmount))} on ${b(d.listingTitle)}. They will complete checkout within 24 hours.`,
+      body: `Hi ${b(d.sellerName)}, ${b(d.buyerName)} has accepted your counter-offer of ${b(this.offerPriceLabel(d.counterAmount, d.quantity, d.totalAmount))} on ${b(d.listingTitle)}. They will complete checkout within 24 hours.`,
       cta: {
         label: 'View received offers',
         url: `${this.appUrl}/offers/received`,
@@ -3050,6 +3089,8 @@ export class NotificationsService {
     listingTitle: string;
     listingId: string;
     amount: number;
+    quantity?: number;
+    totalAmount?: number;
     offerId: string;
   }) {
     // Seller side
@@ -3057,7 +3098,7 @@ export class NotificationsService {
       category: 'SELLER',
       type: 'offer_payment_lapsed',
       title: 'Buyer never paid',
-      body: `The accepted ${formatRand(d.amount)} offer on ${d.listingTitle} wasn't paid within 24h. The listing is active again — other buyers can offer.`,
+      body: `The accepted ${this.offerPriceLabel(d.amount, d.quantity, d.totalAmount)} offer on ${d.listingTitle} wasn't paid within 24h. The listing is active again — other buyers can offer.`,
       url: `/listings/${d.listingId}`,
       iconKey: 'offer',
       linkedType: 'offer',
@@ -3067,7 +3108,7 @@ export class NotificationsService {
     const sellerHtml = this.email({
       status: { tone: 'error', label: 'Payment lapsed' },
       headline: 'The buyer never paid',
-      body: `Hi ${b(d.sellerName)}, the accepted offer of ${b(formatRand(d.amount))} on ${b(d.listingTitle)} was not paid within the 24-hour window, so the sale has been cancelled. Your listing is active again and open to new offers.`,
+      body: `Hi ${b(d.sellerName)}, the accepted offer of ${b(this.offerPriceLabel(d.amount, d.quantity, d.totalAmount))} on ${b(d.listingTitle)} was not paid within the 24-hour window, so the sale has been cancelled. Your listing is active again and open to new offers.`,
       cta: {
         label: 'View listing',
         url: `${this.appUrl}/listings/${d.listingId}`,
@@ -3095,7 +3136,7 @@ export class NotificationsService {
     const buyerHtml = this.email({
       status: { tone: 'error', label: 'Sale cancelled' },
       headline: 'Payment window missed',
-      body: `Hi ${b(d.buyerName)}, your accepted offer of ${b(formatRand(d.amount))} on ${b(d.listingTitle)} was cancelled because payment wasn't completed within 24 hours. Repeated unpaid commitments lead to a bidding and offer suspension.`,
+      body: `Hi ${b(d.buyerName)}, your accepted offer of ${b(this.offerPriceLabel(d.amount, d.quantity, d.totalAmount))} on ${b(d.listingTitle)} was cancelled because payment wasn't completed within 24 hours. Repeated unpaid commitments lead to a bidding and offer suspension.`,
       cta: {
         label: 'View listing',
         url: `${this.appUrl}/listings/${d.listingId}`,

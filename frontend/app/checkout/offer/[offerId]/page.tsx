@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { Offer, ListingType, OfferStatus } from '@/lib/types';
 import { formatPrice } from '@/lib/utils';
 import { apiFetch } from '@/lib/api';
+import { OfferPriceLine } from '@/components/offer-price-line';
 import {
   offerCheckoutSource,
   offerHasExpired,
   settledOfferAmount,
+  settledOfferTotal,
 } from '@/lib/offer-checkout';
 import { OfferCheckoutForm } from './offer-checkout-form';
 
@@ -40,6 +42,8 @@ interface TokenOfferPayload {
     status: OfferStatus;
     offerAmount: number;
     counterAmount: number | null;
+    /** Units the buyer offered for; offerAmount/counterAmount are per item. */
+    quantity: number;
     expiresAt: string | null;
     buyerId: string;
     listingId: string;
@@ -104,6 +108,7 @@ export default async function OfferCheckoutPage({
       listingId={offer.listingId}
       offerAmount={offer.offerAmount}
       counterAmount={offer.counterAmount}
+      quantity={offer.quantity}
       listingTitle={offer.listing.title}
       isFirearm={offer.listing.isFirearm ?? false}
       listingType={offer.listing.listingType ?? 'BUY_NOW'}
@@ -178,6 +183,7 @@ async function TokenOfferCheckout({
       listingId={listing.id}
       offerAmount={offer.offerAmount}
       counterAmount={offer.counterAmount}
+      quantity={offer.quantity}
       listingTitle={listing.title}
       isFirearm={listing.isFirearm ?? false}
       listingType={listing.listingType ?? 'BUY_NOW'}
@@ -200,6 +206,7 @@ function OfferCheckoutView({
   listingId,
   offerAmount,
   counterAmount,
+  quantity,
   listingTitle,
   isFirearm,
   listingType,
@@ -213,6 +220,7 @@ function OfferCheckoutView({
   listingId: string;
   offerAmount: number;
   counterAmount: number | null;
+  quantity: number;
   listingTitle: string;
   isFirearm: boolean;
   listingType: ListingType;
@@ -223,6 +231,13 @@ function OfferCheckoutView({
   backLabel: string;
 }) {
   const settledAmount = settledOfferAmount({ offerAmount, counterAmount });
+  // Pre-quantity payloads must still checkout as one item, never NaN.
+  const safeQuantity = quantity >= 1 ? Math.floor(quantity) : 1;
+  const settledTotal = settledOfferTotal({
+    offerAmount,
+    counterAmount,
+    quantity: safeQuantity,
+  });
   return (
     <main className="max-w-[900px] mx-auto px-4 py-8">
       <Link
@@ -243,6 +258,7 @@ function OfferCheckoutView({
             offerId={offerId}
             listingId={listingId}
             settledAmount={settledAmount}
+            quantity={safeQuantity}
             isFirearm={isFirearm}
             listingType={listingType}
             dealerName={dealerName}
@@ -269,17 +285,21 @@ function OfferCheckoutView({
           <div className="space-y-1 text-sm">
             <div className="flex justify-between">
               <span style={{ color: 'var(--text-tertiary)' }}>Your offer</span>
-              <span style={{ color: 'var(--text-secondary)' }}>{formatPrice(offerAmount)}</span>
+              <span style={{ color: 'var(--text-secondary)' }}>
+                <OfferPriceLine unitAmount={offerAmount} quantity={safeQuantity} />
+              </span>
             </div>
             {counterAmount && (
               <div className="flex justify-between">
                 <span style={{ color: 'var(--text-tertiary)' }}>Seller counter</span>
-                <span style={{ color: 'var(--info)' }}>{formatPrice(counterAmount)}</span>
+                <span style={{ color: 'var(--info)' }}>
+                  <OfferPriceLine unitAmount={counterAmount} quantity={safeQuantity} />
+                </span>
               </div>
             )}
             <div className="flex justify-between pt-2" style={{ borderTop: '0.5px solid var(--border)' }}>
               <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Agreed price</span>
-              <span style={{ color: 'var(--red)', fontWeight: 500 }}>{formatPrice(settledAmount)}</span>
+              <span style={{ color: 'var(--red)', fontWeight: 500 }}>{formatPrice(settledTotal)}</span>
             </div>
           </div>
         </div>

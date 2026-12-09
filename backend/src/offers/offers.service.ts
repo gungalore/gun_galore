@@ -119,6 +119,35 @@ export class OffersService {
     // buyer's page invites them.
     if (listing.sellerId === buyer.id) throw new BadRequestException('Sellers cannot offer on their own listings');
 
+    // ── Multi-unit offers (operator, 2026-12-09) ──────────────────────
+    // offerAmount is PER ITEM. Only an inventory-tracked BUY_NOW listing can
+    // be offered for more than one unit, and never more than is currently
+    // available. Auctions and legacy single-item listings are one unit by
+    // definition — a buyer asking for 2 there is told so rather than being
+    // silently given a 1-unit offer at a price that reads like a total.
+    const requestedQuantity = Number(dto.quantity ?? 1);
+    if (!Number.isInteger(requestedQuantity) || requestedQuantity < 1) {
+      throw new BadRequestException(
+        'Quantity must be a whole number of 1 or more.',
+      );
+    }
+    const quantity = listing.trackInventory === true ? requestedQuantity : 1;
+    if (listing.trackInventory !== true && requestedQuantity > 1) {
+      throw new BadRequestException(
+        'This listing is a single item — offers are for one unit.',
+      );
+    }
+    if (listing.trackInventory === true) {
+      const available = Math.max(0, listing.quantityAvailable ?? 0);
+      if (quantity > available) {
+        throw new BadRequestException(
+          available <= 0
+            ? 'This item is sold out.'
+            : `Only ${available} left — reduce the quantity.`,
+        );
+      }
+    }
+
     // On auctions a Take a Shot offer may not undercut the live auction
     // price. Use the starting bid until the first bid has landed.
     const auctionHighBid =
@@ -267,6 +296,7 @@ export class OffersService {
           where: { id: existing.id },
           data: {
             offerAmount: dto.offerAmount,
+            quantity,
             buyerNote: dto.buyerNote ?? null,
             // Clear the previous round's counter so stale seller terms
             // never leak into this round.
@@ -288,6 +318,7 @@ export class OffersService {
             listingId: listing.id,
             buyerId: buyer.id,
             offerAmount: dto.offerAmount,
+            quantity,
             buyerNote: dto.buyerNote,
             status,
             expiresAt,
@@ -305,7 +336,7 @@ export class OffersService {
       actor: { userId: buyer.id },
       listingId: listing.id,
       amountCents: dto.offerAmount,
-      metadata: { status },
+      metadata: { status, quantity, totalCents: dto.offerAmount * quantity },
     });
 
     if (autoDecline) {
@@ -380,6 +411,7 @@ export class OffersService {
         listing,
         offer.offerAmount,
         offer.buyerId,
+        offer.quantity ?? 1,
       );
       // Atomic guard: include status=PENDING in the WHERE clause so a
       // concurrent counter() / reject() cannot interleave between the
@@ -604,6 +636,7 @@ export class OffersService {
         listing,
         offer.counterAmount!,
         offer.buyerId,
+        offer.quantity ?? 1,
       );
       const guard = await tx.offer.updateMany({
         where: { id: offerId, status: OfferStatus.COUNTERED },
@@ -816,6 +849,7 @@ export class OffersService {
         status: true,
         buyerId: true,
         listingId: true,
+        quantity: true,
         listing: {
           select: {
             id: true,
@@ -858,7 +892,7 @@ export class OffersService {
         // ACCEPTED lapsed: buyer blew the 24h pay window. Release the unit we
         // reserved on accept, then tell both sides and strike the buyer.
         if (o.listing) {
-          await this.releaseAcceptedOfferReservation(o.listing).catch((err) => {
+          await this.releaseAcceptedOfferReservation(o.listing, o.quantity).catch((err) => {
             this.logger.error(
               `releaseAcceptedOfferReservation failed for listing ${o.listingId}: ${(err as Error).message}`,
             );
@@ -979,12 +1013,12 @@ export class OffersService {
    *
    * MUST run inside the same transaction as the offer status flip. A
    * single-item listing becomes PAYMENT_PENDING; a track-inventory listing
-   * has ONE unit moved from available to reserved (and only flips to
-   * PAYMENT_PENDING when that was the last unit). An auction offer is
-   * promoted to exactly the state `finalizeAuction` leaves a normal win in:
-   * ended, winner recorded, winning bid row and a fresh 24h pay window. That
-   * is what lets the existing winner-checkout path settle it without a
-   * second, divergent auction-settlement code path.
+   * has the offer's `quantity` units moved from available to reserved (and
+   * only flips to PAYMENT_PENDING when that exhausted the last of them). An
+   * auction offer is promoted to exactly the state `finalizeAuction` leaves a
+   * normal win in: ended, winner recorded, winning bid row and a fresh 24h
+   * pay window. That is what lets the existing winner-checkout path settle it
+   * without a second, divergent auction-settlement code path.
    *
    * Throws BadRequestException when the listing moved on, which rolls the
    * offer accept back with it.
@@ -1000,6 +1034,7 @@ export class OffersService {
     },
     amount: number,
     buyerId: string,
+    quantity = 1,
   ): Promise<void> {
     const now = new Date();
 
@@ -1063,15 +1098,16 @@ export class OffersService {
     }
 
     if (listing.trackInventory) {
+      const qty = Math.max(1, Math.floor(quantity));
       const claim = await tx.listing.updateMany({
         where: {
           id: listing.id,
           status: 'ACTIVE',
-          quantityAvailable: { gte: 1 },
+          quantityAvailable: { gte: qty },
         },
         data: {
-          quantityAvailable: { decrement: 1 },
-          quantityReserved: { increment: 1 },
+          quantityAvailable: { decrement: qty },
+          quantityReserved: { increment: qty },
         },
       });
       if (claim.count === 0) {
@@ -1105,20 +1141,24 @@ export class OffersService {
    * (including the strike), so releasing it here would resurrect a listing
    * that can no longer be bid on.
    */
-  private async releaseAcceptedOfferReservation(listing: {
-    id: string;
-    trackInventory: boolean;
-    quantityReserved: number;
-    quantityAvailable: number;
-    status: string;
-  }): Promise<void> {
+  private async releaseAcceptedOfferReservation(
+    listing: {
+      id: string;
+      trackInventory: boolean;
+      quantityReserved: number;
+      quantityAvailable: number;
+      status: string;
+    },
+    quantity = 1,
+  ): Promise<void> {
+    const qty = Math.max(1, Math.floor(quantity));
     if (listing.trackInventory) {
-      const available = listing.quantityAvailable + 1;
+      const available = listing.quantityAvailable + qty;
       await this.prisma.listing.updateMany({
-        where: { id: listing.id, quantityReserved: { gte: 1 } },
+        where: { id: listing.id, quantityReserved: { gte: qty } },
         data: {
-          quantityAvailable: { increment: 1 },
-          quantityReserved: { decrement: 1 },
+          quantityAvailable: { increment: qty },
+          quantityReserved: { decrement: qty },
           ...(listing.status === 'PAYMENT_PENDING' && available > 0
             ? { status: 'ACTIVE' }
             : {}),
@@ -1299,6 +1339,8 @@ export class OffersService {
         listingId: offer.listing.id,
         offerId: offer.id,
         offerAmount: offer.offerAmount,
+        quantity: offer.quantity,
+        totalAmount: offer.offerAmount * offer.quantity,
       });
     } catch (err) {
       this.logger.error(`notifyOfferExpiredSeller failed: ${(err as Error).message}`);
@@ -1336,6 +1378,8 @@ export class OffersService {
         listingId: offer.listing.id,
         offerId: offer.id,
         offerAmount: offer.offerAmount,
+        quantity: offer.quantity,
+        totalAmount: offer.offerAmount * offer.quantity,
         hoursLeft,
         actionUrl: token ? `${APP_URL()}/a/${token}` : undefined,
       });
@@ -1372,6 +1416,8 @@ export class OffersService {
         listingId: offer.listing.id,
         offerId: offer.id,
         amount,
+        quantity: offer.quantity,
+        totalAmount: amount * offer.quantity,
         hoursLeft,
         actionUrl,
       });
@@ -1422,6 +1468,8 @@ export class OffersService {
         listingId: offer.listing.id,
         offerId: offer.id,
         counterAmount: offer.counterAmount,
+        quantity: offer.quantity,
+        totalAmount: offer.counterAmount * offer.quantity,
         hoursLeft,
         actionUrl: token ? `${APP_URL()}/a/${token}` : undefined,
       });
@@ -1484,6 +1532,8 @@ export class OffersService {
         listingTitle: offer.listing.title,
         listingId: offer.listing.id,
         amount: offer.counterAmount ?? offer.offerAmount,
+        quantity: offer.quantity,
+        totalAmount: (offer.counterAmount ?? offer.offerAmount) * offer.quantity,
         offerId: offer.id,
       });
     } catch (err) {
@@ -1538,6 +1588,8 @@ export class OffersService {
         listingTitle: offer.listing.title,
         listingId: offer.listing.id,
         offerAmount: offer.offerAmount,
+        quantity: offer.quantity,
+        totalAmount: offer.offerAmount * offer.quantity,
         offerId: offer.id,
         actionUrl: token ? `${APP_URL()}/a/${token}` : undefined,
         meetsAutoAccept,
@@ -1566,6 +1618,8 @@ export class OffersService {
         listingTitle: offer.listing.title,
         listingId: offer.listing.id,
         acceptedAmount: offer.offerAmount,
+        quantity: offer.quantity,
+        totalAmount: offer.offerAmount * offer.quantity,
         offerId: offer.id,
         actionUrl,
       });
@@ -1596,6 +1650,8 @@ export class OffersService {
         listingTitle: offer.listing.title,
         listingId: offer.listing.id,
         acceptedAmount: offer.counterAmount,
+        quantity: offer.quantity,
+        totalAmount: offer.counterAmount * offer.quantity,
         offerId: offer.id,
         actionUrl,
       });
@@ -1655,6 +1711,9 @@ export class OffersService {
         listingId: offer.listing.id,
         originalAmount: offer.offerAmount,
         counterAmount: offer.counterAmount,
+        quantity: offer.quantity,
+        originalTotalAmount: offer.offerAmount * offer.quantity,
+        totalAmount: offer.counterAmount * offer.quantity,
         sellerNote: offer.sellerNote ?? undefined,
         offerId: offer.id,
         actionUrl: token ? `${APP_URL()}/a/${token}` : undefined,
@@ -1681,6 +1740,8 @@ export class OffersService {
         listingTitle: offer.listing.title,
         listingId: offer.listing.id,
         counterAmount: offer.counterAmount,
+        quantity: offer.quantity,
+        totalAmount: offer.counterAmount * offer.quantity,
         offerId: offer.id,
       });
     } catch (err) {

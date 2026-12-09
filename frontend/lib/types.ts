@@ -787,6 +787,12 @@ export interface Offer {
   buyerId: string;
   offerAmount: number;
   counterAmount: number | null;
+  /**
+   * Units the buyer offered for (integer, default 1). `offerAmount` and
+   * `counterAmount` are PER-ITEM amounts; the total is
+   * `(counterAmount ?? offerAmount) × quantity` (lib/offer-checkout.ts).
+   */
+  quantity: number;
   buyerNote: string | null;
   sellerNote: string | null;
   status: OfferStatus;

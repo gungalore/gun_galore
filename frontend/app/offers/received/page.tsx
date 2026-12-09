@@ -2,7 +2,7 @@ import { serverAuth as auth } from '../../../lib/auth-server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Offer } from '@/lib/types';
-import { formatPrice } from '@/lib/utils';
+import { OfferPriceLine } from '@/components/offer-price-line';
 import ReceivedOfferActions from './received-offer-actions';
 import { PageReveal } from '@/components/page-reveal';
 
@@ -205,12 +205,16 @@ function ReceivedOfferCard({ offer }: { offer: Offer }) {
       <div className="flex gap-4 text-sm mb-3">
         <div>
           <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Offer</p>
-          <p style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{formatPrice(offer.offerAmount)}</p>
+          <p style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+            <OfferPriceLine unitAmount={offer.offerAmount} quantity={offer.quantity} />
+          </p>
         </div>
         {offer.counterAmount && (
           <div>
             <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Your counter</p>
-            <p style={{ color: 'var(--info)', fontWeight: 500 }}>{formatPrice(offer.counterAmount)}</p>
+            <p style={{ color: 'var(--info)', fontWeight: 500 }}>
+              <OfferPriceLine unitAmount={offer.counterAmount} quantity={offer.quantity} />
+            </p>
           </div>
         )}
       </div>
@@ -229,7 +233,11 @@ function ReceivedOfferCard({ offer }: { offer: Offer }) {
 
       {offer.status === 'PENDING' && (
         <div style={{ borderTop: '0.5px solid var(--border)', paddingTop: '0.75rem' }}>
-          <ReceivedOfferActions offerId={offer.id} offerAmount={offer.offerAmount} />
+          <ReceivedOfferActions
+            offerId={offer.id}
+            offerAmount={offer.offerAmount}
+            quantity={offer.quantity}
+          />
         </div>
       )}
     </div>

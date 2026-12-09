@@ -1026,6 +1026,7 @@ export default async function ListingDetailPage({
               listingId={listing.id}
               listingPrice={listing.price}
               sellerId={sellerUserId}
+              availableQuantity={trackedSellable ?? undefined}
             />
           ) : listing.listingType === 'AUCTION' ? (
             <>
@@ -1127,6 +1128,7 @@ export default async function ListingDetailPage({
                 listingPrice={listing.price}
                 sellerId={sellerUserId}
                 isAuction={listing.listingType === 'AUCTION'}
+                availableQuantity={trackedSellable ?? undefined}
                 secondary
               />
             )}

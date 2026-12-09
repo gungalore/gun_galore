@@ -11,6 +11,7 @@ import {
   offerCheckoutSource,
   offerHasExpired,
   settledOfferAmount,
+  settledOfferTotal,
 } from './offer-checkout';
 
 describe('which credential reads an accepted offer', () => {
@@ -50,6 +51,37 @@ describe('what an accepted offer settles at', () => {
       150_000,
     );
     expect(settledOfferAmount({ offerAmount: 150_000 })).toBe(150_000);
+  });
+});
+
+describe('the total an accepted offer settles at', () => {
+  it('multiplies the per-item amount by the quantity', () => {
+    expect(settledOfferTotal({ offerAmount: 8_000, quantity: 2 })).toBe(16_000);
+  });
+
+  it('prefers the seller counter and still multiplies by quantity', () => {
+    expect(
+      settledOfferTotal({ offerAmount: 8_000, counterAmount: 9_000, quantity: 2 }),
+    ).toBe(18_000);
+  });
+
+  it('defaults legacy rows with no quantity to one item', () => {
+    expect(settledOfferTotal({ offerAmount: 8_000 })).toBe(8_000);
+    expect(settledOfferTotal({ offerAmount: 8_000, quantity: null })).toBe(8_000);
+  });
+
+  it('treats a non-positive or malformed quantity as one item', () => {
+    expect(settledOfferTotal({ offerAmount: 8_000, quantity: 0 })).toBe(8_000);
+    expect(settledOfferTotal({ offerAmount: 8_000, quantity: -2 })).toBe(8_000);
+    expect(
+      settledOfferTotal({ offerAmount: 8_000, quantity: Number.NaN }),
+    ).toBe(8_000);
+  });
+
+  it('never multiplies an already-multiplied offer amount twice', () => {
+    // 2 × R80 offered at R80/item is R160 — not R320.
+    const offer = { offerAmount: 8_000, quantity: 2 };
+    expect(settledOfferTotal(offer)).toBe(16_000);
   });
 });
 

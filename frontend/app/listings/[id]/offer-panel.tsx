@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState, FormEvent } from 'react';
 import { useUser, useAuth, SignInButton } from '../../../lib/auth';
+import { OfferPriceLine } from '@/components/offer-price-line';
+import { settledOfferTotal } from '@/lib/offer-checkout';
+import { formatPrice } from '@/lib/utils';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -25,6 +28,8 @@ interface MyOffer {
     | 'CONVERTED';
   offerAmount: number;
   counterAmount: number | null;
+  /** Units offered for; offerAmount/counterAmount are per-item amounts. */
+  quantity: number;
   sellerNote: string | null;
   attemptCount: number;
   expiresAt: string;
@@ -60,6 +65,7 @@ export default function OfferPanel({
   sellerId,
   isAuction = false,
   secondary = false,
+  availableQuantity,
 }: {
   listingId: string;
   /**
@@ -82,10 +88,17 @@ export default function OfferPanel({
   // full visibility regardless of this flag — that's the buyer's live
   // position, not just an invitation.
   secondary?: boolean;
+  /**
+   * Sellable units on this listing (undefined/1 for a single-item listing).
+   * Only a multi-unit listing gets a quantity stepper, capped here so the
+   * buyer cannot offer more than the stock the server will accept.
+   */
+  availableQuantity?: number;
 }) {
   const { user, isLoaded } = useUser();
   const { getToken } = useAuth();
   const [amount, setAmount] = useState('');
+  const [quantity, setQuantity] = useState(1);
   const [auctionHighBid, setAuctionHighBid] = useState<number | null>(null);
 
   // The lowest offer this listing will take: 30% under the asking price.
@@ -96,6 +109,18 @@ export default function OfferPanel({
   const minAllowedOffer = isAuction
     ? Math.max(minOffer, auctionHighBid ?? 0)
     : minOffer;
+  // Quantity is an inventory concept only. A single-item listing (the
+  // default) keeps the original one-offer form; a multi-unit listing shows a
+  // stepper capped at the sellable stock. `max(1, …)` keeps legacy payloads
+  // that omit quantityAvailable behaving as one item.
+  const maxQuantity = Math.max(1, availableQuantity ?? 1);
+  const showQuantity = maxQuantity > 1;
+  // Live per-item offer from the input, for the quantity total line.
+  const parsedAmount = parseFloat(amount);
+  const validOfferCents =
+    Number.isFinite(parsedAmount) && parsedAmount >= 1
+      ? Math.round(parsedAmount * 100)
+      : null;
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -226,6 +251,16 @@ export default function OfferPanel({
       );
       return;
     }
+    // The stepper caps stock client-side; the server is the authority and
+    // answers a stale quantity with its own 400, which the catch below shows.
+    if (quantity > maxQuantity) {
+      setError(
+        maxQuantity === 1
+          ? 'This listing has one item available.'
+          : `Only ${maxQuantity} available — lower the quantity.`,
+      );
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
@@ -233,7 +268,7 @@ export default function OfferPanel({
       const res = await fetch(`${API_URL}/offers`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ listingId, offerAmount: cents, buyerNote: note || undefined }),
+        body: JSON.stringify({ listingId, offerAmount: cents, quantity, buyerNote: note || undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message ?? `Error ${res.status}`);
@@ -403,7 +438,7 @@ export default function OfferPanel({
           <p>
             {closedLabel[mine.status] ?? 'Your last offer:'}{' '}
             <strong style={{ color: 'var(--text-primary)' }}>
-              {rand(mine.offerAmount)}
+              <OfferPriceLine unitAmount={mine.offerAmount} quantity={mine.quantity ?? 1} />
             </strong>
             .
           </p>
@@ -489,7 +524,7 @@ export default function OfferPanel({
 
       <div>
         <label className="block text-xs mb-1" style={{ color: 'var(--text-tertiary)' }}>
-          Your offer (ZAR)
+          Your offer (ZAR per item)
         </label>
         <div className="relative">
           <span
@@ -514,6 +549,68 @@ export default function OfferPanel({
             }}
           />
         </div>
+
+        {/* Quantity stepper — ONLY on a multi-unit listing, so the original
+            one-item offer flow is untouched. The cap is the sellable stock;
+            the per-item amount above is multiplied by this at submit. */}
+        {showQuantity && (
+          <div className="flex items-center gap-2 mt-2">
+            <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+              Quantity
+            </span>
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              disabled={quantity <= 1}
+              aria-label="Decrease quantity"
+              className="w-8 h-8 rounded-[6px] text-sm"
+              style={{
+                background: 'var(--bg-inset)',
+                border: '0.5px solid var(--border)',
+                color: 'var(--text-primary)',
+                cursor: quantity <= 1 ? 'not-allowed' : 'pointer',
+                opacity: quantity <= 1 ? 0.5 : 1,
+              }}
+            >
+              −
+            </button>
+            <span
+              aria-live="polite"
+              className="text-sm"
+              style={{ color: 'var(--text-primary)', minWidth: 18, textAlign: 'center' }}
+            >
+              {quantity}
+            </span>
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
+              disabled={quantity >= maxQuantity}
+              aria-label="Increase quantity"
+              className="w-8 h-8 rounded-[6px] text-sm"
+              style={{
+                background: 'var(--bg-inset)',
+                border: '0.5px solid var(--border)',
+                color: 'var(--text-primary)',
+                cursor: quantity >= maxQuantity ? 'not-allowed' : 'pointer',
+                opacity: quantity >= maxQuantity ? 0.5 : 1,
+              }}
+            >
+              +
+            </button>
+            <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+              {maxQuantity} available
+            </span>
+          </div>
+        )}
+
+        {/* The computed line the buyer is agreeing to — the amount is per
+            item, so a 2-unit offer must say R 160, not R 80. */}
+        {showQuantity && validOfferCents !== null && (
+          <p className="text-xs mt-1.5" style={{ color: 'var(--text-secondary)' }}>
+            You&apos;re offering{' '}
+            <OfferPriceLine unitAmount={validOfferCents} quantity={quantity} />.
+          </p>
+        )}
         {/* Say the floor BEFORE they type it. The submit handler refuses a
             lowball and so does the server, but a buyer gets ONE offer on a
             listing — finding out the rule from a rejection is finding out too
@@ -591,7 +688,9 @@ function ExistingOfferCard({
   onRejectCounter: () => void;
 }) {
   const left = timeLeft(offer.expiresAt);
-  const settled = offer.counterAmount ?? offer.offerAmount;
+  const quantity = offer.quantity ?? 1;
+  const counterUnit = offer.counterAmount ?? 0;
+  const settledTotal = settledOfferTotal(offer);
 
   const secondary: React.CSSProperties = {
     background: 'transparent',
@@ -620,7 +719,7 @@ function ExistingOfferCard({
       <p className="mt-1">
         You offered{' '}
         <strong style={{ color: 'var(--text-primary)' }}>
-          {rand(offer.offerAmount)}
+          <OfferPriceLine unitAmount={offer.offerAmount} quantity={quantity} />
         </strong>
         .
       </p>
@@ -655,7 +754,7 @@ function ExistingOfferCard({
           <p className="mt-1">
             The seller countered at{' '}
             <strong style={{ color: 'var(--info)' }}>
-              {rand(offer.counterAmount ?? 0)}
+              <OfferPriceLine unitAmount={counterUnit} quantity={quantity} />
             </strong>
             . Accept or decline — sellers only get one counter, so this is
             final.
@@ -687,7 +786,7 @@ function ExistingOfferCard({
                 opacity: acting ? 0.6 : 1,
               }}
             >
-              Accept {rand(offer.counterAmount ?? 0)}
+              Accept {formatPrice(counterUnit * quantity)}
             </button>
             <button
               type="button"
@@ -705,7 +804,7 @@ function ExistingOfferCard({
       {offer.status === 'ACCEPTED' && (
         <>
           <p className="mt-1" style={{ color: 'var(--success)' }}>
-            Accepted at {rand(settled)}.
+            Accepted at {formatPrice(settledTotal)}.
             {left && (
               <>
                 {' '}
@@ -726,14 +825,14 @@ function ExistingOfferCard({
               textDecoration: 'none',
             }}
           >
-            Complete checkout — {rand(settled)}
+            Complete checkout — {formatPrice(settledTotal)}
           </a>
         </>
       )}
 
       {offer.status === 'CONVERTED' && (
         <p className="mt-1">
-          Purchased at {rand(settled)} — track it in{' '}
+          Purchased at {formatPrice(settledTotal)} — track it in{' '}
           <a href="/my/orders" style={{ color: 'var(--red)' }}>
             My Orders
           </a>

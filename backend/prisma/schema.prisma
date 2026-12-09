@@ -2823,8 +2823,18 @@ model Offer {
   buyerId   String
   buyer     User    @relation("BuyerOffers", fields: [buyerId], references: [id])
 
-  offerAmount   Int // ZAR cents — buyer's initial offer
-  counterAmount Int? // ZAR cents — seller's counter (one only)
+  // PER-ITEM amounts (2026-12-09). offerAmount/counterAmount are the price
+  // for ONE unit; the payable total is
+  //   (counterAmount ?? offerAmount) × quantity.
+  offerAmount   Int // ZAR cents — buyer's per-item offer
+  counterAmount Int? // ZAR cents — seller's per-item counter (one only)
+  /**
+   * Units the buyer is offering for. Always 1 on auctions and legacy
+   * single-item listings; >1 only on an inventory-tracked BUY_NOW listing,
+   * where submit() validates against Listing.quantityAvailable and the
+   * accepted offer reserves that many units until checkout or lapse.
+   */
+  quantity      Int @default(1)
   buyerNote     String?
   sellerNote    String?
   status        OfferStatus @default(PENDING)

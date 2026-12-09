@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../../lib/auth';
 import { useRouter } from 'next/navigation';
+import { OfferPriceLine } from '@/components/offer-price-line';
+import { formatPrice } from '@/lib/utils';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -21,12 +23,15 @@ const DECLINE_REASONS = [
 export default function ReceivedOfferActions({
   offerId,
   offerAmount,
+  quantity = 1,
 }: {
   offerId: string;
   // Pass through so the confirm modal can restate the price the
   // seller is committing to (accept) or rejecting. Page-side default
   // keeps backwards-compat for any caller that doesn't pass it.
   offerAmount?: number;
+  /** Units the buyer offered for; offerAmount is the PER-ITEM price. */
+  quantity?: number;
 }) {
   const { getToken } = useAuth();
   const router = useRouter();
@@ -35,6 +40,9 @@ export default function ReceivedOfferActions({
   const [sellerNote, setSellerNote] = useState('');
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState('');
+  // The seller's commit is the multi-unit total, not the unit price.
+  const qty = Number.isFinite(quantity) && quantity >= 1 ? Math.floor(quantity) : 1;
+  const offerTotal = (offerAmount ?? 0) * qty;
   // Accept/reject both irrevocable: accept locks in the price + a
   // 24h buyer payment window; reject closes the offer (buyer can't
   // re-offer on a Take-a-Shot). Both go through a confirm modal now
@@ -180,14 +188,18 @@ export default function ReceivedOfferActions({
           <span style={{ color: 'var(--text-tertiary)' }}>
             Buyer offered{' '}
             <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-              {formatRand(offerAmount) || '—'}
+              {offerAmount !== undefined ? (
+                <OfferPriceLine unitAmount={offerAmount} quantity={qty} />
+              ) : (
+                '—'
+              )}
             </span>
           </span>
           {instantAccept !== null && (
             <span style={{ color: 'var(--text-tertiary)' }}>
               Your instant-accept price{' '}
               <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-                {formatRand(instantAccept)}
+                <OfferPriceLine unitAmount={instantAccept} quantity={qty} />
               </span>
             </span>
           )}
@@ -205,8 +217,8 @@ export default function ReceivedOfferActions({
             step="0.01"
             value={counterAmount}
             onChange={(e) => setCounterAmount(e.target.value)}
-            placeholder="Counter amount"
-            aria-label="Counter amount in rand"
+            placeholder="Counter amount per item"
+            aria-label="Counter amount per item in rand"
             aria-invalid={!!counterBlocked}
             className="w-full pl-7 pr-3 py-2 rounded-[6px] text-sm"
             style={{
@@ -228,6 +240,12 @@ export default function ReceivedOfferActions({
         {counterWarning && (
           <p className="text-xs" style={{ color: 'var(--warning)' }}>
             {counterWarning}
+          </p>
+        )}
+        {counterCents !== null && !counterBlocked && (
+          <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            You&apos;re countering{' '}
+            <OfferPriceLine unitAmount={counterCents} quantity={qty} />.
           </p>
         )}
         <textarea
@@ -293,7 +311,7 @@ export default function ReceivedOfferActions({
             color: loading === 'accept' ? 'var(--text-tertiary)' : '#fff',
           }}
         >
-          {loading === 'accept' ? 'Accepting…' : 'Accept'}
+          {loading === 'accept' ? 'Accepting…' : `Accept ${formatPrice(offerTotal)}`}
         </button>
         <button
           onClick={() => setShowCounter(true)}
@@ -352,7 +370,7 @@ export default function ReceivedOfferActions({
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
               {confirm === 'accept'
-                ? `Accept this offer at ${formatRand(offerAmount)}?`
+                ? 'Accept this offer?'
                 : 'Decline this offer?'}
             </p>
             {confirm === 'accept' ? (
@@ -360,9 +378,17 @@ export default function ReceivedOfferActions({
                 className="text-sm mb-4"
                 style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
               >
-                Accepting locks in the price{offerAmount ? ` of ${formatRand(offerAmount)}` : ''}.
-                The buyer has 24 hours to complete checkout — if they
-                don't, the offer expires and the listing stays active.
+                You&apos;re accepting{' '}
+                {offerAmount !== undefined ? (
+                  <strong>
+                    <OfferPriceLine unitAmount={offerAmount} quantity={qty} />
+                  </strong>
+                ) : (
+                  'this offer'
+                )}
+                {' '}— the buyer has 24 hours to complete checkout and pays{' '}
+                {formatPrice(offerTotal)}. If they don&apos;t, the offer expires
+                and the listing stays active.
               </p>
             ) : (
               <>

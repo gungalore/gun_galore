@@ -56,6 +56,7 @@ function offer(over: Record<string, unknown> = {}) {
     status: 'ACCEPTED',
     offerAmount: 400_000,
     counterAmount: null,
+    quantity: 1,
     expiresAt: EXPIRES,
     ...over,
   };
@@ -171,6 +172,49 @@ describe('accepted-offer checkout', () => {
       where: { id: 'O1', status: 'ACCEPTED', transactionId: null },
       data: { status: 'CONVERTED', transactionId: 'TX1' },
     });
+  });
+
+  it('settles a 2 × R80 multi-unit offer at R160 with quantity 2', async () => {
+    const { service, prisma } = makeService(
+      listing({
+        listingType: 'BUY_NOW',
+        status: 'PAYMENT_PENDING',
+        trackInventory: true,
+        quantityAvailable: 0,
+        quantityReserved: 2,
+      }),
+      offer({ offerAmount: 80_000, quantity: 2 }),
+    );
+
+    const result = await service.create('B1', dto(), 'https://x.test');
+
+    expect(result.transactionId).toBe('TX1');
+    const createData = prisma.transaction.create.mock.calls[0][0].data;
+    expect(createData.quantity).toBe(2);
+    expect(createData.listingPrice).toBe(160_000);
+    // Fee + delivery are charged on the WHOLE line (2 × R80 + delivery).
+    expect(createData.buyerTotal).toBeGreaterThan(160_000);
+    expect(prisma.offer.updateMany).toHaveBeenCalledWith({
+      where: { id: 'O1', status: 'ACCEPTED', transactionId: null },
+      data: { status: 'CONVERTED', transactionId: 'TX1' },
+    });
+  });
+
+  it('refuses a multi-unit offer whose units are no longer reserved', async () => {
+    const { service } = makeService(
+      listing({
+        listingType: 'BUY_NOW',
+        status: 'ACTIVE',
+        trackInventory: true,
+        quantityAvailable: 0,
+        quantityReserved: 0,
+      }),
+      offer({ offerAmount: 80_000, quantity: 2 }),
+    );
+
+    await expect(service.create('B1', dto(), 'https://x.test')).rejects.toThrow(
+      /no longer reserved/i,
+    );
   });
 
   it('pays an auction offer through the winner path and claims the 24h window', async () => {

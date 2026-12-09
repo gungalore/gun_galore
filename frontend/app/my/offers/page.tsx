@@ -4,6 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Offer } from '@/lib/types';
 import { formatPrice } from '@/lib/utils';
+import { OfferPriceLine } from '@/components/offer-price-line';
+import { settledOfferTotal } from '@/lib/offer-checkout';
 import OfferActions from './offer-actions';
 import { PageReveal } from '@/components/page-reveal';
 
@@ -126,7 +128,9 @@ export default async function MyOffersPage() {
 function OfferCard({ offer }: { offer: Offer }) {
   const img = offer.listing.images.find((i) => i.isPrimary) ?? offer.listing.images[0];
   const st = STATUS_LABEL[offer.status] ?? { label: offer.status, color: 'var(--text-tertiary)' };
-  const settled = offer.counterAmount ?? offer.offerAmount;
+  // Offer.offerAmount/counterAmount are PER-ITEM; the button and the buyer's
+  // settled figure must be quantity × the agreed unit price.
+  const settled = settledOfferTotal(offer);
   // Prominent Active vs Closed pill at the card head so the eye reads
   // intent before details. Active = anything still in play (PENDING /
   // COUNTERED / ACCEPTED). Everything else is Closed.
@@ -181,11 +185,11 @@ function OfferCard({ offer }: { offer: Offer }) {
           </Link>
           <div className="mt-1 flex items-center gap-2 flex-wrap">
             <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              Your offer: {formatPrice(offer.offerAmount)}
+              Your offer: <OfferPriceLine unitAmount={offer.offerAmount} quantity={offer.quantity} />
             </span>
             {offer.counterAmount && (
               <span className="text-xs" style={{ color: 'var(--info)' }}>
-                Counter: {formatPrice(offer.counterAmount)}
+                Counter: <OfferPriceLine unitAmount={offer.counterAmount} quantity={offer.quantity} />
               </span>
             )}
           </div>
@@ -204,7 +208,11 @@ function OfferCard({ offer }: { offer: Offer }) {
               buyers don't let a live deal quietly lapse. */}
           <ExpiryCountdown expiresAt={offer.expiresAt} mode="respond" />
           <p className="text-xs mb-2" style={{ color: 'var(--text-secondary)' }}>
-            Seller countered at <strong>{formatPrice(offer.counterAmount!)}</strong>. Accept or decline — this is final.
+            Seller countered at{' '}
+            <strong>
+              <OfferPriceLine unitAmount={offer.counterAmount!} quantity={offer.quantity} />
+            </strong>
+            . Accept or decline — this is final.
           </p>
           <OfferActions offerId={offer.id} action="counter" />
         </div>
