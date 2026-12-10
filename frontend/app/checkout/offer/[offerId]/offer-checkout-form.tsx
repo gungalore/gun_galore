@@ -77,6 +77,7 @@ export function OfferCheckoutForm({
   settledAmount,
   quantity,
   isFirearm,
+  shippingMethods,
   listingType,
   dealerName,
   dealerLocation,
@@ -89,6 +90,8 @@ export function OfferCheckoutForm({
   /** Units the accepted offer covers; the server charges the same total. */
   quantity: number;
   isFirearm: boolean;
+  /** The seller's offered hand-over routes (firearms: dealer/private). */
+  shippingMethods?: ShippingMethod[];
   listingType: ListingType;
   dealerName?: string | null;
   dealerLocation?: string | null;
@@ -142,12 +145,19 @@ export function OfferCheckoutForm({
   // Every listing class offers the courier/dealer rail plus an in-person
   // handover. The offer checkout is a purchase like any other, so the buyer
   // gets the same choice here as on the single-item checkout.
-  const [method, setMethod] = useState<ShippingMethod>(
-    isFirearm ? 'DEALER_TRANSFER' : 'COURIER',
+  // Firearms: only the seller's chosen hand-over routes. Legacy empty lists
+  // fall back to dealer stock so an old accepted offer stays payable.
+  const offeredFirearmRoutes = (shippingMethods ?? []).filter(
+    (m) => m === 'DEALER_TRANSFER' || m === 'PRIVATE_ARRANGE',
   );
   const allowedMethods: ShippingMethod[] = isFirearm
-    ? ['DEALER_TRANSFER', 'PRIVATE_ARRANGE']
+    ? offeredFirearmRoutes.length > 0
+      ? offeredFirearmRoutes
+      : ['DEALER_TRANSFER']
     : ['COURIER', 'PRIVATE_ARRANGE'];
+  const [method, setMethod] = useState<ShippingMethod>(
+    isFirearm ? allowedMethods[0] ?? 'DEALER_TRANSFER' : 'COURIER',
+  );
   /**
    * ⚠️ THE PDP PICK WINS ON FIRST LOAD. The listing's two-option toggle is where
    * most buyers choose the route; re-validated against the legal pair so a stale

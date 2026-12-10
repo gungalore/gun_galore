@@ -126,8 +126,8 @@ export default function EditListingPage() {
     make: '',
     model: '',
     calibre: '',
-    // Phase M dealer-lock — mandatory firearm-only planned dealer-stock
-    // (dealer name + province + area).
+    // Seller-nominated dealer stock — required only when the listing offers
+    // the dealer-stock route (operator 2026-12-10); private-only rows keep none.
     plannedDealerName: '',
     plannedDealerProvince: '',
     plannedDealerArea: '',
@@ -340,10 +340,12 @@ export default function EditListingPage() {
     // would claim a save that hasn't happened yet.
     setUploadFailures([]);
     setDeleteFailures([]);
-    // Firearm planned dealer-stock guard — dealer name + province + area
-    // are all mandatory. Abort with a clear message before the API 400.
+    // Firearm planned dealer-stock guard — only when the listing offers the
+    // dealer-stock route (operator 2026-12-10). Private-only listings keep
+    // no nominated dealer. Abort before the API 400.
     if (
       listing?.category.isFirearm &&
+      (listing.shippingMethods ?? []).includes('DEALER_TRANSFER') &&
       (!form.plannedDealerName.trim() ||
         (!form.dealerManual &&
           (!form.plannedDealerPlaceId ||

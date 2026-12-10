@@ -9381,7 +9381,11 @@ export class TransactionsService {
     //    must be able to meet the seller and accept the in-person terms if they
     //    prefer. The Terms accepted at sign-up gate the in-person handover,
     //    not the seller's listing options.
-    const buyerMayChoosePrivateArrange = chosen === 'PRIVATE_ARRANGE';
+    // Firearms: the buyer may only choose a route the seller actually
+    // offers (the seller picks dealer/private/both at listing time).
+    // Non-firearms keep the long-standing in-person handover fallback.
+    const buyerMayChoosePrivateArrange =
+      !isFirearm && chosen === 'PRIVATE_ARRANGE';
     if (
       sellerOffered.length > 0 &&
       !sellerOffered.includes(chosen) &&

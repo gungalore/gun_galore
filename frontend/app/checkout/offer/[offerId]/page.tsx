@@ -1,7 +1,7 @@
 import { serverAuth as auth } from '../../../../lib/auth-server';
 import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
-import { Offer, ListingType, OfferStatus } from '@/lib/types';
+import { Offer, ListingType, OfferStatus, ShippingMethod } from '@/lib/types';
 import { formatPrice } from '@/lib/utils';
 import { apiFetch } from '@/lib/api';
 import { OfferPriceLine } from '@/components/offer-price-line';
@@ -24,6 +24,7 @@ interface TokenOfferListing {
   title: string;
   listingType?: ListingType;
   isFirearm?: boolean;
+  shippingMethods?: ShippingMethod[];
   plannedDealerName?: string | null;
   plannedDealerLocation?: string | null;
 }
@@ -111,6 +112,7 @@ export default async function OfferCheckoutPage({
       quantity={offer.quantity}
       listingTitle={offer.listing.title}
       isFirearm={offer.listing.isFirearm ?? false}
+      shippingMethods={offer.listing.shippingMethods}
       listingType={offer.listing.listingType ?? 'BUY_NOW'}
       dealerName={offer.listing.plannedDealerName}
       dealerLocation={offer.listing.plannedDealerLocation}
@@ -186,6 +188,7 @@ async function TokenOfferCheckout({
       quantity={offer.quantity}
       listingTitle={listing.title}
       isFirearm={listing.isFirearm ?? false}
+      shippingMethods={listing.shippingMethods}
       listingType={listing.listingType ?? 'BUY_NOW'}
       dealerName={listing.plannedDealerName}
       dealerLocation={listing.plannedDealerLocation}
@@ -209,6 +212,7 @@ function OfferCheckoutView({
   quantity,
   listingTitle,
   isFirearm,
+  shippingMethods,
   listingType,
   dealerName,
   dealerLocation,
@@ -223,6 +227,7 @@ function OfferCheckoutView({
   quantity: number;
   listingTitle: string;
   isFirearm: boolean;
+  shippingMethods?: ShippingMethod[];
   listingType: ListingType;
   dealerName?: string | null;
   dealerLocation?: string | null;
@@ -260,6 +265,7 @@ function OfferCheckoutView({
             settledAmount={settledAmount}
             quantity={safeQuantity}
             isFirearm={isFirearm}
+            shippingMethods={shippingMethods}
             listingType={listingType}
             dealerName={dealerName}
             dealerLocation={dealerLocation}

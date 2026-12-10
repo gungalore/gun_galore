@@ -136,8 +136,8 @@ enum ShippingMethod {
   // them or map new sales onto them.
   PUDO // DEPRECATED (was Pudo locker-to-locker)
   TCG // DEPRECATED (was The Courier Guy door-to-door)
-  DEALER_TRANSFER // Routed through a SAPS-licensed dealer (firearm — buyer picks dealer at checkout)
-  PRIVATE_ARRANGE // Buyer + seller arrange in-person legal transfer (firearm — pair go to a dealer themselves)
+  DEALER_TRANSFER // Routed through a SAPS-licensed dealer the SELLER nominates
+  PRIVATE_ARRANGE // Firearm stays with the seller under their licence while the buyer's licence is processed; handover arranged in person
   COLLECTION // Buyer collects in person from the seller — no courier, no rate. Forced for collectionOnly categories (trailers, oversized/dangerous goods). Funds stay HELD until the buyer confirms collection (payment protection); contact details are revealed post-payment so they can coordinate the meet.
   ON_SITE_SERVICE // Future-dated on-site SERVICE (hunting package / range day). No courier, no rate, no parcel — the buyer attends on a scheduled event date. Funds stay HELD until the buyer confirms the experience happened. Deliberately matches NONE of the courier-cron shippingMethod filters (COURIER/DEALER_TRANSFER/COLLECTION) so experience bookings are invisible to every dispatch/auto-refund sweep.
 }
@@ -1216,13 +1216,10 @@ model Listing {
   acceptsOffers Boolean @default(true)
 
   // Seller-offered shipping methods. For non-firearm, couriered listings this
-  // is exactly [COURIER]. For firearm / barrel listings it's a subset of
-  // [DEALER_TRANSFER, PRIVATE_ARRANGE]. DEALER_TRANSFER is MANDATORY for
-  // firearm listings — the seller can additionally offer PRIVATE_ARRANGE, but
-  // they cannot list a firearm without dealer-stock as an option.
-  // ListingsService.create + update enforce this. The buyer picks ONE of these
-  // at checkout and that pick lands on Transaction.shippingMethod. There is no
-  // door-vs-locker choice any more — the courier rail is door-to-door only.
+  // is exactly [COURIER]. For firearm / barrel listings the seller chooses
+  // one or both of [DEALER_TRANSFER, PRIVATE_ARRANGE] (operator 2026-12-10);
+  // dealer stock is not mandatory. ListingsService.create + update require at
+  // least one. The buyer picks one of the seller's offered methods at checkout.
   shippingMethods ShippingMethod[] @default([])
 
   // Seller's consent to share their phone + email with the BUYER of a
@@ -1234,19 +1231,11 @@ model Listing {
   // stays hidden.
   privateArrangeConsentAt DateTime?
 
-  // Optional seller-supplied hint of where they intend to dealer-stock
-  // a firearm (e.g. "Pretoria Arms, Centurion"). Only meaningful when
-  // the listing is a firearm + offers DEALER_TRANSFER. Shown to buyers
-  // on the listing detail page so a buyer near that dealer can see
-  // they'd have less driving post-purchase. Free text, max 200 chars,
-  // not validated against a dealer registry — purely informational.
-  // Seller is NOT bound to this dealer (the actual stocking dealer is
-  // captured at dealer-verification upload time).
-  //
-  // MANDATORY for firearm/barrel listings (2026-07-13): the three parts
-  // below are all required at create/edit; plannedDealerLocation is the
-  // server-composed display string ("<name> — <area>, <province>") that
-  // the listing detail page renders. Null for non-firearm listings.
+  // Seller-nominated stocking dealer (e.g. "Pretoria Arms, Centurion"),
+  // chosen via Google Places. Required only when the listing offers
+  // DEALER_TRANSFER (operator 2026-12-10); null for private-only firearms
+  // and non-firearms. plannedDealerLocation is the server-composed display
+  // string ("<name> — <area>, <province>") shown on the listing detail page.
   plannedDealerLocation String?
   plannedDealerName     String?
   plannedDealerProvince String?

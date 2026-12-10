@@ -345,12 +345,9 @@ export interface Listing {
   // platform policy 2026-05-26 + SAPS regs); PRIVATE_ARRANGE is the
   // optional additional offer the seller can include.
   shippingMethods: ShippingMethod[];
-  // Optional free-text hint of where the seller plans to dealer-stock
-  // a firearm (e.g. "Pretoria Arms, Centurion"). Shown to buyers on
-  // listing detail so a buyer near that dealer can factor it into
-  // their decision. Null for non-firearms or when the seller didn't
-  // fill it in. Seller is not bound to this dealer — the actual
-  // stocking dealer is captured later at dealer-verification time.
+  // The SELLER-nominated stocking dealer (e.g. "Pretoria Arms, Centurion"),
+  // shown to buyers on listing detail. Required only when the listing offers
+  // DEALER_TRANSFER; null for private-only firearms and non-firearms.
   plannedDealerLocation: string | null;
   // Structured planned dealer-stock parts (mandatory for firearms since
   // 2026-07-13). plannedDealerLocation above is the composed display string.

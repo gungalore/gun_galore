@@ -285,12 +285,20 @@ export function CheckoutForm({
     ? ['DEALER_TRANSFER', 'PRIVATE_ARRANGE']
     : ['COURIER', 'PRIVATE_ARRANGE'];
   const offeredMethods = listing.shippingMethods ?? [];
+  // Firearms: the buyer may only pick the routes the seller actually offers
+  // (dealer stock and/or private arrangement). Legacy rows with an empty
+  // list fall back to the full legal set so old listings keep working.
+  const offeredFirearmRoutes = legalForClass.filter(
+    (m) => m !== 'COURIER' && offeredMethods.includes(m),
+  );
   const sellerAllows = (m: ShippingMethod) =>
     offeredMethods.length === 0 || offeredMethods.includes(m);
   const allowedMethods: ShippingMethod[] = isCollection
     ? []
     : listing.isFirearm
-      ? legalForClass
+      ? offeredMethods.length > 0
+        ? offeredFirearmRoutes
+        : legalForClass
       : [
           ...(sellerAllows('COURIER') ? (['COURIER'] as const) : []),
           'PRIVATE_ARRANGE' as const,

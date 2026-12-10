@@ -33,7 +33,7 @@ These were removed from the product. Do not reintroduce them, document them as l
 ## Regulated Goods
 
 - Firearms and barrels may use only `DEALER_TRANSFER` or `PRIVATE_ARRANGE`; never ship them by courier.
-- Every firearm listing must offer `DEALER_TRANSFER`; `PRIVATE_ARRANGE` requires the existing consent flow.
+- Every firearm listing must offer at least one of `DEALER_TRANSFER` / `PRIVATE_ARRANGE` (dealer stock is not mandatory; the seller chooses). The seller nominates the stocking dealer for `DEALER_TRANSFER`; `PRIVATE_ARRANGE` requires the existing consent flow.
 - Air rifles are not firearms and use the `air-rifles` category.
 - Live ammunition, primers, and propellant are banned. Empty or once-fired brass and projectiles are allowed.
 - Preserve the 18+ content gate. Content sits behind the one-tap age declaration (`/gate`, `ao_cat`), NOT behind a login; signed-in state changes actions and private data only. A content controller must mount `OptionalAuthGuard` + `ContentAccessGuard`, with both guards provided in its own module.

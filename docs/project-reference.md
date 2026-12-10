@@ -47,11 +47,12 @@ revisiting.
    "payment protected", "payment released". ⚠️ The guard that *blocks* the word
    (and its tests) is the mechanism, not a violation — do not "clean it up".
 2. **A firearm never travels by courier.** Enforced in
-   `shipping.service.ts`. Two lawful routes: `DEALER_TRANSFER` (buyer picks the
-   receiving SAPS-licensed dealer at checkout) and `PRIVATE_ARRANGE` (both parties
-   attend a dealer in person, no pre-picked dealer). Every firearm listing must
-   offer DEALER_TRANSFER; PRIVATE_ARRANGE is always available too, behind a hard
-   consent screen.
+   `shipping.service.ts`. Two lawful routes: `DEALER_TRANSFER` (the SELLER
+   nominates the SAPS-licensed stocking dealer) and `PRIVATE_ARRANGE` (the
+   firearm stays with the seller under their licence while the buyer's licence
+   is processed; the parties attend a dealer for the transfer). Every firearm
+   listing must offer at least one of the two — dealer stock is not mandatory
+   (operator 2026-12-10). PRIVATE_ARRANGE requires the existing consent flow.
 3. **Air rifles are NOT firearms** under SA law. No licence; they ship as a normal
    accessory. Category slug `air-rifles`.
 4. **Live ammunition, primers and propellant are banned platform-wide.** Empty and

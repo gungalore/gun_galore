@@ -1211,22 +1211,13 @@ export class ListingsService {
       }
     }
 
-    // Firearm listings MUST include DEALER_TRANSFER in shippingMethods
-    // (operator decision 2026-05-26 — was previously seller's choice).
-    // The seller can additionally offer PRIVATE_ARRANGE, but they
-    // cannot list a firearm with PRIVATE_ARRANGE as the ONLY option.
-    // SAPS regulation already requires every firearm transfer to flow
-    // through a licensed dealer; this just enforces it at listing-
-    // creation time so the buyer always has the dealer-stock fallback.
-    if (
-      category.isFirearm &&
-      dto.shippingMethods &&
-      !dto.shippingMethods.includes('DEALER_TRANSFER')
-    ) {
-      throw new BadRequestException(
-        'Firearm listings must include "Dealer-stocked transfer" as a shipping option.',
-      );
-    }
+    // Firearm hand-over routes (operator 2026-12-10): the SELLER chooses
+    // which lawful routes to offer — Dealer-stocked transfer, Private
+    // arrangement, or both. At least one is required. Dealer stock is no
+    // longer compulsory: a private-only firearm sale is valid and keeps
+    // the firearm with the seller (and usable) while the buyer's licence
+    // application is processed.
+    this.validateFirearmHandover(category.isFirearm, dto.shippingMethods);
 
     const moderationEnabled = await this.settings.get(FLAGS.claudeModerationEnabled);
 
@@ -1291,11 +1282,31 @@ export class ListingsService {
     };
   }
 
-  // Firearm/barrel listings must declare where the seller plans to
-  // dealer-stock the item — dealer name, province, and area are all
-  // MANDATORY (2026-07-13). Returns the four columns to persist
-  // (plannedDealerLocation = the composed display string). Non-firearm
-  // listings get all-null. Throws BadRequest on a firearm missing any part.
+  // Firearm listings must offer at least one lawful hand-over route.
+  // Dealer stock is no longer mandatory (operator 2026-12-10): a
+  // private-only sale is valid and keeps the firearm with the seller
+  // while the buyer's licence application is processed.
+  private validateFirearmHandover(
+    isFirearm: boolean,
+    methods: ShippingMethod[] | undefined,
+  ) {
+    if (!isFirearm) return;
+    const offered = (methods ?? []).filter(
+      (m) =>
+        m === ShippingMethod.DEALER_TRANSFER ||
+        m === ShippingMethod.PRIVATE_ARRANGE,
+    );
+    if (offered.length === 0) {
+      throw new BadRequestException(
+        'Firearm listings must offer at least one hand-over route: Dealer-stocked transfer or Private arrangement.',
+      );
+    }
+  }
+
+  // Firearm/barrel listings that offer DEALER_TRANSFER must declare where
+  // the SELLER will dealer-stock the item — dealer name, province and area
+  // are all required. Non-firearms and private-only firearm listings get
+  // all-null. Throws BadRequest when the dealer-stock route is missing a part.
   private buildPlannedDealer(
     dto: {
       plannedDealerName?: string;
@@ -1310,6 +1321,7 @@ export class ListingsService {
       plannedDealerEmail?: string;
     },
     isFirearm: boolean,
+    offersDealerStock: boolean,
   ): {
     plannedDealerName: string | null;
     plannedDealerProvince: string | null;
@@ -1323,7 +1335,7 @@ export class ListingsService {
     plannedDealerWebsite: string | null;
     plannedDealerEmail: string | null;
   } {
-    if (!isFirearm) {
+    if (!isFirearm || !offersDealerStock) {
       return {
         plannedDealerName: null,
         plannedDealerProvince: null,
@@ -1534,28 +1546,23 @@ export class ListingsService {
       }
     }
 
-    // Firearm listings MUST include DEALER_TRANSFER in shippingMethods
-    // (operator decision 2026-05-26 — was previously seller's choice).
-    // The seller can additionally offer PRIVATE_ARRANGE, but they
-    // cannot list a firearm with PRIVATE_ARRANGE as the ONLY option.
-    // SAPS regulation already requires every firearm transfer to flow
-    // through a licensed dealer; this just enforces it at listing-
-    // creation time so the buyer always has the dealer-stock fallback.
-    if (
-      category.isFirearm &&
-      dto.shippingMethods &&
-      !dto.shippingMethods.includes('DEALER_TRANSFER')
-    ) {
-      throw new BadRequestException(
-        'Firearm listings must include "Dealer-stocked transfer" as a shipping option.',
-      );
-    }
+    // Firearm hand-over routes (operator 2026-12-10): the SELLER chooses
+    // which lawful routes to offer — Dealer-stocked transfer, Private
+    // arrangement, or both. At least one is required. Dealer stock is no
+    // longer compulsory: a private-only firearm sale is valid and keeps
+    // the firearm with the seller (and usable) while the buyer's licence
+    // application is processed.
+    this.validateFirearmHandover(category.isFirearm, dto.shippingMethods);
 
     // Firearm/barrel planned dealer-stock — validate + compose EARLY, before
     // the paid firearm-licence vision check + moderation + reference-number
     // allocation, so an invalid firearm payload fails fast without burning
     // Claude spend or a reference-counter increment. All-null for non-firearms.
-    const plannedDealer = this.buildPlannedDealer(dto, category.isFirearm);
+    const plannedDealer = this.buildPlannedDealer(
+      dto,
+      category.isFirearm,
+      (dto.shippingMethods ?? []).includes(ShippingMethod.DEALER_TRANSFER),
+    );
 
     // ---- Collection-only + papers attestation (P3) -----------------------
     // Collection-only categories (trailers, off-road caravans, oversized /
@@ -3429,16 +3436,10 @@ export class ListingsService {
       );
     }
 
-    // Phase M dealer-lock — if the seller is editing shippingMethods
-    // on a firearm listing, DEALER_TRANSFER must still be present.
-    if (
-      listing.isFirearm &&
-      dto.shippingMethods !== undefined &&
-      !dto.shippingMethods.includes('DEALER_TRANSFER')
-    ) {
-      throw new BadRequestException(
-        'Firearm listings must include "Dealer-stocked transfer" as a shipping option.',
-      );
+    // Firearm hand-over routes (operator 2026-12-10): the seller may edit
+    // to dealer stock, private, or both — at least one is required.
+    if (dto.shippingMethods !== undefined) {
+      this.validateFirearmHandover(listing.isFirearm, dto.shippingMethods);
     }
 
     // P3 collection-lock — a collection-only listing must keep COLLECTION as
@@ -3623,7 +3624,13 @@ export class ListingsService {
       dto.plannedDealerEmail !== undefined;
     const plannedDealerUpdate = plannedDealerProvided
       ? {
-          ...this.buildPlannedDealer(dto, listing.isFirearm),
+          ...this.buildPlannedDealer(
+            dto,
+            listing.isFirearm,
+            (
+              dto.shippingMethods ?? listing.shippingMethods
+            ).includes(ShippingMethod.DEALER_TRANSFER),
+          ),
           // Older clients send the original four fields but not the new
           // contact ones. Preserve what the row already holds rather than
           // wiping the dealer's phone/email on a routine edit.

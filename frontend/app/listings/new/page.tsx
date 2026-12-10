@@ -1422,9 +1422,9 @@ export default function NewListingPage() {
   // server then rejects with "shippingMethods must contain no more than 2
   // elements".
   //
-  // Phase M dealer-lock — for firearms we PRE-SET DEALER_TRANSFER so it's
-  // always present. The pill renders disabled-locked below so the
-  // seller can't toggle it off. PRIVATE_ARRANGE remains optional.
+  // Firearms default to Dealer Stock, but the seller is free to switch to
+  // Private arrangement or offer both — at least one route is required
+  // (operator 2026-12-10). No route is force-locked.
   const lastIsFirearm = useRef(isFirearm);
   useEffect(() => {
     if (lastIsFirearm.current !== isFirearm) {
@@ -1443,15 +1443,6 @@ export default function NewListingPage() {
       setShippingMethods(restored ?? (isFirearm ? ['DEALER_TRANSFER'] : ['COURIER']));
     }
   }, [isFirearm, form.categoryId]);
-  // Defensive: even if DEALER_TRANSFER somehow gets stripped (e.g.
-  // pill-group bug, hot-reload race), force it back in for firearms.
-  useEffect(() => {
-    if (isFirearm && !shippingMethods.includes('DEALER_TRANSFER')) {
-      setShippingMethods((prev) =>
-        Array.from(new Set(['DEALER_TRANSFER', ...prev])),
-      );
-    }
-  }, [isFirearm, shippingMethods]);
 
   // Collection-only categories have exactly one shipping method —
   // COLLECTION. Mirror the firearm reset: when the seller switches into
@@ -2341,11 +2332,24 @@ export default function NewListingPage() {
       );
       return;
     }
-    // Planned dealer-stock guard — firearms/barrels must identify where the
-    // item will be dealer-stocked, including the Google Place and coordinates. Mirrors
-    // the serial guard: abort with an instant message before the API.
+    // Firearm hand-over route guard — the seller must offer at least one
+    // lawful route: Dealer Stock (dealer nominated) or Private arrangement.
     if (
       isFirearm &&
+      !shippingMethods.some(
+        (m) => m === 'DEALER_TRANSFER' || m === 'PRIVATE_ARRANGE',
+      )
+    ) {
+      setPublishError(
+        'Choose at least one hand-over route in the Delivery & address step: Dealer Stock or Private arrangement.',
+      );
+      return;
+    }
+    // Planned dealer-stock guard — only when the Dealer Stock route is
+    // offered; a private-only firearm listing has no dealer to nominate.
+    if (
+      isFirearm &&
+      shippingMethods.includes('DEALER_TRANSFER') &&
       (!plannedDealerName.trim() ||
         (!dealerManual &&
           (!plannedDealerPlaceId ||
@@ -4046,11 +4050,12 @@ export default function NewListingPage() {
               tipTitle="Delivery options"
               tip={
                 <>
-                  <strong>Dealer Stock:</strong> you drop the firearm at your
-                  registered dealer, the buyer collects from theirs. Both must be
-                  SAPS-licensed. <br />
-                  <strong>Private:</strong> you and the buyer meet at a dealer to
-                  do the licence transfer in person. Use this for local sales.
+                  <strong>Dealer Stock:</strong> you drop the firearm at the
+                  SAPS-licensed dealer you nominate; the buyer collects from that
+                  dealer once their licence is approved. <br />
+                  <strong>Private:</strong> the firearm stays with you in your
+                  safe — you can keep and use it while the buyer&apos;s licence
+                  is processed — and you hand over once it&apos;s approved.
                   <br />
                   <br />
                   After it sells: accept within 48 hours, then hand the
@@ -4062,35 +4067,19 @@ export default function NewListingPage() {
               <>
               <MultiSelectPillGroup<ShippingMethod>
                 value={shippingMethods}
-                onChange={(next) => {
-                  // Phase M dealer-lock — defensive guard: never
-                  // allow DEALER_TRANSFER to be dropped on a firearm
-                  // listing. The option below is also `disabled` so
-                  // the user can't toggle it via the pill, but this
-                  // catches any onChange path that bypasses the
-                  // disabled flag (keyboard, programmatic).
-                  if (isFirearm && !next.includes('DEALER_TRANSFER')) {
-                    setShippingMethods([
-                      'DEALER_TRANSFER',
-                      ...next.filter((m) => m !== 'DEALER_TRANSFER'),
-                    ]);
-                    return;
-                  }
-                  setShippingMethods(next);
-                }}
+                onChange={setShippingMethods}
                 options={[
                   {
                     value: 'DEALER_TRANSFER',
-                    label: 'Dealer Stock — required',
+                    label: 'Dealer Stock',
                     description:
-                      'You drop with your dealer; buyer collects from theirs. Required for all firearm listings.',
-                    disabled: true,
+                      'You drop the firearm at the SAPS-licensed dealer you nominate; the buyer collects from that dealer once their licence is approved.',
                   },
                   {
                     value: 'PRIVATE_ARRANGE',
-                    label: 'Also offer: Private',
+                    label: 'Private arrangement',
                     description:
-                      'Optional. Buyer + seller meet at a dealer to do the transfer in person.',
+                      "The firearm stays with you (and you can keep using it) while the buyer's licence is processed; you hand over once approved.",
                   },
                 ]}
               />
@@ -4119,12 +4108,11 @@ export default function NewListingPage() {
                 </label>
               )}
 
-              {/* Phase M dealer-lock — MANDATORY planned dealer-stock
-                  location for firearms/barrels (2026-07-13): dealer name +
-                  province + area are all required. Buyers near that dealer
-                  see the composed location on listing detail so they can
-                  factor in a shorter collection drive. */}
-              {isFirearm && (
+              {/* Seller-nominated dealer stock — required only when the
+                  Dealer Stock route is offered (operator 2026-12-10). A
+                  private-only firearm listing keeps the firearm with the
+                  seller and has no dealer to nominate. */}
+              {isFirearm && shippingMethods.includes('DEALER_TRANSFER') && (
                 <div className="mt-3">
                   <label
                     className="block text-xs mb-1"

@@ -33,7 +33,7 @@ import {
   type ShipmentFailureReason,
 } from '../common/shipment-failure-policy';
 
-export type ShippingMethod = 'COURIER' | 'DEALER_TRANSFER';
+export type ShippingMethod = 'COURIER' | 'DEALER_TRANSFER' | 'PRIVATE_ARRANGE';
 
 /**
  * The courier delivery shapes. Everything else on ShippingMethod
@@ -238,11 +238,13 @@ export class ShippingService {
   ) {}
 
   /**
-   * Returns allowed shipping methods for a listing.
-   * Absolute rule (CLAUDE.md): firearms → DEALER_TRANSFER only.
+   * Returns the lawful shipping methods for a listing class. Firearms may
+   * use dealer stock and/or a private arrangement — the seller's
+   * listing.shippingMethods decide which the buyer may actually pick, and
+   * the checkout validates the buyer's choice against them.
    */
   getDeliveryOptions(isFirearm: boolean): ShippingMethod[] {
-    if (isFirearm) return ['DEALER_TRANSFER'];
+    if (isFirearm) return ['DEALER_TRANSFER', 'PRIVATE_ARRANGE'];
     return ['COURIER'];
   }
 
