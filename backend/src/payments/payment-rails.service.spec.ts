@@ -7,6 +7,8 @@ function makeService(opts?: {
   peachConfigured?: boolean;
   peachPayin?: boolean;
   peachPayouts?: boolean;
+  peachPreauth?: boolean;
+  cardApiConfigured?: boolean;
   yocoUsable?: boolean;
 }) {
   const ozow = {
@@ -33,6 +35,9 @@ function makeService(opts?: {
     isPayoutsConfigured: jest
       .fn()
       .mockReturnValue(opts?.peachConfigured ?? false),
+    isCardApiConfigured: jest
+      .fn()
+      .mockReturnValue(opts?.cardApiConfigured ?? true),
     createCheckout: jest.fn().mockResolvedValue({
       paymentId: 'peach-checkout',
       redirectUrl: 'https://peach.test/pay',
@@ -82,6 +87,9 @@ function makeService(opts?: {
       }
       if (flag.key === FLAGS.peachPayoutsEnabled.key) {
         return Promise.resolve(opts?.peachPayouts ?? false);
+      }
+      if (flag.key === FLAGS.peachPreauthEnabled.key) {
+        return Promise.resolve(opts?.peachPreauth ?? false);
       }
       return Promise.resolve(false);
     }),
@@ -279,6 +287,54 @@ describe('PaymentRailsService', () => {
       }),
     ).rejects.toThrow(/not available/i);
     expect(peach.createCheckout).not.toHaveBeenCalled();
+  });
+
+  describe('Peach pre-authorisation gate', () => {
+    const base = {
+      amountZarCents: 5000,
+      merchantTransactionId: 'tx-pa',
+      returnUrl: 'https://app/checkout/complete',
+      preauth: true,
+    };
+
+    it('uses PA only when peach_preauth_enabled is ON and the Card API is configured', async () => {
+      const { service, peach } = makeService({
+        peachConfigured: true,
+        peachPayin: true,
+        peachPreauth: true,
+        cardApiConfigured: true,
+      });
+      await service.createCheckout(PaymentProvider.PEACH, base);
+      expect(peach.createCheckout).toHaveBeenCalledWith(
+        expect.objectContaining({ preauth: true }),
+      );
+    });
+
+    it('refuses card checkout rather than silently charging immediately when PA is ON but S2S creds are missing', async () => {
+      const { service, peach } = makeService({
+        peachConfigured: true,
+        peachPayin: true,
+        peachPreauth: true,
+        cardApiConfigured: false,
+      });
+      await expect(
+        service.createCheckout(PaymentProvider.PEACH, base),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+      expect(peach.createCheckout).not.toHaveBeenCalled();
+    });
+
+    it('keeps DB (preauth false) when the flag is OFF', async () => {
+      const { service, peach } = makeService({
+        peachConfigured: true,
+        peachPayin: true,
+        peachPreauth: false,
+        cardApiConfigured: true,
+      });
+      await service.createCheckout(PaymentProvider.PEACH, base);
+      expect(peach.createCheckout).toHaveBeenCalledWith(
+        expect.objectContaining({ preauth: false }),
+      );
+    });
   });
 
   it('normalizes status and refund calls per provider', async () => {

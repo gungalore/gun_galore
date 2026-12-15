@@ -49,6 +49,19 @@ import {
  *       is answered "authentication.entityId may not be null". Its JSON
  *       RESPONSES also use flat dotted keys ("result.code"), unlike the nested
  *       V2 status response, so both shapes are read.
+ *   Card Payments API (host live https://card.peachpayments.com,
+ *                          sbx  https://sandbox-card.peachpayments.com):
+ *     Used to capture (CP) or reverse (RV) a Checkout V2 pre-authorisation
+ *     (paymentType=PA). It needs the Server-to-Server entity id + access token
+ *     from Payments API → Server-to-Server — NOT the Checkout OAuth token.
+ *     POST {card}/v1/payments/{paId}  (Bearer, form-urlencoded)
+ *       entityId, paymentType=CP|RV, amount + currency for a partial or full
+ *       capture / partial reversal (a full RV needs neither).
+ *       → { id, referencedId, paymentType, result: { code, description } }
+ *     GET  {card}/v3/query?entityId=…&merchantTransactionId=…
+ *       → { records: [...] } — the recovery path when a CP/RV response is lost.
+ *     A pre-authorisation has a 7-day capture/reverse window and cannot be
+ *     refunded; once captured it is refunded through the normal refund path.
  *   Payouts (host live https://payouts.peachpayments.com,
  *                 sbx  https://sandbox-payouts.peachpayments.com):
  *     POST {payouts}/api/merchants/{merchantId}/payouts (Bearer) — batch
@@ -80,6 +93,26 @@ export interface PeachPaymentResult {
   status: string;
   amountCents: number;
   isSuccess: boolean;
+  /** Checkout V2 paymentType ("DB", "PA"). Present on Peach status reads. */
+  paymentType?: string;
+}
+
+export interface PeachCardResult {
+  success: boolean;
+  resultCode?: string;
+  message?: string;
+  /** Card API transaction id — the capture id for CP, the reversal id for RV. */
+  id?: string;
+  referencedId?: string;
+  paymentType?: string;
+}
+
+export interface PeachCardTransactionSummary {
+  id: string;
+  referencedId?: string;
+  paymentType?: string;
+  resultCode?: string;
+  amountCents?: number;
 }
 
 export type PeachRefundReason =
@@ -124,6 +157,8 @@ const REFUND_HOST_LIVE = 'https://api.peachpayments.com';
 const REFUND_HOST_SBX = 'https://testapi.peachpayments.com';
 const PAYOUTS_HOST_LIVE = 'https://payouts.peachpayments.com';
 const PAYOUTS_HOST_SBX = 'https://sandbox-payouts.peachpayments.com';
+const CARD_HOST_LIVE = 'https://card.peachpayments.com';
+const CARD_HOST_SBX = 'https://sandbox-card.peachpayments.com';
 
 @Injectable()
 export class PeachService {
@@ -136,6 +171,10 @@ export class PeachService {
   private readonly clientSecret = process.env.PEACH_CLIENT_SECRET ?? '';
   private readonly merchantId = process.env.PEACH_MERCHANT_ID ?? '';
   private readonly entityId = process.env.PEACH_ENTITY_ID ?? '';
+  // Server-to-Server / Card API credentials. Separate product/entity from
+  // Checkout OAuth: the Card API rejects a Checkout bearer token.
+  private readonly s2sEntityId = process.env.PEACH_S2S_ENTITY_ID ?? '';
+  private readonly s2sAccessToken = process.env.PEACH_S2S_ACCESS_TOKEN ?? '';
   // Signing secret ("secret token") for checkout create + refund + result
   // signature verification.
   private readonly secret = process.env.PEACH_SECRET ?? '';
@@ -165,6 +204,7 @@ export class PeachService {
   private readonly payoutsHost = this.live
     ? PAYOUTS_HOST_LIVE
     : PAYOUTS_HOST_SBX;
+  private readonly cardHost = this.live ? CARD_HOST_LIVE : CARD_HOST_SBX;
 
   // Checkout is "configured" once we can both authenticate and sign.
   private readonly isConfigured = !!(
@@ -180,9 +220,17 @@ export class PeachService {
     this.payoutClientSecret &&
     this.payoutMerchantId
   );
+  private readonly cardApiConfigured = !!(
+    this.s2sEntityId &&
+    this.s2sAccessToken
+  );
 
   isCheckoutConfigured(): boolean {
     return this.isConfigured;
+  }
+
+  isCardApiConfigured(): boolean {
+    return this.cardApiConfigured;
   }
 
   isPayoutsConfigured(): boolean {
@@ -330,6 +378,11 @@ export class PeachService {
     cancelUrl?: string;
     shopperName?: string | null;
     shopperEmail?: string | null;
+    /**
+     * Authorise now and capture later ("PA") instead of taking the money
+     * immediately ("DB"). PA is card-only, so the checkout is locked to CARD.
+     */
+    preauth?: boolean;
   }): Promise<PeachCheckout> {
     const merchantReference = this.mintMerchantRef(
       params.merchantTransactionId,
@@ -354,10 +407,14 @@ export class PeachService {
       merchantTransactionId: merchantReference,
       amount: Math.round(params.amountZarCents) / 100,
       currency: 'ZAR',
-      paymentType: 'DB',
+      paymentType: params.preauth ? 'PA' : 'DB',
       nonce: this.nonce(),
       shopperResultUrl: params.shopperResultUrl,
     };
+    if (params.preauth) {
+      body.defaultPaymentMethod = 'CARD';
+      body.forceDefaultMethod = 'true';
+    }
     if (params.notificationUrl) body.notificationUrl = params.notificationUrl;
     if (params.cancelUrl) body.cancelUrl = params.cancelUrl;
 
@@ -431,6 +488,7 @@ export class PeachService {
       id?: string;
       merchantTransactionId?: string;
       amount?: string | number;
+      paymentType?: string;
       result?: { code?: string; description?: string };
     };
     const code = this.resultField(json as Record<string, unknown>, 'code');
@@ -442,6 +500,7 @@ export class PeachService {
       status: code ?? 'UNKNOWN',
       amountCents: this.decimalToCents(json.amount),
       isSuccess: bucket === 'success',
+      paymentType: json.paymentType,
     };
   }
 
@@ -494,6 +553,157 @@ export class PeachService {
       resultCode: code ?? String(res.status),
       message: description,
     };
+  }
+
+  // ─── Card API: capture / reverse a Checkout V2 pre-authorisation ───
+  // The PA id is the transaction id returned by the Checkout status call
+  // (stored on Transaction.gatewayPaymentId). CP/RV are synchronous and
+  // irreversible, and Peach documents no idempotency key for them — callers
+  // must persist their intent and must not blind-retry on a timeout.
+  private async cardApiRequest(
+    paId: string,
+    fields: Record<string, string>,
+  ): Promise<PeachCardResult> {
+    if (!this.cardApiConfigured) {
+      return {
+        success: false,
+        resultCode: 'PEACH_CARD_API_NOT_CONFIGURED',
+        message:
+          'PEACH_S2S_ENTITY_ID / PEACH_S2S_ACCESS_TOKEN are not configured.',
+      };
+    }
+    const res = await fetch(
+      `${this.cardHost}/v1/payments/${encodeURIComponent(paId)}`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${this.s2sAccessToken}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          entityId: this.s2sEntityId,
+          ...fields,
+        }).toString(),
+      },
+    );
+    const text = await res.text().catch(() => '');
+    let json: Record<string, unknown> = {};
+    try {
+      json = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      /* non-JSON error body */
+    }
+    const code = this.resultField(json, 'code');
+    const description = this.resultField(json, 'description');
+    const message =
+      description ??
+      (typeof json.message === 'string' ? json.message : undefined);
+    const success = res.ok && classifyResultCode(code) === 'success';
+    if (!success) {
+      this.logger.warn(
+        `Peach Card API ${fields.paymentType} for ${paId} failed (${res.status}, code ${code ?? '?'}): ${message ?? ''}`,
+      );
+    }
+    return {
+      success,
+      resultCode: code ?? String(res.status),
+      message,
+      id: typeof json.id === 'string' ? json.id : undefined,
+      referencedId:
+        typeof json.referencedId === 'string' ? json.referencedId : undefined,
+      paymentType:
+        typeof json.paymentType === 'string' ? json.paymentType : undefined,
+    };
+  }
+
+  /**
+   * Capture a pre-authorisation. `amountZarCents` is the amount to capture;
+   * the caller captures the full authorised amount at seller acceptance.
+   */
+  async capturePreauth(
+    paId: string,
+    amountZarCents: number,
+  ): Promise<PeachCardResult> {
+    return this.cardApiRequest(paId, {
+      paymentType: 'CP',
+      amount: this.centsToDecimal(amountZarCents),
+      currency: 'ZAR',
+    });
+  }
+
+  /**
+   * Reverse (void) an uncaptured pre-authorisation. A full reversal needs no
+   * amount; pass one only for a partial reversal (acquirer-dependent).
+   */
+  async reversePreauth(
+    paId: string,
+    amountZarCents?: number,
+  ): Promise<PeachCardResult> {
+    const fields: Record<string, string> = { paymentType: 'RV' };
+    if (amountZarCents !== undefined) {
+      fields.amount = this.centsToDecimal(amountZarCents);
+      fields.currency = 'ZAR';
+    }
+    return this.cardApiRequest(paId, fields);
+  }
+
+  /**
+   * Recovery lookup after a lost/ambiguous CP or RV response. Queries the Card
+   * API by the SAME merchant reference minted at Checkout create (Peach's
+   * merchantTransactionId max is 16 chars, which mintMerchantRef respects).
+   * Returns the successful transaction of the requested type, or null.
+   *
+   * Rate limit: Peach allows 2 queries per minute per transaction, so this is
+   * only called on failure paths, never on the happy path.
+   */
+  async findSuccessfulCardTransaction(
+    merchantReference: string,
+    paymentType: 'CP' | 'RV',
+  ): Promise<PeachCardTransactionSummary | null> {
+    if (!this.cardApiConfigured || !merchantReference) return null;
+    try {
+      const url = new URL(`${this.cardHost}/v3/query`);
+      url.searchParams.set('entityId', this.s2sEntityId);
+      url.searchParams.set('merchantTransactionId', merchantReference);
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${this.s2sAccessToken}` },
+      });
+      if (!res.ok) return null;
+      const json = (await res.json()) as {
+        records?: Record<string, unknown>[];
+        payments?: Record<string, unknown>[];
+      };
+      const rows = json.records ?? json.payments ?? [];
+      for (const row of rows) {
+        const type = typeof row.paymentType === 'string' ? row.paymentType : '';
+        const result = row.result as { code?: string } | undefined;
+        if (
+          type === paymentType &&
+          classifyResultCode(result?.code) === 'success' &&
+          typeof row.id === 'string'
+        ) {
+          return {
+            id: row.id,
+            referencedId:
+              typeof row.referencedId === 'string'
+                ? row.referencedId
+                : undefined,
+            paymentType: type,
+            resultCode: result?.code,
+            amountCents:
+              row.amount !== undefined
+                ? this.decimalToCents(row.amount as string | number)
+                : undefined,
+          };
+        }
+      }
+      return null;
+    } catch (err) {
+      this.logger.warn(
+        `Peach Card API query for ${merchantReference} failed: ${(err as Error).message}`,
+      );
+      return null;
+    }
   }
 
   // ─── Payout (seller disbursement to their bank) ───────────────────

@@ -544,7 +544,8 @@ paymentStatus = HELD ─── listing → SOLD, sibling offers rejected,
    ▼
 dispatched ─── waybill booked with Bob Go (cheapest door rate), tracking SMS to buyer
    │
-   │  buyer confirms delivery  (or, firearms: SAPS 534 verification APPROVED)
+   │  buyer confirms delivery, courier order auto-releases 48h after delivery,
+   │  or firearms: SAPS 534 verification APPROVED
    ▼
 paymentStatus = RELEASED, releasedAt stamped, seller.totalSales++
    │
@@ -562,14 +563,33 @@ while `paidOutAt` is null — see `getPayoutsDue()` in
 `backend/src/manual-payments/manual-payments.service.ts`, which is
 rail-agnostic.
 
+### Peach card pre-authorisation (`peach_preauth_enabled`)
+
+Single-item Peach card checkouts can authorise the buyer's card at checkout and
+capture only when the seller accepts, within the 48h accept window. While
+`peachPreauthAuthorisedAt` is set and `peachPreauthCapturedAt` /
+`peachPreauthReversedAt` are null the card is only **authorised** — no money has
+settled and no payout is due. The seller's accept calls the Peach Card API
+capture (`CP`) and stores `peachPreauthCaptureId` / `peachPreauthCapturedAt`;
+reject, buyer-cancellation resolution, admin refund before capture and the 48h
+no-accept sweep call reversal (`RV`) instead of a refund and close the sale as
+`REFUNDED` with `refundedAmount = buyerTotal`, so the buyer is never charged.
+A PA cannot be refunded; after capture, refunds target the capture id through
+the existing signed V1 refund. Capture/reverse need the Server-to-Server
+credentials (`PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`), not the Checkout
+OAuth token; without them a PA-enabled card checkout is refused, never silently
+charged immediately. Multi-item cart orders stay immediate-charge (`DB`) in this
+release. See `docs/project-reference.md` § Payments.
+
 ### Branches that skip the normal release
 
 - **`PRIVATE_ARRANGE`** (in-person handover, firearm or goods): funds stay
   **HELD** after payment. The seller must accept within 48h; acceptance reveals
   both parties' name, phone and email through in-app, SMS and email. The
-  seller marks the item delivered and the buyer confirms receipt, which
-  releases the payout. If the buyer never confirms, it auto-releases 5 days
-  after payment **only if the seller accepted** and there is no dispute. Before
+  seller marks the item delivered (optional) and the buyer confirms receipt,
+  which releases the payout. If the buyer never confirms, it auto-releases 5
+  days after the seller accepted (which reveals the contact details) and there
+  is no dispute. Before
   acceptance, the seller can reject and the buyer is refunded. See
   `sendPrivateArrangeAccepted()` / `releasePrivateArrange()`.
 - **`DEALER_TRANSFER`** (the normal firearm path): confirm-delivery is *not*
@@ -685,7 +705,7 @@ The ones that move money or state, roughly grouped:
 | `checkFirearmLicenceExpiry` | daily 06:00 | Delists firearm listings whose licence expires within 30 days; warns at 31–90 days. |
 | `staleListingSweep` | daily 04:00 | Expires listings past the 60-day life (auctions are exempt). |
 | `dispatchSlaSweep` | hourly | 48h-no-accept escalation and 5-day-no-dispatch auto-refund + strike. |
-| `stuckHeldFundsSweep` | hourly | Finds money stuck in `HELD` that should have moved. |
+| `stuckHeldFundsSweep` | hourly | Courier confirm-receipt reminders (12h/24h), the 24h stuck-held admin alert, the 48h automatic release for still-HELD undisputed courier orders, and Store Pickup payout enablement. |
 | `dealerVerificationAgeingSweep` | hourly | Chases outstanding SAPS 534 paperwork. |
 | `reclaimOrphanReservations` | 5 min | Returns inventory reserved by an abandoned checkout. |
 | `orderStatusRollupSweep` | 30 min | Recomputes multi-line `Order.status` from its child transactions. |
@@ -714,7 +734,7 @@ a loud error for each missing integration secret.
 |---|---|---|---|
 | **Didit** | Seller identity verification (hosted session) **only** — ⚠️ the e-mail and phone one-time codes moved back in-house 2026-09-11 (Resend / SMSPortal) | `DIDIT_API_KEY`, `DIDIT_WORKFLOW_ID`, `DIDIT_WEBHOOK_SECRET`, `DIDIT_MODE`, `DIDIT_BASE_URL` | **In production, a missing key or a non-`live` mode HARD-THROWS at boot.** Elsewhere: codes and KYC sessions report "not configured". See §8.1. |
 | **Ozow** | Payment gateway: One API pay-in (Pay by Bank / instant EFT) + refunds, Payouts API seller disbursement. | `OZOW_CLIENT_ID`, `OZOW_CLIENT_SECRET`, `OZOW_SITE_CODE`, `OZOW_WEBHOOK_SECRET`, `OZOW_ENV` (+ the `OZOW_PAYOUT_*` set) | Runs **live** for money-in; payouts gated on the float + verification token. Webhooks are rejected (fail-closed) without `OZOW_WEBHOOK_SECRET`. |
-| **Peach** | Optional card pay-in (Checkout V2) + Peach Payouts + BANV. | `PEACH_CLIENT_ID`, `PEACH_CLIENT_SECRET`, `PEACH_MERCHANT_ID`, `PEACH_ENTITY_ID`, `PEACH_SECRET`, `PEACH_ENV` (+ the `PEACH_PAYOUT_*` set) | Admin-flagged: `peach_payin_enabled` / `peach_payouts_enabled`. Checkout webhooks fail closed without a signing secret; Payouts/BANV deliveries are unsigned-hints re-confirmed via the Payouts API (a delivery that *carries* a bad signature is still rejected). A Peach-paid sale is always paid out via Peach. `npm run peach:smoke` checks the live wiring. |
+| **Peach** | Optional card pay-in (Checkout V2, with optional pre-authorisation) + Peach Payouts + BANV + Card API capture/reverse. | `PEACH_CLIENT_ID`, `PEACH_CLIENT_SECRET`, `PEACH_MERCHANT_ID`, `PEACH_ENTITY_ID`, `PEACH_SECRET`, `PEACH_ENV` (+ the `PEACH_PAYOUT_*` set and the Card API pair `PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`) | Admin-flagged: `peach_payin_enabled` / `peach_payouts_enabled` / `peach_preauth_enabled`. Checkout webhooks fail closed without a signing secret; Payouts/BANV deliveries are unsigned-hints re-confirmed via the Payouts API (a delivery that *carries* a bad signature is still rejected). A Peach-paid sale is always paid out via Peach. `npm run peach:smoke` checks the live wiring. |
 | **Yoco** | **Motivation paygate only** — Checkout API hosted pay-in for the R295 motivation. Never a marketplace rail. | `YOCO_SECRET_KEY`, `YOCO_WEBHOOK_SECRET` (`YOCO_API_BASE` optional) | No key ⇒ the pack screen answers "payments not open yet"; a `sk_test_` key in production is refused. A missing webhook secret ignores deliveries (the 10-minute reconcile still settles). |
 | **Cloudinary** | All user-uploaded images (listing photos, KYC documents, complaint photos) | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Uploads fail. |
 | **Meilisearch** | Listing / cartridge search | `MEILISEARCH_HOST`, `MEILISEARCH_API_KEY` | Search disabled, app still boots. |
@@ -822,8 +842,9 @@ before it will release the seller's money. See
 `backend/src/payments/saps534.service.ts` and `dealer-verification.service.ts`.
 
 **`PRIVATE_ARRANGE`** — in-person handover, firearm or goods. Legal, and the
-platform holds the funds until the buyer confirms the handover (or auto-releases
-5 days after payment). The Platform Fee is non-refundable on this rail.
+platform holds the funds until the buyer confirms the handover or 5 days after
+the seller accepted, whichever comes first. The Platform Fee is non-refundable
+on this rail.
 
 **Air rifles are not firearms** under South African law. No licence, ships as an
 ordinary accessory. Category slug `air-rifles`. Do not fold them into firearm

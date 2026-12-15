@@ -666,8 +666,9 @@ export class TasksService {
   // ─── PRIVATE_ARRANGE handover sweep (Phase 4 W2) ─────────────────
   // Funds stay HELD after a private-arrange payment. This sweep (hourly):
   // (a) nudges a silent buyer 24h after the seller marked "delivered";
-  // (b) auto-releases the payout to the seller 5 days after payment if nothing
-  // disputed. Both guarded so a concurrent buyer-received/dispute wins.
+  // (b) auto-releases the payout to the seller 5 days after seller acceptance
+  // if nothing disputed. Both guarded so a concurrent buyer-received/dispute
+  // wins.
   @Cron(CronExpression.EVERY_HOUR)
   async sweepPrivateArrange() {
     try {
@@ -1232,9 +1233,11 @@ export class TasksService {
   }
 
   // P5.3 — stuck HELD funds: courier orders delivered >24h ago that the buyer
-  // never confirmed. Raises a one-shot admin alert (NO auto-release — operator
-  // decision); the admin reviews + manually releases from the dossier. Hourly,
-  // heartbeat in finally.
+  // never confirmed. At delivered + 24h raises a one-shot admin alert so an
+  // admin can still release early from the dossier. At delivered + 48h a
+  // courier order that is STILL HELD, unconfirmed and undisputed is
+  // auto-released to the seller (autoReleaseDeliveredCourierOrders below).
+  // Hourly, heartbeat in finally.
   @Cron(CronExpression.EVERY_HOUR)
   async stuckHeldFundsSweep() {
     // Two-phase confirm-receipt ladder FIRST (phase 1 at 12h: push, falling
@@ -1264,6 +1267,25 @@ export class TasksService {
     } catch (err) {
       this.logger.error(
         `stuckHeldFundsSweep failed: ${(err as Error).message}`,
+        (err as Error).stack,
+      );
+    }
+    // 48h automatic release — courier orders the carrier marked delivered that
+    // are still HELD, unconfirmed and undisputed 48h later. Runs AFTER the
+    // reminder ladder and the 24h admin alert, so the buyer reminders and the
+    // admin's early-release option keep working first. Only makes the payout
+    // due; auto_payouts_enabled / the payout batch still governs disbursement.
+    // Separate try so one pass failing never blocks the others.
+    try {
+      const auto = await this.transactions.autoReleaseDeliveredCourierOrders();
+      if (auto.released > 0) {
+        this.logger.log(
+          `Auto-release 48h: released ${auto.released} of ${auto.scanned} delivered courier order(s)`,
+        );
+      }
+    } catch (err) {
+      this.logger.error(
+        `Auto-release 48h pass failed: ${(err as Error).message}`,
         (err as Error).stack,
       );
     }

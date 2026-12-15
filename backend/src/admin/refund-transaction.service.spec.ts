@@ -68,7 +68,10 @@ function makeService(overrides: {
   };
   const ozow = { refundPayment };
 
-  const transactions = { cancelBookedShipment: jest.fn().mockResolvedValue(undefined) };
+  const transactions = {
+    cancelBookedShipment: jest.fn().mockResolvedValue(undefined),
+    refundOnRail: jest.fn().mockResolvedValue({ success: true, resultCode: 'OK' }),
+  };
   const service = new AdminService(
     prisma as never,
     // SessionService — an admin close revokes every live session.
@@ -308,5 +311,65 @@ describe('AdminService.refundTransaction (manual rail)', () => {
       service.refundTransaction('TX1', 'admin1', 'too much', 90_000),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(txc.transaction.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('AdminService.refundTransaction (open Peach pre-authorisation)', () => {
+  const openPaTx = {
+    ...baseTx,
+    paymentProvider: 'PEACH',
+    gatewayMerchantRef: 'GGREF123',
+    peachPreauthAuthorisedAt: new Date(),
+    peachPreauthCapturedAt: null,
+    peachPreauthCaptureId: null,
+    peachPreauthReversedAt: null,
+  };
+
+  it('reverses the full hold, skips the manual refund child and tells the buyer they were not charged', async () => {
+    const { service, transactions, txc, notifications, zohoBooks } = makeService({
+      tx: openPaTx,
+    });
+
+    await service.refundTransaction('TX1', 'admin1', 'cancel');
+
+    expect(transactions.refundOnRail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'TX1',
+        paymentProvider: 'PEACH',
+        gatewayPaymentId: 'pay_123',
+        gatewayMerchantRef: 'GGREF123',
+        peachPreauthAuthorisedAt: expect.any(Date),
+      }),
+      100_000,
+    );
+    // No synthetic manual-EFT refund child: no money was ever captured.
+    expect(txc.transaction.create).not.toHaveBeenCalled();
+    expect(zohoBooks.createBuyerCreditNote).not.toHaveBeenCalled();
+    expect(notifications.refundIssuedBuyer).toHaveBeenCalledWith(
+      expect.objectContaining({ preauthReleased: true, manualEft: false }),
+    );
+    expect(notifications.refundIssuedSeller).toHaveBeenCalledWith(
+      expect.objectContaining({ preauthReleased: true }),
+    );
+  });
+
+  it('refuses a partial refund of an uncaptured authorisation', async () => {
+    const { service, transactions } = makeService({ tx: openPaTx });
+    await expect(
+      service.refundTransaction('TX1', 'admin1', 'partial', 30_000),
+    ).rejects.toThrow(/only pre-authorised/i);
+    expect(transactions.refundOnRail).not.toHaveBeenCalled();
+  });
+
+  it('still denies the platform fee retention on an uncaptured PA cancellation', async () => {
+    const { service, transactions } = makeService({
+      tx: { ...openPaTx, cancellationRequestedAt: new Date(), shippingMethod: 'PRIVATE_ARRANGE', processingFee: 15_000 },
+    });
+    await service.resolveCancellationRequest('TX1', 'admin1', 'buyer changed mind');
+    // Full R1 000 hold released, not the fee-retained R850.
+    expect(transactions.refundOnRail).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentProvider: 'PEACH' }),
+      100_000,
+    );
   });
 });

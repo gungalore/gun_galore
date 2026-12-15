@@ -78,6 +78,15 @@ const FLAGS: SettingFlag[] = [
     default: 'false',
     danger: true,
   },
+  {
+    key: 'peach_preauth_enabled',
+    label: 'Peach pre-authorisation enabled',
+    hint: 'ON = single-item card checkouts make a Peach pre-authorisation (PA) at checkout and capture it only when the seller accepts within 48h. A seller reject, buyer cancellation or the 48h no-accept sweep reverses the hold — the buyer is never charged. OFF = charge immediately (DB). Requires the Card API S2S credentials (PEACH_S2S_ENTITY_ID / PEACH_S2S_ACCESS_TOKEN); without them card checkout is refused while this is ON. Multi-item cart orders stay immediate-charge in this release.',
+    group: 'Payments',
+    type: 'boolean',
+    default: 'false',
+    danger: true,
+  },
 
   // ─── Moderation ───────────────────────────────────────────────
   {

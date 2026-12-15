@@ -1017,6 +1017,8 @@ export default async function ListingDetailPage({
                   style={{ color: 'var(--text-tertiary)', lineHeight: 1.4 }}
                 >
                   Secure checkout — payment is held until you confirm receipt.
+                  If you don&apos;t confirm or raise a dispute within 48 hours
+                  of delivery, it is released to the seller automatically.
                 </p>
               </>
               )

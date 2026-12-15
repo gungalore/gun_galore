@@ -1,4 +1,5 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { PaymentProvider } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LlmService } from '../common/llm/llm.service';
 import type { LlmPart } from '../common/llm/llm.types';
@@ -587,6 +588,26 @@ export class DealerVerificationService {
         this.logger.log(
           `releaseAndNotifyOnApproval: tx ${transactionId} already in paymentStatus=${tx.paymentStatus}, skipping`,
         );
+        return;
+      }
+      // A Peach pre-authorisation is not captured money. Acceptance captures
+      // it; if this order is still only authorised, the release must not fire.
+      if (
+        tx.paymentProvider === PaymentProvider.PEACH &&
+        tx.peachPreauthAuthorisedAt &&
+        !tx.peachPreauthCapturedAt &&
+        !tx.peachPreauthReversedAt
+      ) {
+        await this.prisma.adminAlert
+          .create({
+            data: {
+              type: 'PEACH_PREAUTH_RELEASE_FAILED',
+              referenceId: transactionId,
+              urgent: true,
+              context: `Dealer verification APPROVED on ${transactionId}, but its Peach card payment is still only pre-authorised (not captured). Payout NOT released — capture/reverse the authorisation manually.`,
+            },
+          })
+          .catch(() => undefined);
         return;
       }
 

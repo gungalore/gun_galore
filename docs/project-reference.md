@@ -546,6 +546,15 @@ stats, news clippings, complaints, the reloading corpus, Warden.
   on the box; `npm run peach:smoke` reports READY. Ozow remains the default rail.
 - **Peach payouts** — hidden until `peach_payouts_enabled` is ON and the Peach
   Payouts product is configured. A Peach-paid sale is never routed to Ozow.
+- **Peach card pre-authorisation** — `peach_preauth_enabled` (default OFF). When
+  ON, SINGLE-ITEM Peach card checkouts authorise the card at checkout (PA) and
+  capture it only when the seller accepts within 48h; reject, buyer-cancellation
+  resolution, admin refund before capture and the 48h no-accept sweep reverse
+  the hold instead, so the buyer is never charged. Requires the Card API
+  Server-to-Server credentials (`PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`)
+  — a PA-enabled checkout is refused without them, never silently charged
+  immediately. Multi-item cart Orders stay immediate-charge (DB) in this
+  release. See § Payments (Ozow + Peach).
 - **BANV** — requests run once Peach Payouts credentials exist, but the payout
   HOLD on `bankVerifiedAt` only applies while `peach_payouts_enabled` is ON.
   Configured-but-dark must not gate the live Ozow payout queue. It verifies the
@@ -713,6 +722,32 @@ set once (`OZOW` or `PEACH`) and never changed. A refund and a seller payout
 must use the provider that captured the money. There is **no cross-rail
 fallback** — an Ozow-paid sale is never paid out via Peach, and vice versa.
 
+**Peach card pre-authorisation (PA)** is an opt-in mode (`peach_preauth_enabled`)
+for **single-item** card checkouts (Buy Now, accepted-offer and auction-win
+checkouts): `createCheckout` sends `paymentType=PA` with
+`defaultPaymentMethod=CARD` + `forceDefaultMethod=true`. Peach returns the PA
+transaction id through the normal Checkout status read (`paymentType: "PA"`);
+`markPaid` stores it as `gatewayPaymentId` and stamps
+`peachPreauthAuthorisedAt`, meaning the card is only authorised and **no money
+has moved**. The seller's accept calls the Card API capture
+(`POST {card}/v1/payments/{paId}`, `paymentType=CP`, full amount, S2S bearer +
+`entityId`) and stamps `peachPreauthCapturedAt` / `peachPreauthCaptureId`.
+Reject, buyer-cancellation resolution, an admin refund before capture and the
+48h no-accept sweep call reversal (`paymentType=RV`, full, no amount) instead —
+the sale closes as `REFUNDED` with `refundedAmount = buyerTotal`, the listing is
+relisted and the buyer is told they were not charged. A pre-authorisation cannot
+be refunded and must be captured or reversed within 7 days. Once captured,
+refunds target the **capture id** (falling back to the PA id for legacy rows)
+through the existing signed V1 refund. `CP`/`RV` are synchronous with no
+idempotency key: on a failed/ambiguous response the service recovers a real
+successful CP/RV by querying `{card}/v3/query` with the stored minted merchant
+reference (2 queries/minute/transaction). Open PAs are excluded from the
+held-funds figure, the manual refund queue and seller payouts; releases are
+blocked until captured. The Card API uses the **Server-to-Server** entity and
+access token (`PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`), not the Checkout
+OAuth token. Multi-item cart Orders are not wrapped in a PA — their one
+order-level payment remains immediate-charge (`DB`).
+
 Which rails a NEW checkout may offer is controlled by the
 `CHECKOUT_PAYIN_PROVIDERS` env allowlist (`PaymentRailsService`): unset = both
 rails (Ozow first, historical default); `peach` = card-only checkout while
@@ -749,9 +784,10 @@ as `Transaction.deliveryInstructions` and forwarded to Bob Go on booking.
   price instead of the agreed offer).
 
 - **Payment proof:** `paymentStatus: HELD` is the default at row creation, so
-  it is NOT proof of payment. Every money-moving action (confirm-delivery,
-  dealer-verify release, admin release, Private Arrangement release) must also
-  require `paidAt`, and the atomic CAS must carry the same predicate.
+  it is NOT proof of payment. Every money-moving action (confirm-delivery, the
+  48h courier auto-release, dealer-verify release, admin release, Private
+  Arrangement release) must also require `paidAt`, and the atomic CAS must
+  carry the same predicate.
 
 - **Pay-in:** the buyer chooses a rail at checkout; `PaymentRailsService`
   routes to `ozow.createPayment()` (One API) or `peach.createCheckout()`
@@ -1082,8 +1118,12 @@ change.
   that is not collection-only, firearm or not, whether or not the seller
   enabled it in the Sell form: it books no courier and the checkout
   hard-consent screen spells out the terms. Funds stay HELD until the buyer
-  confirms the handover (or auto-release 5 days after payment); both parties
-  get the contact details of the other side in-app, by SMS and by email.
+  confirms the handover, or auto-release 5 days after the seller accepted
+  (`acceptedAt`), whichever comes first; both parties get the contact details
+  of the other side in-app, by SMS and by email when the seller accepts.
+  A handover dispute (`DISPUTED`) blocks the auto-release. The five-day clock
+  starts at `acceptedAt`, not `paidAt`, so a late acceptance still gives the
+  buyer the full five days.
   ⚠️ **The buyer's "I received it" does NOT depend on the seller tapping "Item
   delivered".** The seller's tap is optional — the buyer's confirmation stamps
   the delivered time itself, and it is also accepted while the sale is
@@ -1119,12 +1159,32 @@ change.
   dispatch — the seller moves the pickup date), always with "we always push for
   the quickest possible collection and delivery". `delivery-estimate.ts` (backend
   + frontend mirror; keep in sync).
-- **Payout clocks are admin-only (no auto-release):** door orders surface the
-  admin payout option at **delivered + 24h**; Store Pickup at **min(collected +
-  24h, end of the next business day after ready-for-pickup)**. `READY_FOR_PICKUP`
-  is a distinct shipping status (never out-for-delivery). The buyer's own Pargo
-  collection window (8 days) is unchanged. `AdminService.releaseTransaction`
-  refuses a courier payout until `adminPayoutEnabledAt` is stamped.
+- **Payout clocks — 24h admin option, 48h courier auto-release:** door orders
+  surface the admin payout option at **delivered + 24h**; Store Pickup at
+  **min(collected + 24h, end of the next business day after ready-for-pickup)**.
+  `READY_FOR_PICKUP` is a distinct shipping status (never out-for-delivery). The
+  buyer's own Pargo collection window (8 days) is unchanged.
+  `AdminService.releaseTransaction` refuses a courier payout until
+  `adminPayoutEnabledAt` is stamped. **Automatic release:** a `COURIER` order
+  the carrier marked delivered is auto-released at **delivered + 48h** — on the
+  earliest hourly `stuckHeldFundsSweep` at/after the deadline — if it is still
+  `HELD` with `paidAt`, `acceptedAt`, `dispatchedAt` and `deliveredAt` set and
+  `confirmedDeliveryAt`, `cancellationRequestedAt`, `rejectedAt` and `swapId`
+  all null (`TransactionsService.autoReleaseDeliveredCourierOrders`). A
+  non-delivery dispute flips `paymentStatus` to `DISPUTED` and a cancellation
+  request freezes the row, so either stops auto-release; the buyer confirming
+  first releases immediately. Store Pickup (Pargo) is `shippingMethod: COURIER`;
+  Bob Go's `picked_up` status maps to `DELIVERED` and stamps `deliveredAt` on
+  buyer collection, so it follows the same 48h-from-`deliveredAt` rule. An
+  uncollected Pargo parcel has no `deliveredAt` and is not auto-released by this
+  rule. Auto-release only makes the payout **due** — it
+  does not call a bank API, does not change settings and does not bypass
+  `auto_payouts_enabled`; the existing auto-payout sweep / operator batch still
+  disburses. It never sets `confirmedDeliveryAt` (the buyer did not confirm)
+  and records `AUTO_RELEASED_AFTER_REVIEW` + `PAYOUT_RELEASED`. `DEALER_TRANSFER`
+  (SAPS 534 gate), `COLLECTION`, `PRIVATE_ARRANGE` (own 5-day-from-acceptance rule) and swaps
+  are unchanged. The 24h admin alert / early-release option and the 12h/24h
+  reminder ladder remain.
 - **`COLLECTION`** is a real method: buyer collects in person, forced for
   collection-only categories (trailers, oversized or dangerous goods) and rejected
   for everything else. Funds stay HELD until the buyer confirms collection, and
@@ -1357,8 +1417,13 @@ or is not in the installed app (`User.pwaInstalledAt`; NULL reads as not
 installed). Twelve hours after phase 1, phase 2 sends SMS + email. Each phase
 CAS-claims its own one-shot stamp (`Transaction.buyerConfirmNudgedAt` /
 `buyerConfirmFinalNudgedAt`), so overlapping sweeps cannot double-send;
-confirming receipt resolves the in-app row and stops the ladder. Nothing
-auto-releases from this ladder — the buyer confirms or an admin releases.
+confirming receipt resolves the in-app row and stops the ladder. The ladder
+sits inside the 48h review window: if the buyer neither confirms nor raises a
+non-delivery dispute, a courier order still `HELD` at delivered + 48h is
+auto-released by the same hourly `stuckHeldFundsSweep` (its auto-release pass
+runs after these reminders and the 24h admin alert). The 24h admin release
+option remains for the window before that; the actual bank payout is still
+governed by `auto_payouts_enabled` / the payout batch.
 
 > **OPERATOR NOTE — 2026-12-07: WHATSAPP REMOVED PERMANENTLY.** WhatsApp is no
 > longer a channel in any form: `backend/src/whatsapp/`, the WhatsApp models, the

@@ -24,6 +24,9 @@ describe('admin alert categories', () => {
       'MOTIVATION_PAYMENT_TEST_MODE',
       'SALE_REJECT_REFUND_FAILED',
       'ZOHO_SYNC_UNCERTAIN',
+      'PEACH_PREAUTH_CAPTURE_FAILED',
+      'PEACH_PREAUTH_RELEASE_FAILED',
+      'ORDER_PREAUTH_UNSUPPORTED',
     ]) {
       expect(categorizeAdminAlert(type)).toBe('MONEY');
       expect(adminAlertGroup(categorizeAdminAlert(type))).toBe('CORE');

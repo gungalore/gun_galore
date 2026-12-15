@@ -633,7 +633,7 @@ export interface Transaction {
   privateArrangeAcceptedAt: string | null;
   // Private-arrange held-funds handover (Phase 4 W2): seller marks delivered,
   // buyer confirms received (releases the payout); auto-releases 5 days after
-  // payment if nothing disputes.
+  // seller acceptance if nothing disputes.
   privateArrangeDeliveredAt: string | null;
   privateArrangeReceivedAt: string | null;
   /** Store-pickup collection timestamp; null for every other rail. */
@@ -841,4 +841,3 @@ export interface Message {
   readAt: string | null;
   createdAt: string;
 }
-

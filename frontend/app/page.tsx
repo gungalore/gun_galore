@@ -10,6 +10,7 @@ import { SaveSearchButton } from '@/components/save-search-button';
 import { Hero } from '@/components/hero';
 import { PageReveal } from '@/components/page-reveal';
 import { HomeInfoPanel } from '@/components/home-info-panel';
+import { HomePartners } from '@/components/home-partners';
 import { SellerPromoBand } from '@/components/seller-promo-band';
 import { CrossSellRow } from '@/components/cross-sell-row';
 import { Pagination } from '@/components/pagination';
@@ -384,6 +385,7 @@ export default async function HomePage({
             <HomeInfoPanel />
           )}
 
+              <HomePartners />
               </section>
         </>
       ) : hasBackground ? (

@@ -223,7 +223,7 @@ export function PrivateArrangeActionPage({
         <h1 style={heading}>Marked delivered</h1>
         <p style={bodyText}>
           We have asked the buyer to confirm receipt. Your payment is released
-          when they confirm, or automatically 5 days after payment.
+          when they confirm, or automatically 5 days after you accepted the sale.
         </p>
         <p style={finePrint}>
           Reference {tx.orderReference ?? tx.id.slice(-8).toUpperCase()}
@@ -269,7 +269,7 @@ export function PrivateArrangeActionPage({
         </button>
         <p style={finePrint}>
           {isSeller
-            ? 'Your payment is released when the buyer confirms receipt, or automatically 5 days after payment.'
+            ? 'Your payment is released when the buyer confirms receipt, or automatically 5 days after you accepted the sale.'
             : 'Confirming releases the seller’s payment immediately.'}
         </p>
       </Card>

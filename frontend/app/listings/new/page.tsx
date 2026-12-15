@@ -3436,8 +3436,9 @@ export default function NewListingPage() {
                   <>
                     The buyer pays and the money is held for you. Accept the
                     order within 48 hours, then hand the item over within 5
-                    days. Once the buyer confirms delivery your payout is
-                    released — allow 2-3 business days to reach your bank.
+                    days. Once the buyer confirms delivery — or 48 hours after
+                    delivery with no issue raised — your payout is released —
+                    allow 2-3 business days to reach your bank.
                     Payouts need a verified account with bank details on file.
                   </>
                 }

@@ -566,6 +566,7 @@ when they differ from Checkout.
 | `PEACH_ENTITY_ID` | For Peach pay-in | Checkout channel/entity id. |
 | `PEACH_SECRET` | For refunds | Classic Hosted Checkout secret token used to sign refunds. |
 | `PEACH_WEBHOOK_SECRET` | **FAILS CLOSED** | Checkout V2 webhook signing secret from Dashboard -> Checkout -> Enable webhook signing. |
+| `PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN` | For Peach pre-authorisation capture/reverse | Card API credentials from Payments API -> Server-to-Server. NOT the Checkout OAuth pair. Required when `peach_preauth_enabled` is ON; a PA-enabled card checkout is refused (never silently charged immediately) if missing. |
 | `PEACH_PAYOUT_CLIENT_ID` / `PEACH_PAYOUT_CLIENT_SECRET` / `PEACH_PAYOUT_MERCHANT_ID` | For Peach payouts | Payouts product credentials; fall back to the checkout pair when blank. |
 | `PEACH_PAYOUT_WEBHOOK_SECRET` | Optional | Payout/BANV signing secret; falls back to `PEACH_WEBHOOK_SECRET` then `PEACH_SECRET`. Payout/BANV deliveries without a signature are accepted as a HINT and re-confirmed against the Payouts API; a delivery whose signature does not verify is alerted AND still processed as a hint, because the handlers always re-read the authoritative payout/BANV result from Peach (a separate 10-min BANV reconcile cron covers a missed webhook entirely). |
 
@@ -576,6 +577,15 @@ FLAT dotted result keys (`"result.code"`). Posting nested JSON is rejected as
 `authentication.entityId may not be null`; reading only a nested `result` object
 would mis-classify a successful refund as failed.
 
+**Card pre-authorisation capture/reverse** uses the Card API
+(`https://card.peachpayments.com/v1` live, `https://sandbox-card.peachpayments.com/v1`
+sandbox), authenticated with the Server-to-Server bearer token and the S2S
+`entityId`. `POST /v1/payments/{paId}` with `paymentType=CP` captures (amount +
+currency); `paymentType=RV` reverses a full authorisation (no amount needed). A
+PA cannot be refunded; it must be captured or reversed within 7 days. After
+capture, refunds target the capture id. Lost/ambiguous CP/RV responses are
+recovered with `GET /v3/query?entityId=…&merchantTransactionId=…`.
+
 Readiness probe (from `backend/` on the target box):
 
 ```
@@ -585,9 +595,12 @@ npm run peach:smoke -- --create  # also mints an unpaid R1 checkout
 
 Runtime flags (admin settings, not env):
 `peach_payin_enabled` controls whether buyers see Peach; `peach_payouts_enabled`
-controls whether the payout runner sends Peach-paid rows to Peach Payouts. Both
-default OFF. **Never route a Peach-paid sale to Ozow or an Ozow-paid sale to
-Peach.** Keep Peach payouts enabled until every Peach-paid transaction settles.
+controls whether the payout runner sends Peach-paid rows to Peach Payouts;
+`peach_preauth_enabled` makes single-item card checkouts authorise at checkout
+and capture only when the seller accepts within 48h (reject/cancel/48h-expiry
+reverses the hold). All three default OFF. **Never route a Peach-paid sale to
+Ozow or an Ozow-paid sale to Peach.** Keep Peach payouts enabled until every
+Peach-paid transaction settles. Multi-item cart Orders stay immediate-charge.
 
 Peach webhook URLs to register:
 

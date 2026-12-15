@@ -27,12 +27,24 @@ export interface NormalizedPaymentStatus {
   currency: 'ZAR';
   isSuccess: boolean;
   mode?: string | null;
+  /** Peach Checkout V2 paymentType ("DB" / "PA"), when reported. */
+  paymentType?: string;
+}
+
+export interface PreauthResult {
+  success: boolean;
+  resultCode?: string;
+  message?: string;
+  id?: string;
+  referencedId?: string;
 }
 
 export interface PaymentMethodOption {
   provider: PaymentProvider;
   label: string;
   description: string;
+  /** Peach PA is active for single-item checkouts: authorise now, capture at accept. */
+  preauth?: boolean;
 }
 
 export interface RefundResult {
@@ -170,11 +182,23 @@ export class PaymentRailsService {
     }
     if (provider === PaymentProvider.YOCO) return this.yoco.isUsable();
     if (provider === PaymentProvider.PEACH) {
-      return (
-        allowed.includes(PaymentProvider.PEACH) &&
-        this.peach.isCheckoutConfigured() &&
-        (await this.settings.get(FLAGS.peachPayinEnabled))
-      );
+      if (
+        !allowed.includes(PaymentProvider.PEACH) ||
+        !this.peach.isCheckoutConfigured() ||
+        !(await this.settings.get(FLAGS.peachPayinEnabled))
+      ) {
+        return false;
+      }
+      // Never show card checkout when PA is switched on without the Card API
+      // credentials it needs: the checkout would be refused anyway, and
+      // falling back to an immediate charge would break the buyer promise.
+      if (
+        (await this.settings.get(FLAGS.peachPreauthEnabled)) &&
+        !this.peach.isCardApiConfigured()
+      ) {
+        return false;
+      }
+      return true;
     }
     return false;
   }
@@ -201,7 +225,13 @@ export class PaymentRailsService {
     for (const provider of this.payInAllowlist()) {
       if (!(await this.isPayInEnabled(provider))) continue;
       const rail = KNOWN_PAYIN_RAILS.find((k) => k.provider === provider);
-      if (rail) methods.push({ ...rail.option });
+      if (rail) {
+        const preauth =
+          rail.provider === PaymentProvider.PEACH &&
+          (await this.settings.get(FLAGS.peachPreauthEnabled)) &&
+          this.peach.isCardApiConfigured();
+        methods.push({ ...rail.option, ...(preauth ? { preauth: true } : {}) });
+      }
     }
     return methods;
   }
@@ -215,6 +245,12 @@ export class PaymentRailsService {
       expirySeconds?: number;
       /** Extra gateway metadata. Only Yoco consumes it today. */
       metadata?: Record<string, string>;
+      /**
+       * Ask the rail to authorise now and capture later (Peach PA). Honoured
+       * only when the `peach_preauth_enabled` setting is ON and the Card API
+       * credentials are configured. Ignored by the other rails.
+       */
+      preauth?: boolean;
     },
   ): Promise<NormalizedCheckout> {
     if (!(await this.isPayInEnabled(provider))) {
@@ -246,11 +282,23 @@ export class PaymentRailsService {
       };
     }
     if (provider === PaymentProvider.PEACH) {
+      const usePreauth =
+        params.preauth === true &&
+        (await this.settings.get(FLAGS.peachPreauthEnabled));
+      if (usePreauth && !this.peach.isCardApiConfigured()) {
+        this.logger.error(
+          'peach_preauth_enabled is ON but PEACH_S2S_ENTITY_ID / PEACH_S2S_ACCESS_TOKEN are missing — refusing card checkout instead of charging immediately',
+        );
+        throw new ServiceUnavailableException(
+          'Card payments are temporarily unavailable — please try again shortly.',
+        );
+      }
       const checkout = await this.peach.createCheckout({
         amountZarCents: params.amountZarCents,
         merchantTransactionId: params.merchantTransactionId,
         shopperResultUrl: params.returnUrl,
         notificationUrl: this.publicWebhookUrl('/payments/webhook/peach'),
+        preauth: usePreauth,
       });
       return {
         provider,
@@ -304,6 +352,7 @@ export class PaymentRailsService {
         amountCents: status.amountCents,
         currency: 'ZAR',
         isSuccess: status.isSuccess,
+        paymentType: status.paymentType,
       };
     }
     const status = await this.ozow.getPaymentStatus(checkoutId);
@@ -333,6 +382,44 @@ export class PaymentRailsService {
       return this.peach.refundPayment(paymentId, amountZarCents);
     }
     return this.ozow.refundPayment(paymentId, amountZarCents);
+  }
+
+  /** Capture a Peach pre-authorisation. Only Peach supports PA today. */
+  async capturePreauth(
+    provider: PaymentProvider,
+    paId: string,
+    amountZarCents: number,
+  ): Promise<PreauthResult> {
+    if (provider !== PaymentProvider.PEACH) {
+      return { success: false, resultCode: 'PREAUTH_UNSUPPORTED' };
+    }
+    return this.peach.capturePreauth(paId, amountZarCents);
+  }
+
+  /** Reverse an uncaptured Peach pre-authorisation. */
+  async reversePreauth(
+    provider: PaymentProvider,
+    paId: string,
+    amountZarCents?: number,
+  ): Promise<PreauthResult> {
+    if (provider !== PaymentProvider.PEACH) {
+      return { success: false, resultCode: 'PREAUTH_UNSUPPORTED' };
+    }
+    return this.peach.reversePreauth(paId, amountZarCents);
+  }
+
+  /**
+   * Recovery lookup for a lost/ambiguous Card API capture/reversal response.
+   * Returns the successful transaction of that type, or null.
+   */
+  async findSuccessfulPreauthTransaction(
+    merchantReference: string,
+    paymentType: 'CP' | 'RV',
+  ): Promise<{ id: string; referencedId?: string } | null> {
+    return this.peach.findSuccessfulCardTransaction(
+      merchantReference,
+      paymentType,
+    );
   }
 
   /** Public /api origin, used by providers that need a server-to-server

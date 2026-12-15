@@ -37,6 +37,19 @@ export const FLAGS = {
     parse: (s) => s === 'true' || s === '1',
   } as FlagDefinition<boolean>,
   /**
+   * Peach card pre-authorisation (PA). ON = single-item Peach card checkouts
+   * authorise the buyer's card at checkout and capture it only when the seller
+   * accepts within 48h; a reject, cancellation or the 48h no-accept sweep
+   * reverses the hold. OFF = card checkout charges immediately (DB), the
+   * historical behaviour. Requires the Card API S2S credentials
+   * (PEACH_S2S_ENTITY_ID / PEACH_S2S_ACCESS_TOKEN) to be configured.
+   */
+  peachPreauthEnabled: {
+    key: 'peach_preauth_enabled',
+    default: false,
+    parse: (s) => s === 'true' || s === '1',
+  } as FlagDefinition<boolean>,
+  /**
    * Peach seller payouts. OFF leaves Peach-paid transactions in the due queue
    * with a visible skip reason; it never routes them to Ozow.
    *

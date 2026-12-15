@@ -11,6 +11,12 @@ export interface PaymentMethodOption {
   provider: PaymentProvider;
   label: string;
   description: string;
+  /**
+   * True when the backend will send a single-item Peach card checkout through
+   * pre-authorisation: the card is authorised now and charged only when the
+   * seller accepts within 48h. Multi-item cart orders do not use this.
+   */
+  preauth?: boolean;
 }
 
 /**

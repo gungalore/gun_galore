@@ -1,4 +1,4 @@
-﻿// THE single source of truth for how this platform names itself.
+// THE single source of truth for how this platform names itself.
 //
 // The site trades as ALL OUTDOOR and the registered company IS
 // ALLOUTDOOR (PTY) LTD, reg 2026/639713/07 — a NEW entity registered at CIPC
@@ -102,4 +102,4 @@ export const SITE_URL =
  * instruction survive the card.
  */
 export const PAYMENT_TRUST_POINT =
-  'Sellers are only paid once you confirm delivery';
+  'Sellers are only paid once delivery is confirmed, or 48 hours after a courier delivery if no issue is raised';

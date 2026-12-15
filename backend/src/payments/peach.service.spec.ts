@@ -500,3 +500,169 @@ describe('PeachService.getPayoutStatus — the endpoint Peach actually documents
     expect(r?.status).toBe('processing');
   });
 });
+
+describe('PeachService pre-authorisation + Card API (fetch mocked)', () => {
+  const OLD_FETCH = global.fetch;
+  afterEach(() => {
+    global.fetch = OLD_FETCH;
+  });
+
+  function svc(over: Record<string, any> = {}): PeachService {
+    const s = Object.create(PeachService.prototype) as Record<string, any>;
+    Object.assign(s, {
+      isConfigured: true,
+      entityId: 'e'.repeat(32),
+      checkoutHost: 'https://checkout.example',
+      cardHost: 'https://card.example',
+      cardApiConfigured: true,
+      s2sEntityId: 's'.repeat(32),
+      s2sAccessToken: 's2s-token',
+      logger: { warn: jest.fn(), error: jest.fn(), log: jest.fn() },
+      ...over,
+    });
+    s.getToken = async () => 'tok';
+    return s as PeachService;
+  }
+
+  it('creates a PA checkout locked to CARD with forceDefaultMethod', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        checkoutId: 'pa-chk',
+        redirectUrl: 'https://pay.example/pa-chk',
+      }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    await svc().createCheckout({
+      amountZarCents: 15_000,
+      merchantTransactionId: 'tx_abcdefgh',
+      shopperResultUrl: 'https://alloutdoor.co.za/checkout/complete',
+      preauth: true,
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, any];
+    const body = JSON.parse(init.body);
+    expect(body.paymentType).toBe('PA');
+    expect(body.defaultPaymentMethod).toBe('CARD');
+    expect(body.forceDefaultMethod).toBe('true');
+    expect(body.amount).toBe(150);
+  });
+
+  it('captures with the S2S bearer + entityId and parses the capture id', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          id: 'cp-1',
+          referencedId: 'pa-1',
+          paymentType: 'CP',
+          result: { code: '000.100.110', description: 'ok' },
+        }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const r = await svc().capturePreauth('pa-1', 15_000);
+
+    expect(r).toMatchObject({
+      success: true,
+      id: 'cp-1',
+      referencedId: 'pa-1',
+      resultCode: '000.100.110',
+    });
+    const [url, init] = fetchMock.mock.calls[0] as [string, any];
+    expect(url).toBe('https://card.example/v1/payments/pa-1');
+    expect(init.headers.Authorization).toBe('Bearer s2s-token');
+    const body = new URLSearchParams(init.body);
+    expect(body.get('entityId')).toBe('s'.repeat(32));
+    expect(body.get('paymentType')).toBe('CP');
+    expect(body.get('amount')).toBe('150.00');
+    expect(body.get('currency')).toBe('ZAR');
+  });
+
+  it('reverses a full PA with no amount/currency and reports a decline as failure', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            id: 'rv-1',
+            referencedId: 'pa-1',
+            paymentType: 'RV',
+            result: { code: '000.100.110', description: 'ok' },
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        text: async () =>
+          JSON.stringify({
+            result: { code: '800.100.152', description: 'declined' },
+          }),
+      });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const ok = await svc().reversePreauth('pa-1');
+    expect(ok.success).toBe(true);
+    const [, init] = fetchMock.mock.calls[0] as [string, any];
+    const body = new URLSearchParams(init.body);
+    expect(body.get('paymentType')).toBe('RV');
+    expect(body.get('amount')).toBeNull();
+    expect(body.get('currency')).toBeNull();
+
+    const fail = await svc().reversePreauth('pa-1');
+    expect(fail.success).toBe(false);
+    expect(fail.resultCode).toBe('800.100.152');
+  });
+
+  it('recovers the successful CP record by merchant reference', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        records: [
+          {
+            id: 'cp-failed',
+            paymentType: 'CP',
+            result: { code: '800.100.152' },
+          },
+          {
+            id: 'cp-ok',
+            paymentType: 'CP',
+            amount: '150.00',
+            result: { code: '000.100.110' },
+          },
+        ],
+      }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const r = await svc().findSuccessfulCardTransaction('GGREF123', 'CP');
+    expect(r).toMatchObject({ id: 'cp-ok', amountCents: 15_000 });
+    const url = String(fetchMock.mock.calls[0][0]);
+    expect(url).toContain('/v3/query?');
+    expect(url).toContain('merchantTransactionId=GGREF123');
+  });
+
+  it('returns paymentType from the Checkout status read (used to detect PA)', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: 'pa-1',
+        merchantTransactionId: 'GGREF123',
+        amount: '150.00',
+        paymentType: 'PA',
+        result: { code: '000.100.110' },
+      }),
+    }) as unknown as typeof fetch;
+
+    const r = await svc().getPaymentStatus('chk-1');
+    expect(r.paymentType).toBe('PA');
+    expect(r.isSuccess).toBe(true);
+  });
+});

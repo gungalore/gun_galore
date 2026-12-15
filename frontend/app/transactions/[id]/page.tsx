@@ -758,7 +758,7 @@ export default async function TransactionPage({
                   Have you received the item?
                 </p>
                 <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)' }}>
-                  Confirming releases payment to the seller and is final. If it has not arrived, raise a dispute instead — payment stays held while we review the tracking.
+                  Confirming releases payment to the seller and is final. If it has not arrived, raise a dispute instead — payment stays held while we review the tracking. If you don&apos;t confirm or raise a dispute within 48 hours of delivery, payment is released automatically.
                 </p>
                 <ConfirmDeliveryButton transactionId={tx.id} />
               </div>
@@ -1260,7 +1260,7 @@ export default async function TransactionPage({
                   <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
                     {tx.shippingMethod === 'DEALER_TRANSFER'
                       ? "Once you've transferred the firearm to the receiving dealer, confirm dispatch here, then upload the SAPS 534 + stock-in photos. Payment is released once that transfer is verified."
-                      : "Once you've handed the item to the courier, confirm dispatch here. Payment is released after the buyer confirms delivery."}
+                      : "Once you've handed the item to the courier, confirm dispatch here. Payment is released after the buyer confirms delivery, or automatically 48 hours after delivery if no issue is raised."}
                   </p>
                 </>
               )}

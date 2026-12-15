@@ -801,6 +801,17 @@ export function OfferCheckoutForm({
         value={paymentProvider}
         onChange={setPaymentProvider}
       />
+      {paymentProvider === 'PEACH' &&
+        paymentMethods.some((m) => m.provider === 'PEACH' && m.preauth) && (
+          <p
+            className="text-xs"
+            style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
+          >
+            Your card will be authorised now. You&apos;ll only be charged when
+            the seller accepts within 48 hours. If they don&apos;t accept, the
+            hold is released and you&apos;re not charged.
+          </p>
+        )}
       {!paymentLoading &&
         (paymentProvider == null || paymentMethods.length === 0) && (
           <p
@@ -864,4 +875,3 @@ function SummaryLine({
     </div>
   );
 }
-

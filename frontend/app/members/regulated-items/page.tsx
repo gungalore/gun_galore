@@ -121,7 +121,7 @@ export default function RegulatedItemsAnnexPage() {
       <ul>
         <li>verifying the Seller&apos;s identity via a government ID document check and selfie face-match before any payout is released;</li>
         <li>maintaining the directory of SAPS-licensed dealers members may choose from at checkout;</li>
-        <li>holding the buyer&apos;s payment until the transfer is verified — on a Private Arrangement, until the Buyer confirms receipt or five days pass (paragraph 11);</li>
+        <li>holding the buyer&apos;s payment until the transfer is verified — on a Private Arrangement, until the Buyer confirms receipt or five days after the seller accepts the order (paragraph 11);</li>
         <li>recording the transaction for audit and providing those records to SAPS or another competent authority where compelled by valid legal process.</li>
       </ul>
       <p>
@@ -399,8 +399,8 @@ export default function RegulatedItemsAnnexPage() {
         advance</strong> to that option being shown on the listing.
       </p>
       <ul>
-        <li>Payment is captured at checkout and <strong>held</strong>. The funds-held mechanism applies: the Seller is paid when the Buyer confirms receipt of the item, or automatically five (5) days after payment if the Buyer has not reported that the item was never handed over. Either party may report a non-delivery before release, which holds the payment for review — see paragraph 13. A condition or description complaint does not hold the payment.</li>
-        <li>The parties&apos; contact details are revealed to each other on payment so the meet can be coordinated. That sharing happens only with the Seller&apos;s recorded consent — see paragraph 21.</li>
+        <li>Payment is captured at checkout and <strong>held</strong>. The funds-held mechanism applies: the Seller is paid when the Buyer confirms receipt of the item, or automatically five (5) days after the seller accepts the order (which also reveals the contact details) if the Buyer has not reported that the item was never handed over. Either party may report a non-delivery before release, which holds the payment for review — see paragraph 13. A condition or description complaint does not hold the payment.</li>
+        <li>The parties&apos; contact details are revealed to each other once the seller accepts the order so the meet can be coordinated. That sharing happens only with the Seller&apos;s recorded consent — see paragraph 21.</li>
       </ul>
       <p>
         Private Arrangement is intended for cases where both parties
@@ -448,8 +448,8 @@ export default function RegulatedItemsAnnexPage() {
         For a firearm, therefore, confirmation of delivery is not the
         payout trigger; verification of the completed dealer transfer
         is. On a Private Arrangement, the payment is held until the
-        Buyer confirms receipt (or five days after payment if the Buyer
-        has not reported a non-delivery) — paragraph 11.
+        Buyer confirms receipt (or five days after the seller accepts the
+        order if the Buyer has not reported a non-delivery) — paragraph 11.
       </p>
       <p>
         Refunds follow the same rule as the rest of the Platform. We
@@ -518,8 +518,8 @@ export default function RegulatedItemsAnnexPage() {
           Where a transaction uses the Private Arrangement transfer
           option, payment is captured at checkout and held: the Seller
           is paid when the Buyer confirms receipt of the item, or five
-          (5) days after payment if the Buyer has not reported that the
-          item was never handed over. Either party may report a
+          (5) days after the seller accepts the order if the Buyer has
+          not reported that the item was never handed over. Either party may report a
           non-delivery before release, which holds the payment for
           review. See paragraph 11 above and section 7 of the Terms of
           Service for the binding text.

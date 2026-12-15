@@ -23,6 +23,7 @@ import {
 import { OzowService, OzowPaymentResult, ozowErrorDetail } from './ozow.service';
 import { PeachService } from './peach.service';
 import { PaymentRailsService } from './payment-rails.service';
+import { isOpenPeachPreauth } from './peach-preauth';
 import { evaluateBanvMatches, banvFlagsSummary } from './peach-banks';
 import { decryptSaIdNumber } from '../common/id-crypto';
 import { FraudRiskService } from './fraud-risk.service';
@@ -166,6 +167,8 @@ interface GatewayPaymentResult {
   currency: string;
   merchantTransactionId: string;
   isSuccess: boolean;
+  /** Peach Checkout V2 paymentType ("DB" / "PA"); only Peach supplies it. */
+  paymentType?: string;
 }
 
 @Injectable()
@@ -1655,6 +1658,7 @@ export class TransactionsService {
         amountZarCents: buyerTotal,
         merchantTransactionId: tx.id,
         returnUrl: resultUrl,
+        preauth: true,
         // Every attempt gets the REMAINING time to its absolute deadline, so
         // starting checkout at hour 23 cannot buy another full 24 hours.
         expirySeconds: Math.max(
@@ -2552,6 +2556,7 @@ export class TransactionsService {
           currency: 'ZAR',
           merchantTransactionId: tx.id,
           isSuccess: true,
+          paymentType: status.paymentType,
         };
         // markPaid binds tx-id + exact amount. A rejection here means money is
         // sitting at Ozow that doesn't match the order (over/under/partial pay,
@@ -2682,6 +2687,7 @@ export class TransactionsService {
       currency: 'ZAR',
       merchantTransactionId: status.merchantReference ?? '',
       isSuccess: true,
+      paymentType: status.paymentType,
     };
   }
 
@@ -2710,6 +2716,24 @@ export class TransactionsService {
       },
     });
     if (!order) throw new NotFoundException('Order not found');
+    // Pre-authorisation is implemented for single-item checkouts only. An
+    // order-level PA would need per-line captures/reversals; fail closed rather
+    // than mark children "paid" against money that was never captured.
+    if (result.paymentType === 'PA') {
+      await this.prisma.adminAlert
+        .create({
+          data: {
+            type: 'ORDER_PREAUTH_UNSUPPORTED',
+            referenceId: order.id,
+            urgent: true,
+            context: `A pre-authorisation (PA) was reported for multi-item order ${order.id}, which this release does not support. The order was NOT marked paid; capture/reverse the authorisation manually.`,
+          },
+        })
+        .catch(() => undefined);
+      throw new BadRequestException(
+        'Card pre-authorisation is not available for multi-item orders.',
+      );
+    }
     if (result.amount !== order.buyerTotal) {
       this.logger.error(
         `markOrderPaid REJECTED: gateway amount=${result.amount}c != order total ${order.buyerTotal}c for ${order.id}`,
@@ -3671,6 +3695,7 @@ export class TransactionsService {
             currency: 'ZAR',
             merchantTransactionId: tx.id,
             isSuccess: true,
+            paymentType: status.paymentType,
           },
           tx.listing,
           tx.buyerTotal,
@@ -3699,6 +3724,7 @@ export class TransactionsService {
               merchantTransactionId: tx.id,
               returnUrl: `${frontendUrl}/checkout/complete?transactionId=${tx.id}`,
               expirySeconds: remainingSeconds,
+              preauth: true,
             },
           );
           await this.prisma.transaction.update({
@@ -3740,6 +3766,7 @@ export class TransactionsService {
       merchantTransactionId: tx.id,
       returnUrl: `${frontendUrl}/checkout/complete?transactionId=${tx.id}`,
       expirySeconds: remainingSeconds,
+      preauth: true,
     });
     await this.prisma.transaction.update({
       where: { id: tx.id },
@@ -4072,6 +4099,8 @@ export class TransactionsService {
       merchantTransactionId: string;
       returnUrl: string;
       expirySeconds?: number;
+      /** Single-item Peach checkout: authorise now, capture at seller accept. */
+      preauth?: boolean;
     },
   ) {
     const p = provider ?? PaymentProvider.OZOW;
@@ -4113,14 +4142,52 @@ export class TransactionsService {
    * Refund on the rail that captured the payment. Used by the seller-reject,
    * buyer-cancel, dispatch-SLA and admin refund paths. A missing provider is
    * a legacy Ozow row. CALLERS MUST HAVE ALREADY CHECKED gatewayPaymentId.
+   *
+   * For an uncaptured Peach pre-authorisation this is NOT a refund: Peach
+   * rejects RF on a PA. It reverses (RV) the hold instead, and returns
+   * `reversed: true` so callers can use the correct buyer copy. Callers must
+   * only route full-balance operations here while the PA is open — the reversal
+   * is all-or-nothing (no fee can be captured from an authorisation).
    */
   async refundOnRail(
-    tx: { paymentProvider?: PaymentProvider | null; gatewayPaymentId: string },
+    tx: {
+      id?: string;
+      paymentProvider?: PaymentProvider | null;
+      gatewayPaymentId: string;
+      gatewayMerchantRef?: string | null;
+      peachPreauthAuthorisedAt?: Date | null;
+      peachPreauthCapturedAt?: Date | null;
+      peachPreauthCaptureId?: string | null;
+      peachPreauthReversedAt?: Date | null;
+    },
     amountZarCents: number,
-  ): Promise<{ success: boolean; resultCode?: string; message?: string }> {
+  ): Promise<{
+    success: boolean;
+    resultCode?: string;
+    message?: string;
+    reversed?: boolean;
+  }> {
     const provider = tx.paymentProvider ?? PaymentProvider.OZOW;
+    if (isOpenPeachPreauth(tx)) {
+      const res = await this.reversePreauthAndStamp(tx);
+      return {
+        success: res.success,
+        resultCode: res.resultCode,
+        message: res.message,
+        reversed: res.success,
+      };
+    }
+    // A captured Peach pre-authorisation is refunded against its CAPTURE id
+    // (Peach's documented target); fall back to the stored payment id for
+    // ordinary DB payments or legacy rows without a capture id.
+    const refundId =
+      provider === PaymentProvider.PEACH &&
+      tx.peachPreauthCapturedAt &&
+      tx.peachPreauthCaptureId
+        ? tx.peachPreauthCaptureId
+        : tx.gatewayPaymentId;
     if (this.rails) {
-      return this.rails.refund(provider, tx.gatewayPaymentId, amountZarCents);
+      return this.rails.refund(provider, refundId, amountZarCents);
     }
     if (provider !== PaymentProvider.OZOW) {
       return {
@@ -4130,6 +4197,202 @@ export class TransactionsService {
       };
     }
     return this.ozow.refundPayment(tx.gatewayPaymentId, amountZarCents);
+  }
+
+  // ─── Peach pre-authorisation capture / reversal helpers ───────────
+  // Capture is called from acceptTransaction (seller acceptance). Reversal is
+  // called from refundOnRail, the 48h stale-accept sweep and admin/cancel
+  // paths. Both may recover from a lost response by querying the Card API for
+  // the successful CP/RV against the minted merchant reference.
+  private async capturePreauthOnAccept(tx: {
+    id: string;
+    paymentProvider?: PaymentProvider | null;
+    gatewayPaymentId: string | null;
+    gatewayMerchantRef?: string | null;
+    buyerTotal: number;
+    peachPreauthAuthorisedAt?: Date | null;
+    peachPreauthCapturedAt?: Date | null;
+    peachPreauthReversedAt?: Date | null;
+  }): Promise<void> {
+    if (!isOpenPeachPreauth(tx)) return;
+    if (!tx.gatewayPaymentId) {
+      await this.prisma.adminAlert
+        .create({
+          data: {
+            type: 'PEACH_PREAUTH_CAPTURE_FAILED',
+            referenceId: tx.id,
+            urgent: true,
+            context:
+              'Seller tried to accept a card sale but the pre-authorisation has no stored payment id. The buyer was NOT charged; manual capture/reversal required.',
+          },
+        })
+        .catch(() => undefined);
+      throw new BadRequestException(
+        'We could not charge the card for this sale — support has been alerted.',
+      );
+    }
+    let res: { success: boolean; resultCode?: string; message?: string; id?: string } =
+      this.rails
+        ? await this.rails.capturePreauth(
+            PaymentProvider.PEACH,
+            tx.gatewayPaymentId,
+            tx.buyerTotal,
+          )
+        : this.peach
+          ? await this.peach.capturePreauth(
+              tx.gatewayPaymentId,
+              tx.buyerTotal,
+            )
+          : {
+              success: false,
+              resultCode: 'PEACH_NOT_CONFIGURED',
+              message: 'Peach is not configured on this instance.',
+            };
+    if (!res.success && tx.gatewayMerchantRef) {
+      // A retry can be rejected because an earlier attempt actually captured
+      // the PA but its response was lost. Recover the capture id by reference.
+      const recovered = this.rails
+        ? await this.rails.findSuccessfulPreauthTransaction(
+            tx.gatewayMerchantRef,
+            'CP',
+          )
+        : await this.peach?.findSuccessfulCardTransaction(
+            tx.gatewayMerchantRef,
+            'CP',
+          );
+      if (recovered?.id) {
+        res = {
+          success: true,
+          resultCode: 'RECOVERED',
+          id: recovered.id,
+        };
+      }
+    }
+    if (!res.success) {
+      this.logger.error(
+        `Peach pre-auth capture failed for ${tx.id} (${res.resultCode ?? '?'}): ${res.message ?? ''}`,
+      );
+      await this.prisma.adminAlert
+        .create({
+          data: {
+            type: 'PEACH_PREAUTH_CAPTURE_FAILED',
+            referenceId: tx.id,
+            urgent: true,
+            context: `Seller tried to accept ${tx.id}, but the Peach pre-authorisation capture failed (${res.resultCode ?? 'unknown'} ${res.message ?? ''}). The buyer was NOT charged and the sale was not accepted. The 48h sweep will reverse the hold if it is not retried.`,
+          },
+        })
+        .catch(() => undefined);
+      throw new BadRequestException(
+        'We could not charge the card for this sale — support has been alerted. Nothing has been charged; please try again shortly.',
+      );
+    }
+    try {
+      await this.prisma.transaction.update({
+        where: { id: tx.id },
+        data: {
+          peachPreauthCapturedAt: new Date(),
+          ...(res.id ? { peachPreauthCaptureId: res.id } : {}),
+        },
+      });
+    } catch (err) {
+      this.logger.error(
+        `Peach pre-auth capture succeeded for ${tx.id} but the transaction could not be updated: ${(err as Error).message}`,
+      );
+      await this.prisma.adminAlert
+        .create({
+          data: {
+            type: 'PEACH_PREAUTH_CAPTURE_STAMP_FAILED',
+            referenceId: tx.id,
+            urgent: true,
+            context: `Peach captured ${tx.buyerTotal}c for ${tx.id} (capture ${res.id ?? 'unknown'}) but recording it failed: ${(err as Error).message}. The sale was not accepted; support must reconcile before retrying.`,
+          },
+        })
+        .catch(() => undefined);
+      throw new BadRequestException(
+        'The card was charged but the order could not be updated — support has been alerted.',
+      );
+    }
+  }
+
+  private async reversePreauthWithRecovery(tx: {
+    paymentProvider?: PaymentProvider | null;
+    gatewayPaymentId: string;
+    gatewayMerchantRef?: string | null;
+  }): Promise<{
+    success: boolean;
+    resultCode?: string;
+    message?: string;
+    id?: string;
+  }> {
+    let res: { success: boolean; resultCode?: string; message?: string; id?: string } =
+      this.rails
+        ? await this.rails.reversePreauth(
+            PaymentProvider.PEACH,
+            tx.gatewayPaymentId,
+          )
+        : this.peach
+          ? await this.peach.reversePreauth(tx.gatewayPaymentId)
+          : {
+              success: false,
+              resultCode: 'PEACH_NOT_CONFIGURED',
+              message: 'Peach is not configured on this instance.',
+            };
+    if (!res.success && tx.gatewayMerchantRef) {
+      const recovered = this.rails
+        ? await this.rails.findSuccessfulPreauthTransaction(
+            tx.gatewayMerchantRef,
+            'RV',
+          )
+        : await this.peach?.findSuccessfulCardTransaction(
+            tx.gatewayMerchantRef,
+            'RV',
+          );
+      if (recovered?.id) {
+        res = { success: true, resultCode: 'RECOVERED', id: recovered.id };
+      }
+    }
+    return res;
+  }
+
+  private async reversePreauthAndStamp(tx: {
+    id?: string;
+    paymentProvider?: PaymentProvider | null;
+    gatewayPaymentId: string;
+    gatewayMerchantRef?: string | null;
+  }): Promise<{
+    success: boolean;
+    resultCode?: string;
+    message?: string;
+    id?: string;
+  }> {
+    const res = await this.reversePreauthWithRecovery(tx);
+    if (!res.success) return res;
+    if (tx.id) {
+      try {
+        await this.prisma.transaction.update({
+          where: { id: tx.id },
+          data: {
+            peachPreauthReversedAt: new Date(),
+            ...(res.id ? { peachPreauthReverseId: res.id } : {}),
+          },
+        });
+      } catch (err) {
+        this.logger.error(
+          `Peach pre-auth reversal succeeded for ${tx.id} but the transaction could not be updated: ${(err as Error).message}`,
+        );
+        await this.prisma.adminAlert
+          .create({
+            data: {
+              type: 'PEACH_PREAUTH_REVERSAL_STAMP_FAILED',
+              referenceId: tx.id,
+              urgent: true,
+              context: `Peach reversed the authorisation for ${tx.id} (reversal ${res.id ?? 'unknown'}) but recording it failed: ${(err as Error).message}. The buyer was NOT charged; support should reconcile the row.`,
+            },
+          })
+          .catch(() => undefined);
+      }
+    }
+    return res;
   }
 
   // ------------------------------------------------------------------
@@ -4473,6 +4736,7 @@ export class TransactionsService {
           currency: 'ZAR',
           merchantTransactionId: tx.id,
           isSuccess: true,
+          paymentType: status.paymentType,
         },
         tx.listing,
         tx.buyerTotal,
@@ -5950,6 +6214,24 @@ export class TransactionsService {
     if (tx.rejectedAt) {
       throw new BadRequestException('Transaction already rejected');
     }
+    if (tx.peachPreauthReversedAt) {
+      throw new BadRequestException(
+        'This sale was cancelled because it was not accepted in time — the card hold has been released and the buyer was not charged.',
+      );
+    }
+    if (isOpenPeachPreauth(tx) && tx.paymentStatus !== 'HELD') {
+      throw new BadRequestException(
+        'This card payment is only pre-authorised and the order is not in an acceptable state. Nothing has been charged; do not accept it.',
+      );
+    }
+    if (
+      isOpenPeachPreauth(tx) &&
+      (!tx.acceptDeadlineAt || tx.acceptDeadlineAt.getTime() <= Date.now())
+    ) {
+      throw new BadRequestException(
+        'The 48-hour acceptance window has closed — the card hold is being released and the buyer will not be charged, so this sale can no longer be accepted.',
+      );
+    }
     if (tx.acceptedAt) {
       // Idempotent — already-accepted is a successful no-op.
       return tx;
@@ -5991,6 +6273,12 @@ export class TransactionsService {
         collectionWindow: schedule?.collectionWindow,
       };
     }
+
+    // A Peach pre-authorisation has not moved money yet: accepting the sale
+    // captures the full authorised amount FIRST. If the capture fails, the
+    // sale is not accepted and the seller can retry while the 48h window is
+    // open; otherwise the timeout sweep reverses the hold.
+    await this.capturePreauthOnAccept(tx);
 
     const stamp = await this._stampAcceptAndBook(transactionId, tx, schedule);
     const updated =
@@ -6282,6 +6570,7 @@ export class TransactionsService {
         'Sale rejection could not be claimed — its state changed. Reload and try again.',
       );
     }
+    const preauthReversal = isOpenPeachPreauth(tx);
 
     const clearRejectClaim = async () => {
       await this.prisma.transaction
@@ -6301,8 +6590,14 @@ export class TransactionsService {
         ? { success: true as const, resultCode: 'ALREADY_REFUNDED' }
         : await this.refundOnRail(
             {
+              id: tx.id,
               paymentProvider: tx.paymentProvider,
               gatewayPaymentId: tx.gatewayPaymentId!,
+              gatewayMerchantRef: tx.gatewayMerchantRef,
+              peachPreauthAuthorisedAt: tx.peachPreauthAuthorisedAt,
+              peachPreauthCapturedAt: tx.peachPreauthCapturedAt,
+              peachPreauthCaptureId: tx.peachPreauthCaptureId,
+              peachPreauthReversedAt: tx.peachPreauthReversedAt,
             },
             refundableCents,
           );
@@ -6401,7 +6696,7 @@ export class TransactionsService {
     // the seller's fault (the strike matrix above decides that — a
     // BUYER_SUSPICIOUS rejection is trust review, not a bill). Fire-and-forget
     // for the same reason as the strike: the buyer's refund already committed.
-    if (sellerPaysForSaleReject(saleReasonCode)) {
+    if (sellerPaysForSaleReject(saleReasonCode) && !preauthReversal) {
       void raiseSellerCharge(this.prisma, {
         sellerId: seller.id,
         transactionId,
@@ -6450,6 +6745,9 @@ export class TransactionsService {
       // FLOW-F2 — rail-aware copy: EFT refund via the FNB batch, and flag
       // when we can't pay it until the buyer adds bank details.
       manualEft: PAYMENT_MODE === 'manual',
+      // An uncaptured pre-authorisation is reversed, not refunded: the buyer
+      // was never charged, so the copy must not promise a "refund".
+      preauthReleased: preauthReversal,
       needsBankDetails:
         PAYMENT_MODE === 'manual' &&
         !(
@@ -6735,7 +7033,16 @@ export class TransactionsService {
     }
 
     const refundRes = await this.refundOnRail(
-      { paymentProvider: tx.paymentProvider, gatewayPaymentId: tx.gatewayPaymentId },
+      {
+        id: tx.id,
+        paymentProvider: tx.paymentProvider,
+        gatewayPaymentId: tx.gatewayPaymentId,
+        gatewayMerchantRef: tx.gatewayMerchantRef,
+        peachPreauthAuthorisedAt: tx.peachPreauthAuthorisedAt,
+        peachPreauthCapturedAt: tx.peachPreauthCapturedAt,
+        peachPreauthCaptureId: tx.peachPreauthCaptureId,
+        peachPreauthReversedAt: tx.peachPreauthReversedAt,
+      },
       tx.buyerTotal,
     );
     if (!refundRes.success) {
@@ -6916,7 +7223,14 @@ export class TransactionsService {
         paymentStatus: 'HELD',
       },
       include: {
-        listing: { select: { title: true } },
+        listing: {
+          select: {
+            id: true,
+            title: true,
+            trackInventory: true,
+            listingType: true,
+          },
+        },
         seller: {
           select: {
             email: true,
@@ -6926,6 +7240,14 @@ export class TransactionsService {
             phone: true,
           },
         },
+        buyer: {
+          select: {
+            email: true,
+            firstName: true,
+            phone: true,
+            username: true,
+          },
+        },
       },
       take: 50,
     });
@@ -6933,6 +7255,14 @@ export class TransactionsService {
     let escalated = 0;
     for (const tx of stale) {
       try {
+        if (isOpenPeachPreauth(tx)) {
+          // A card pre-authorisation is only a hold: if the seller never
+          // accepts, the buyer must not be charged. Reverse the hold and close
+          // the sale as cancelled/relisted instead of the legacy
+          // "escalate to admin and leave the money held" path.
+          if (await this.releaseStalePreauth(tx)) escalated += 1;
+          continue;
+        }
         await this.prisma.transaction.update({
           where: { id: tx.id },
           data: { acceptEscalatedAt: new Date() },
@@ -6978,6 +7308,154 @@ export class TransactionsService {
       }
     }
     return { scanned: stale.length, escalated };
+  }
+
+  /**
+   * The 48h accept window lapsed on a Peach pre-authorisation. Reverse the
+   * hold, close the sale as REFUNDED (no money ever moved), relist the item and
+   * tell the buyer they were not charged. The legacy 48h path escalates to an
+   * admin and leaves captured money held — that would break the pre-auth
+   * promise. A reversal failure alerts urgently and stops retrying the sweep
+   * (acceptEscalatedAt), leaving the row for a human.
+   */
+  private async releaseStalePreauth(tx: {
+    id: string;
+    listingId: string;
+    buyerTotal: number;
+    quantity: number | null;
+    gatewayPaymentId: string | null;
+    gatewayMerchantRef: string | null;
+    listing: {
+      id: string;
+      title: string;
+      trackInventory: boolean;
+      listingType: string | null;
+    };
+    buyer: {
+      email: string;
+      firstName: string | null;
+      phone: string | null;
+      username: string | null;
+    };
+    seller: {
+      email: string;
+      firstName: string | null;
+      phone: string | null;
+      username: string | null;
+    };
+  }): Promise<boolean> {
+    const stopRetry = async (reason: string, resCode?: string) => {
+      await this.prisma.transaction
+        .update({
+          where: { id: tx.id },
+          data: { acceptEscalatedAt: new Date() },
+        })
+        .catch(() => undefined);
+      await this.prisma.adminAlert
+        .create({
+          data: {
+            type: 'PEACH_PREAUTH_RELEASE_FAILED',
+            referenceId: tx.id,
+            urgent: true,
+            context: `Pre-authorisation could not be released after the 48h accept window for ${tx.id} (${reason}${resCode ? `, code ${resCode}` : ''}). The buyer was NOT charged; the card hold must be reversed manually. No payout can occur.`,
+          },
+        })
+        .catch(() => undefined);
+    };
+
+    if (!tx.gatewayPaymentId) {
+      await stopRetry('no stored pre-authorisation payment id');
+      return false;
+    }
+    const res = await this.reversePreauthWithRecovery({
+      paymentProvider: PaymentProvider.PEACH,
+      gatewayPaymentId: tx.gatewayPaymentId,
+      gatewayMerchantRef: tx.gatewayMerchantRef,
+    });
+    if (!res.success) {
+      await stopRetry(
+        `reversal failed: ${res.message ?? 'unknown error'}`,
+        res.resultCode,
+      );
+      return false;
+    }
+
+    const now = new Date();
+    const claim = await this.prisma.transaction.updateMany({
+      where: {
+        id: tx.id,
+        paymentStatus: 'HELD',
+        acceptedAt: null,
+        rejectedAt: null,
+        peachPreauthCapturedAt: null,
+        peachPreauthReversedAt: null,
+      },
+      data: {
+        paymentStatus: 'REFUNDED',
+        // Close the buyer's balance: never let the refund batch treat an
+        // uncaptured authorisation as money owed back to the buyer.
+        refundedAmount: tx.buyerTotal,
+        releasedAt: null,
+        cancellationRequestedAt: null,
+        acceptEscalatedAt: now,
+        peachPreauthReversedAt: now,
+        ...(res.id ? { peachPreauthReverseId: res.id } : {}),
+      },
+    });
+    if (claim.count === 0) {
+      // Another sweep/accept/admin action closed the row first. Nothing to do.
+      return false;
+    }
+
+    try {
+      await this.prisma.listing.update({
+        where: { id: tx.listingId },
+        data: reversalListingData(
+          tx.listing.trackInventory ?? false,
+          tx.quantity ?? 1,
+          tx.listing.listingType,
+        ),
+      });
+    } catch (err) {
+      this.logger.error(
+        `Pre-auth release ${tx.id}: listing ${tx.listingId} could not be relisted: ${(err as Error).message}`,
+      );
+      await this.prisma.adminAlert
+        .create({
+          data: {
+            type: 'REFUND_LISTING_REVERSAL_FAILED',
+            referenceId: tx.id,
+            urgent: true,
+            context: `Pre-authorisation for ${tx.id} was released (buyer not charged) but listing ${tx.listingId} could not be restocked/relisted: ${(err as Error).message}`,
+          },
+        })
+        .catch(() => undefined);
+    }
+    void this.shipping.cancelForTransaction(tx.id).catch(() => undefined);
+    void this.tracking.recordInternal(tx.id, 'PREAUTH_RELEASED', {
+      message:
+        'Seller did not accept within 48h — card hold released, buyer not charged',
+    });
+    void this.notifications.resolveByEntity('transaction', tx.id);
+    void this.notifications.saleRejectedBuyer({
+      buyerEmail: tx.buyer.email,
+      buyerName: tx.buyer.firstName ?? tx.buyer.username ?? 'there',
+      buyerPhone: tx.buyer.phone,
+      listingTitle: tx.listing.title,
+      listingId: tx.listingId,
+      transactionId: tx.id,
+      buyerTotal: tx.buyerTotal,
+      reason: 'The seller did not accept within 48 hours.',
+      preauthReleased: true,
+    });
+    void this.notifications.preauthExpiredSeller({
+      sellerEmail: tx.seller.email,
+      sellerName: tx.seller.firstName ?? tx.seller.username ?? 'Seller',
+      sellerPhone: tx.seller.phone,
+      listingTitle: tx.listing.title,
+      transactionId: tx.id,
+    });
+    return true;
   }
 
   // P5.2: stream the platform-booked shipment's waybill/label PDF to the
@@ -7592,10 +8070,63 @@ export class TransactionsService {
       });
     });
 
-    // P6.2 — the buyer just confirmed receipt of ONE physical parcel that
-    // carried the whole consolidated group. Release every OTHER live line that
-    // ships with it (same seller, same parcel, delivered together) so a
-    // multi-item order settles on one confirmation, not one-per-item.
+    await this.afterCourierRelease(tx, now, { buyerConfirmed: true });
+    return { released: true };
+  }
+
+  // ------------------------------------------------------------------
+  // Shared post-guard release block for a COURIER order (HELD → RELEASED
+  // already committed by the caller's atomic CAS).
+  //
+  // `buyerConfirmed: true` is the buyer's own "Confirm delivery": every
+  // sibling in the consolidated parcel is stamped confirmedDeliveryAt /
+  // deliveredAt = now and gets BUYER_CONFIRMED_DELIVERY, exactly as before
+  // this block was extracted.
+  //
+  // `buyerConfirmed: false` is the automatic 48h release. The buyer did NOT
+  // confirm, so confirmedDeliveryAt is NEVER stamped; siblings are released
+  // only if they independently satisfy the same 48h eligibility; and the
+  // timeline records AUTO_RELEASED_AFTER_REVIEW + PAYOUT_RELEASED.
+  //
+  // Every other release side effect is shared: seller totalSales, sibling
+  // group release, Zoho commission/buyer invoices/shipping journal, payout
+  // tracking, seller notification, buyer-notification cleanup and order sync.
+  // ------------------------------------------------------------------
+  private async afterCourierRelease(
+    tx: {
+      id: string;
+      sellerId: string;
+      buyerId: string;
+      orderId: string | null;
+      deliveredAt: Date | null;
+      shipsWithId: string | null;
+    },
+    now: Date,
+    opts: { buyerConfirmed: boolean; autoCutoff?: Date },
+  ): Promise<number> {
+    const transactionId = tx.id;
+    const auto = !opts.buyerConfirmed;
+    const releaseTimelineStatus = auto
+      ? 'AUTO_RELEASED_AFTER_REVIEW'
+      : 'BUYER_CONFIRMED_DELIVERY';
+    // Auto-release eligibility, repeated on every sibling CAS so the group
+    // release can never pay a line that is disputed, cancelled, rejected or
+    // not yet 48h past delivery.
+    const autoEligibility = {
+      shippingMethod: 'COURIER' as const,
+      paidAt: { not: null },
+      acceptedAt: { not: null },
+      dispatchedAt: { not: null },
+      deliveredAt: { not: null, lte: opts.autoCutoff },
+      confirmedDeliveryAt: null,
+      cancellationRequestedAt: null,
+      rejectedAt: null,
+      swapId: null,
+    };
+
+    // P6.2 — one physical parcel can carry a consolidated group. Buyer
+    // confirm releases every other live line in that parcel; the 48h
+    // auto-release does the same for siblings that are themselves eligible.
     const carrierId = tx.shipsWithId ?? transactionId;
     const siblingIds = (
       await this.prisma.transaction.findMany({
@@ -7603,27 +8134,39 @@ export class TransactionsService {
           OR: [{ id: carrierId }, { shipsWithId: carrierId }],
           id: { not: transactionId },
           paymentStatus: 'HELD',
-          paidAt: { not: null },
-          confirmedDeliveryAt: null,
-          swapId: null,
+          ...(auto
+            ? autoEligibility
+            : {
+                paidAt: { not: null },
+                confirmedDeliveryAt: null,
+                swapId: null,
+              }),
         },
         select: { id: true },
       })
     ).map((t) => t.id);
+    let released = 1;
     if (siblingIds.length > 0) {
+      let releasedSiblingIds: string[] = [];
       await this.prisma.$transaction(async (txc) => {
         const rel = await txc.transaction.updateMany({
           where: {
             id: { in: siblingIds },
             paymentStatus: 'HELD',
-            paidAt: { not: null },
-            confirmedDeliveryAt: null,
+            ...(auto
+              ? autoEligibility
+              : {
+                  paidAt: { not: null },
+                  confirmedDeliveryAt: null,
+                }),
           },
           data: {
             paymentStatus: 'RELEASED',
             releasedAt: now,
-            confirmedDeliveryAt: now,
-            deliveredAt: now,
+            // A buyer confirmation stamps receipt on the whole group. An
+            // automatic release must NOT set confirmedDeliveryAt — nobody
+            // confirmed; the 48h review clock simply expired.
+            ...(auto ? {} : { confirmedDeliveryAt: now, deliveredAt: now }),
             shippingStatus: 'DELIVERED',
           },
         });
@@ -7633,22 +8176,55 @@ export class TransactionsService {
             data: { totalSales: { increment: rel.count } },
           });
         }
+        if (!auto) {
+          // Historical buyer-confirm behaviour: every sibling found above is
+          // invoiced / timeline-logged / notified (the loop below).
+          releasedSiblingIds = siblingIds;
+        } else if (rel.count === siblingIds.length) {
+          releasedSiblingIds = siblingIds;
+        } else if (rel.count > 0) {
+          // Partial race: only the rows this transaction actually flipped may
+          // receive release side effects.
+          const moved = await txc.transaction.findMany({
+            where: {
+              id: { in: siblingIds },
+              paymentStatus: 'RELEASED',
+              releasedAt: now,
+            },
+            select: { id: true },
+          });
+          releasedSiblingIds = moved.map((m) => m.id);
+        }
       });
-      for (const sid of siblingIds) {
+      for (const sid of releasedSiblingIds) {
         void this.zohoBooks.createCommissionInvoice(sid);
         void this.zohoBooks.createBuyerInvoice(sid);
         void this.zohoBooks.createShippingCostJournal(sid);
-        void this.tracking.recordInternal(sid, 'BUYER_CONFIRMED_DELIVERY', {
+        void this.tracking.recordInternal(sid, releaseTimelineStatus, {
           occurredAt: now,
         });
         void this.tracking.recordInternal(sid, 'PAYOUT_RELEASED', {
           occurredAt: new Date(now.getTime() + 1),
         });
-        void this.sendReleasedNotification(sid);
+        void this.sendReleasedNotification(sid, auto);
+        // An auto-released sibling was never confirmed by the buyer either —
+        // clear that buyer's "confirm receipt" row so it does not outlive the
+        // released payment. (Buyer confirm keeps its historical single-row
+        // cleanup below.)
+        if (auto) {
+          void this.notifications.resolveByEntity('transaction', sid, {
+            userId: tx.buyerId,
+          });
+        }
       }
+      released += releasedSiblingIds.length;
     }
 
-    this.logger.log(`Transaction ${transactionId} delivery confirmed — payment released`);
+    this.logger.log(
+      auto
+        ? `Transaction ${transactionId} auto-released after 48h review window — payment released`
+        : `Transaction ${transactionId} delivery confirmed — payment released`,
+    );
     // Release is a child state change: advance the order synchronously (the
     // 30-minute sweep is the fallback, not the only path). Covers the
     // consolidated sibling release above too. Never throws.
@@ -7660,26 +8236,175 @@ export class TransactionsService {
     void this.zohoBooks.createCommissionInvoice(transactionId);
     void this.zohoBooks.createBuyerInvoice(transactionId);
     void this.zohoBooks.createShippingCostJournal(transactionId);
-    // Two INTERNAL timeline rows back-to-back: the buyer's explicit
-    // confirmation and the resulting payout. The carrier's tracking
-    // events may also land a COLLECTED_BY_BUYER row but we mark this
-    // one with its own status so the timeline distinguishes "buyer
-    // pressed the button" from "the carrier says it was collected".
-    void this.tracking.recordInternal(transactionId, 'BUYER_CONFIRMED_DELIVERY', {
+    // Two INTERNAL timeline rows back-to-back: the release trigger (buyer
+    // confirmation or the 48h auto-release) and the resulting payout. The
+    // carrier's tracking events may also land a COLLECTED_BY_BUYER row but we
+    // mark this one with its own status so the timeline distinguishes "buyer
+    // pressed the button" from "the carrier says it was collected" and from
+    // "the review window expired".
+    void this.tracking.recordInternal(transactionId, releaseTimelineStatus, {
       occurredAt: now,
     });
     void this.tracking.recordInternal(transactionId, 'PAYOUT_RELEASED', {
       occurredAt: new Date(now.getTime() + 1),
     });
-    void this.sendReleasedNotification(transactionId);
-    // Inbox: buyer just confirmed delivery → clear their
-    // "order_dispatched" notification on this transaction. The seller
-    // gets a new "payment_released" row from sendReleasedNotification
-    // which is dismissible (no further action).
+    void this.sendReleasedNotification(transactionId, auto);
+    // Inbox: the buyer no longer has to confirm (or their confirmation just
+    // landed) → clear their "order_dispatched" notification on this
+    // transaction. The seller gets a new "payment_released" row from
+    // sendReleasedNotification which is dismissible (no further action).
     void this.notifications.resolveByEntity('transaction', transactionId, {
       userId: tx.buyerId,
     });
-    return { released: true };
+    return released;
+  }
+
+  // ------------------------------------------------------------------
+  // 48h automatic release — courier orders only
+  // ------------------------------------------------------------------
+  // Policy: for normal courier orders the carrier has marked DELIVERED, if
+  // the buyer has neither confirmed receipt nor raised a payout-affecting
+  // issue (a non-delivery dispute flips paymentStatus to DISPUTED; a
+  // cancellation request freezes the row) within 48 hours of delivery, the
+  // seller's payment is released automatically so the payout can commence.
+  //
+  // Scope: shippingMethod === 'COURIER' only (this includes Store Pickup,
+  // which ships as COURIER and gets deliveredAt stamped on buyer collection).
+  // DEALER_TRANSFER's SAPS 534 gate, COLLECTION, PRIVATE_ARRANGE (own 5-day
+  // rule) and swap legs are untouched.
+  //
+  // This only makes the payout DUE: it does not call any bank/payout API and
+  // does not touch `auto_payouts_enabled`. The existing auto-payout sweep /
+  // operator batch disburses it under the same switch as any other release.
+  //
+  // Safe against races: each row is claimed by an atomic CAS on the FULL
+  // eligibility predicate (HELD + all timestamps + still unconfirmed /
+  // undisputed / uncancelled / un-rejected / non-swap). If the buyer
+  // confirmed, raised a dispute, requested cancellation or an admin released
+  // first, the CAS matches 0 rows and NOTHING happens. A per-row failure is
+  // logged and does not stop the rest of the pass. Never throws to the cron.
+  async autoReleaseDeliveredCourierOrders(): Promise<{
+    scanned: number;
+    released: number;
+  }> {
+    const AUTO_RELEASE_AFTER_HOURS = 48;
+    const now = new Date();
+    const cutoff = new Date(
+      now.getTime() - AUTO_RELEASE_AFTER_HOURS * 60 * 60 * 1000,
+    );
+    const due = await this.prisma.transaction.findMany({
+      where: {
+        shippingMethod: 'COURIER',
+        paymentStatus: 'HELD',
+        paidAt: { not: null },
+        acceptedAt: { not: null },
+        dispatchedAt: { not: null },
+        deliveredAt: { not: null, lte: cutoff },
+        confirmedDeliveryAt: null,
+        cancellationRequestedAt: null,
+        rejectedAt: null,
+        swapId: null,
+      },
+      select: { id: true },
+      orderBy: [{ deliveredAt: 'asc' }, { id: 'asc' }],
+      take: 200,
+    });
+
+    let released = 0;
+    for (const row of due) {
+      try {
+        released += await this.autoReleaseDeliveredCourierOrder(row.id, cutoff);
+      } catch (err) {
+        this.logger.error(
+          `autoReleaseDeliveredCourierOrders failed for ${row.id}: ${(err as Error).message}`,
+          (err as Error).stack,
+        );
+      }
+    }
+    if (released > 0) {
+      this.logger.log(
+        `Auto-release after 48h: released ${released} of ${due.length} delivered courier order(s)`,
+      );
+    }
+    return { scanned: due.length, released };
+  }
+
+  /**
+   * Claim and release ONE courier order that has passed the 48h review
+   * window. Returns the number of transactions released (0 when the row
+   * moved out of HELD first, or was ineligible on re-read). The caller's
+   * scan is the eligibility filter; the CAS below repeats every predicate so
+   * a race with the buyer, an admin or a cancellation can never release.
+   */
+  private async autoReleaseDeliveredCourierOrder(
+    transactionId: string,
+    cutoff: Date,
+  ): Promise<number> {
+    const tx = await this.prisma.transaction.findUnique({
+      where: { id: transactionId },
+      select: {
+        id: true,
+        sellerId: true,
+        buyerId: true,
+        orderId: true,
+        deliveredAt: true,
+        shipsWithId: true,
+        paymentProvider: true,
+        peachPreauthAuthorisedAt: true,
+        peachPreauthCapturedAt: true,
+        peachPreauthReversedAt: true,
+      },
+    });
+    if (!tx) return 0;
+    // Defence in depth: an open Peach pre-authorisation is a card hold, not
+    // captured money. (Acceptance captures it before dispatch can be marked,
+    // so an eligible courier order should never be in this state — but never
+    // make a payout due against an authorisation.)
+    if (isOpenPeachPreauth(tx)) {
+      this.logger.error(
+        `autoReleaseDeliveredCourierOrder(${transactionId}): open Peach pre-authorisation — refusing to release`,
+      );
+      return 0;
+    }
+
+    const now = new Date();
+    const claimed = await this.prisma.$transaction(async (txc) => {
+      const guard = await txc.transaction.updateMany({
+        where: {
+          id: transactionId,
+          shippingMethod: 'COURIER',
+          paymentStatus: 'HELD',
+          paidAt: { not: null },
+          acceptedAt: { not: null },
+          dispatchedAt: { not: null },
+          deliveredAt: { not: null, lte: cutoff },
+          confirmedDeliveryAt: null,
+          cancellationRequestedAt: null,
+          rejectedAt: null,
+          swapId: null,
+        },
+        data: {
+          paymentStatus: 'RELEASED',
+          releasedAt: now,
+          // deliveredAt stays the carrier's delivery timestamp — this is the
+          // 48h clock that has just matured. confirmedDeliveryAt is NOT set:
+          // the buyer did not confirm.
+          shippingStatus: 'DELIVERED',
+        },
+      });
+      if (guard.count === 0) return false;
+      await txc.user.update({
+        where: { id: tx.sellerId },
+        data: { totalSales: { increment: 1 } },
+      });
+      return true;
+    });
+    if (!claimed) return 0;
+
+    return this.afterCourierRelease(tx, now, {
+      buyerConfirmed: false,
+      autoCutoff: cutoff,
+    });
   }
 
   // ------------------------------------------------------------------
@@ -7746,6 +8471,11 @@ export class TransactionsService {
       throw new BadRequestException(
         'Disputes can only be raised while the payment is held. This transaction is already ' +
           tx.paymentStatus.toLowerCase().replace(/_/g, ' ') + '.',
+      );
+    }
+    if (isOpenPeachPreauth(tx)) {
+      throw new BadRequestException(
+        'The seller has not accepted this order yet, so your card has only been pre-authorised and not charged. Request a cancellation from the order page instead — the hold is released if the seller does not accept within 48 hours.',
       );
     }
     // FLOW-F4 (H16) — only COURIER orders keep the dispatch-first
@@ -7987,6 +8717,11 @@ export class TransactionsService {
           gatewayResultCode: result.resultCode,
           paidAt,
           acceptDeadlineAt,
+          // A Peach PA has authorised the card but moved NO money yet. The
+          // accept path captures it; reject/cancel/48h sweep reverse it.
+          ...(result.paymentType === 'PA'
+            ? { peachPreauthAuthorisedAt: paidAt }
+            : {}),
         },
       });
       if (claim.count === 0) {
@@ -8109,8 +8844,8 @@ export class TransactionsService {
     // stay HELD and the seller MUST accept before any contact details are
     // exchanged. sendSaleNotifications sends that accept request and the
     // buyer's "waiting for the seller" receipt; the accept path reveals the
-    // contacts. The payout releases on buyer receipt (or 5 days after
-    // payment), never before the seller has accepted.
+    // contacts. The payout releases on buyer receipt, or automatically 5 days
+    // after the seller accepted; never before the seller has accepted.
     void this.sendSaleNotifications(txId);
 
     // P5.2 — alert everyone who wishlisted this item that it sold (with a link
@@ -8355,6 +9090,7 @@ export class TransactionsService {
               currency: 'ZAR',
               merchantTransactionId: s.id,
               isSuccess: true,
+              paymentType: status.paymentType,
             },
             { id: s.listing.id, sellerId: s.listing.sellerId },
             s.buyerTotal,
@@ -8485,7 +9221,8 @@ export class TransactionsService {
   // PRIVATE_ARRANGE — funds stay HELD (Phase 4 W2). The seller must accept;
   // only then do we reveal contact details so the parties can meet. The
   // payout releases when the buyer confirms receipt, or automatically 5 days
-  // after payment if nothing disputes. Idempotent.
+  // after the seller accepted (contact details revealed) if nothing disputes.
+  // Idempotent.
   // ------------------------------------------------------------------
   private async sendPrivateArrangeAccepted(txId: string) {
     try {
@@ -8515,7 +9252,7 @@ export class TransactionsService {
       void this.sendPrivateArrangeSellerHandover(txId);
       void this.tracking.recordInternal(txId, 'PRIVATE_ARRANGE_HANDOVER', {
         message:
-          'Seller accepted — contact details exchanged. Funds are held until the buyer confirms receipt (or 5 days after payment).',
+          'Seller accepted — contact details exchanged. Funds are held until the buyer confirms receipt (or 5 days after seller acceptance).',
       });
     } catch (err) {
       this.logger.error(
@@ -8541,6 +9278,14 @@ export class TransactionsService {
     });
     if (!tx) return false;
     if (tx.shippingMethod !== 'PRIVATE_ARRANGE') return false;
+    // Defence in depth: never release (and therefore never pay out) money
+    // for a card payment that is only pre-authorised. Acceptance captures it.
+    if (isOpenPeachPreauth(tx)) {
+      this.logger.error(
+        `releasePrivateArrange(${txId}, ${reason}): payment is an uncaptured Peach pre-authorisation — refusing to release`,
+      );
+      return false;
+    }
 
     const now = new Date();
     const claim = await this.prisma.transaction.updateMany({
@@ -8777,9 +9522,9 @@ export class TransactionsService {
   }
 
   // Cron sweep: (a) 24h follow-up to a silent buyer after the seller's
-  // "delivered" tap; (b) 5-day auto-release to the seller from payment, only
-  // after the seller accepted. Both
-  // atomic-guarded so a concurrent buyer-received/dispute wins.
+  // "delivered" tap; (b) 5-day auto-release to the seller measured from the
+  // seller's acceptance (when contacts are shared). Both are atomic-guarded so
+  // a concurrent buyer-received/dispute wins.
   async sweepPrivateArrange(): Promise<{ reminded: number; released: number }> {
     const now = new Date();
     let reminded = 0;
@@ -8808,15 +9553,19 @@ export class TransactionsService {
       void this.sendPrivateArrangeBuyerReminder(r.id);
     }
 
-    // (b) 5-day auto-release from payment, only after seller acceptance.
+    // (b) 5-day auto-release from seller acceptance (contact details shared),
+    // whichever comes first against the buyer's own receipt. The clock starts
+    // at acceptedAt, not paidAt: a late acceptance must still give the buyer
+    // the full five days from when the parties could actually arrange handover.
     const dueRelease = await this.prisma.transaction.findMany({
       where: {
         shippingMethod: 'PRIVATE_ARRANGE',
         paymentStatus: 'HELD',
         cancellationRequestedAt: null,
-        paidAt: { not: null, lt: new Date(now.getTime() - 5 * 86400_000) },
-        // Never auto-release a sale the seller never accepted.
-        acceptedAt: { not: null },
+        paidAt: { not: null },
+        // Never auto-release a sale the seller never accepted; once accepted,
+        // the five-day clock runs from that acceptance.
+        acceptedAt: { not: null, lt: new Date(now.getTime() - 5 * 86400_000) },
       },
       select: { id: true },
       take: 50,
@@ -9265,7 +10014,10 @@ export class TransactionsService {
     }
   }
 
-  private async sendReleasedNotification(txId: string) {
+  // `auto` is true only for the 48h automatic release: the seller email must
+  // say the review window expired without an issue, NOT that the buyer
+  // confirmed delivery (nobody confirmed).
+  private async sendReleasedNotification(txId: string, auto = false) {
     try {
       const tx = await this.prisma.transaction.findUnique({
         where: { id: txId },
@@ -9279,6 +10031,7 @@ export class TransactionsService {
         listingTitle: tx.listing.title,
         sellerPayout: tx.sellerPayout,
         transactionId: txId,
+        auto,
       });
     } catch (err) {
       this.logger.error(`sendReleasedNotification failed for ${txId}: ${(err as Error).message}`);

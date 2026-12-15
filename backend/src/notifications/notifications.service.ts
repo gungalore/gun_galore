@@ -1334,10 +1334,10 @@ export class NotificationsService {
 </ol>
 <p style="margin: 8px 0; font-size: 13px; color: #666;">Ask the dealer to print in BLOCK LETTERS — that lets our automated check pass instantly. Cursive or unclear writing means a 48-hour human review before payout.</p>`
       : isPrivateArrange
-        ? `${acceptLede}Hi ${b(d.sellerName)}, ${b(d.listingTitle)} sold and the payment is held by us. Meet the buyer, then tap <b>Item delivered</b> — your payout releases when they confirm receipt.`
+        ? `${acceptLede}Hi ${b(d.sellerName)}, ${b(d.listingTitle)} sold and the payment is held by us. Meet the buyer, then tap <b>Item delivered</b> — your payout releases when they confirm receipt, or automatically 5 days after you accept.`
         : isCollection
         ? `${acceptLede}Hi ${b(d.sellerName)}, someone has bought your listing ${b(d.listingTitle)}. Payment is being held safely by ALL Outdoor. This is a <b>collection</b> sale — the buyer collects in person. Their contact details are on the sale page, so arrange the handover with them. Your payment is released as soon as the buyer confirms collection.`
-        : `${acceptLede}Hi ${b(d.sellerName)}, someone has bought your listing ${b(d.listingTitle)}. Payment is being held safely by ALL Outdoor — pack and dispatch as soon as possible. Once the buyer confirms delivery, payment will be released to you automatically.`;
+        : `${acceptLede}Hi ${b(d.sellerName)}, someone has bought your listing ${b(d.listingTitle)}. Payment is being held safely by ALL Outdoor — pack and dispatch as soon as possible. Once the buyer confirms delivery — or 48 hours after delivery with no issue raised — payment will be released to you automatically.`;
 
     const html = this.email({
       status: { tone: 'success', label: 'New sale' },
@@ -1605,60 +1605,85 @@ export class NotificationsService {
     // form, not promise a card reversal that will never happen.
     manualEft?: boolean;
     needsBankDetails?: boolean;
+    /** Uncaptured card pre-authorisation was reversed — the buyer was never charged. */
+    preauthReleased?: boolean;
   }) {
+    const preauth = d.preauthReleased === true;
+    const needsBank = !preauth && d.needsBankDetails === true;
     const txUrl = `${this.appUrl}/transactions/${d.transactionId}`;
     await this.persistByEmail(d.buyerEmail, {
       category: 'BUYER',
       type: 'sale_rejected',
-      title: d.needsBankDetails
+      title: needsBank
         ? 'Sale cancelled — add your bank details for the refund'
-        : 'Sale cancelled — refund issued',
-      body: d.needsBankDetails
+        : preauth
+          ? 'Sale cancelled — you were not charged'
+          : 'Sale cancelled — refund issued',
+      body: needsBank
         ? `${d.listingTitle} — add your bank details so we can EFT your ${formatRand(d.buyerTotal)} refund`
-        : `${d.listingTitle} — ${formatRand(d.buyerTotal)} refunded`,
-      url: d.needsBankDetails ? '/profile/edit' : `/transactions/${d.transactionId}`,
+        : preauth
+          ? `${d.listingTitle} — card hold released, no charge made`
+          : `${d.listingTitle} — ${formatRand(d.buyerTotal)} refunded`,
+      url: needsBank ? '/profile/edit' : `/transactions/${d.transactionId}`,
       iconKey: 'transaction',
       linkedType: 'transaction',
       linkedId: d.transactionId,
-      dismissible: !d.needsBankDetails,
+      dismissible: !needsBank,
     });
-    const refundBody = d.needsBankDetails
+    const refundBody = needsBank
       ? `A full refund of ${b(formatRand(d.buyerTotal))} has been approved — but we don't have your bank details yet, so we can't pay it out. Add your bank account under Profile → Banking details and the refund goes into the next daily payment run.`
-      : d.manualEft
-        ? `A full refund of ${b(formatRand(d.buyerTotal))} will be paid by EFT to your bank account in the next daily payment run — allow 1–3 business days.`
-        : `A full refund of ${b(formatRand(d.buyerTotal))} has been issued back to your card — allow ${REFUND_ETA} for it to reflect.`;
+      : preauth
+        ? `Your card was only pre-authorised for ${b(formatRand(d.buyerTotal))}. The hold has been released and <strong>no charge was made</strong> — there is nothing to refund. Depending on your bank, the pending hold may take a few days to disappear from your available balance.`
+        : d.manualEft
+          ? `A full refund of ${b(formatRand(d.buyerTotal))} will be paid by EFT to your bank account in the next daily payment run — allow 1–3 business days.`
+          : `A full refund of ${b(formatRand(d.buyerTotal))} has been issued back to your card — allow ${REFUND_ETA} for it to reflect.`;
     const html = this.email({
       status: { tone: 'error', label: 'Cancelled' },
-      headline: d.needsBankDetails
+      headline: needsBank
         ? 'Sale cancelled — we need your bank details to refund you'
-        : 'Sale cancelled — refund issued',
+        : preauth
+          ? 'Sale cancelled — you were not charged'
+          : 'Sale cancelled — refund issued',
       body: `Hi ${b(d.buyerName)}, the seller couldn't fulfil your order for ${b(d.listingTitle)}. ${refundBody}<br><br>Seller's reason: ${b(d.reason)}<br><br>The listing has been re-activated so other buyers can grab it, but you may want to look for an alternative.`,
-      rows: [
-        { label: 'Reference', value: d.transactionId.slice(-8).toUpperCase() },
-        { label: 'Refund amount', value: formatRand(d.buyerTotal) },
-        {
-          label: 'Refund destination',
-          value: d.manualEft ? 'Your bank account (EFT)' : 'Original payment card',
-        },
-      ],
-      cta: d.needsBankDetails
+      rows: preauth
+        ? [
+            { label: 'Reference', value: d.transactionId.slice(-8).toUpperCase() },
+            { label: 'Card hold', value: 'Released — no charge made' },
+          ]
+        : [
+            { label: 'Reference', value: d.transactionId.slice(-8).toUpperCase() },
+            { label: 'Refund amount', value: formatRand(d.buyerTotal) },
+            {
+              label: 'Refund destination',
+              value: d.manualEft ? 'Your bank account (EFT)' : 'Original payment card',
+            },
+          ],
+      cta: needsBank
         ? { label: 'Add bank details', url: `${this.appUrl}/profile/edit` }
         : { label: 'View order', url: txUrl },
-      preheader: d.needsBankDetails
+      preheader: needsBank
         ? 'Action needed — add bank details for your refund'
-        : `Refund of ${formatRand(d.buyerTotal)} issued`,
+        : preauth
+          ? 'Card hold released — no charge made'
+          : `Refund of ${formatRand(d.buyerTotal)} issued`,
     });
     await this.send(
       d.buyerEmail,
-      (d.needsBankDetails ? 'Action needed — refund for: ' : 'Sale cancelled & refunded: ') +
+      (needsBank
+        ? 'Action needed — refund for: '
+        : preauth
+          ? 'Sale cancelled — not charged: '
+          : 'Sale cancelled & refunded: ') +
         d.listingTitle,
       html,
     );
     await this.sendSms(
       d.buyerPhone,
-      d.needsBankDetails
+      needsBank
         ? `ALL Outdoor: Seller cancelled ${truncate(d.listingTitle, 30)}. Add your bank details at alloutdoor.co.za/profile/edit so we can EFT your R${(d.buyerTotal / 100).toFixed(0)} refund.`
-        : `ALL Outdoor: Seller cancelled ${truncate(d.listingTitle, 30)}. R${(d.buyerTotal / 100).toFixed(0)} refund on the way (${d.manualEft ? '1-3 business days' : REFUND_ETA_SMS}).`,
+        : preauth
+          ? `ALL Outdoor: Sale cancelled — ${truncate(d.listingTitle, 30)}. Your card was only authorised; the hold is released and no charge was made.`
+          : `ALL Outdoor: Seller cancelled ${truncate(d.listingTitle, 30)}. R${(d.buyerTotal / 100).toFixed(0)} refund on the way (${d.manualEft ? '1-3 business days' : REFUND_ETA_SMS}).`,
       `sale-rejected-${d.transactionId}`,
     );
   }
@@ -1971,6 +1996,12 @@ export class NotificationsService {
     listingTitle: string;
     sellerPayout: number;
     transactionId: string;
+    /**
+     * True for the 48h automatic release. The buyer did NOT confirm delivery;
+     * the review window expired with no issue raised. Copy must not claim the
+     * buyer confirmed.
+     */
+    auto?: boolean;
   }) {
     const txUrl = `${this.appUrl}/transactions/${d.transactionId}`;
     // In-app inbox: informational — dismissible.
@@ -1988,7 +2019,9 @@ export class NotificationsService {
     const html = this.email({
       status: { tone: 'success', label: 'Payment released' },
       headline: 'Payment released',
-      body: `Hi ${b(d.sellerName)}, the buyer has confirmed delivery of ${b(d.listingTitle)}. Your payout of ${b(formatRand(d.sellerPayout))} will be processed within 2–3 business days.`,
+      body: d.auto
+        ? `Hi ${b(d.sellerName)}, the 48-hour review window after delivery of ${b(d.listingTitle)} ended with no issue raised. Your payout of ${b(formatRand(d.sellerPayout))} will be processed within 2–3 business days.`
+        : `Hi ${b(d.sellerName)}, the buyer has confirmed delivery of ${b(d.listingTitle)}. Your payout of ${b(formatRand(d.sellerPayout))} will be processed within 2–3 business days.`,
       rows: [
         { label: 'Reference', value: d.transactionId.slice(-8).toUpperCase() },
         { label: 'Your payout', value: formatRand(d.sellerPayout) },
@@ -2133,7 +2166,7 @@ export class NotificationsService {
       category: 'SELLER',
       type: 'shipment_delivered_seller',
       title: 'Delivered to buyer',
-      body: `${d.listingTitle} was delivered. Payout follows once the buyer confirms.`,
+      body: `${d.listingTitle} was delivered. Payout follows once the buyer confirms — or automatically 48 hours after delivery if they don't confirm or report non-delivery.`,
       url: `/transactions/${d.transactionId}`,
       iconKey: 'transaction',
       linkedType: 'transaction',
@@ -2186,7 +2219,11 @@ export class NotificationsService {
     // for them or the batch silently skips the row forever.
     manualEft?: boolean;
     needsBankDetails?: boolean;
+    /** Uncaptured card pre-authorisation was reversed — the buyer was never charged. */
+    preauthReleased?: boolean;
   }) {
+    const preauth = d.preauthReleased === true;
+    const needsBank = !preauth && d.needsBankDetails === true;
     const txUrl = `${this.appUrl}/transactions/${d.transactionId}`;
     const bankUrl = `${this.appUrl}/profile/edit`;
     // In-app inbox. When bank details are missing this is ACTION-REQUIRED,
@@ -2194,45 +2231,71 @@ export class NotificationsService {
     await this.persistByEmail(d.buyerEmail, {
       category: 'BUYER',
       type: 'refund_issued',
-      title: d.needsBankDetails ? 'Refund approved — add your bank details' : 'Refund issued',
-      body: d.needsBankDetails
+      title: needsBank
+        ? 'Refund approved — add your bank details'
+        : preauth
+          ? 'Card hold released — no charge made'
+          : 'Refund issued',
+      body: needsBank
         ? `${formatRand(d.buyerTotal)} refund approved for ${d.listingTitle}. Add your banking details so we can pay it by EFT.`
-        : `${formatRand(d.buyerTotal)} refunded for ${d.listingTitle}. Allow ${d.manualEft ? '1–3 business days' : REFUND_ETA}.`,
-      url: d.needsBankDetails ? '/profile/edit' : `/transactions/${d.transactionId}`,
+        : preauth
+          ? `${formatRand(d.buyerTotal)} card authorisation released for ${d.listingTitle}. No charge was made.`
+          : `${formatRand(d.buyerTotal)} refunded for ${d.listingTitle}. Allow ${d.manualEft ? '1–3 business days' : REFUND_ETA}.`,
+      url: needsBank ? '/profile/edit' : `/transactions/${d.transactionId}`,
       iconKey: 'transaction',
       linkedType: 'transaction',
       linkedId: d.transactionId,
-      dismissible: !d.needsBankDetails,
+      dismissible: !needsBank,
     });
-    const body = d.needsBankDetails
+    const body = needsBank
       ? `Hi ${b(d.buyerName)}, a refund of ${b(formatRand(d.buyerTotal))} for ${b(d.listingTitle)} has been approved. We pay refunds by EFT into your bank account, and we don't have your banking details yet — please add them under Profile → Edit so the refund can be paid in the next payout run.` +
         (d.note ? `<br><br>Note from admin: ${b(d.note)}` : '')
-      : `Hi ${b(d.buyerName)}, a refund of ${b(formatRand(d.buyerTotal))} for ${b(d.listingTitle)} has been issued. Please allow ${d.manualEft ? '1–3 business days' : REFUND_ETA} for it to appear on your statement.` +
-        (d.note ? `<br><br>Note from admin: ${b(d.note)}` : '');
+      : preauth
+        ? `Hi ${b(d.buyerName)}, the card authorisation for ${b(d.listingTitle)} has been released. Your card was only pre-authorised — <strong>no charge was made</strong>. Depending on your bank, the pending hold may take a few days to disappear from your available balance.` +
+          (d.note ? `<br><br>Note from admin: ${b(d.note)}` : '')
+        : `Hi ${b(d.buyerName)}, a refund of ${b(formatRand(d.buyerTotal))} for ${b(d.listingTitle)} has been issued. Please allow ${d.manualEft ? '1–3 business days' : REFUND_ETA} for it to appear on your statement.` +
+          (d.note ? `<br><br>Note from admin: ${b(d.note)}` : '');
     const html = this.email({
-      status: d.needsBankDetails
+      status: needsBank
         ? { tone: 'pending', label: 'Action needed' }
-        : { tone: 'success', label: 'Refunded' },
-      headline: d.needsBankDetails ? 'Refund approved — we need your bank details' : 'Refund issued',
+        : preauth
+          ? { tone: 'success', label: 'Released' }
+          : { tone: 'success', label: 'Refunded' },
+      headline: needsBank
+        ? 'Refund approved — we need your bank details'
+        : preauth
+          ? 'Card hold released — no charge made'
+          : 'Refund issued',
       body,
-      rows: [
-        { label: 'Reference', value: d.transactionId.slice(-8).toUpperCase() },
-        { label: 'Amount', value: formatRand(d.buyerTotal) },
-        {
-          label: 'Refund destination',
-          value: d.manualEft ? 'Your bank account (EFT)' : 'Original payment card',
-        },
-      ],
-      cta: d.needsBankDetails
+      rows: preauth
+        ? [
+            { label: 'Reference', value: d.transactionId.slice(-8).toUpperCase() },
+            { label: 'Authorisation', value: 'Released — no charge made' },
+          ]
+        : [
+            { label: 'Reference', value: d.transactionId.slice(-8).toUpperCase() },
+            { label: 'Amount', value: formatRand(d.buyerTotal) },
+            {
+              label: 'Refund destination',
+              value: d.manualEft ? 'Your bank account (EFT)' : 'Original payment card',
+            },
+          ],
+      cta: needsBank
         ? { label: 'Add banking details', url: bankUrl }
         : { label: 'View order', url: txUrl },
-      preheader: d.needsBankDetails
+      preheader: needsBank
         ? `Add bank details to receive your ${formatRand(d.buyerTotal)} refund`
-        : `Refund of ${formatRand(d.buyerTotal)} issued`,
+        : preauth
+          ? 'Card hold released — no charge made'
+          : `Refund of ${formatRand(d.buyerTotal)} issued`,
     });
     await this.send(
       d.buyerEmail,
-      (d.needsBankDetails ? 'Action needed: refund — ' : 'Refund issued — ') + d.listingTitle,
+      (needsBank
+        ? 'Action needed: refund — '
+        : preauth
+          ? 'Card hold released — no charge: '
+          : 'Refund issued — ') + d.listingTitle,
       html,
     );
     // Refunds are financial events — per CLAUDE.md every notifiable
@@ -2241,9 +2304,11 @@ export class NotificationsService {
     if (d.buyerPhone) {
       await this.sendSms(
         d.buyerPhone,
-        d.needsBankDetails
+        needsBank
           ? `ALL Outdoor: R${(d.buyerTotal / 100).toFixed(0)} refund approved for ${truncate(d.listingTitle, 30)}. Add your bank details on your profile so we can pay it: ${this.appUrl}/profile/edit`
-          : `ALL Outdoor: Refund of R${(d.buyerTotal / 100).toFixed(0)} for ${truncate(d.listingTitle, 40)} issued. Allow ${d.manualEft ? '1-3 business days' : REFUND_ETA_SMS}.`,
+          : preauth
+            ? `ALL Outdoor: Card hold released for ${truncate(d.listingTitle, 40)} — no charge was made.`
+            : `ALL Outdoor: Refund of R${(d.buyerTotal / 100).toFixed(0)} for ${truncate(d.listingTitle, 40)} issued. Allow ${d.manualEft ? '1-3 business days' : REFUND_ETA_SMS}.`,
         `refund-${d.transactionId}`,
       );
     }
@@ -3554,9 +3619,11 @@ export class NotificationsService {
     listingTitle: string,
     transactionId: string,
   ) {
-    // In-app inbox: action-required (buyer must confirm delivery to
-    // release payout). Cleared when TransactionsService.confirmDelivery
-    // fires resolveByEntity('transaction', txId, buyerUserId).
+    // In-app inbox: action-required (buyer should confirm delivery to
+    // release payout; a courier order still unconfirmed 48h after delivery
+    // auto-releases instead). Cleared when TransactionsService.confirmDelivery
+    // or the 48h auto-release fires resolveByEntity('transaction', txId,
+    // buyerUserId).
     await this.persistByEmail(buyerEmail, {
       category: 'BUYER',
       type: 'shipping_dispatched',
@@ -3605,23 +3672,26 @@ export class NotificationsService {
     buyerPhone?: string | null,
   ) {
     const url = `${this.appUrl}/transactions/${transactionId}`;
-    // In-app inbox: action-required — the buyer must confirm receipt to
-    // release the seller's payout (there is NO auto-release for physical
-    // goods; funds stay held until the buyer confirms or an admin reviews).
-    // Cleared by resolveByEntity('transaction', txId, buyerUserId) on confirm.
+    // In-app inbox: action-required — the buyer should confirm receipt (or
+    // report non-delivery) before the seller's payout releases. A courier
+    // order still HELD and undisputed 48h after delivery auto-releases
+    // (TransactionsService.autoReleaseDeliveredCourierOrders). Cleared by
+    // resolveByEntity('transaction', txId, buyerUserId) on confirm or on the
+    // automatic release.
     await this.persistByEmail(buyerEmail, {
       category: 'BUYER',
       type: 'shipping_delivered',
       title: 'Delivered — confirm receipt',
-      body: `${listingTitle} was delivered. Please confirm receipt. If it never arrived, raise a dispute.`,
+      body: `${listingTitle} was delivered. Please confirm receipt. If it never arrived, raise a dispute. If you don't confirm or raise a dispute within 48 hours of delivery, payment is released automatically.`,
       url: `/transactions/${transactionId}`,
       iconKey: 'transaction',
       linkedType: 'transaction',
       linkedId: transactionId,
       dismissible: false,
     });
-    // In-app + push only. The "confirm receipt" row above is what drives
-    // payout release; Bob Go sends the delivered message itself.
+    // In-app + push only. Bob Go sends the delivered message itself; the row
+    // above is resolved when the buyer confirms or the 48h window
+    // auto-releases.
   }
 
   async shippingFailed(
@@ -4097,7 +4167,10 @@ export class NotificationsService {
   // push reminder; when the buyer has no push subscription or is not in the
   // installed app it also sends the SMS with the direct confirm link. Phase 2
   // (12h after phase 1) sends SMS + email. Confirming resolves the in-app row
-  // and stops the ladder; there is no auto-release.
+  // and stops the ladder. The ladder sits inside the 48h review window: a
+  // courier sale still HELD and undisputed at delivered + 48h auto-releases
+  // (TransactionsService.autoReleaseDeliveredCourierOrders, run from the same
+  // hourly sweep after these reminders and the 24h admin alert).
   // ---------------------------------------------------------------
   async confirmReceiptFirstReminder(d: {
     transactionId: string;
@@ -4114,7 +4187,7 @@ export class NotificationsService {
       void this.push
         .sendToUser(d.buyerId, 'BUYER', {
           title: 'Delivered — confirm receipt',
-          body: `${d.listingTitle} was delivered. Please confirm you received it.`,
+          body: `${d.listingTitle} was delivered. Please confirm you received it. If you don't confirm or raise a dispute within 48 hours, payment releases automatically.`,
           url: `/transactions/${d.transactionId}`,
           tag: `transaction:${d.transactionId}`,
         })
@@ -4127,7 +4200,7 @@ export class NotificationsService {
     if (!d.pushEnabled || !d.appInstalled) {
       await this.sendSms(
         d.buyerPhone,
-        `ALL Outdoor: ${truncate(d.listingTitle, 22)} delivered. Please confirm receipt: ${txUrl}`,
+        `ALL Outdoor: ${truncate(d.listingTitle, 22)} delivered. Confirm receipt or report non-delivery within 48h; after that, payment releases automatically: ${txUrl}`,
         `confirm-receipt-12h-${d.transactionId}`,
         { critical: true },
       );
@@ -4145,7 +4218,7 @@ export class NotificationsService {
     const html = this.email({
       status: { tone: 'pending', label: 'Action needed' },
       headline: 'Confirm you received your order',
-      body: `Hi ${b(d.buyerName)}, ${b(d.listingTitle)} was marked delivered. Please confirm you received it. If it never arrived, <b>raise a dispute</b> from the same page — for condition or description issues, message the seller from the order page.`,
+      body: `Hi ${b(d.buyerName)}, ${b(d.listingTitle)} was marked delivered. Please confirm you received it. If it never arrived, <b>raise a dispute</b> from the same page — for condition or description issues, message the seller from the order page. If you don't confirm or raise a dispute within 48 hours of delivery, payment is released to the seller automatically.`,
       rows: [
         { label: 'Reference', value: d.transactionId.slice(-8).toUpperCase() },
       ],
@@ -4159,7 +4232,7 @@ export class NotificationsService {
     );
     await this.sendSms(
       d.buyerPhone,
-      `ALL Outdoor reminder: ${truncate(d.listingTitle, 22)} delivered. Confirm receipt: ${txUrl}`,
+      `ALL Outdoor reminder: ${truncate(d.listingTitle, 22)} delivered. Confirm receipt or report non-delivery within 48h — after that, payment releases automatically: ${txUrl}`,
       `confirm-receipt-24h-${d.transactionId}`,
       { critical: true },
     );
@@ -4440,6 +4513,51 @@ export class NotificationsService {
   }
 
   // ---------------------------------------------------------------
+  // A Peach card pre-authorisation was not accepted within 48h: the hold was
+  // released, the buyer was never charged, and the listing is live again.
+  async preauthExpiredSeller(d: {
+    sellerEmail: string;
+    sellerName: string;
+    sellerPhone: string | null;
+    listingTitle: string;
+    transactionId: string;
+  }) {
+    const txUrl = `${this.appUrl}/transactions/${d.transactionId}`;
+    await this.persistByEmail(d.sellerEmail, {
+      category: 'SELLER',
+      type: 'sale_preauth_expired',
+      title: 'Sale cancelled — not accepted in time',
+      body: `${d.listingTitle} — the card hold was released and the buyer was not charged. Your listing is back on the marketplace.`,
+      url: `/transactions/${d.transactionId}`,
+      iconKey: 'transaction',
+      linkedType: 'transaction',
+      linkedId: d.transactionId,
+      dismissible: true,
+    });
+    const html = this.email({
+      status: { tone: 'pending', label: 'Cancelled' },
+      headline: 'Sale cancelled — card hold released',
+      body: `Hi ${b(d.sellerName)}, ${b(d.listingTitle)} was not accepted within the 48-hour window. The buyer's card was only authorised, so the hold has been released and they were not charged. Your listing is back on the marketplace.`,
+      rows: [
+        { label: 'Reference', value: d.transactionId.slice(-8).toUpperCase() },
+        { label: 'Item', value: truncate(d.listingTitle, 60) },
+      ],
+      cta: { label: 'Open order', url: txUrl },
+      preheader: `${d.listingTitle} — not accepted in time`,
+    });
+    await this.send(
+      d.sellerEmail,
+      'Sale cancelled — not accepted in time: ' + d.listingTitle,
+      html,
+    );
+    await this.sendSms(
+      d.sellerPhone,
+      `ALL Outdoor: ${truncate(d.listingTitle, 30)} was not accepted within 48h. The buyer was not charged and it's back on the marketplace.`,
+      `preauth-expired-seller-${d.transactionId}`,
+    );
+  }
+
+  // ---------------------------------------------------------------
   // M3 — admin issued a FULL refund on a held order. The seller did
   // nothing wrong (admin decision), so this is a neutral 'refunded +
   // relisted, no strike' note — mirrors the buyer-cancel seller email.
@@ -4452,23 +4570,41 @@ export class NotificationsService {
     sellerPhone: string | null;
     listingTitle: string;
     transactionId: string;
+    /** Uncaptured card pre-authorisation was released — the buyer was never charged. */
+    preauthReleased?: boolean;
   }) {
     const txUrl = `${this.appUrl}/transactions/${d.transactionId}`;
+    const preauth = d.preauthReleased === true;
     const html = this.email({
-      status: { tone: 'pending', label: 'Order refunded' },
-      headline: 'Order refunded — item relisted',
-      body: `Hi ${b(d.sellerName)}, the order for ${b(d.listingTitle)} was refunded to the buyer by our support team. The funds held were returned to them and your listing is back on the marketplace — no action needed and no strike to your account.`,
+      status: {
+        tone: 'pending',
+        label: preauth ? 'Card hold released' : 'Order refunded',
+      },
+      headline: preauth
+        ? 'Card hold released — item relisted'
+        : 'Order refunded — item relisted',
+      body: preauth
+        ? `Hi ${b(d.sellerName)}, the card authorisation for ${b(d.listingTitle)} was released by our support team. The buyer was not charged, and your listing is back on the marketplace — no action needed and no strike to your account.`
+        : `Hi ${b(d.sellerName)}, the order for ${b(d.listingTitle)} was refunded to the buyer by our support team. The funds held were returned to them and your listing is back on the marketplace — no action needed and no strike to your account.`,
       rows: [
         { label: 'Reference', value: d.transactionId.slice(-8).toUpperCase() },
         { label: 'Item', value: truncate(d.listingTitle, 60) },
       ],
       cta: { label: 'Open order', url: txUrl },
-      preheader: `${d.listingTitle} refunded — relisted, no strike`,
+      preheader: preauth
+        ? `${d.listingTitle} card hold released — relisted, no strike`
+        : `${d.listingTitle} refunded — relisted, no strike`,
     });
-    await this.send(d.sellerEmail, 'Order refunded: ' + d.listingTitle, html);
+    await this.send(
+      d.sellerEmail,
+      (preauth ? 'Card hold released: ' : 'Order refunded: ') + d.listingTitle,
+      html,
+    );
     await this.sendSms(
       d.sellerPhone,
-      `ALL Outdoor: the order for ${truncate(d.listingTitle, 30)} was refunded by support. It's back on the marketplace. No strike.`,
+      preauth
+        ? `ALL Outdoor: the card hold for ${truncate(d.listingTitle, 30)} was released by support. The buyer was not charged. It's back on the marketplace. No strike.`
+        : `ALL Outdoor: the order for ${truncate(d.listingTitle, 30)} was refunded by support. It's back on the marketplace. No strike.`,
       `admin-refund-seller-${d.transactionId}`,
     );
   }
@@ -4504,7 +4640,7 @@ export class NotificationsService {
       category: 'SELLER',
       type: 'private_arrange_handover',
       title: 'Arrange the handover',
-      body: `Meet ${d.buyerName}${d.buyerPhone ? ' (' + d.buyerPhone + ')' : ''} for ${d.listingTitle}. Tap "Item delivered" after the handover — payout releases when they confirm.`,
+      body: `Meet ${d.buyerName}${d.buyerPhone ? ' (' + d.buyerPhone + ')' : ''} for ${d.listingTitle}. Tap "Item delivered" after the handover — payout releases when they confirm, or automatically 5 days after you accepted.`,
       url,
       iconKey: 'transaction',
       linkedType: 'transaction',
@@ -4517,7 +4653,7 @@ export class NotificationsService {
       this.email({
         status: { tone: 'pending', label: 'Action needed' },
         headline: 'Arrange the handover',
-        body: `Hi ${b(d.sellerName)}, ${b(d.listingTitle)} is paid. Meet the buyer and tap <b>Item delivered</b> — your payout releases when they confirm receipt.`,
+        body: `Hi ${b(d.sellerName)}, ${b(d.listingTitle)} is paid. Meet the buyer and tap <b>Item delivered</b> — your payout releases when they confirm receipt, or automatically 5 days after you accepted.`,
         rows,
         cta: { label: 'Open handover', url },
         preheader: `Arrange the handover for ${d.listingTitle}`,
@@ -4593,7 +4729,7 @@ export class NotificationsService {
       category: 'BUYER',
       type: 'private_arrange_reminder',
       title: 'Still need to confirm receipt',
-      body: `Please confirm you received ${d.listingTitle}. If it never arrived, report it. Payment auto-releases 5 days after payment.`,
+      body: `Please confirm you received ${d.listingTitle}. If it never arrived, report it. Payment auto-releases 5 days after the seller accepted.`,
       url,
       iconKey: 'transaction',
       linkedType: 'transaction',
@@ -4606,7 +4742,7 @@ export class NotificationsService {
       this.email({
         status: { tone: 'pending', label: 'Reminder' },
         headline: 'Please confirm you received your item',
-        body: `Hi ${b(d.buyerName)}, please confirm you received ${b(d.listingTitle)}. Payment auto-releases in 5 days — if it never arrived, report it instead.`,
+        body: `Hi ${b(d.buyerName)}, please confirm you received ${b(d.listingTitle)}. Payment auto-releases 5 days after the seller accepted — if it never arrived, report it instead.`,
         rows: [{ label: 'Reference', value: d.transactionId.slice(-8).toUpperCase() }],
         cta: { label: 'Confirm receipt', url },
         preheader: `Reminder: confirm receipt of ${d.listingTitle}`,
@@ -4614,7 +4750,7 @@ export class NotificationsService {
     );
     await this.sendSms(
       d.buyerPhone,
-      `ALL Outdoor: confirm you received ${truncate(d.listingTitle, 30)} — payment auto-releases in 5 days.${d.actionUrl ? ` ${d.actionUrl}` : ''}`,
+      `ALL Outdoor: confirm you received ${truncate(d.listingTitle, 30)} — payment auto-releases 5 days after the seller accepted.${d.actionUrl ? ` ${d.actionUrl}` : ''}`,
       `pa-reminder-${d.transactionId}`,
       {
       },
@@ -4750,7 +4886,7 @@ export class NotificationsService {
     const buyerHtml = this.email({
       status: { tone: 'pending', label: 'Awaiting handover' },
       headline: 'Arrange the handover',
-      body: `Hi ${b(buyerName)}, ${b(sellerName)} accepted ${b(d.listingTitle)}. Meet ${where}, then tap <b>I received it</b> on the order to release the payment. If it was never handed over, report it instead — you are refunded in full.`,
+      body: `Hi ${b(buyerName)}, ${b(sellerName)} accepted ${b(d.listingTitle)}. Meet ${where}, then tap <b>I received it</b> on the order to release the payment. If it was never handed over, report it instead — you are refunded in full. If you don't confirm or report a non-delivery within 5 days of the seller accepting, payment is released to the seller automatically.`,
       rows: buyerRows,
       cta: { label: 'View order', url },
       preheader: `Seller contact details for ${d.listingTitle}`,

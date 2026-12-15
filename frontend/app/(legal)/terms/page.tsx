@@ -361,17 +361,23 @@ export default function TermsPage() {
         <a href="/refund-policy" style={{ color: 'var(--red)' }}>
           Refund &amp; Dispute Policy
         </a>{' '}
-        is met: the Buyer confirms delivery, a dealer transfer is verified, the
-        applicable private-arrangement period ends, or a dispute is resolved.
-        We may delay settlement where a dispute, chargeback, fraud check,
-        verification issue, legal order or unpaid amount requires it. We will
-        release the amount once the issue is resolved.
+        is met: the Buyer confirms delivery, a courier order&apos;s 48-hour
+        post-delivery review window ends without a non-delivery dispute or
+        cancellation, a dealer transfer is verified, the applicable
+        private-arrangement period ends, or a dispute is resolved. A courier
+        order is released automatically if the Buyer neither confirms receipt
+        nor raises a non-delivery dispute within 48 hours of the courier
+        recording delivery. We may delay settlement where a dispute,
+        chargeback, fraud check, verification issue, legal order or unpaid
+        amount requires it. We will release the amount once the issue is
+        resolved.
       </p>
       <p>
         Deferred settlement is a payment safeguard, not a guarantee about the
-        item: it means the Seller is not paid until delivery is confirmed (or a
-        dealer transfer is verified), so the money is not released before you
-        have the item. It covers non-delivery — an item that is never dispatched
+        item: it means the Seller is not paid until delivery is confirmed, the
+        48-hour post-delivery review window for a courier order ends without a
+        non-delivery dispute, or a dealer transfer is verified, so the money is
+        not released before you have the item. It covers non-delivery — an item that is never dispatched
         or handed over — and nothing else. It is not a banking, savings,
         investment or deposit-taking product. ALL Outdoor is not a bank, does not
         pay interest on amounts pending settlement, does not guarantee those
@@ -387,8 +393,9 @@ export default function TermsPage() {
         SAPS-licensed dealer where the item is a firearm. The payment is
         collected at checkout and held pending settlement. It is released when
         the Buyer confirms receipt, or automatically <strong>five days after
-        payment</strong> if the Buyer has not reported that the item was never
-        handed over. We send email, SMS and in-app notifications with a
+        the seller accepts the order</strong> (when contact details are shared)
+        if the Buyer has not reported that the item was never handed over. We
+        send email, SMS and in-app notifications with a
         one-tap confirmation link when the handover is due, subject to your
         notification settings. Either party may report a non-delivery before
         release, which holds the payment for review by our admin team. A
@@ -650,8 +657,10 @@ export default function TermsPage() {
       </p>
       <p id="buyer-protection">
         <strong>Payment safeguards.</strong> Every order includes the following
-        safeguards, funded by the Platform Fee: the Seller is paid only once
-        delivery is confirmed or a dealer transfer is verified; Sellers are
+        safeguards, funded by the Platform Fee: the Seller is paid once
+        delivery is confirmed (or, for a courier order, the 48-hour
+        post-delivery review window ends without a non-delivery dispute or
+        cancellation) or a dealer transfer is verified; Sellers are
         identity- and bank-verified, and their bank details are reviewed against
         that identity, before any payout; and if the item is never delivered, you
         can report it from the order page and we refund you in full. These

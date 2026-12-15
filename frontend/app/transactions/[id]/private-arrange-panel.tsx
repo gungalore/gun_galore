@@ -98,7 +98,7 @@ export default function PrivateArrangePanel({
           ? 'Receipt confirmed — payment released to the seller.'
           : disputed
             ? 'Payment is frozen while support reviews the report. If you did get the item, confirm receipt below and we will release it.'
-            : 'Payment is held until the buyer confirms receipt (or 5 days after payment).'}
+            : 'Payment is held until the buyer confirms receipt (or 5 days after the seller accepted).'}
       </p>
 
       {error && <p className="text-xs text-[var(--red)] mb-2">{error}</p>}

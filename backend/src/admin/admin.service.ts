@@ -41,6 +41,7 @@ import { OzowService } from '../payments/ozow.service';
 import { SmsService } from '../sms/sms.service';
 import { TransactionsService, PAYMENT_MODE } from '../payments/transactions.service';
 import { reversalListingData } from '../payments/inventory';
+import { isOpenPeachPreauth } from '../payments/peach-preauth';
 import {
   cancellationRefundableCents,
   isShipmentCommitted,
@@ -2726,6 +2727,14 @@ export class AdminService {
         'The buyer has requested a cancellation — resolve that request before releasing the payout.',
       );
     }
+    // A Peach card pre-authorisation is a hold, not captured money. Releasing
+    // the payout before the seller accepts (which captures it) would queue a
+    // payout with no funds behind it.
+    if (isOpenPeachPreauth(tx)) {
+      throw new BadRequestException(
+        'Cannot release payout — the card payment is only pre-authorised and has not been captured. The seller must accept within 48h to capture it; otherwise the hold is released and no payout is due.',
+      );
+    }
 
     // Courier payouts become admin-eligible only after the buyer's review
     // clock has expired (door: delivered+24h; Store Pickup: collection/pickup
@@ -2859,6 +2868,11 @@ export class AdminService {
         carrierShipmentId: true,
         acceptedAt: true,
         dispatchedAt: true,
+        refundedAmount: true,
+        paymentProvider: true,
+        peachPreauthAuthorisedAt: true,
+        peachPreauthCapturedAt: true,
+        peachPreauthReversedAt: true,
       },
     });
     if (!tx) throw new NotFoundException('Transaction not found');
@@ -2875,15 +2889,20 @@ export class AdminService {
         'This order has already been dispatched — it cannot be cancelled. Use the dispute process instead.',
       );
     }
-    const { refundableCents } = cancellationRefundableCents({
-      buyerTotal: tx.buyerTotal,
-      processingFee: tx.processingFee,
-      shippingCost: tx.shippingCost,
-      shippingHandlingCents: tx.shippingHandlingCents,
-      // The delivery charge is committed only once the seller has accepted and
-      // a waybill exists. A lone waybill on a legacy row is not enough.
-      shipmentCommitted: !!tx.acceptedAt && isShipmentCommitted(tx),
-    });
+    // An uncaptured Peach pre-authorisation is all-or-nothing: there is no
+    // captured money to retain a fee from. Release the FULL hold instead.
+    const openPreauth = isOpenPeachPreauth(tx);
+    const refundableCents = openPreauth
+      ? Math.max(0, tx.buyerTotal - tx.refundedAmount)
+      : cancellationRefundableCents({
+          buyerTotal: tx.buyerTotal,
+          processingFee: tx.processingFee,
+          shippingCost: tx.shippingCost,
+          shippingHandlingCents: tx.shippingHandlingCents,
+          // The delivery charge is committed only once the seller has accepted and
+          // a waybill exists. A lone waybill on a legacy row is not enough.
+          shipmentCommitted: !!tx.acceptedAt && isShipmentCommitted(tx),
+        }).refundableCents;
     return this.refundTransaction(
       txId,
       adminId,
@@ -2911,6 +2930,7 @@ export class AdminService {
       include: { listing: true, buyer: true, seller: true },
     });
     if (!tx) throw new NotFoundException('Transaction not found');
+    const openPreauth = isOpenPeachPreauth(tx);
 
     if (!['HELD', 'DISPUTED'].includes(tx.paymentStatus)) {
       throw new BadRequestException(
@@ -2930,8 +2950,10 @@ export class AdminService {
     // price; there is no courier leg on this method). Reaching that cap is a
     // TERMINAL refund even though refundedAmount < buyerTotal.
     const platformFeeKept =
-      tx.shippingMethod === 'PRIVATE_ARRANGE' ? tx.processingFee : 0;
-    const refundCap = tx.buyerTotal - platformFeeKept;
+      !openPreauth && tx.shippingMethod === 'PRIVATE_ARRANGE'
+        ? tx.processingFee
+        : 0;
+    const refundCap = openPreauth ? tx.buyerTotal : tx.buyerTotal - platformFeeKept;
     const remaining = refundCap - tx.refundedAmount;
     if (remaining <= 0) {
       throw new BadRequestException(
@@ -2952,6 +2974,11 @@ export class AdminService {
     if (amount > remaining) {
       throw new BadRequestException(
         `Refund of ${amount}c exceeds the remaining refundable balance of ${remaining}c (buyerTotal ${tx.buyerTotal}c, Platform Fee kept ${platformFeeKept}c, already refunded ${tx.refundedAmount}c).`,
+      );
+    }
+    if (openPreauth && amount < remaining) {
+      throw new BadRequestException(
+        'This card payment is only pre-authorised — no money has been captured. A partial refund is not possible; reverse the full authorisation instead.',
       );
     }
     const willBeFullyRefunded = tx.refundedAmount + amount >= refundCap;
@@ -3000,7 +3027,7 @@ export class AdminService {
     // the parent stuck HELD at fully-refunded (review finding). The live
     // cumulative also makes the child orderReference unique per slice.
     let fullyRefunded = willBeFullyRefunded;
-    if (PAYMENT_MODE === 'manual') {
+    if (PAYMENT_MODE === 'manual' && !openPreauth) {
       const res = await this.prisma.$transaction(async (txc) => {
         const claim = await txc.transaction.updateMany({
           where: {
@@ -3088,18 +3115,24 @@ export class AdminService {
     // the status flip, if any) so the row returns to its refundable state.
     // Manual mode skips the gateway entirely — the FNB batch on the child
     // row IS the refund; there is nothing to reverse at a gateway.
-    const refund =
-      PAYMENT_MODE === 'manual'
-        ? { success: true as const, resultCode: 'MANUAL_EFT_BATCH' }
-        : tx.gatewayPaymentId
-          ? await this.transactions.refundOnRail(
-              {
-                paymentProvider: tx.paymentProvider,
-                gatewayPaymentId: tx.gatewayPaymentId!,
-              },
-              amount,
-            )
-          : { success: false, resultCode: 'NO_PAYMENT_ID' };
+    const useGatewayRefund = openPreauth || PAYMENT_MODE !== 'manual';
+    const refund = !useGatewayRefund
+      ? { success: true as const, resultCode: 'MANUAL_EFT_BATCH' }
+      : tx.gatewayPaymentId
+        ? await this.transactions.refundOnRail(
+            {
+              id: tx.id,
+              paymentProvider: tx.paymentProvider,
+              gatewayPaymentId: tx.gatewayPaymentId!,
+              gatewayMerchantRef: tx.gatewayMerchantRef,
+              peachPreauthAuthorisedAt: tx.peachPreauthAuthorisedAt,
+              peachPreauthCapturedAt: tx.peachPreauthCapturedAt,
+              peachPreauthCaptureId: tx.peachPreauthCaptureId,
+              peachPreauthReversedAt: tx.peachPreauthReversedAt,
+            },
+            amount,
+          )
+        : { success: false, resultCode: 'NO_PAYMENT_ID' };
 
     if (!refund.success) {
       await this.prisma.transaction
@@ -3107,7 +3140,12 @@ export class AdminService {
           where: { id: txId },
           data: {
             refundedAmount: { decrement: amount },
-            ...(willBeFullyRefunded ? { paymentStatus: tx.paymentStatus } : {}),
+            ...(willBeFullyRefunded || resolveCancellation
+              ? {
+                  paymentStatus: tx.paymentStatus,
+                  cancellationRequestedAt: tx.cancellationRequestedAt,
+                }
+              : {}),
           },
         })
         .catch(() => undefined);
@@ -3134,7 +3172,9 @@ export class AdminService {
     // Seller-fault refund: recover the gateway + committed carrier cost. The
     // refund already moved, so a ledger failure must not fail the request —
     // it raises an alert instead, and the admin can retry from the dossier.
-    if (opts?.chargeSeller) {
+    // An uncaptured PA involved no gateway refund and no shipment — there is no
+    // cost to recover, so never raise a seller charge from a bare hold release.
+    if (opts?.chargeSeller && !openPreauth) {
       try {
         await raiseSellerCharge(this.prisma, {
           sellerId: tx.sellerId,
@@ -3229,6 +3269,7 @@ export class AdminService {
         sellerPhone: tx.seller.phone,
         listingTitle: tx.listing.title,
         transactionId: txId,
+        preauthReleased: openPreauth,
       });
     }
 
@@ -3263,8 +3304,10 @@ export class AdminService {
       // P0.4 — manual rail pays refunds by EFT; if the buyer has no
       // banking on file the batch would silently skip the row, so the
       // notification becomes an action-required "add your bank details".
-      manualEft: PAYMENT_MODE === 'manual',
+      preauthReleased: openPreauth,
+      manualEft: !openPreauth && PAYMENT_MODE === 'manual',
       needsBankDetails:
+        !openPreauth &&
         PAYMENT_MODE === 'manual' &&
         !(
           tx.buyer.bankAccountHolder &&
@@ -3293,12 +3336,16 @@ export class AdminService {
     // partial refund credited one side and not the other. Both helpers are
     // proportional and incremental now, so each refund reverses its own share of
     // each document.
-    void this.zohoBooks.createBuyerCreditNote(txId, refundedTotalForBooks, note);
-    void this.zohoBooks.createCommissionCreditNote(
-      txId,
-      note,
-      refundedTotalForBooks,
-    );
+    // A released pre-authorisation never reached invoice/release, so there is
+    // no invoice to credit. Skip the accounting reversal for it.
+    if (!openPreauth) {
+      void this.zohoBooks.createBuyerCreditNote(txId, refundedTotalForBooks, note);
+      void this.zohoBooks.createCommissionCreditNote(
+        txId,
+        note,
+        refundedTotalForBooks,
+      );
+    }
 
     return updated;
   }
@@ -3332,6 +3379,11 @@ export class AdminService {
     if (!tx.paidAt) {
       throw new BadRequestException(
         'Cannot release payout — this order has no confirmed payment.',
+      );
+    }
+    if (isOpenPeachPreauth(tx)) {
+      throw new BadRequestException(
+        'Cannot force-release — the card payment is only pre-authorised and has not been captured. The seller must accept first; otherwise the hold is released and no payout is due.',
       );
     }
 

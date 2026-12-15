@@ -175,23 +175,35 @@ describe('TransactionsService — Private Arrangement handover', () => {
     );
   });
 
-  it('auto-releases a 5-day-old held private-arrange sale', async () => {
+  it('auto-releases 5 days after seller acceptance (not payment) for a held private-arrange sale', async () => {
     const { service, prisma, notifications } = makeService();
+    const acceptedAt = new Date(Date.now() - 6 * 86400_000);
+    const paidAt = new Date(Date.now() - 10 * 86400_000);
     prisma.transaction.findMany
       .mockResolvedValueOnce([]) // reminders
       .mockResolvedValueOnce([{ id: 'TX2' }]); // auto-release
     prisma.transaction.findUnique.mockResolvedValue({
       ...baseTx,
       id: 'TX2',
-      paidAt: new Date(Date.now() - 6 * 86400_000),
+      acceptedAt,
+      paidAt,
     });
 
     const r = await service.sweepPrivateArrange();
 
     expect(r.released).toBe(1);
-    expect(prisma.transaction.findMany.mock.calls[1][0].where.acceptedAt).toEqual({
-      not: null,
-    });
+    const releaseWhere = prisma.transaction.findMany.mock.calls[1][0].where;
+    // The 5-day clock runs from the seller's acceptance (contacts shared), not
+    // from payment: paidAt is only a non-null requirement now.
+    expect(releaseWhere.paidAt).toEqual({ not: null });
+    expect(releaseWhere.acceptedAt.not).toBeNull();
+    expect(releaseWhere.acceptedAt.lt).toBeInstanceOf(Date);
+    expect(
+      Math.abs(
+        releaseWhere.acceptedAt.lt.getTime() -
+          (Date.now() - 5 * 86400_000),
+      ),
+    ).toBeLessThan(5000);
     expect(notifications.paymentReleasedSeller).toHaveBeenCalled();
   });
 

@@ -10,6 +10,7 @@ import { pickupDeadline } from '../shipping/pickup-dates';
 import { PAYMENT_MODE } from './transactions.service';
 import { reversalListingData } from './inventory';
 import { isShipmentCommitted } from './cancellation';
+import { isOpenPeachPreauth } from './peach-preauth';
 import { raiseSellerCharge } from '../common/seller-charges';
 import { computeOrderRollupStatus } from '../orders/order-math';
 
@@ -173,6 +174,25 @@ export class DispatchSlaService {
     let refunded = 0;
     for (const tx of stale) {
       try {
+        // Defensive: an accepted sale should already have captured its Peach
+        // pre-authorisation (accept refuses without a successful capture).
+        // Never send an RF against an uncaptured PA — it must be reversed.
+        if (isOpenPeachPreauth(tx)) {
+          this.logger.error(
+            `Auto-refund cron: ${tx.id} is an uncaptured Peach pre-authorisation — refusing RF, needs reversal`,
+          );
+          await this.prisma.adminAlert
+            .create({
+              data: {
+                type: 'PEACH_PREAUTH_RELEASE_FAILED',
+                referenceId: tx.id,
+                urgent: true,
+                context: `Dispatch-SLA auto-refund found ${tx.id} accepted but with an uncaptured Peach pre-authorisation. It was NOT refunded. Reverse the hold manually and fix the order state.`,
+              },
+            })
+            .catch(() => undefined);
+          continue;
+        }
         // ─── Atomic claim BEFORE touching the gateway ─────────────────
         // Flip HELD→REFUNDED guarded on { paymentStatus:'HELD',
         // dispatchedAt:null } so a seller dispatching at the same instant
@@ -201,6 +221,12 @@ export class DispatchSlaService {
           0,
           tx.buyerTotal - tx.refundedAmount,
         );
+        // A captured Peach pre-authorisation refunds against its capture id;
+        // fall back to the stored payment id for ordinary DB/Ozow rows.
+        const refundId =
+          provider === PaymentProvider.PEACH && tx.peachPreauthCaptureId
+            ? tx.peachPreauthCaptureId
+            : (tx.gatewayPaymentId ?? '');
         const r =
           refundableCents === 0
             ? { success: true as const, resultCode: 'ALREADY_REFUNDED' }
@@ -208,7 +234,7 @@ export class DispatchSlaService {
               ? this.rails
                 ? await this.rails.refund(
                     provider,
-                    tx.gatewayPaymentId,
+                    refundId,
                     refundableCents,
                   )
                 : await this.ozow.refundPayment(
@@ -459,18 +485,22 @@ export class DispatchSlaService {
   }
 
   // ------------------------------------------------------------------
-  // P5.3 — stuck HELD funds alert (operator decision: NO auto-release).
+  // P5.3 — stuck HELD funds alert (24h admin option; 48h auto-release).
   // A courier order the carrier marked DELIVERED > STUCK_AFTER_HOURS ago,
   // but the buyer never tapped "confirm receipt", so funds sit HELD. Raise
   // a one-shot AdminAlert (deep-linked to the transaction dossier) so the
-  // admin can review + MANUALLY release. Idempotent via
-  // adminAlertedForStuckFundsAt. Excludes swap legs + firearm dealer-transfer
-  // that isn't APPROVED (unreleaseable anyway). Money never moves here.
+  // admin can review + MANUALLY release early. If the order is still HELD,
+  // unconfirmed and undisputed at delivered + 48h, the same hourly sweep's
+  // auto-release pass (TransactionsService.autoReleaseDeliveredCourierOrders)
+  // releases it to the seller. Idempotent via adminAlertedForStuckFundsAt.
+  // Excludes swap legs + firearm dealer-transfer that isn't APPROVED
+  // (unreleaseable anyway). Money never moves in THIS function.
   // ------------------------------------------------------------------
   async alertStuckHeldFunds(): Promise<{ scanned: number; alerted: number }> {
     // Door payout clock (operator 2026-09): the buyer has 24h from delivery to
-    // confirm or dispute; after that the admin payout option appears. No
-    // auto-release — the admin still releases manually. (Was 72h.)
+    // confirm or dispute; after that the admin payout option appears. If it is
+    // still HELD and undisputed at 48h, the auto-release pass (run later in
+    // this sweep) releases it instead of waiting for an admin. (Was 72h.)
     const STUCK_AFTER_HOURS = 24;
     const cutoff = new Date(Date.now() - STUCK_AFTER_HOURS * 60 * 60 * 1000);
 
@@ -554,7 +584,9 @@ export class DispatchSlaService {
   //   or is not in the installed app, an SMS with the direct confirm link.
   //   Phase 2 (12h after phase 1): SMS + email.
   // Both CAS-claim their own stamp so overlapping hourly sweeps cannot double-
-  // send. No auto-release: the buyer confirms or an admin releases.
+  // send. The ladder sits inside the 48h review window: if the buyer does
+  // neither, a courier sale still HELD and undisputed auto-releases at
+  // delivered + 48h (TransactionsService.autoReleaseDeliveredCourierOrders).
   async nudgeUnconfirmedReceipt(): Promise<{
     scanned: number;
     nudged: number;
@@ -662,8 +694,12 @@ export class DispatchSlaService {
    *   - the end of the next business day after the parcel became collectable
    *     (ready-for-pickup), if the buyer never collected.
    * The buyer's own physical window (Pargo: 8 days) is untouched — this only
-   * decides when an ADMIN may release. No auto-release. One-shot via
-   * adminPayoutEnabledAt.
+   * decides when an ADMIN may release early; it never moves money. Store
+   * Pickup ships as shippingMethod COURIER with deliveredAt stamped when the
+   * buyer collects, so a collected pickup order that is still HELD and
+   * undisputed is also covered by the 48h courier auto-release from
+   * deliveredAt (TransactionsService.autoReleaseDeliveredCourierOrders).
+   * One-shot via adminPayoutEnabledAt.
    */
   async enableStorePickupPayout(): Promise<{ scanned: number; enabled: number }> {
     const candidates = await this.prisma.transaction.findMany({

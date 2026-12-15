@@ -383,7 +383,8 @@ export function TransactionAcceptPage({
           }}
         >
           Payment is being <strong>held safely</strong> by ALL Outdoor and
-          will be released once the buyer confirms delivery.
+          will be released once the buyer confirms delivery — or automatically
+          48 hours after a courier delivery if no issue is raised.
         </p>
       </div>
 
@@ -435,7 +436,11 @@ export function TransactionAcceptPage({
               link to enter the tracking reference.
             </li>
           )}
-          <li>Once the buyer confirms delivery, your payout is released.</li>
+          <li>
+            Once the buyer confirms delivery, your payout is released — or
+            automatically 48 hours after a courier delivery if no issue is
+            raised.
+          </li>
         </ol>
       </div>
 

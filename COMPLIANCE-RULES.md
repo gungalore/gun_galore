@@ -204,7 +204,7 @@ The buyer can only pick a method the seller offered. (`validateShipping`, `shipp
 |---|---|
 | Buyer accepts the in-person handover terms with the Terms of Service at registration (no checkout consent screen); the client sends `privateArrangeConsent === true` and the API requires it. Stamped `privateArrangeAcceptedAt`. | `create-transaction.dto.ts`, Terms §7 |
 | At payment the funds stay **HELD**. The seller must accept within 48h. On accept, both parties get each other's name, phone and email (in-app, SMS and email) and the handover proceeds. | `acceptTransaction`, `privateArrangeContactReveal` |
-| The buyer can confirm receipt only after the seller has accepted **and** marked the item delivered. Confirmation releases the payout; otherwise it auto-releases 5 days after payment **only if the seller accepted** and there is no dispute. | `confirmPrivateArrangeReceived`, `sweepPrivateArrange` |
+| The buyer can confirm receipt once the seller has accepted; the seller's "item delivered" tap is optional. Confirmation releases the payout; otherwise it auto-releases **5 days after the seller accepted** (contact details revealed), only if the seller accepted and there is no dispute. | `confirmPrivateArrangeReceived`, `sweepPrivateArrange` |
 | Before acceptance the seller can reject and the buyer is refunded. After acceptance, contact details are already exchanged, so disputes go to admin. | `rejectTransaction`, `disputePrivateArrange` |
 
 ### 5.4 Dealer transfer (firearms)

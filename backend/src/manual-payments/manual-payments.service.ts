@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService, FLAGS } from '../settings/settings.service';
 import { PAYMENT_MODE } from '../payments/transactions.service';
 import { PAYMENTS_LIVE } from '../payments/payment-mode';
+import { isOpenPeachPreauth } from '../payments/peach-preauth';
 import {
   OzowService,
   OzowPayoutBeneficiary,
@@ -961,6 +962,13 @@ export class ManualPaymentsService {
         refundOfId: null,
         swapId: null,
         paidAt: { not: null },
+        // An uncaptured Peach pre-authorisation is a hold on the buyer's card,
+        // not client money held by the platform. Excluding it keeps the
+        // held-funds figure honest.
+        OR: [
+          { peachPreauthAuthorisedAt: null },
+          { peachPreauthCapturedAt: { not: null } },
+        ],
       },
       select: {
         buyerTotal: true,
@@ -1028,6 +1036,12 @@ export class ManualPaymentsService {
               paymentStatus: 'REFUNDED',
               buyerTotal: { gt: 0 },
               paidOutAt: null,
+              // A reversed, never-captured pre-authorisation is not money owed
+              // back to the buyer in an EFT run — no money was taken.
+              OR: [
+                { peachPreauthAuthorisedAt: null },
+                { peachPreauthCapturedAt: { not: null } },
+              ],
             },
             select: {
               refundOfId: true,
@@ -1132,6 +1146,9 @@ export class ManualPaymentsService {
         id: true,
         // The rail that captured the sale. The payout MUST use this provider.
         paymentProvider: true,
+        peachPreauthAuthorisedAt: true,
+        peachPreauthCapturedAt: true,
+        peachPreauthReversedAt: true,
         // Needed to spread one seller's outstanding charges across their due
         // payouts (FIFO) instead of docking the full balance on each row.
         sellerId: true,
@@ -1185,6 +1202,12 @@ export class ManualPaymentsService {
         paidOutAt: null,
         // M26 — held refund rows are withheld from the sweep too.
         payoutHeldAt: null,
+        // A reversed, never-captured pre-authorisation must never be paid as
+        // an EFT refund: no money was ever taken from the buyer.
+        OR: [
+          { peachPreauthAuthorisedAt: null },
+          { peachPreauthCapturedAt: { not: null } },
+        ],
       },
       orderBy: { updatedAt: 'asc' },
       select: {
@@ -1279,6 +1302,17 @@ export class ManualPaymentsService {
     );
 
     for (const p of payouts) {
+      // A pre-authorisation is not captured money. Even if some other path
+      // mistakenly released it, never pay a seller from an authorisation.
+      if (isOpenPeachPreauth(p)) {
+        skipped.push({
+          kind: 'PAYOUT',
+          ref: p.orderReference ?? p.id,
+          reason:
+            'Card pre-authorisation is not captured — the seller must accept within 48h to capture it before any payout is due',
+        });
+        continue;
+      }
       // P0.3 — dock the seller ONLY for refund slices actually being paid to
       // the buyer (minted children). Legacy pre-deploy refundedAmount without
       // children never moved money.

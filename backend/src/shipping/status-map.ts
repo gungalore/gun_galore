@@ -179,6 +179,12 @@ export const STATUS_LABEL: Record<string, string> = {
   // carrying a firearm.
   DEALER_HANDOVER_STARTED: 'Seller transferred the firearm to the dealer',
   BUYER_CONFIRMED_DELIVERY: 'Buyer confirmed delivery',
+  // Courier orders only: the buyer neither confirmed nor raised a
+  // payout-affecting issue within 48h of delivery, so the payment was
+  // released automatically. Kept distinct from BUYER_CONFIRMED_DELIVERY so the
+  // timeline never claims the buyer pressed the button.
+  AUTO_RELEASED_AFTER_REVIEW:
+    'Payment auto-released after the 48-hour review window',
   PAYOUT_RELEASED: 'Funds released to seller',
   // Movement
   COLLECTED: 'Collected by the courier',

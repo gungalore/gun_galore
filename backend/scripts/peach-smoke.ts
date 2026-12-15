@@ -45,6 +45,8 @@ const payoutClientId = process.env.PEACH_PAYOUT_CLIENT_ID || checkoutClientId;
 const payoutClientSecret =
   process.env.PEACH_PAYOUT_CLIENT_SECRET || checkoutClientSecret;
 const payoutMerchantId = process.env.PEACH_PAYOUT_MERCHANT_ID || merchantId;
+const s2sEntityId = process.env.PEACH_S2S_ENTITY_ID ?? '';
+const s2sAccessToken = process.env.PEACH_S2S_ACCESS_TOKEN ?? '';
 
 const argv = process.argv.slice(2);
 const CREATE = argv.includes('--create');
@@ -133,6 +135,13 @@ async function main() {
     process.env.PEACH_WEBHOOK_SECRET
       ? 'PEACH_WEBHOOK_SECRET set'
       : 'PEACH_WEBHOOK_SECRET unset — checkout webhooks will be REJECTED (fail-closed)',
+  );
+  record(
+    'Card API pre-auth credentials',
+    s2sEntityId && s2sAccessToken ? 'PASS' : 'WARN',
+    s2sEntityId && s2sAccessToken
+      ? `entity ${mask(s2sEntityId)} + access token set (CP/RV available)`
+      : 'PEACH_S2S_ENTITY_ID / PEACH_S2S_ACCESS_TOKEN unset — peach_preauth_enabled must stay OFF (a PA-enabled card checkout is refused)',
   );
 
   // ── 2. OAuth ──────────────────────────────────────────────────────

@@ -77,20 +77,24 @@ export default function RefundPolicyPage() {
       <p>
         For most transactions, the buyer&apos;s payment is collected by our
         appointed third-party payment service provider (a licensed South African
-        payment service provider), and the seller is paid only once delivery is
-        confirmed:
+        payment service provider), and the seller is paid once delivery is
+        confirmed — or, for a courier order, 48 hours after the courier records
+        delivery if the buyer has neither confirmed nor raised a non-delivery
+        dispute:
       </p>
       <ol>
         <li><strong>You pay</strong> — the payment service provider captures the amount from your chosen payment method and the transaction moves to <strong>Paid — awaiting delivery</strong>.</li>
         <li><strong>Seller dispatches</strong> — they confirm dispatch, which starts your delivery clock.</li>
         <li><strong>You receive the parcel</strong> — check that the item has arrived before doing anything else.</li>
-        <li><strong>You confirm delivery</strong> — the seller is paid and the transaction completes.</li>
+        <li><strong>You confirm delivery</strong> — the seller is paid and the transaction completes. If you don&apos;t confirm or raise a non-delivery dispute within 48 hours of the courier recording delivery, payment is released to the seller automatically.</li>
       </ol>
       <p>
         The &quot;Confirm delivery&quot; button is intentionally a two-step flow
         with a three-point checklist. Confirm only when you have the item: once
         you confirm, the seller is paid immediately and the transaction
-        completes. If the item has <strong>not</strong> arrived, report that from
+        completes. If you don&apos;t confirm or raise a non-delivery dispute
+        within 48 hours of the courier recording delivery, payment is released to
+        the seller automatically. If the item has <strong>not</strong> arrived, report that from
         the order page before you confirm (section 2). A condition issue is
         raised with the seller, not through a platform refund (section 3).
       </p>
@@ -99,9 +103,10 @@ export default function RefundPolicyPage() {
         <strong>in-person handover</strong> option (the buyer and seller meet
         and complete the handover themselves, at a licensed dealer for a
         firearm), the payment is collected and the seller is paid when the buyer
-        confirms the handover, or automatically five days after payment if the
-        buyer has not reported that the item was never handed over. Both parties
-        receive an email, SMS and in-app confirmation link. If the
+        confirms the handover, or automatically five days after the seller
+        accepts the order if the buyer has not reported that the item was never
+        handed over. Both parties receive an email, SMS and in-app confirmation
+        link. If the
         seller never hands the item over, that is non-delivery and the refund is
         full, including the Platform Fee (section 2). On a buyer-requested
         cancellation the Platform Fee is non-refundable on this option (section

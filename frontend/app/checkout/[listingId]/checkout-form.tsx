@@ -1462,6 +1462,17 @@ export function CheckoutForm({
         value={paymentProvider}
         onChange={setPaymentProvider}
       />
+      {paymentProvider === 'PEACH' &&
+        paymentMethods.some((m) => m.provider === 'PEACH' && m.preauth) && (
+          <p
+            className="text-xs mb-3"
+            style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
+          >
+            Your card will be authorised now. You&apos;ll only be charged when
+            the seller accepts within 48 hours. If they don&apos;t accept, the
+            hold is released and you&apos;re not charged.
+          </p>
+        )}
 
       {/* Delivery instructions — courier only, opt in, explicitly saved. The
           note goes on the carrier's delivery label, so it is capped at the

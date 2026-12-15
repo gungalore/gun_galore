@@ -1606,7 +1606,7 @@ export default function CartPage() {
               {checkoutLabel}
             </button>
             <p className="text-xs mt-2 text-center" style={{ color: 'var(--text-tertiary)' }}>
-              The seller is only paid once you confirm delivery.
+              The seller is only paid once delivery is confirmed — or 48 hours after a courier delivery if no issue is raised.
             </p>
 
             <div

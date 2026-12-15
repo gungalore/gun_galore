@@ -21,7 +21,7 @@ export function TrustBullets({
   className?: string;
 }) {
   const bullets = [
-    'Sellers are only paid once you confirm delivery',
+    'Sellers are only paid once delivery is confirmed, or 48 hours after a courier delivery if no issue is raised',
     'Auto-refunded if the seller does not ship in time',
     "Sellers ID-verified before they're paid",
     'Dispute protection on every order',
