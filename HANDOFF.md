@@ -7,6 +7,14 @@ overwritten.
 
 Last updated: **2026-12-15**.
 
+## 2026-12-15 — HEADER CTA RENAMED TO "List For FREE" (FRONTEND-ONLY DEPLOY `56980a91`)
+
+Operator supplied a screenshot of the header button and said: "Change this button to List For FREE, deploy when done."
+
+- **Frontend:** `frontend/components/nav.tsx` desktop header CTA label changed from `Sell your gear` to `List For FREE`; link stays `/listings/new`. The separate mobile-only `Sell` button is unchanged.
+- **Checks:** backend **477 suites / 6,941 tests** and frontend **240 files / 2,585 passed (1 skipped)**; both `tsc --noEmit` clean; frontend production build clean.
+- **Deployed frontend-only `56980a91`**; rollback dump `alloutdoor-20261215-131046.dump`; frontend health OK ×2; backend left untouched; all three PM2 services online; public `/` 307 → `/gate?next=%2F`, gate 200 ×2.
+
 ## 2026-12-15 — PEACH PRE-AUTHORISATION, 48H DELIVERY AUTO-RELEASE, PRIVATE 5-DAY CLOCK, PARTNER SHOWCASE (FULL DEPLOY `83073d18`)
 
 Operator approved the payment-flow work and then said **"commit push deploy"**. All four items below shipped in full deploy `83073d18` on `feat/takealot-ux-parity`. Rollback dump: `alloutdoor-20261215-125355.dump` (42,299,770 bytes).
