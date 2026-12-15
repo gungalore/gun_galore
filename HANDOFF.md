@@ -5,7 +5,24 @@ pick up. **Rules do not live here — they live in `AGENTS.md` and
 `docs/project-reference.md`.** This file is state, and it is meant to be
 overwritten.
 
-Last updated: **2026-12-09**.
+Last updated: **2026-12-15**.
+
+## 2026-12-15 — PEACH PRE-AUTHORISATION, 48H DELIVERY AUTO-RELEASE, PRIVATE 5-DAY CLOCK, PARTNER SHOWCASE (FULL DEPLOY `83073d18`)
+
+Operator approved the payment-flow work and then said **"commit push deploy"**. All four items below shipped in full deploy `83073d18` on `feat/takealot-ux-parity`. Rollback dump: `alloutdoor-20261215-125355.dump` (42,299,770 bytes).
+
+- **Peach card pre-authorisation (flag OFF in production):** new migration `20261214150000_peach_preauth` (`peachPreauthAuthorisedAt`, `peachPreauthCapturedAt`, `peachPreauthCaptureId`, `peachPreauthReversedAt`, `peachPreauthReverseId`) applied on production. Single-item card checkouts authorise (`paymentType=PA`, card locked) and capture only when the seller accepts within 48h; seller reject / buyer-cancellation resolution / admin refund before capture / 48h no-accept sweep reverse instead. After capture, refunds use the capture id. Card API capture/reverse/recovery query use the S2S pair `PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`. Admin/refund/payout paths refuse open PAs; open PAs are excluded from held-funds/payout reports.
+  - Sandbox verified: PA → 3DS2 test card → status `PA` → CP success; PA → RV success; `/v3/query` recovery for both; earlier V1 refund tests passed.
+  - **Not live yet:** production has `peach_payin_enabled=false`; both `PEACH_S2S_*` env vars are **missing**; `peach_preauth_enabled` is unset (default OFF). Peach must enable live preauth/S2S and supply live credentials first (see the drafted email in this session). Turning the flags on without the S2S values refuses Peach card checkout rather than falling back to DB.
+  - Multi-item cart `Order` checkouts remain immediate-charge DB; Card API webhooks are not configured or needed (synchronous + query recovery).
+- **48h auto-release (courier + Pargo):** the hourly `stuckHeldFundsSweep` now runs `TransactionsService.autoReleaseDeliveredCourierOrders()` after the 12h/24h reminders and the 24h admin alert. A `COURIER` order still `HELD`, paid, accepted, dispatched and **48h past `deliveredAt`** with no `confirmedDeliveryAt`, cancellation request, rejection, dispute or swap is released; CAS re-checks the full predicate per row. Shared `afterCourierRelease` path preserves the release side effects (siblings, Zoho docs, tracking, seller notification, inbox cleanup, order sync), records `AUTO_RELEASED_AFTER_REVIEW` instead of `BUYER_CONFIRMED_DELIVERY`, and does not set `confirmedDeliveryAt`. Pargo is `COURIER` + `STORE_PICKUP`; `picked_up` maps to `DELIVERED` and stamps `deliveredAt`, so it follows the same 48h clock. Uncollected Pargo parcels have no `deliveredAt` and do not auto-release. Dealer transfer, collection, private arrangement and swaps are unchanged.
+  - The 24h admin early-release option and reminders remain. Disputes (`DISPUTED`) and cancellation requests block auto-release; condition complaints do not.
+  - **This only makes payout DUE.** It does not call a payout API or bypass `auto_payouts_enabled`. Production `auto_payouts_enabled` is unset/OFF and `peach_payouts_enabled=true`; the payout batch still needs the admin/operator unless auto payouts is turned on.
+- **Private arrangement:** the 5-day auto-release now runs from **`acceptedAt`** (seller acceptance reveals contact details), not `paidAt`; buyer confirmation still releases immediately, whichever first. Disputes/cancellation block; hourly sweep. Notifications, terms/refund policy, regulated-items copy, help-centre seed entry and project-reference updated. Existing production help-centre KB rows need `npm run seed:help` to pick up the corrected entry.
+- **Homepage partner showcase:** new `frontend/components/home-partners.tsx` shown at the bottom of the bare landing page only (above footer, after load-more/Good-to-know). Four equal 3:2 white tiles, 4-up desktop / 2×2 mobile, order Absa, Ozow, Peach Payments, Bob Go. Assets in `frontend/public/partners/` normalised to 480×320 opaque white RGB PNGs; the supplied Absa file's baked checkerboard was removed. Copy/alt text and docs updated.
+- **Checks:** backend **477 suites / 6,941 tests**; frontend **240 files / 2,585 passed, 1 skipped**; backend + frontend `tsc --noEmit` clean; frontend production build clean. Homepage visually checked in headless Chrome at 1440px (desktop split) and 500px (2×2 phone-width).
+- **Deploy/health:** full deploy `83073d18`; migration applied (`20261214150000_peach_preauth`); pre-deploy backup taken; backend health OK ×2; frontend health OK ×2; warden reloaded and online; all three PM2 services online; public `/` 307 → `/gate?next=%2F`, gate 200 ×2.
+- **Still pending / next:** Peach live PA enablement + live S2S credentials and flag; optionally turn on `auto_payouts_enabled` if automatic bank payouts are wanted; run `npm run seed:help` to update the help-centre KB; no other production settings changed.
 
 ## 2026-12-09 — MULTI-ITEM OFFERS WITH PER-ITEM PRICING (FULL DEPLOY `8b59f8f3`)
 
@@ -13987,4 +14004,3 @@ Deployed `8a7a5f08` (full). Rollback point:
 `alloutdoor-20261026-202403.dump` (32,055,861 bytes). Verification: backend
 5,820 passed / 8 skipped, frontend 1,807 passed / 1 skipped, both type-checks
 clean, production build clean, health ×2 and public ×2 all 200.
-
