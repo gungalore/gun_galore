@@ -7,6 +7,14 @@ overwritten.
 
 Last updated: **2026-12-15**.
 
+## 2026-12-15 — COMMUNITY HEADER ALIGNED TO THE FEED COLUMN (FRONTEND-ONLY DEPLOY `fedc1032`)
+
+Operator screenshot of the wide Community pane: "The create a psot should stay inline with the edge line on the left of the community feed." The Community heading and Create Post button were pinned to the outer pane edges, so in the community-dominant 70% pane they floated far away from the centred 720px feed column.
+
+- **Fix:** the pinned Community header now wraps its heading and Create Post button in `.gg-split-community-head-inner`, with the same `max-width: 720px`, centred `margin: 0 auto` and `padding: 0 18px` as `.gg-split-community-body`. The outer header keeps its full-pane background and bottom border. Both items now line up with the feed's left and right edges in the wide and narrow ratios (including the 2px narrow-pane difference from the old 16px header padding). `docs/project-reference.md` updated.
+- **Checks:** backend **477 suites / 6,941 tests**; frontend **241 files / 2,590 passed, 1 skipped**; both `tsc --noEmit` clean; frontend production build clean. Local CDP measurement at 1920×1032: header-inner and feed-body bounds equal in both states (community-dominant 891–1611px; buy-dominant 1350–1920px), with Create Post's right edge at the feed content's right edge. Screenshots reviewed in both ratios.
+- **Deploy/health:** frontend-only deploy `fedc1032`; rollback dump `alloutdoor-20261215-194936.dump` (42,310,343 bytes); backend left untouched (running 80m); frontend health OK ×2; warden online; all three PM2 services online; public `/` 307 → `/gate?next=%2F`, gate 200 ×2.
+
 ## 2026-12-15 — SPLIT WORKSPACE SITE-WIDE, CREATE POST IN THE COMMUNITY PANE, LISTING Q&A SPLIT (FULL DEPLOY `4c84020e`)
 
 Operator: "On the community side there is no way to create a new post. Also, the split screen must be everywhere … no matter where the user navigates to on the website." Earlier the same session: separate Questions and Answers from Ask the Seller, call it "FAQ about item", and remove the offer wording from listings. All shipped in full deploy `4c84020e`.
