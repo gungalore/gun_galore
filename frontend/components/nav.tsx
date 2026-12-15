@@ -474,7 +474,7 @@ export function Nav() {
               </div>
 
               {/* Theme toggle — right side of header cluster, between user menu
-                  and "Sell your gear". Desktop only (hidden on mobile where
+                  and "List For FREE". Desktop only (hidden on mobile where
                   the cluster is already at capacity). */}
               <div className="hidden md:flex items-center">
                 <ThemeToggle />
@@ -483,7 +483,7 @@ export function Nav() {
               {/* Sell — last in the cluster (board review, 2026-08-27): icons
                   and the account tile read first, the one CTA reads last.
                   Two renders, not one: the board's 38px / Archivo 700 /
-                  13.5px / "Sell your gear" spec is drawn for the desktop
+                  13.5px / "List For FREE" spec is drawn for the desktop
                   cluster only, and this codebase treats 44px as the phone
                   tap-target floor (see CartButton, the hamburger below) —
                   so mobile keeps the original 44px / weight-500 "Sell"
@@ -513,7 +513,7 @@ export function Nav() {
                   padding: '0 14px',
                 }}
               >
-                Sell your gear
+                List For FREE
               </Link>
 
               {/* Mobile hamburger — opens the drawer below. md:hidden so it
