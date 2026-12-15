@@ -236,6 +236,36 @@ describe('BugsService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(notifications.bugReport).not.toHaveBeenCalled();
   });
+
+  it('passes a suggestion through as its own feedback kind', async () => {
+    const { service, notifications } = makeService();
+    await service.report({
+      userId: 'u1',
+      kind: 'suggestion',
+      elapsedMs: 5000,
+      category: 'BUY_NOW',
+      description: 'Please let me filter saved searches by province.',
+    });
+
+    const arg = notifications.bugReport.mock.calls[0][0];
+    expect(arg.kind).toBe('SUGGESTION');
+    expect(arg.category).toBe('Marketplace');
+    expect(arg.description).toContain('filter saved searches');
+  });
+
+  it('rejects an unknown feedback kind', async () => {
+    const { service, notifications } = makeService();
+    await expect(
+      service.report({
+        userId: 'u1',
+        kind: 'praise',
+        elapsedMs: 5000,
+        category: 'OTHER',
+        description: 'Something is broken here.',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(notifications.bugReport).not.toHaveBeenCalled();
+  });
 });
 
 describe('motivationIdFromUrl', () => {

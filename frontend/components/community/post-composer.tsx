@@ -22,6 +22,8 @@ import { processImage } from '../../lib/process-image';
 import {
   POST_TYPE_LABELS,
   POST_TYPE_ORDER,
+  POST_TOPIC_ORDER,
+  isPostTopicParent,
   isRouteCapable,
   type PostTypeKey,
 } from '../../lib/post-types';
@@ -39,6 +41,7 @@ import {
 } from '../../lib/post-fields';
 import { VocabCombobox } from './vocab-combobox';
 import FilePickerButton from '../file-picker-button';
+import { ChipRail } from '../ui/ChipRail';
 
 declare global {
   interface Window {
@@ -500,6 +503,9 @@ export function PostComposer({
     else setInternalOpen(v);
   };
   const [type, setType] = useState<PostTypeKey>('GENERAL');
+  // Optional category filter under Memes & Funnies / Educational. Empty means
+  // "All" and is stored as a null `topic` on the post.
+  const [topic, setTopic] = useState('');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [tags, setTags] = useState('');
@@ -641,6 +647,7 @@ export function PostComposer({
     setTitle('');
     setBody('');
     setTags('');
+    setTopic('');
     setPlace('');
     setLocation('');
     setPlaceId('');
@@ -676,6 +683,7 @@ export function PostComposer({
       const detailPayload = buildDetailPayload(type, details) as PostDetailPayload;
       const created = await createPost(token, {
         type,
+        ...(isPostTopicParent(type) && topic ? { topic } : {}),
         title: title.trim() || undefined,
         body: body.trim(),
         tags: tagList.length ? tagList : undefined,
@@ -799,6 +807,10 @@ export function PostComposer({
           onChange={(e) => {
             const next = e.target.value as PostTypeKey;
             setType(next);
+            // The category filter belongs to the two parent types only. Keep a
+            // chosen topic when moving between them, but drop it when the
+            // chosen type is not a parent.
+            if (!isPostTopicParent(next)) setTopic('');
             // The route is the only category-bound attachment: switching to a
             // type that cannot carry one drops the GPX and says so, but every
             // photo and the video stay (they are valid on every category).
@@ -825,6 +837,30 @@ export function PostComposer({
           ))}
         </select>
       </div>
+
+      {isPostTopicParent(type) && (
+        <div className="mb-3">
+          <p
+            className="text-[11px] mb-1"
+            style={{ color: 'var(--text-tertiary)' }}
+          >
+            Category filter
+          </p>
+          <ChipRail
+            items={[
+              { value: '', label: 'All' },
+              ...POST_TOPIC_ORDER.map((t) => ({
+                value: t,
+                label: POST_TYPE_LABELS[t],
+              })),
+            ]}
+            value={topic}
+            onChange={(v) => setTopic(typeof v === 'string' ? v : '')}
+            label={`${POST_TYPE_LABELS[type]} category filters`}
+            size="sm"
+          />
+        </div>
+      )}
 
       <input
         value={title}

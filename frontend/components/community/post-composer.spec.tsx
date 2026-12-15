@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import {
+  render,
+  screen,
+  waitFor,
+  fireEvent,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
@@ -12,6 +18,34 @@ vi.mock('next/link', () => ({
 
 vi.mock('../../lib/auth', () => ({
   useAuth: () => ({ getToken: async () => 't' }),
+}));
+
+vi.mock('../ui/ChipRail', () => ({
+  ChipRail: ({
+    items,
+    value,
+    onChange,
+    label,
+  }: {
+    items: Array<{ value: string; label: string }>;
+    value: string;
+    onChange: (value: string) => void;
+    label: string;
+  }) => (
+    <div role="radiogroup" aria-label={label}>
+      {items.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          role="radio"
+          aria-checked={item.value === value}
+          onClick={() => onChange(item.value)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  ),
 }));
 
 // ⚠️ .spec.tsx, WITH THE X. The Vitest include is
@@ -518,5 +552,66 @@ describe('PostComposer', () => {
     expect(await screen.findByText(/no track points/i)).toBeTruthy();
     expect(mocks.submitPost).not.toHaveBeenCalled();
     expect(onPosted).not.toHaveBeenCalled();
+  });
+
+  it('shows the category filters under the two parent categories and sends the chosen topic', async () => {
+    openComposer();
+    await userEvent.type(
+      screen.getByPlaceholderText("What's on your mind?"),
+      'A joke from the range',
+    );
+    // An ordinary topic category is itself the category — no second row.
+    expect(
+      screen.queryByRole('radiogroup', { name: /category filters$/ }),
+    ).toBeNull();
+
+    selectCapableCategory('MEMES_FUNNIES');
+    const memeFilters = screen.getByRole('radiogroup', {
+      name: 'Memes & Funnies category filters',
+    });
+    expect(
+      within(memeFilters)
+        .getAllByRole('radio')
+        .map((el) => el.textContent),
+    ).toEqual([
+      'All',
+      'General & Community',
+      'Hiking',
+      'Hunting',
+      'Firearms & Shooting',
+      'Reloading',
+      'Fishing',
+      'Overlanding & 4x4',
+      'Camping & Bushcraft',
+      'Gear & Reviews',
+      'Questions & Advice',
+    ]);
+
+    fireEvent.click(
+      within(memeFilters).getByRole('radio', { name: 'Hiking' }),
+    );
+    // Switching between the two parent categories keeps the chosen filter.
+    selectCapableCategory('EDUCATIONAL');
+    expect(
+      screen.getByRole('radiogroup', {
+        name: 'Educational category filters',
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('radio', { name: 'Hiking' }).getAttribute(
+        'aria-checked',
+      ),
+    ).toBe('true');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Post' }));
+    await waitFor(() =>
+      expect(mocks.createPost).toHaveBeenCalledWith(
+        't',
+        expect.objectContaining({
+          type: 'EDUCATIONAL',
+          topic: 'HIKING',
+        }),
+      ),
+    );
   });
 });

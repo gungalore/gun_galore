@@ -31,12 +31,12 @@ export function BugReportFab() {
       className="gg-bug-fab gg-press"
     >
       <svg
-        width="16"
-        height="16"
+        width="20"
+        height="20"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth={1.8}
+        strokeWidth={1.9}
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden
@@ -45,7 +45,6 @@ export function BugReportFab() {
         <rect x="8" y="8" width="8" height="9" rx="4" />
         <path d="M12 8v9M8 11H4M8 15l-3 2M16 11h4M16 15l3 2M8 11l-3-2M16 11l3-2" />
       </svg>
-      <span>Report a bug</span>
     </button>
   );
 }

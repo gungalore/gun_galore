@@ -1,7 +1,12 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BugReportForm } from './bug-report-form';
+import {
+  FeedbackKindSlider,
+  feedbackKindTitle,
+  type FeedbackKind,
+} from './feedback-kind-slider';
 
 export function BugReportModal({
   url,
@@ -16,6 +21,8 @@ export function BugReportModal({
   onScreenshotChange: (file: File | null) => void;
   onClose: () => void;
 }) {
+  const [kind, setKind] = useState<FeedbackKind>('bug');
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -36,7 +43,7 @@ export function BugReportModal({
       data-bug-report-skip="true"
       role="dialog"
       aria-modal="true"
-      aria-label="Report a bug"
+      aria-label={feedbackKindTitle(kind)}
       className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4"
       style={{ zIndex: 200 }}
     >
@@ -52,10 +59,10 @@ export function BugReportModal({
         }}
       />
       <div className="relative w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 max-h-[88vh] overflow-y-auto">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold m-0 text-[var(--text-primary)]">
-            Report a bug
-          </h2>
+        <div className="flex items-center gap-3 mb-4">
+          <div className="flex-1 min-w-0">
+            <FeedbackKindSlider value={kind} onChange={setKind} />
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -66,6 +73,8 @@ export function BugReportModal({
           </button>
         </div>
         <BugReportForm
+          key={kind}
+          kind={kind}
           url={url}
           screenshot={screenshot}
           capturing={capturing}

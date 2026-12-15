@@ -406,6 +406,8 @@ export interface ListingDecisionDetails {
 }
 
 export interface BugReportDetails {
+  /** Bug report (default) or an idea submitted via Make a Suggestion. */
+  kind?: 'BUG' | 'SUGGESTION';
   /** Human-readable category label, e.g. "Marketplace". */
   category: string;
   /** The member's free-text description (already length-checked upstream). */
@@ -5296,15 +5298,20 @@ export class NotificationsService {
   // error is logged and swallowed, never thrown back at the member.
   // ---------------------------------------------------------------
   async bugReport(d: BugReportDetails): Promise<void> {
+    const isSuggestion = d.kind === 'SUGGESTION';
+    const kindTitle = isSuggestion ? 'Suggestion' : 'Bug report';
+    const kindLower = isSuggestion ? 'suggestion' : 'bug report';
     const who = d.reporterUsername
       ? `@${d.reporterUsername}`
       : (d.reporterId ?? 'Guest (signed out)');
     const activity = (d.activity ?? '').trim();
     const html = this.email({
-      status: { tone: 'pending', label: 'Bug report' },
-      headline: 'New bug report',
+      status: { tone: 'pending', label: kindTitle },
+      headline: isSuggestion ? 'New suggestion' : 'New bug report',
       body:
-        `${d.reporterId ? 'A member' : 'A signed-out visitor'} reported a problem under ${b(d.category)}.<br><br><strong>What they said:</strong><br>${escapeHtml(
+        `${d.reporterId ? 'A member' : 'A signed-out visitor'} ${
+          isSuggestion ? 'shared a suggestion' : 'reported a problem'
+        } under ${b(d.category)}.<br><br><strong>What they said:</strong><br>${escapeHtml(
           d.description,
         ).replace(/\n/g, '<br>')}` +
         (activity
@@ -5335,7 +5342,7 @@ export class NotificationsService {
         { label: 'Received', value: new Date().toISOString() },
         { label: 'Screenshot', value: d.screenshot ? 'Attached' : 'None' },
       ],
-      preheader: `Bug report — ${d.category}${d.reporterUsername ? ` from @${d.reporterUsername}` : ''}`,
+      preheader: `${kindTitle} — ${d.category}${d.reporterUsername ? ` from @${d.reporterUsername}` : ''}`,
     });
 
     if (!this.resend) return;
@@ -5343,7 +5350,7 @@ export class NotificationsService {
       await this.resend.emails.send({
         from: FROM,
         to: SUPPORT_EMAIL,
-        subject: `Bug report — ${d.category}${
+        subject: `${kindTitle} — ${d.category}${
           d.reporterUsername ? ` (@${d.reporterUsername})` : ''
         }`,
         html,
@@ -5359,11 +5366,11 @@ export class NotificationsService {
           : {}),
       });
       this.logger.debug(
-        `Bug report emailed → ${SUPPORT_EMAIL} (category=${d.category}, screenshot=${Boolean(d.screenshot)})`,
+        `${kindTitle} emailed → ${SUPPORT_EMAIL} (category=${d.category}, screenshot=${Boolean(d.screenshot)})`,
       );
     } catch (err) {
       this.logger.error(
-        `bugReport: Resend send failed: ${(err as Error).message}`,
+        `${kindLower}: Resend send failed: ${(err as Error).message}`,
       );
     }
   }

@@ -189,6 +189,14 @@ export function PostModal({
           >
             {postTypeLabel(post.type)}
           </span>
+          {post.topic && (
+            <span
+              className="text-[12px] px-1.5 py-0.5 rounded"
+              style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
+            >
+              {postTypeLabel(post.topic)}
+            </span>
+          )}
           {post.isOfficial && (
             <span
               className="text-[10px] font-medium px-1.5 py-0.5 rounded"

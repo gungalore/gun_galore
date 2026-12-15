@@ -21,7 +21,12 @@ import {
   undislikePost,
   unlikePost,
 } from '../../lib/community-api';
-import { POST_TYPE_LABELS, POST_TYPE_ORDER } from '../../lib/post-types';
+import {
+  POST_TYPE_LABELS,
+  POST_TYPE_ORDER,
+  POST_TOPIC_ORDER,
+  isPostTopicParent,
+} from '../../lib/post-types';
 import { AdCard } from './ad-card';
 import { PostCard } from './post-card';
 import { PostModal } from './post-modal';
@@ -48,6 +53,7 @@ const RESUME_MAX_PAGES = 5;
  */
 interface FeedState {
   filterType: string;
+  filterTopic: string;
   sortBy: string;
   searchText: string;
   scrollY: number;
@@ -62,10 +68,11 @@ function readFeedState(): FeedState | null {
   try {
     const raw = window.sessionStorage.getItem(FEED_STATE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<FeedState>;
-    return {
-      filterType: typeof parsed.filterType === 'string' ? parsed.filterType : '',
-      sortBy: typeof parsed.sortBy === 'string' ? parsed.sortBy : 'latest',
+      const parsed = JSON.parse(raw) as Partial<FeedState>;
+      return {
+        filterType: typeof parsed.filterType === 'string' ? parsed.filterType : '',
+        filterTopic: typeof parsed.filterTopic === 'string' ? parsed.filterTopic : '',
+        sortBy: typeof parsed.sortBy === 'string' ? parsed.sortBy : 'latest',
       searchText: typeof parsed.searchText === 'string' ? parsed.searchText : '',
       scrollY: typeof parsed.scrollY === 'number' ? parsed.scrollY : 0,
       anchorId: typeof parsed.anchorId === 'string' ? parsed.anchorId : null,
@@ -125,6 +132,9 @@ export function FeedClient() {
   const [disabled, setDisabled] = useState(false);
   const [includeFiltered] = useState(false);
   const [filterType, setFilterType] = useState(saved?.filterType ?? '');
+  const [filterTopic, setFilterTopic] = useState(() =>
+    isPostTopicParent(saved?.filterType) ? (saved?.filterTopic ?? '') : '',
+  );
   const [searchText, setSearchText] = useState(saved?.searchText ?? '');
   const [searchQuery, setSearchQuery] = useState(
     (saved?.searchText ?? '').trim(),
@@ -145,6 +155,7 @@ export function FeedClient() {
     postId: string;
     photoIndex: number | null;
   } | null>(null);
+  const activeTopic = isPostTopicParent(filterType) ? filterTopic : '';
 
   useEffect(() => {
     const timer = setTimeout(() => setSearchQuery(searchText.trim()), 300);
@@ -171,6 +182,7 @@ export function FeedClient() {
         const query = {
           type: filterType || undefined,
           includeFiltered,
+          ...(activeTopic ? { topic: activeTopic } : {}),
         };
         const page = searchQuery
           ? await searchFeed(token, { ...query, q: searchQuery })
@@ -194,7 +206,7 @@ export function FeedClient() {
         if (!silent && currentRequest === requestId.current) setLoading(false);
       }
     },
-    [getToken, isSignedIn, filterType, includeFiltered, searchQuery],
+    [getToken, isSignedIn, filterType, activeTopic, includeFiltered, searchQuery],
   );
 
   const loadPrefs = useCallback(async () => {
@@ -312,6 +324,7 @@ export function FeedClient() {
             before,
             type: filterType || undefined,
             includeFiltered,
+            ...(activeTopic ? { topic: activeTopic } : {}),
           };
           const page = searchQuery
             ? await searchFeed(token, { ...query, q: searchQuery })
@@ -370,6 +383,7 @@ export function FeedClient() {
     function save() {
       writeFeedState({
         filterType,
+        filterTopic: activeTopic,
         sortBy,
         searchText,
         scrollY: lastTop,
@@ -396,7 +410,7 @@ export function FeedClient() {
       target.removeEventListener('scroll', onScroll);
       save();
     };
-  }, [filterType, sortBy, searchText, posts.length, getScroller]);
+  }, [filterType, activeTopic, sortBy, searchText, posts.length, getScroller]);
 
   async function loadMore() {
     if (!nextBefore || loadingMore) return;
@@ -408,6 +422,7 @@ export function FeedClient() {
         before: nextBefore,
         type: filterType || undefined,
         includeFiltered,
+        ...(activeTopic ? { topic: activeTopic } : {}),
       };
       const page = searchQuery
         ? await searchFeed(token, { ...query, q: searchQuery })
@@ -620,10 +635,29 @@ export function FeedClient() {
       <ChipRail
         items={FEED_FILTERS}
         value={filterType}
-        onChange={(v) => setFilterType(typeof v === 'string' ? v : '')}
+        onChange={(v) => {
+          setFilterType(typeof v === 'string' ? v : '');
+          setFilterTopic('');
+        }}
         label="Community categories"
         size="sm"
       />
+
+      {isPostTopicParent(filterType) && (
+        <ChipRail
+          items={[
+            { value: '', label: 'All' },
+            ...POST_TOPIC_ORDER.map((t) => ({
+              value: t,
+              label: POST_TYPE_LABELS[t],
+            })),
+          ]}
+          value={activeTopic}
+          onChange={(v) => setFilterTopic(typeof v === 'string' ? v : '')}
+          label="Category filters"
+          size="sm"
+        />
+      )}
 
       <label className="relative block mt-1">
         <span className="sr-only">Search the community feed</span>

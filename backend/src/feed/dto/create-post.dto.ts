@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsEnum,
+  IsIn,
   IsInt,
   IsISO8601,
   IsOptional,
@@ -19,11 +20,17 @@ import {
   FEED_MAX_TAGS,
   FEED_MAX_TITLE,
   POST_NUMERIC_BOUNDS,
+  POST_TOPIC_TYPES,
 } from '../feed.types';
 
 export class CreatePostDto {
   @IsEnum(PostType)
   type!: PostType;
+
+  /** Optional category filter for MEMES_FUNNIES / EDUCATIONAL posts. */
+  @IsOptional()
+  @IsIn([...POST_TOPIC_TYPES])
+  topic?: string;
 
   @IsOptional()
   @IsString()

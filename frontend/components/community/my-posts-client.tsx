@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -297,7 +297,9 @@ export function MyPostsClient() {
                     className="text-[11px]"
                     style={{ color: 'var(--text-tertiary)' }}
                   >
-                    {postTypeLabel(post.type)} · {timeAgo(post.createdAt)}
+                    {postTypeLabel(post.type)}
+                    {post.topic ? ` · ${postTypeLabel(post.topic)}` : ''} ·{' '}
+                    {timeAgo(post.createdAt)}
                     {post.editedAt ? ' · edited' : ''}
                   </span>
                 </div>

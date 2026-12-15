@@ -10,6 +10,10 @@
 import { useEffect, useState } from 'react';
 import { useAuth, useUser } from '@/lib/auth';
 import { submitBugReport } from '@/lib/bug-reports-api';
+import {
+  feedbackKindApi,
+  type FeedbackKind,
+} from './feedback-kind-slider';
 
 // Keys MUST match BUG_CATEGORIES in backend/src/bugs/bugs.service.ts.
 const CATEGORIES = [
@@ -35,13 +39,16 @@ export function BugReportForm({
   capturing,
   onScreenshotChange,
   onClose,
+  kind = 'bug',
 }: {
   url: string;
   screenshot: File | null;
   capturing: boolean;
   onScreenshotChange: (file: File | null) => void;
   onClose?: () => void;
+  kind?: FeedbackKind;
 }) {
+  const isSuggestion = kind === 'suggestion';
   const { getToken, isLoaded, isSignedIn } = useAuth();
   // The handle is what support searches the activity log by, and the member
   // should see who the report is being sent as.
@@ -97,7 +104,11 @@ export function BugReportForm({
   async function submit() {
     setError(null);
     if (description.trim().length < MIN_DESCRIPTION) {
-      setError('Please describe the problem in a bit more detail.');
+      setError(
+        isSuggestion
+          ? 'Please describe your suggestion in a bit more detail.'
+          : 'Please describe the problem in a bit more detail.',
+      );
       return;
     }
     setBusy(true);
@@ -105,6 +116,7 @@ export function BugReportForm({
       const token = await getToken();
       await submitBugReport(
         {
+          kind: feedbackKindApi(kind),
           category,
           description: description.trim(),
           url,
@@ -119,7 +131,11 @@ export function BugReportForm({
       );
       setDone(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send your report.');
+      setError(
+        e instanceof Error
+          ? e.message
+          : `Could not send your ${isSuggestion ? 'suggestion' : 'report'}.`,
+      );
     } finally {
       setBusy(false);
     }
@@ -132,10 +148,12 @@ export function BugReportForm({
     return (
       <div>
         <h2 className="text-lg font-semibold text-[var(--text-primary)] mt-0 mb-1">
-          Report sent ✓
+          {isSuggestion ? 'Suggestion sent ✓' : 'Report sent ✓'}
         </h2>
         <p className="text-sm text-[var(--text-secondary)] m-0">
-          Thanks — we&apos;ve received your report and will look into it.
+          {isSuggestion
+            ? "Thanks — we've received your suggestion and will review it."
+            : "Thanks — we've received your report and will look into it."}
         </p>
         {onClose && (
           <button
@@ -209,13 +227,19 @@ export function BugReportForm({
       </div>
 
       <div>
-        <label className={labelClass}>Describe the problem</label>
+        <label className={labelClass}>
+          {isSuggestion ? 'Describe your suggestion' : 'Describe the problem'}
+        </label>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={5}
           maxLength={MAX_DESCRIPTION}
-          placeholder="What did you do, what did you expect, and what happened instead?"
+          placeholder={
+            isSuggestion
+              ? 'What would you like to see, and how would it help?'
+              : 'What did you do, what did you expect, and what happened instead?'
+          }
           className="w-full px-3 py-2 rounded-md text-sm bg-[var(--field-bg)] border border-[var(--border)] text-[var(--text-primary)] outline-none resize-y"
         />
         <p className="text-[11px] text-[var(--text-tertiary)] mt-1">
@@ -269,7 +293,7 @@ export function BugReportForm({
 
       {url && (
         <p className="text-[11px] text-[var(--text-tertiary)] m-0 break-all">
-          Reported from: {url}
+          {isSuggestion ? 'Sent from' : 'Reported from'}: {url}
         </p>
       )}
 
@@ -280,8 +304,9 @@ export function BugReportForm({
       */}
       {user?.username && (
         <p className="text-[11px] text-[var(--text-tertiary)] m-0">
-          Reporting as <strong>@{user.username}</strong> — we will attach your
-          recent steps on this page so support can see exactly what happened.
+          {isSuggestion ? 'Sending as' : 'Reporting as'}{' '}
+          <strong>@{user.username}</strong> — we will attach your recent steps
+          on this page so support has context.
         </p>
       )}
 
@@ -295,7 +320,11 @@ export function BugReportForm({
           className="px-5 py-2.5 rounded-md text-sm font-semibold text-white disabled:opacity-50"
           style={{ background: 'var(--action-primary-bg)' }}
         >
-          {busy ? 'Sending…' : 'Send report'}
+          {busy
+            ? 'Sending…'
+            : isSuggestion
+              ? 'Send suggestion'
+              : 'Send report'}
         </button>
         {onClose && (
           <button

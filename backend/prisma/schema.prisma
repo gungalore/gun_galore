@@ -7450,6 +7450,8 @@ model NotificationConsent {
 
 enum PostType {
   GENERAL
+  MEMES_FUNNIES
+  EDUCATIONAL
   HIKING
   HUNTING
   FIREARMS_SHOOTING
@@ -7484,6 +7486,10 @@ model Post {
   authorId         String
   author           User         @relation("UserPosts", fields: [authorId], references: [id], onDelete: Cascade)
   type             PostType
+  /// Optional category filter under the two parent post types (Memes & Funnies,
+  /// Educational): one of the ordinary topic PostTypes. Null on every other
+  /// post type and when the author left it at "All".
+  topic            PostType?
   title            String?      @db.VarChar(140)
   body             String
   /// Topic hashtags (normalised lowercase, no '#'), used by per-user filters.
@@ -7572,6 +7578,7 @@ model Post {
   @@index([status, createdAt(sort: Desc)])
   @@index([authorId, createdAt(sort: Desc)])
   @@index([type, createdAt(sort: Desc)])
+  @@index([topic])
   // Tag-based content muting uses `tags hasSome [...]`; GIN is the right index.
   @@index([tags(ops: ArrayOps)], type: Gin)
   // Category-field filters: array containment needs GIN, scalars a btree.

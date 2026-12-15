@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import type { FeedPost } from '../../lib/community-api';
 
 // Signed-in by default; the guest test flips this to prove the declared
@@ -51,7 +57,30 @@ vi.mock('./post-card', () => ({
 }));
 vi.mock('./ad-card', () => ({ AdCard: () => null }));
 vi.mock('../ui/ChipRail', () => ({
-  ChipRail: () => <div aria-label="Community categories" />,
+  ChipRail: ({
+    items,
+    value,
+    onChange,
+    label,
+  }: {
+    items: Array<{ value: string; label: string }>;
+    value: string;
+    onChange: (value: string) => void;
+    label: string;
+  }) => (
+    <div role="group" aria-label={label}>
+      {items.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          aria-pressed={item.value === value}
+          onClick={() => onChange(item.value)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  ),
 }));
 
 import { FeedClient } from './feed-client';
@@ -184,5 +213,27 @@ describe('Community feed search', () => {
     expect(mocks.fetchPreferences).not.toHaveBeenCalled();
     // And the actions that need a session are replaced by a sign-in prompt.
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
+  });
+
+  it('shows category filters under Memes & Funnies and re-queries with the chosen topic', async () => {
+    render(<FeedClient />);
+    await waitFor(() => expect(mocks.fetchFeed).toHaveBeenCalled());
+    mocks.fetchFeed.mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Memes & Funnies' }));
+    const filters = await screen.findByRole('group', {
+      name: 'Category filters',
+    });
+    fireEvent.click(
+      within(filters).getByRole('button', { name: 'Hiking' }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.fetchFeed).toHaveBeenCalledWith('test-token', {
+        type: 'MEMES_FUNNIES',
+        topic: 'HIKING',
+        includeFiltered: false,
+      }),
+    );
   });
 });

@@ -1698,6 +1698,40 @@ feed pane; on a phone it is its own `/community` route; and it remains a
 in the switch, so the old split-only "Auctions →" landing link and its
 `gg-split-only-inline` class are gone.
 
+### Community post categories and category filters
+
+Operator, 2026-12-15: "On Make a post, add two categories. Memes & Funnies and
+Educational. And underneath each of those the filters for the categories like
+shooting, Hiking, Camping etc."
+
+- **Parent types.** `PostType` gains `MEMES_FUNNIES` ("Memes & Funnies") and
+  `EDUCATIONAL` ("Educational"), directly after `GENERAL` in the app order.
+  Migration `20261215223000_post_categories` adds the enum values and the
+  optional indexed `Post.topic` column (`PostType?`). `Post.topic` is the
+  chosen category filter and is only valid under those two parent types.
+- **Valid filters.** `POST_TOPIC_TYPES` (backend `feed.types.ts`) /
+  `POST_TOPIC_ORDER` (frontend `lib/post-types.ts`) are the ordinary post
+  types: General & Community, Hiking, Hunting, Firearms & Shooting, Reloading,
+  Fishing, Overlanding & 4x4, Camping & Bushcraft, Gear & Reviews, Questions &
+  Advice. `normalisePostTopic` accepts one of those under either parent and
+  returns null for everything else; the create DTO rejects a topic on an
+  ordinary type. The new parents have no per-category detail fields beyond the
+  common date.
+- **Composer.** Choosing Memes & Funnies or Educational reveals a single-select
+  `ChipRail` labelled "Category filter" ("All" + the ten filters) directly
+  under the post-category dropdown. The chosen `topic` is sent on
+  `POST /community/posts`; "All" sends nothing (null in DB). Moving between the
+  two parent types keeps the chosen topic; moving to an ordinary topic type
+  clears it. The route-capability and details rules are unchanged.
+- **Feed filters.** The top Community `ChipRail` uses `POST_TYPE_ORDER`, so both
+  new parents appear in their normal order. With either selected, a second
+  `ChipRail` labelled "Category filters" appears directly underneath with All +
+  `POST_TOPIC_ORDER`. The chosen filter is the `topic` query parameter on
+  `/community/feed` and `/community/search` (validated by `FeedQueryDto` and
+  applied in `detailWhere`), persists in the feed's session state
+  (`filterTopic`), and is cleared when the top category changes. Post cards
+  show the topic badge beside the parent badge.
+
 ### Homepage hero: the motivation pitch card
 
 The h1 is **"Sellers list for FREE."** — FREE in caps, matching the phone-only
@@ -1977,7 +2011,7 @@ fails.
   `answer_saved` (field KEYS only), `declaration_accepted`, `document_added`,
   `generation_requested/started/completed/held/failed`, `payment_started/
   required/confirmed`, `pdf_downloaded`-class client events, `bug_reported`,
-  `abandoned`, `erased`. Both foreign keys are `SetNull`, so the trail outlives
+  `suggestion_sent`, `abandoned`, `erased`. Both foreign keys are `SetNull`, so the trail outlives
   the application and the account (the MO reference is snapshotted).
 - **No answer values, ever.** `MotivationActivityService.sanitiseActivityDetail`
   accepts only short strings, finite numbers, booleans and arrays of strings,
@@ -1992,6 +2026,20 @@ fails.
   ~60 activity lines to the operator email, plus a link to
   `/admin/operate/motivations?ref=…`. The form shows "Reporting as @name" and
   defaults the category to Motivations on a licence-centre page.
+- **Report a bug / Make a Suggestion** — the report sheet (`BugReportModal`) and
+  the `/report-a-bug` fallback both start with `FeedbackKindSlider`: a two-way
+  pill switch in the same solid-accent / sliding-indicator style as the
+  Marketplace/Auction selector. "Report a bug" and "Make a Suggestion" swap the
+  form's copy, placeholders, submit label and success message via the same
+  fields and screenshot flow. The API field `kind` is `BUG` (default) or
+  `SUGGESTION`; the service validates it, `NotificationsService.bugReport`
+  labels the operator email/status/subject by kind, and a suggestion filed
+  from a motivation records `suggestion_sent` rather than `bug_reported`.
+- **Floating button** — the site-wide `gg-bug-fab` is now a 46px round accent
+  button with only the bug icon, a pulsing `box-shadow` halo (2.8s; disabled by
+  `prefers-reduced-motion`), and the same bottom offsets above the mobile tab
+  bar / PWA safe-area inset. Its aria-label and title remain "Report a bug",
+  and clicking it opens the report sheet as before.
 - **Automatic failure ticket** — a generation crash, a mechanical rejection or
   gate exhaustion writes an `AdminAlert` and emails SUPPORT with the error, the
   handle and the activity tail

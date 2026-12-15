@@ -31,6 +31,10 @@ export const BUG_CATEGORIES = [
 
 export type BugCategory = (typeof BUG_CATEGORIES)[number];
 
+/** A report can be about something broken or an idea for making it better. */
+export const BUG_FEEDBACK_KINDS = ['BUG', 'SUGGESTION'] as const;
+export type BugFeedbackKind = (typeof BUG_FEEDBACK_KINDS)[number];
+
 const CATEGORY_LABELS: Record<BugCategory, string> = {
   BUY_NOW: 'Marketplace',
   AUCTION: 'Auctions',
@@ -61,6 +65,8 @@ function extensionFor(mimetype: string): string {
 export interface ReportBugInput {
   /** Present only when a valid session was supplied; signed-out reports are allowed. */
   userId?: string | null;
+  /** BUG (default) or SUGGESTION. */
+  kind?: string;
   category?: string;
   description?: string;
   url?: string;
@@ -128,6 +134,12 @@ export class BugsService {
         'Please take a moment to check the report and try again.',
       );
     }
+
+    const kind = (input.kind ?? 'BUG').trim().toUpperCase();
+    if (!(BUG_FEEDBACK_KINDS as readonly string[]).includes(kind)) {
+      throw new BadRequestException('Choose a valid feedback type.');
+    }
+    const kindName = kind === 'SUGGESTION' ? 'suggestion' : 'bug report';
 
     const category = (input.category ?? '').trim().toUpperCase();
     if (!(BUG_CATEGORIES as readonly string[]).includes(category)) {
@@ -197,7 +209,8 @@ export class BugsService {
             motivationId,
             motivationRef,
             userId: input.userId,
-            action: 'bug_reported',
+            action:
+              kind === 'SUGGESTION' ? 'suggestion_sent' : 'bug_reported',
             detail: { category },
           });
         }
@@ -222,6 +235,7 @@ export class BugsService {
     // blocking the form.
     void this.notifications
       .bugReport({
+        kind: kind as BugFeedbackKind,
         category: CATEGORY_LABELS[category as BugCategory],
         description,
         reporterId: input.userId ?? null,
@@ -239,14 +253,14 @@ export class BugsService {
       })
       .catch((err: unknown) => {
         this.logger.error(
-          `bug report email failed (${category}, reporter ${input.userId ?? 'signed-out'}): ${(err as Error).message}`,
+          `${kindName} email failed (${category}, reporter ${input.userId ?? 'signed-out'}): ${(err as Error).message}`,
         );
         void this.prisma.adminAlert
           .create({
             data: {
               type: 'BUG_REPORT_EMAIL_FAILED',
               referenceId: input.userId ?? null,
-              context: `A ${CATEGORY_LABELS[category as BugCategory]} bug report was accepted but the support email failed to send (${(err as Error).message}). Description: ${description.slice(0, 500)}`,
+              context: `A ${CATEGORY_LABELS[category as BugCategory]} ${kindName} was accepted but the support email failed to send (${(err as Error).message}). Description: ${description.slice(0, 500)}`,
             },
           })
           .catch(() => undefined);

@@ -3,6 +3,8 @@
 
 export const POST_TYPE_LABELS = {
   GENERAL: 'General & Community',
+  MEMES_FUNNIES: 'Memes & Funnies',
+  EDUCATIONAL: 'Educational',
   HIKING: 'Hiking',
   HUNTING: 'Hunting',
   FIREARMS_SHOOTING: 'Firearms & Shooting',
@@ -18,6 +20,8 @@ export type PostTypeKey = keyof typeof POST_TYPE_LABELS;
 
 export const POST_TYPE_ORDER: PostTypeKey[] = [
   'GENERAL',
+  'MEMES_FUNNIES',
+  'EDUCATIONAL',
   'HIKING',
   'HUNTING',
   'FIREARMS_SHOOTING',
@@ -28,6 +32,39 @@ export const POST_TYPE_ORDER: PostTypeKey[] = [
   'GEAR_REVIEWS',
   'QUESTIONS_ADVICE',
 ];
+
+/** Broad post types that carry a category filter underneath them. */
+export const POST_TOPIC_PARENT_TYPES: readonly PostTypeKey[] = [
+  'MEMES_FUNNIES',
+  'EDUCATIONAL',
+];
+
+/**
+ * Category filters offered under either parent type. These are the ordinary
+ * topic post types, not the two parents themselves. Keep in step with
+ * POST_TOPIC_TYPES in backend/src/feed/feed.types.ts.
+ */
+export const POST_TOPIC_ORDER: PostTypeKey[] = [
+  'GENERAL',
+  'HIKING',
+  'HUNTING',
+  'FIREARMS_SHOOTING',
+  'RELOADING',
+  'FISHING',
+  'OVERLANDING_4X4',
+  'CAMPING_BUSHCRAFT',
+  'GEAR_REVIEWS',
+  'QUESTIONS_ADVICE',
+];
+
+export function isPostTopicParent(
+  type: string | null | undefined,
+): boolean {
+  return (
+    !!type &&
+    (POST_TOPIC_PARENT_TYPES as readonly string[]).includes(type)
+  );
+}
 
 /**
  * Post types that carry a GPX route. The backend enforces the same list

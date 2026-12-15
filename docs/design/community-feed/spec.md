@@ -1247,3 +1247,15 @@ The original GPX is never stored. `PostRoute.gpxShared` (default true) controls 
 A successfully published post is **silent** (operator, 2026-11-23). The author is notified only when the post is **held for human review** (`post_held`) or **rejected/removed** (`post_rejected`). Admin approval is silent; an admin rejection notifies. The immediate text-only rejection at create time also notifies. Existing `post_published` rows are historical and are not deleted.
 
 Tests: `backend/src/feed/feed-route.parser.spec.ts`, `feed-route.service.spec.ts`; `frontend/lib/feed-route.spec.ts`, `post-route-card.spec.tsx`, `route-elevation.spec.tsx`, `route-map.spec.tsx`, `route-page-client.spec.tsx`, composer/post-card specs.
+
+---
+
+## 23. Memes & Funnies and Educational parent categories (2026-12-15)
+
+Operator: "On Make a post, add two categories. Memes & Funnies and Educational. And underneath each of those the filters for the categories like shooting, Hiking, Camping etc."
+
+`PostType` gains `MEMES_FUNNIES` and `EDUCATIONAL` parents. `Post.topic` (nullable `PostType`, migration `20261215223000_post_categories`) carries one optional category filter under either parent, chosen from the ordinary topic types (`GENERAL`, `HIKING`, `HUNTING`, `FIREARMS_SHOOTING`, `RELOADING`, `FISHING`, `OVERLANDING_4X4`, `CAMPING_BUSHCRAFT`, `GEAR_REVIEWS`, `QUESTIONS_ADVICE`). Those are the same `POST_TOPIC_ORDER` lists in backend `feed.types.ts` and frontend `lib/post-types.ts`.
+
+- Composer: selecting either parent reveals a single-select `ChipRail` "Category filter" (All + the ten topics) under the post-category select; `topic` is sent only for those parents.
+- Feed: selecting either parent in the top category rail reveals a second `ChipRail` "Category filters" underneath. `topic` is sent to `/community/feed` and `/community/search`, validated by `FeedQueryDto`, and filtered in `FeedService.detailWhere`.
+- Post cards and the post modal show the chosen topic badge beside the parent badge.

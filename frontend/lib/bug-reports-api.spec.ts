@@ -15,6 +15,7 @@ describe('submitBugReport', () => {
     const shot = new Blob(['x'], { type: 'image/png' });
     const result = await submitBugReport(
       {
+        kind: 'SUGGESTION',
         category: 'BUY_NOW',
         description: 'Something broke here.',
         url: 'https://alloutdoor.co.za/listings/abc',
@@ -31,6 +32,7 @@ describe('submitBugReport', () => {
       'Bearer tok',
     );
     const form = init.body as FormData;
+    expect(form.get('kind')).toBe('SUGGESTION');
     expect(form.get('category')).toBe('BUY_NOW');
     expect(form.get('description')).toBe('Something broke here.');
     expect(form.get('url')).toBe('https://alloutdoor.co.za/listings/abc');

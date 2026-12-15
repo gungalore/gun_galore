@@ -5,6 +5,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsISO8601,
   IsOptional,
@@ -13,7 +14,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { FEED_MAX_CHIPS, FEED_PAGE_MAX } from '../feed.types';
+import { FEED_MAX_CHIPS, FEED_PAGE_MAX, POST_TOPIC_TYPES } from '../feed.types';
 
 const toBool = ({ value }: { value: unknown }) =>
   value === true || value === 'true' || value === '1';
@@ -41,6 +42,11 @@ export class FeedQueryDto {
   @IsOptional()
   @IsEnum(PostType)
   type?: PostType;
+
+  /** Restrict a parent post type to one category filter underneath it. */
+  @IsOptional()
+  @IsIn([...POST_TOPIC_TYPES])
+  topic?: PostType;
 
   /** Restrict to posts tagged with any of these species (Hunting/Fishing). */
   @IsOptional()

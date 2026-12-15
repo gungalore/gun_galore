@@ -46,9 +46,11 @@ import {
   FEED_PAGE_DEFAULT,
   FEED_PAGE_MAX,
   isOfficialEmail,
+  isPostTopicParent,
   isRouteCapable,
   looksLikeSerial,
   normaliseMuteList,
+  normalisePostTopic,
   normaliseTags,
   publicVerification,
   sanitisePostDetails,
@@ -314,6 +316,7 @@ export class FeedService {
       conditions.push({ calibre: { equals: q.calibre.trim(), mode: 'insensitive' } });
     }
     if (q.minRating) conditions.push({ gearRating: { gte: q.minRating } });
+    if (q.topic) conditions.push({ topic: q.topic });
     return conditions.length ? { AND: conditions } : {};
   }
 
@@ -372,6 +375,7 @@ export class FeedService {
     return {
       id: post.id,
       type: post.type,
+      topic: post.topic ?? null,
       title: post.title ? maskBadLanguage(post.title) : null,
       body: maskBadLanguage(post.body),
       tags: post.tags,
@@ -1084,6 +1088,12 @@ export class FeedService {
     }
 
     const official = isOfficialEmail(v.email);
+    if (dto.topic && !isPostTopicParent(dto.type)) {
+      throw new BadRequestException(
+        'Category filters are only available for Memes & Funnies and Educational posts.',
+      );
+    }
+    const topic = normalisePostTopic(dto.type, dto.topic);
     const details = sanitisePostDetails(dto as unknown as Record<string, unknown>, dto.type);
     if (details.firearmModel && looksLikeSerial(details.firearmModel)) {
       throw new BadRequestException('Please leave out serial numbers — model name only.');
@@ -1110,6 +1120,7 @@ export class FeedService {
       data: {
         authorId: userId,
         type: dto.type,
+        topic,
         title: dto.title?.trim() || null,
         body: dto.body?.trim() ?? '',
         tags: normaliseTags(dto.tags),

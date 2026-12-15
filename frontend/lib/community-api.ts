@@ -84,6 +84,8 @@ export type ReactionKind = 'like' | 'dislike';
 export interface FeedPost {
   id: string;
   type: string;
+  /** Optional category filter under MEMES_FUNNIES / EDUCATIONAL. */
+  topic?: string | null;
   title: string | null;
   body: string;
   tags: string[];
@@ -234,11 +236,17 @@ async function jsonFetch<T>(
 
 export function fetchFeed(
   token: string | null,
-  opts: { before?: string; type?: string; includeFiltered?: boolean } = {},
+  opts: {
+    before?: string;
+    type?: string;
+    topic?: string;
+    includeFiltered?: boolean;
+  } = {},
 ): Promise<FeedPage> {
   const qs = new URLSearchParams();
   if (opts.before) qs.set('before', opts.before);
   if (opts.type) qs.set('type', opts.type);
+  if (opts.topic) qs.set('topic', opts.topic);
   if (opts.includeFiltered) qs.set('includeFiltered', 'true');
   const q = qs.toString();
   return jsonFetch(`/community/feed${q ? `?${q}` : ''}`, token);
@@ -247,11 +255,18 @@ export function fetchFeed(
 /** Search published feed posts, respecting the viewer's feed filters. */
 export function searchFeed(
   token: string | null,
-  opts: { q: string; before?: string; type?: string; includeFiltered?: boolean },
+  opts: {
+    q: string;
+    before?: string;
+    type?: string;
+    topic?: string;
+    includeFiltered?: boolean;
+  },
 ): Promise<FeedPage> {
   const qs = new URLSearchParams({ q: opts.q });
   if (opts.before) qs.set('before', opts.before);
   if (opts.type) qs.set('type', opts.type);
+  if (opts.topic) qs.set('topic', opts.topic);
   if (opts.includeFiltered) qs.set('includeFiltered', 'true');
   return jsonFetch(`/community/search?${qs.toString()}`, token);
 }
@@ -332,6 +347,7 @@ export function fetchProfile(
 export type PostDetailPayload = Partial<{
   flair: string[];
   species: string[];
+  topic: string;
   occurredAt: string;
   calibre: string;
   firearmType: string;

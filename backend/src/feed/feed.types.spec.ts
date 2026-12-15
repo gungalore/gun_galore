@@ -2,9 +2,11 @@ import {
   looksLikeSerial,
   normaliseChipList,
   normaliseNumeric,
+  normalisePostTopic,
   normaliseSingleValue,
   sanitisePostDetails,
 } from './feed.types';
+import { PostType } from '@prisma/client';
 
 describe('feed detail-field helpers', () => {
   describe('normaliseChipList', () => {
@@ -92,6 +94,27 @@ describe('feed detail-field helpers', () => {
     it('never puts a firearmModel on a Fishing post', () => {
       const out = sanitisePostDetails({ firearmModel: 'Something' }, 'FISHING');
       expect('firearmModel' in out).toBe(false);
+    });
+  });
+
+  describe('normalisePostTopic', () => {
+    it('accepts ordinary topic types under either parent category', () => {
+      expect(normalisePostTopic(PostType.MEMES_FUNNIES, 'hiking')).toBe('HIKING');
+      expect(normalisePostTopic(PostType.EDUCATIONAL, ' FIREARMS_SHOOTING ')).toBe(
+        'FIREARMS_SHOOTING',
+      );
+      expect(normalisePostTopic(PostType.EDUCATIONAL, 'camping_bushcraft')).toBe(
+        'CAMPING_BUSHCRAFT',
+      );
+    });
+
+    it('rejects parent types, unknown values and ordinary post types', () => {
+      expect(
+        normalisePostTopic(PostType.MEMES_FUNNIES, 'EDUCATIONAL'),
+      ).toBeNull();
+      expect(normalisePostTopic(PostType.EDUCATIONAL, 'NOPE')).toBeNull();
+      expect(normalisePostTopic(PostType.EDUCATIONAL, '')).toBeNull();
+      expect(normalisePostTopic(PostType.HIKING, 'HIKING')).toBeNull();
     });
   });
 });

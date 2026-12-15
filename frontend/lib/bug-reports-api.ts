@@ -6,6 +6,8 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
 export interface BugReportInput {
+  /** Bug report or suggestion. Defaults to a bug report server-side. */
+  kind?: 'BUG' | 'SUGGESTION';
   category: string;
   description: string;
   /** The page the member was on when they reported it. */
@@ -28,6 +30,7 @@ export async function submitBugReport(
   token: string | null,
 ): Promise<BugReportResult> {
   const form = new FormData();
+  if (input.kind) form.append('kind', input.kind);
   form.append('category', input.category);
   form.append('description', input.description);
   if (input.url) form.append('url', input.url);

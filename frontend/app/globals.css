@@ -2603,6 +2603,35 @@ canvas,
   }
 }
 
+/* ── Report a bug / Make a Suggestion switch ──────────────────────────
+   Same solid-accent indicator language as the Marketplace/Auction switch,
+   but a button group because it changes the form in the open sheet rather
+   than navigating. */
+.gg-feedback-toggle-indicator {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    width var(--dur-base) var(--ease-out),
+    opacity var(--dur-fast) linear;
+  box-shadow: var(--shadow-xs);
+}
+.gg-feedback-toggle-link {
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .gg-feedback-toggle-link:hover:not([aria-pressed='true']) {
+    color: var(--text-primary) !important;
+  }
+}
+.gg-feedback-toggle-link:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gg-feedback-toggle-indicator {
+    transition: none;
+  }
+}
+
 /* ── Quick actions bar ────────────────────────────────────────────────
    Three label-only buttons. No descriptions, no counts, no icon chips, no
    accent fills. They sit under the nav and scroll away with the page. */
@@ -3033,20 +3062,43 @@ html[data-split-focus='community'] .gg-split {
   z-index: 60;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 9px 14px;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
   border-radius: 999px;
-  /* A persistent floating control must not rely on its shadow alone to be
-     found: soft accent fill + a visible boundary. */
-  border: 1px solid var(--border-visible);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
+  /* Round, solid accent, breathing halo. The smaller footprint keeps it off
+     neighbouring controls in the installed PWA. */
+  border: 1px solid var(--action-primary-bg);
+  background: var(--action-primary-bg);
+  color: #fff;
   cursor: pointer;
   box-shadow: var(--shadow-md);
+  animation: gg-bug-fab-glow 2.8s var(--ease-standard) infinite;
+}
+@keyframes gg-bug-fab-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 color-mix(in srgb, var(--action-primary-bg) 46%, transparent),
+      0 0 10px 1px color-mix(in srgb, var(--action-primary-bg) 32%, transparent),
+      var(--shadow-md);
+  }
+  50% {
+    box-shadow:
+      0 0 0 7px color-mix(in srgb, var(--action-primary-bg) 0%, transparent),
+      0 0 22px 5px color-mix(in srgb, var(--action-primary-bg) 42%, transparent),
+      var(--shadow-md);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gg-bug-fab {
+    animation: none;
+  }
+}
+.gg-bug-fab:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
 }
 @media (max-width: 767px) {
   .gg-bug-fab {
@@ -3099,4 +3151,3 @@ html[data-standalone='true'] .gg-bug-fab {
   outline: 2px solid var(--text-primary);
   outline-offset: 2px;
 }
-

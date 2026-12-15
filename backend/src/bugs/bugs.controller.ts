@@ -36,6 +36,7 @@ export class BugsController {
     @CurrentUser() userId: string | undefined,
     @Body()
     body: {
+      kind?: string;
       category?: string;
       description?: string;
       url?: string;
@@ -53,6 +54,7 @@ export class BugsController {
     }
     return this.bugs.report({
       userId,
+      kind: body?.kind,
       category: body?.category,
       description: body?.description,
       url: body?.url,

@@ -11,8 +11,14 @@ import {
   currentPageUrl,
 } from '@/components/bug-report/capture';
 import { BugReportForm } from '@/components/bug-report/bug-report-form';
+import {
+  FeedbackKindSlider,
+  feedbackKindTitle,
+  type FeedbackKind,
+} from '@/components/bug-report/feedback-kind-slider';
 
 export default function ReportBugPage() {
+  const [kind, setKind] = useState<FeedbackKind>('bug');
   const [url, setUrl] = useState('');
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [capturing, setCapturing] = useState(true);
@@ -33,17 +39,24 @@ export default function ReportBugPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-6">
       <h1 className="text-xl font-semibold text-[var(--text-primary)]">
-        Report a bug
+        {feedbackKindTitle(kind)}
       </h1>
       <p className="text-sm text-[var(--text-secondary)] mt-1 mb-4">
-        Found something broken? Tell us what happened and we&apos;ll fix it.
+        {kind === 'bug'
+          ? "Found something broken? Tell us what happened and we'll fix it."
+          : 'Have an idea to make ALL Outdoor better? Tell us what you would like to see.'}
       </p>
-      <BugReportForm
-        url={url}
-        screenshot={screenshot}
-        capturing={capturing}
-        onScreenshotChange={setScreenshot}
-      />
+      <FeedbackKindSlider value={kind} onChange={setKind} />
+      <div className="mt-4">
+        <BugReportForm
+          key={kind}
+          kind={kind}
+          url={url}
+          screenshot={screenshot}
+          capturing={capturing}
+          onScreenshotChange={setScreenshot}
+        />
+      </div>
     </div>
   );
 }

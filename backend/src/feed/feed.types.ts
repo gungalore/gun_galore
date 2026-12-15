@@ -45,6 +45,8 @@ export const FEED_ROUTE_PROFILE_SAMPLES = 80;
 
 export const POST_TYPE_LABELS: Record<PostType, string> = {
   GENERAL: 'General & Community',
+  MEMES_FUNNIES: 'Memes & Funnies',
+  EDUCATIONAL: 'Educational',
   HIKING: 'Hiking',
   HUNTING: 'Hunting',
   FIREARMS_SHOOTING: 'Firearms & Shooting',
@@ -57,6 +59,55 @@ export const POST_TYPE_LABELS: Record<PostType, string> = {
 };
 
 export const POST_TYPES = Object.keys(POST_TYPE_LABELS) as PostType[];
+
+/**
+ * The two broad post types that carry a category filter underneath them.
+ * Everything else is itself the category.
+ */
+export const POST_TOPIC_PARENT_TYPES = [
+  PostType.MEMES_FUNNIES,
+  PostType.EDUCATIONAL,
+] as const;
+
+/**
+ * Category filters available under either parent post type. They are the
+ * ordinary topic post types (not the two parents themselves). Keep in step
+ * with POST_TOPIC_ORDER in frontend/lib/post-types.ts.
+ */
+export const POST_TOPIC_TYPES = [
+  PostType.GENERAL,
+  PostType.HIKING,
+  PostType.HUNTING,
+  PostType.FIREARMS_SHOOTING,
+  PostType.RELOADING,
+  PostType.FISHING,
+  PostType.OVERLANDING_4X4,
+  PostType.CAMPING_BUSHCRAFT,
+  PostType.GEAR_REVIEWS,
+  PostType.QUESTIONS_ADVICE,
+] as const;
+
+export type PostTopic = (typeof POST_TOPIC_TYPES)[number];
+
+export function isPostTopicParent(type: PostType | string): boolean {
+  return (POST_TOPIC_PARENT_TYPES as readonly string[]).includes(type);
+}
+
+/**
+ * A valid category filter for a parent type. Null for every other type, an
+ * empty answer, or an unknown value. The route (DTO + this helper) means a
+ * malformed client can never put a second parent type underneath a parent.
+ */
+export function normalisePostTopic(
+  type: PostType,
+  input: unknown,
+): PostTopic | null {
+  if (!isPostTopicParent(type) || typeof input !== 'string') return null;
+  const value = input.trim().toUpperCase();
+  return (POST_TOPIC_TYPES as readonly string[]).includes(value)
+    ? (value as PostTopic)
+    : null;
+}
 
 /**
  * The post types that may carry a GPX route. ⚠️ The frontend mirrors this list
@@ -219,6 +270,8 @@ export const POST_NUMERIC_BOUNDS: Record<PostNumericField, { min: number; max: n
  */
 export const POST_DETAIL_FIELDS: Record<PostType, readonly string[]> = {
   GENERAL: ['flair', 'occurredAt'],
+  MEMES_FUNNIES: ['occurredAt'],
+  EDUCATIONAL: ['occurredAt'],
   HIKING: ['occurredAt'],
   HUNTING: ['species', 'calibre', 'shotDistanceM', 'occurredAt'],
   FIREARMS_SHOOTING: ['firearmType', 'calibre', 'firearmModel', 'flair', 'occurredAt'],

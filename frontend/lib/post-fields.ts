@@ -58,6 +58,11 @@ const SPECIFIC_FIELDS: Record<PostTypeKey, PostFieldDef[]> = {
   GENERAL: [
     { key: 'flair', label: FLAIR_LABELS.GENERAL as string, kind: 'chips', vocab: 'flair-general' },
   ],
+  // These broad parent categories carry their own category filter (the
+  // `topic` column), chosen in the composer above the optional details. Only
+  // the common date field remains in the details section.
+  MEMES_FUNNIES: [],
+  EDUCATIONAL: [],
   // Hiking carries no category-specific fields; the attached GPX supplies
   // distance, ascent and duration. The common date field still shows.
   HIKING: [],
