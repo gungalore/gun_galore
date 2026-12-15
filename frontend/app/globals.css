@@ -2900,13 +2900,25 @@ html[data-split-focus='community'] .gg-split {
   html:not([data-standalone='true']) .gg-split-community-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    justify-content: center;
     flex-shrink: 0;
     height: 46px;
-    padding: 0 16px;
+    padding: 0;
     background: var(--bg);
     border-bottom: 0.5px solid var(--border);
+  }
+  /* Keep the heading and Create Post on the feed body's centred 720px column,
+     so in the wide (community-dominant) pane the button stays over the feed's
+     right edge instead of floating at the far edge of the whole split. */
+  html:not([data-standalone='true']) .gg-split-community-head-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 18px;
   }
   .gg-split-community-head h2 {
     margin: 0;
@@ -3087,5 +3099,4 @@ html[data-standalone='true'] .gg-bug-fab {
   outline: 2px solid var(--text-primary);
   outline-offset: 2px;
 }
-
 

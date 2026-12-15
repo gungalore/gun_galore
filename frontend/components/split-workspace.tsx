@@ -321,8 +321,10 @@ export function SplitWorkspace({
               button is the member's way into the composer from every page; it
               is hidden for guests by the component itself. */}
           <div className="gg-split-community-head">
-            <h2 id="gg-split-community-title">Community</h2>
-            <CreatePostButton />
+            <div className="gg-split-community-head-inner">
+              <h2 id="gg-split-community-title">Community</h2>
+              <CreatePostButton />
+            </div>
           </div>
           <div
             ref={communityScrollRef}

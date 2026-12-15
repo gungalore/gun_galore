@@ -1669,6 +1669,9 @@ where the user navigates to on the website."
   has a compact `CreatePostButton` for signed-in members; it opens the same
   `PostComposer` modal as `/community`'s My panel and dispatches
   `gg:feed-refresh` on success. Guests get the feed's sign-in prompt instead.
+  The header row shares the feed body's centred 720px column (18px side
+  padding), so "Community" and Create Post stay aligned with the feed's edges
+  in both the wide and narrow ratios.
   The header's "Open feed →" link was removed on 2026-12-07 (operator).
 
 ### The top selector
