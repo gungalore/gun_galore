@@ -5,7 +5,7 @@ import { ContentAccessGuard } from '../auth/content-access.guard';
 import { ListingFaqService } from './listing-faq.service';
 
 /**
- * The PUBLIC "Questions & answers" block on a listing.
+ * The PUBLIC "FAQ about item" block on a listing.
  *
  * No auth, like the listing itself. `SkipThrottle` because the PDP is rendered
  * server-side and a signed-out page view would otherwise share the caller's

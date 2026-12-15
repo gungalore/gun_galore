@@ -1,6 +1,7 @@
 'use client';
 
-// THE DESKTOP WORKSPACE: buying on the left, the Community feed on the right.
+// THE DESKTOP WORKSPACE: the current page on the left, the Community feed on
+// the right — the site-wide frame for every shell route (see app-shell.tsx).
 //
 // Operator, 2026-12-06: "split the desktop screen into two … the active window
 // takes 70% of the desktop screen and the non active window takes 30% … this is
@@ -54,16 +55,22 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { usePathname } from 'next/navigation';
 import { FeedClient } from '@/components/community/feed-client';
+import { CreatePostButton } from '@/components/community/create-post-button';
 import { ShellScrollProvider } from '@/components/shell/shell-scroll';
 import {
+  readSplitFocus,
   SPLIT_FOCUS_EVENT,
+  setSplitFocus,
   toggleSplitFocus,
   useSplitFocus,
   useSplitViewport,
 } from '@/lib/split-focus';
 import {
+  readSplitCollapsed,
   SPLIT_COLLAPSE_EVENT,
+  setSplitCollapsed,
   toggleSplitCollapsed,
   useSplitCollapsed,
 } from '@/lib/split-collapse';
@@ -151,9 +158,11 @@ export function SplitWorkspace({
   const focus = useSplitFocus();
   const wide = useSplitViewport();
   const collapsed = useSplitCollapsed();
+  const pathname = usePathname();
   const buyRef = useRef<HTMLDivElement>(null);
   const communityScrollRef = useRef<HTMLDivElement>(null);
   const [flipping, setFlipping] = useState(false);
+  const previousPathname = useRef(pathname);
 
   useChromeOffset(wide);
 
@@ -179,13 +188,26 @@ export function SplitWorkspace({
     };
   }, []);
 
+  // A collapsed split whose buying pane is hidden makes any newly opened page
+  // invisible (the page is always the left pane now that the split is
+  // site-wide). Restore the workspace and give that page the dominant side
+  // after navigation. A visible split keeps the user's chosen ratio.
+  useEffect(() => {
+    if (previousPathname.current === pathname) return;
+    previousPathname.current = pathname;
+    if (readSplitCollapsed() && readSplitFocus() === 'community') {
+      setSplitCollapsed(false);
+      setSplitFocus('buy');
+    }
+  }, [pathname]);
+
   // The 70% side is always the dominant one. The ratio switch's chevron points
-  // toward it (left for Marketplace, right for Community) and its label names
+  // toward it (left for this page, right for Community) and its label names
   // that direction; the minimize button expands the same side to full screen.
   const buyDominant = focus === 'buy';
-  const dominantLabel = buyDominant ? 'Marketplace' : 'Community';
+  const dominantLabel = buyDominant ? 'this page' : 'Community';
   const switchLabel = buyDominant
-    ? 'Move the split toward Marketplace'
+    ? 'Move the split toward this page'
     : 'Move the split toward Community';
   const collapseLabel = collapsed
     ? 'Restore the split screen'
@@ -213,7 +235,7 @@ export function SplitWorkspace({
         // gate the wrapper is display: contents and has no box to focus.
         tabIndex={wide ? 0 : undefined}
         role={wide ? 'region' : undefined}
-        aria-label={wide ? 'Marketplace and auctions' : undefined}
+        aria-label={wide ? 'Current page' : undefined}
         // Collapsed on the Community side, this pane is 0px wide; `inert` keeps
         // its links out of the tab order and `aria-hidden` out of the tree.
         inert={buyHidden || undefined}
@@ -295,10 +317,12 @@ export function SplitWorkspace({
         <div className="gg-split-community-inner">
           {/* Pinned: a social feed needs its title to stay put while the
               posts scroll under it. The "Open feed →" link that used to sit
-              here was removed on 2026-12-07 (operator); the full feed is still
-              reachable from the account menu's Community feed entry. */}
+              here was removed on 2026-12-07 (operator). The compact Create Post
+              button is the member's way into the composer from every page; it
+              is hidden for guests by the component itself. */}
           <div className="gg-split-community-head">
             <h2 id="gg-split-community-title">Community</h2>
+            <CreatePostButton />
           </div>
           <div
             ref={communityScrollRef}

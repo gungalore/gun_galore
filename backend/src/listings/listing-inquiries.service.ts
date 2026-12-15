@@ -226,7 +226,14 @@ export class ListingInquiriesService {
       where: { listingId_buyerId: { listingId, buyerId } },
       select: { id: true },
     });
-    if (existing) return this.sendMessage(existing.id, buyerId, text);
+    // The listing-side composer needs the thread id so it can hand the buyer
+    // straight to Messages; the thread itself stays entirely there.
+    if (existing) {
+      return {
+        ...(await this.sendMessage(existing.id, buyerId, text)),
+        inquiryId: existing.id,
+      };
+    }
 
     if (!opts?.force) {
       const hit = await this.faq.match(listingId, text);
@@ -242,7 +249,10 @@ export class ListingInquiriesService {
       select: { id: true },
     });
 
-    return this.sendMessage(inquiry.id, buyerId, text);
+    return {
+      ...(await this.sendMessage(inquiry.id, buyerId, text)),
+      inquiryId: inquiry.id,
+    };
   }
 
   /** Either participant sends a text message in an existing thread. */

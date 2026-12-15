@@ -326,9 +326,9 @@ export default function TermsPage() {
           answered <strong>before</strong> you pay;
         </li>
         <li>
-          you understand that questions and answers about a listing may be
-          published publicly on that listing, and that a Seller cannot hide an
-          answered question;
+          you understand that a cleaned-up version of questions and answers
+          about a listing may be published in its public FAQ about item, and
+          that a Seller cannot hide an answered question;
         </li>
         <li>
           you are authorised to use the payment method and have sufficient

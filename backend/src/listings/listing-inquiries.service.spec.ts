@@ -300,13 +300,14 @@ describe('ListingInquiriesService', () => {
       answer: 'Yes.',
     });
 
-    await service.sendAsBuyer('L1', 'B', 'Does it have a case?', {
+    const res = await service.sendAsBuyer('L1', 'B', 'Does it have a case?', {
       force: true,
     });
 
     expect(faq.match).not.toHaveBeenCalled();
     expect(prisma.listingInquiry.upsert).toHaveBeenCalled();
     expect(prisma.listingInquiryMessage.create).toHaveBeenCalled();
+    expect(res).toMatchObject({ inquiryId: 'INQ1' });
   });
 
   it('stamps the seller first-reply time and distils an answered thread', async () => {
@@ -327,11 +328,16 @@ describe('ListingInquiriesService', () => {
     // First call (the thread-existence probe) says the thread already exists.
     prisma.listingInquiry.findUnique.mockResolvedValueOnce({ id: 'INQ1' });
 
-    await service.sendAsBuyer('L1', 'B', 'One more question about the case.');
+    const res = await service.sendAsBuyer(
+      'L1',
+      'B',
+      'One more question about the case.',
+    );
 
     expect(faq.match).not.toHaveBeenCalled();
     expect(prisma.listingInquiry.upsert).not.toHaveBeenCalled();
     expect(prisma.listingInquiryMessage.create).toHaveBeenCalled();
+    expect(res).toMatchObject({ inquiryId: 'INQ1' });
   });
 
   it('does not treat a buyer message as a seller reply', async () => {

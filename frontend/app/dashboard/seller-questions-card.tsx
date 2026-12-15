@@ -395,14 +395,15 @@ export function SellerQuestionsCard({
             })}
           </ol>
 
-          {/* Buyer-side Q&A disclosure: the seller's private reply may later
-              be published (anonymously) in the listing's public Q&A. */}
+          {/* Buyer-side FAQ disclosure: the seller's private reply may later
+              be published (anonymously) in the listing's FAQ about item. */}
           {thread.role === 'BUYER' && (
             <p
               className="text-[11px] mb-2"
               style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
             >
-              The seller&apos;s reply may be published anonymously.
+              A cleaned-up version of the seller&apos;s reply may be published
+              in FAQ about item.
             </p>
           )}
 
@@ -447,7 +448,7 @@ export function SellerQuestionsCard({
             </button>
           </div>
 
-          {/* Seller-side Q&A disclosure, at the point of writing the answer.
+          {/* Seller-side FAQ disclosure, at the point of writing the answer.
               There is deliberately NO hide/show control: an answered question
               is published and the seller cannot remove it (ListingFaq). */}
           {thread.role === 'SELLER' && (
@@ -455,7 +456,8 @@ export function SellerQuestionsCard({
               className="text-[11px] mt-2"
               style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
             >
-              Your reply may be published in this listing&apos;s public Q&amp;A.
+              Your reply may be published in this listing&apos;s public FAQ about
+              item.
               Don&apos;t include personal details.
             </p>
           )}

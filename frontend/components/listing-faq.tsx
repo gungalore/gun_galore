@@ -1,30 +1,24 @@
 'use client';
 
-// Public listing Q&A — cleaned, anonymised answers the seller has already given
-// to other buyers through the private "Contact seller" thread.
+// Public listing FAQ — the cleaned, anonymised questions and answers distilled
+// from private buyer/seller conversations after the seller replies.
 //
-// 2026-11-26 operator: "The questions and answers should be grouped in one box
-// that is expandable. then the question in bold with the answer below it. Then
-// the next question below in bold and the answer below it and so on."
+// This is the second of two separate disclosure cards on the listing page:
+// "Ask the Seller a question" comes first, then this "FAQ about item". The raw
+// conversation stays in Messages; only a cleaned entry that passed the FAQ
+// pipeline is published here.
 //
-// So the whole section is ONE card with a native <details> disclosure. Closed,
-// the buyer sees the heading and how many questions are answered; opening it
-// reveals the reply badge, every answered question (bold) with its answer
-// underneath, and the private "Ask the seller a question" composer. The
-// composer stays inside this card because the answers and the ask belong
-// together (operator, 2026-11-23).
-//
-// ⚠️ ANCHORS STILL WORK. The private composer's "See the full answer" link
-// targets `#faq-<id>`; a closed <details> would hide it. A hashchange/mount
-// listener opens the disclosure whenever the URL targets the section or one
-// of its answers, so the deep link always reveals content.
+// ⚠️ ANCHORS STILL WORK. The "Already answered in FAQ about item" card links
+// to `#faq-<id>`; a closed <details> would hide it. A hashchange/mount listener
+// opens the disclosure whenever the URL targets the section or one of its
+// answers, so the deep link always reveals content.
 //
 // ⚠️ SELLERS CANNOT HIDE OR DELETE AN ANSWERED QUESTION. That is a product rule,
 // not an omission: there is no hide/show/delete/report control here, and none
 // may be added. Platform moderation sets ListingFaq.hiddenAt server-side; the
 // API only ever returns entries that are already public.
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 
 export interface ListingFaqEntry {
   id: string;
@@ -40,16 +34,6 @@ export interface ListingFaqSellerReply {
 export interface ListingFaqProps {
   entries: ListingFaqEntry[];
   sellerReply: ListingFaqSellerReply | null;
-  /**
-   * The private ask-the-seller thread, rendered INSIDE this card.
-   *
-   * The public answers and the composer that produces the next one are one
-   * section to a buyer: read what the seller has already answered, then ask if
-   * it is not covered. Two stacked cards made them look unrelated and buried
-   * the composer (operator, 2026-11-23: "consolidate into one neat section as
-   * they are directly correlated").
-   */
-  children?: ReactNode;
 }
 
 /**
@@ -116,15 +100,27 @@ function ReplyBadge({
 export function ListingFaq({
   entries,
   sellerReply,
-  children,
 }: ListingFaqProps) {
   const detailsRef = useRef<HTMLDetailsElement | null>(null);
 
   useEffect(() => {
     function openForHash() {
       const hash = window.location.hash;
-      if (hash === '#questions' || hash.startsWith('#faq-')) {
-        if (detailsRef.current) detailsRef.current.open = true;
+      if (
+        hash === '#questions' ||
+        hash === '#item-faq' ||
+        hash.startsWith('#faq-')
+      ) {
+        const details = detailsRef.current;
+        if (!details) return;
+        details.open = true;
+        // The Ask-the-Seller card above links here with #faq-<id>. The entry
+        // was inside a closed <details> when the browser first resolved the
+        // anchor, so scroll to it again now that it has a box.
+        if (hash.startsWith('#faq-')) {
+          const target = document.getElementById(hash.slice(1));
+          target?.scrollIntoView?.({ block: 'center' });
+        }
       }
     }
     openForHash();
@@ -139,8 +135,8 @@ export function ListingFaq({
 
   return (
     <section
-      id="questions"
-      aria-labelledby="questions-heading"
+      id="item-faq"
+      aria-labelledby="item-faq-heading"
       className="rounded-[6px] text-sm"
       style={{
         background: 'var(--bg-card)',
@@ -154,11 +150,11 @@ export function ListingFaq({
         >
           <span className="min-w-0">
             <h2
-              id="questions-heading"
+              id="item-faq-heading"
               className="m-0 text-sm"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
-              Questions &amp; answers
+              FAQ about item
             </h2>
             <span
               className="mt-0.5 block text-xs"
@@ -200,7 +196,7 @@ export function ListingFaq({
               className="text-xs mt-3 mb-0"
               style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
             >
-              No public questions yet — ask the seller below.
+              No answered questions yet — ask the Seller above.
             </p>
           ) : (
             <div className="flex flex-col mt-2">
@@ -247,24 +243,6 @@ export function ListingFaq({
             </div>
           )}
 
-          {/* The private ask-the-seller composer, behind its own disclosure so
-              the textarea does not occupy space before the seller card on a
-              phone. Collapsed content stays in the DOM, so anchors into it
-              keep working. */}
-          {children ? (
-            <details
-              className="mt-3 pt-3"
-              style={{ borderTop: '0.5px solid var(--border-divider)' }}
-            >
-              <summary
-                className="text-xs cursor-pointer"
-                style={{ color: 'var(--text-secondary)', fontWeight: 500 }}
-              >
-                Ask the seller a question
-              </summary>
-              <div className="mt-3">{children}</div>
-            </details>
-          ) : null}
         </div>
       </details>
     </section>

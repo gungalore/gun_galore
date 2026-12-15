@@ -18,8 +18,8 @@
 // chrome on the server and possibly another after hydration, which is the exact
 // failure components/public-chrome.tsx was written to avoid.
 
-import { useRef, type ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { BottomTabBar } from '@/components/bottom-tab-bar';
 import { ShopModeBar } from '@/components/shop-mode-tiles';
 import { ShellHeader } from '@/components/shell/shell-header';
@@ -27,10 +27,14 @@ import { ShellScrollProvider } from '@/components/shell/shell-scroll';
 import { ShellStepProvider } from '@/components/shell/shell-step';
 import { SplitWorkspace } from '@/components/split-workspace';
 import { hasShell } from '@/lib/shell-routes';
+import { isSplitRoute, setSplitFocus, useSplitViewport } from '@/lib/split-focus';
+import { readStartSurfaceCookie } from '@/lib/start-surface';
 import { usePwaInstalled } from '@/lib/use-pwa-installed';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const wideSplit = useSplitViewport();
   const paneRef = useRef<HTMLDivElement>(null);
 
   // Stamp the member as running the installed app. Side-effect only — the hook
@@ -39,6 +43,22 @@ export function AppShell({ children }: { children: ReactNode }) {
   // and a statutory page (no shell) still counts as an installed launch.
   usePwaInstalled();
 
+  // The split's right pane already renders the community feed. On a desktop
+  // browser, /community is therefore the feed's full-screen route: land on the
+  // workspace with that pane dominant instead of rendering a second feed in the
+  // buying pane. Phones and the installed PWA keep the standalone full feed.
+  useEffect(() => {
+    if (pathname !== '/community' || !wideSplit) return;
+    setSplitFocus('community');
+    // A member whose start-surface choice is Community gets server-redirected
+    // from a bare "/" straight back to /community. Land on the bare-home
+    // workspace with a non-empty query so that redirect cannot loop; the page
+    // ignores the flag and the split shows the feed dominant.
+    router.replace(
+      readStartSurfaceCookie() === 'COMMUNITY' ? '/?community=1' : '/',
+    );
+  }, [pathname, router, wideSplit]);
+
   // Admin has its own chrome; /witness and /consent are statutory statements
   // that must carry no marketplace furniture at all; the Clerk pages and the
   // offline fallback own their whole screen. These get the page and nothing
@@ -46,13 +66,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   // correctly falls back to the window.
   if (!hasShell(pathname)) return <>{children}</>;
 
-  // The desktop split workspace lives on the home page only. Every query
-  // variant of "/" is still pathname "/" (the buying surface is chosen by
-  // ?listingType=…), which is exactly the page the split is for; /community
-  // and every other route keep their own full-width page. The component itself
-  // decides by CSS width and standalone mode whether it renders as two panes or
-  // as the mobile page — this check is only "is this the route at all".
-  const isSplitHome = pathname === '/';
+  // The desktop split is the site-wide workspace: every site-shell route is
+  // the left (page) pane, the community feed is the right pane. The only
+  // exception is /community itself, handled above (desktop redirects to the
+  // workspace; phone/PWA keeps its full page). The component decides by CSS
+  // width and standalone mode whether that becomes two panes or the mobile page.
+  const split = isSplitRoute(pathname);
 
   return (
     <ShellScrollProvider paneRef={paneRef}>
@@ -90,7 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <ShopModeBar />
 
         <div ref={paneRef} className="gg-shell-pane" data-shell-pane>
-          {isSplitHome ? (
+          {split ? (
             <SplitWorkspace shellPaneRef={paneRef}>{children}</SplitWorkspace>
           ) : (
             children

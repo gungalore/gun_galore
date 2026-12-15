@@ -1,4 +1,4 @@
-﻿// /complaints — the full complaints-handling procedure and the
+// /complaints — the full complaints-handling procedure and the
 // external escalation routes, broken down by subject matter. Split
 // out from /legal so it has a canonical URL that the footer, /legal
 // and /contact can all link to. Intake is email + phone; escalation
@@ -136,10 +136,11 @@ export default function ComplaintsPage() {
         <li>
           <strong>We do not refund condition, change of mind, fit or location.</strong>{' '}
           Those are between you and the seller. Message the seller from the order
-          page, and ask any question before you buy — every listing has a public
-          Questions &amp; answers section drawn from previous buyer and seller
-          conversations. Your rights against the seller under the Consumer
-          Protection Act are unaffected.
+          page, and ask any question before you buy — every listing has a
+          private Ask the Seller a question option (the conversation stays in
+          Messages) and a public FAQ about item drawn from previous buyer and
+          seller conversations. Your rights against the seller under the
+          Consumer Protection Act are unaffected.
         </li>
       </ul>
       <p>

@@ -148,7 +148,7 @@ export default async function ListingDetailPage({
   const { userId, getToken } = await auth();
   const token = await getToken().catch(() => null);
 
-  // Fetch the public Q&A in PARALLEL with the listing so its latency never
+  // Fetch the public FAQ in PARALLEL with the listing so its latency never
   // stacks on top of the page fetch. It is deliberately fault-tolerant: a FAQ
   // failure must not take the listing down, so the catch resolves to the empty
   // payload and the section renders its required empty state instead. The
@@ -1134,18 +1134,17 @@ export default async function ListingDetailPage({
                 secondary
               />
             )}
-          {/* One Questions & answers section: the public answers this seller
-              has given, and the private composer directly beneath them. The
-              two used to be separate cards, which made the composer look
-              unrelated to the answer above it and pushed the wishlist/share
-              pair to the bottom of the column. Works the same on Marketplace and
-              auctions — this page is shared by both. */}
-          <ListingFaq entries={faq.entries} sellerReply={faq.sellerReply}>
+          {/* Two separate disclosure cards: ask the Seller first (private —
+              the conversation itself stays in Messages), then the cleaned-up
+              FAQ distilled only from answered conversations. Works the same on
+              Marketplace and auctions — this page is shared by both. */}
+          <div className="flex flex-col gap-3 mb-4">
             <QuestionsPanel
               listingId={listing.id}
               sellerId={sellerUserId}
             />
-          </ListingFaq>
+            <ListingFaq entries={faq.entries} sellerReply={faq.sellerReply} />
+          </div>
 
           {/* Location, one line: province · coarse distance (the old page
               stacked two separate paragraphs with a gap each). */}

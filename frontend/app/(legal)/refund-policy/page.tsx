@@ -204,11 +204,13 @@ export default function RefundPolicyPage() {
       </p>
       <p>
         <strong>Ask before you buy.</strong> Read the listing carefully and ask
-        any question you need answered before you pay. Listings now have a public{' '}
-        <strong>Questions &amp; answers</strong> section built from previous
-        buyer and seller conversations. Ask your question there; the seller
-        usually replies, and answered questions stay published on the listing —
-        the seller cannot hide them.
+        any question you need answered before you pay. Listings have a private{' '}
+        <strong>Ask the Seller a question</strong> option and a public{' '}
+        <strong>FAQ about item</strong> built from previous buyer and seller
+        conversations. Your conversation stays in Messages; once the seller
+        replies, a cleaned-up version may be published in FAQ about item. An
+        answered question stays published on the listing — the seller cannot
+        hide it.
       </p>
       <p>
         <strong>After delivery.</strong> Message the seller from the order page.

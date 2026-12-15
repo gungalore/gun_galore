@@ -2,9 +2,9 @@
 
 // WHICH SIDE OF THE DESKTOP SPLIT IS THE BIG ONE.
 //
-// On a desktop browser the home page is two panes side by side: the buying
-// side (Marketplace + Auctions) and the Community feed. One of them is 70% and
-// the other 30%, and the switch on the divider seam swaps them. This module is
+// On a desktop browser every site-shell page is two panes side by side: the
+// current page on the left and the Community feed on the right. One of them is
+// 70% and the other 30%, and the switch on the divider seam swaps them. This module is
 // the single answer to "which one is expanded" plus the two gates that decide
 // whether the split exists at all:
 //   * WIDTH — `(min-width: 1200px)`, so a 30% pane is still a readable feed
@@ -28,6 +28,7 @@
 // an account setting, and edge middleware has no business deciding it.
 
 import { useSyncExternalStore } from 'react';
+import { hasShell } from './shell-routes';
 
 /** Must match the same query in the split block of `app/globals.css`. */
 export const SPLIT_QUERY = '(min-width: 1200px)';
@@ -96,12 +97,16 @@ export function useSplitFocus(): SplitFocus {
   return useSyncExternalStore(subscribeSplitFocus, readSplitFocus, () => 'buy');
 }
 
-/** Is this pathname the one route that renders the split? */
+/**
+ * Does this pathname render inside the desktop split?
+ *
+ * Every route that carries the site shell does, except `/community` itself:
+ * that page is the community feed, so desktop users are redirected into the
+ * workspace with the feed pane dominant (app-shell.tsx). Phone/PWA /community
+ * remains the full-page feed and never reaches the split anyway.
+ */
 export function isSplitRoute(pathname: string | null | undefined): boolean {
-  // ONLY "/" — every query variant of it included, because usePathname() drops
-  // the query string. /community and /category/* are destinations in their own
-  // right and must keep their full-width page.
-  return pathname === '/';
+  return hasShell(pathname ?? null) && pathname !== '/community';
 }
 
 function viewportSnapshot(): boolean {
@@ -130,4 +135,3 @@ function subscribeViewport(callback: () => void): () => void {
 export function useSplitViewport(): boolean {
   return useSyncExternalStore(subscribeViewport, viewportSnapshot, () => false);
 }
-

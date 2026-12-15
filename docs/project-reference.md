@@ -1471,20 +1471,27 @@ Listing conversations live at `/messages` (buyer and seller in one inbox); the
 dashboard keeps an inline copy. Message notifications and email CTAs deep-link
 to `/messages?inquiry=<id>#inquiries`, which opens that thread directly.
 
-**Public listing Q&A is distilled from those private conversations (2026-11-23).**
+On the listing page, **“Ask the Seller a question”** and **“FAQ about item”** are
+two separate disclosure cards, in that order. Ask the Seller is private: a buyer
+with no thread can send the first question here (the send response returns
+`inquiryId`, and the buyer is taken to Messages to continue); an existing
+thread only links to Messages. The full conversation, including seller photos
+or video, is rendered only in Messages — never in the FAQ card.
+
+**Public listing FAQ is distilled from those private conversations (2026-11-23).**
 When the seller replies, Gemini 3.1 Flash-Lite turns the buyer's first question
 and the seller's reply into one anonymised `ListingFaq` entry (names, contact
 details, addresses and order numbers stripped; the Jev contact/conduct battery
-and the regex floor must both pass). The entry is published on the listing's
-**Questions & answers** section and **the seller cannot hide it** — `hiddenAt` is
-platform moderation only. A buyer's first message is checked against up to 10
-published entries first: Jev answers one duplicate question and, only on a
-`BLOCK`-band hit, Gemini Flash-Lite names the entry the buyer should read. A
-match opens **no** thread and sends **no** seller notification; `force: true` is
-the buyer's "ask anyway" bypass. The same public endpoint returns the seller's
-**“Usually replies within …”** badge, computed from the median time to the
-seller's first reply over the last 90 days (minimum 3 samples; otherwise
-“reply time not yet known”).
+and the regex floor must both pass). Only after the seller has replied is the
+cleaned entry published in the listing's **FAQ about item** section, and **the
+seller cannot hide it** — `hiddenAt` is platform moderation only. A buyer's
+first message is checked against up to 10 published entries first: Jev answers
+one duplicate question and, only on a `BLOCK`-band hit, Gemini Flash-Lite names
+the entry the buyer should read. A match opens **no** thread and sends **no**
+seller notification; `force: true` is the buyer's "ask anyway" bypass. The same
+public endpoint returns the seller's **“Usually replies within …”** badge,
+computed from the median time to the seller's first reply over the last 90 days
+(minimum 3 samples; otherwise “reply time not yet known”).
 
 API: `persist(...)`, `persistByEmail(email, ...)`, and
 `resolveByEntity(linkedType, linkedId, {userId?, resolvedBy?})`, called from action
@@ -1586,11 +1593,12 @@ are for dark grounds only.
 
 ## Desktop split workspace
 
-On a desktop **browser** the home page (`/`, including every query variant) is a
-two-pane workspace: the buying side (Marketplace + Auctions) on the left and the
-Community feed on the right. One pane is 70% and the other 30%; the switch on the
-divider seam swaps them. Operator, 2026-12-06: "this is so people can social
-media scroll but always have the shopping side visible."
+On a desktop **browser** every site-shell route is a two-pane workspace: the
+current page on the left and the Community feed on the right. One pane is 70% and
+the other 30%; the switch on the divider seam swaps them. Operator, 2026-12-06:
+"this is so people can social media scroll but always have the shopping side
+visible." Operator, 2026-12-15: "the split screen must be everywhere … no matter
+where the user navigates to on the website."
 
 - **Gates: `min-width: 1200px` AND not installed.** The number exists twice —
   `SPLIT_QUERY` in `frontend/lib/split-focus.ts` and the `@media` block in
@@ -1601,9 +1609,18 @@ media scroll but always have the shopping side visible."
   `display: none`, and `FeedClient` is not mounted, so there are no feed
   requests. Same DOM, same layout.
 - **The split is a shell, not a route.** `components/split-workspace.tsx` is
-  rendered from `components/shell/app-shell.tsx` only when
-  `pathname === '/'`; the server-rendered page and footer become the left pane,
-  so no page data fetching changes.
+  rendered from `components/shell/app-shell.tsx` on every route that has the
+  site shell (`isSplitRoute(pathname)` = `hasShell` except `/community`). The
+  server-rendered page and footer become the left pane, so no page data fetching
+  changes. Routes with no shell (admin, auth, chromeless statutory pages) stay
+  outside it.
+- **`/community` on desktop is the feed pane's full-screen route.** Rendering
+  the full Community page inside the split would mount two feeds, so on a
+  desktop browser `/community` sets focus to Community and replaces the route
+  with the workspace at `/`. A member whose start-surface is Community is sent
+  to `/?community=1` instead of bare `/`, so the middleware's bare-`/`
+  start-surface redirect cannot loop (the home page ignores the query). Phones
+  and the installed PWA keep the standalone `/community` page.
 - **The ratio is `html[data-split-focus]`.** `frontend/lib/split-focus.ts` owns
   it: localStorage key `gg-split-focus`, the pre-paint script in `app/layout.tsx`
   sets `data-split-focus="buy|community"` before the first frame (default
@@ -1623,7 +1640,10 @@ media scroll but always have the shopping side visible."
   script applies `html[data-split-collapsed='true']` before the first frame, so
   a reload reopens exactly as left (the CSS keys off the `<html>` attribute, not
   React state). Collapse and restore replay the same flex-basis transition and
-  blur as a ratio flip.
+  blur as a ratio flip. If the buying pane was the hidden one (Community
+  dominant, collapsed) and the pathname changes, the split restores and gives
+  the new page the 70% side; otherwise a site-wide navigation would open the new
+  page in the hidden 0px pane. A visible split keeps the user's chosen ratio.
 - **Both panes animate `flex-basis`, never `flex-grow`.** Buy is
   `calc(var(--gg-split-left) - 6px)` and community
   `calc(100% - var(--gg-split-left) - 6px)`; collapsed, the dominant one becomes
@@ -1639,15 +1659,17 @@ media scroll but always have the shopping side visible."
   quick-actions bar (`--gg-split-top`), and the document itself has nothing to
   scroll. The panes are keyboard-scrollable (`tabIndex` only in the split).
 - **Two controls share the seam.** The ratio switch (top) flips which pane is
-  70%; its chevron ALWAYS points at the current 70% side — left when Marketplace
+  70%; its chevron ALWAYS points at the current 70% side — left when this page
   is dominant, right when Community is — and the label matches the direction
-  ("Move the split toward Marketplace" / "Move the split toward Community"). The
-  second button minimizes / restores; while expanded it is labelled "Open
-  Marketplace full screen" / "Open Community full screen".
-- **The community pane is a read/engage surface.** It mounts the real
-  `FeedClient` under a pinned "Community" header; composing stays on the full
-  page (`/community`), which still owns the member panel. The header's
-  "Open feed →" link was removed on 2026-12-07 (operator).
+  ("Move the split toward this page" / "Move the split toward Community"). The
+  second button minimizes / restores; while expanded it is labelled "Open this
+  page full screen" / "Open Community full screen".
+- **The community pane is a read/engage surface with a composer entry point.**
+  It mounts the real `FeedClient` under a pinned "Community" header. The header
+  has a compact `CreatePostButton` for signed-in members; it opens the same
+  `PostComposer` modal as `/community`'s My panel and dispatches
+  `gg:feed-refresh` on success. Guests get the feed's sign-in prompt instead.
+  The header's "Open feed →" link was removed on 2026-12-07 (operator).
 
 ### The top selector
 
@@ -1660,11 +1682,12 @@ so the exported wrapper renders a static two-link fallback (Marketplace active)
 and the header stays in the prerendered HTML.
 
 The selector **navigates**; it never changes the split ratio (that is the seam
-switch). One split-specific behaviour: if the split is on screen at `/` and is
-**collapsed on the Community side** (the buying pane is hidden), clicking
-Marketplace or Auction first sets the focus to buy and expands the split, then
-lets the link navigate — otherwise the member would land on a buying surface
-rendered in a 0px pane. Modified clicks are left alone.
+switch). One split-specific behaviour: if the split is on screen and is
+**collapsed on the Community side** (the page pane is hidden), clicking
+Marketplace or Auction first sets the focus to page/buy and expands the split,
+then lets the link navigate — otherwise the member would land on a buying
+surface rendered in a 0px pane. This now applies on every split route, not only
+`/`. Modified clicks are left alone.
 
 Community is no longer a segment of this switch. On desktop it is the split's
 feed pane; on a phone it is its own `/community` route; and it remains a

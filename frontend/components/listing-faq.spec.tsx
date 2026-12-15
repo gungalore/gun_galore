@@ -31,7 +31,7 @@ describe('ListingFaq', () => {
     render(<ListingFaq entries={ENTRIES} sellerReply={SELLER_REPLY} />);
 
     expect(
-      screen.getByRole('heading', { name: /questions & answers/i }),
+      screen.getByRole('heading', { name: /FAQ about item/i }),
     ).toBeTruthy();
     // The anonymisation is a rule in the pipeline, not a line we print at the
     // buyer (operator, 2026-11-23: "remove the personal details removed text").
@@ -50,18 +50,16 @@ describe('ListingFaq', () => {
     ).toBeTruthy();
   });
 
-  it('renders the private composer inside the same section', () => {
+  it('is a standalone public FAQ disclosure with no ask-the-seller composer inside', () => {
     const { container } = render(
-      <ListingFaq entries={ENTRIES} sellerReply={SELLER_REPLY}>
-        <p>Ask the seller</p>
-      </ListingFaq>,
+      <ListingFaq entries={ENTRIES} sellerReply={SELLER_REPLY} />,
     );
 
-    const section = container.querySelector('section#questions');
-    expect(section).toBeTruthy();
-    expect(section?.textContent).toContain('Ask the seller');
-    // Still one card, not a nested second one.
+    expect(container.querySelector('section#item-faq')).toBeTruthy();
     expect(container.querySelectorAll('section')).toHaveLength(1);
+    expect(container.querySelectorAll('details')).toHaveLength(1);
+    expect(container.textContent).not.toMatch(/ask the seller a question/i);
+    expect(container.querySelector('#ask-seller')).toBeNull();
   });
 
   it('renders the required empty state with the reply label', () => {
@@ -70,13 +68,13 @@ describe('ListingFaq', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: /questions & answers/i }),
+      screen.getByRole('heading', { name: /FAQ about item/i }),
     ).toBeTruthy();
     // The badge survives an empty list: a responsive seller with no public
     // questions yet is still useful information for the buyer.
     expect(screen.getByText('Usually replies within 3 hours')).toBeTruthy();
-    expect(screen.getByText(/no public questions yet/i)).toBeTruthy();
-    expect(screen.getByText(/ask the seller below/i)).toBeTruthy();
+    expect(screen.getByText(/no answered questions yet/i)).toBeTruthy();
+    expect(screen.getByText(/ask the Seller above/i)).toBeTruthy();
     expect(container.querySelectorAll('[id^="faq-"]')).toHaveLength(0);
   });
 
@@ -132,11 +130,21 @@ describe('ListingFaq', () => {
     const summary = container.querySelector('summary')!;
     (summary as HTMLElement).click();
     expect(details!.open).toBe(true);
-    expect(container.querySelector('section#questions')).toBeTruthy();
+    expect(container.querySelector('section#item-faq')).toBeTruthy();
   });
 
   it('opens itself when the URL targets the section or an answer anchor', () => {
     window.location.hash = '#faq-faq-old';
+    const { container, unmount } = render(
+      <ListingFaq entries={ENTRIES} sellerReply={SELLER_REPLY} />,
+    );
+    expect(container.querySelector('details')!.open).toBe(true);
+    unmount();
+    window.location.hash = '';
+  });
+
+  it('keeps the old #questions anchor working after the rename', () => {
+    window.location.hash = '#questions';
     const { container, unmount } = render(
       <ListingFaq entries={ENTRIES} sellerReply={SELLER_REPLY} />,
     );
@@ -156,7 +164,7 @@ describe('ListingFaq', () => {
         container.querySelectorAll('button, [role="button"]'),
       ).toHaveLength(0);
       // No link controls either — the only deep links into the section live
-      // in the private composer, not in the public Q&A itself.
+      // in the Ask-the-Seller card, not in the public FAQ itself.
       expect(
         container.querySelectorAll('a[href], a[href^="#"]'),
       ).toHaveLength(0);

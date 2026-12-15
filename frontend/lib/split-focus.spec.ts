@@ -86,10 +86,13 @@ describe('split gates', () => {
     expect(SPLIT_QUERY).toBe('(min-width: 1200px)');
   });
 
-  it('only treats the home route as the split', () => {
+  it('treats every site-shell route except the community root as the split', () => {
     expect(isSplitRoute('/')).toBe(true);
     expect(isSplitRoute('/community')).toBe(false);
-    expect(isSplitRoute('/category/firearms')).toBe(false);
+    expect(isSplitRoute('/community/me')).toBe(true);
+    expect(isSplitRoute('/category/firearms')).toBe(true);
+    expect(isSplitRoute('/listings/abc')).toBe(true);
+    expect(isSplitRoute('/admin')).toBe(false);
     expect(isSplitRoute(null)).toBe(false);
   });
 });

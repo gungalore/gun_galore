@@ -611,19 +611,12 @@ export default function OfferPanel({
             <OfferPriceLine unitAmount={validOfferCents} quantity={quantity} />.
           </p>
         )}
-        {/* Say the floor BEFORE they type it. The submit handler refuses a
-            lowball and so does the server, but a buyer gets ONE offer on a
-            listing — finding out the rule from a rejection is finding out too
-            late. Hidden when there is no price to measure from (legacy
-            TAKE_A_SHOT), where any amount is fair game. */}
+        {/* Auction offers must at least match the current high bid. The
+            asking-price floor is still enforced by the submit validation and
+            the server, without advertising the minimum here. */}
         {isAuction && auctionHighBid !== null ? (
           <p className="text-xs mt-1.5" style={{ color: 'var(--text-tertiary)' }}>
             Minimum offer: {rand(minAllowedOffer)} — at least the current highest bid.
-          </p>
-        ) : listingPrice ? (
-          <p className="text-xs mt-1.5" style={{ color: 'var(--text-tertiary)' }}>
-            Lowest we&apos;ll take is {rand(minOffer)} — offers can go up to 30%
-            below the asking price.
           </p>
         ) : null}
       </div>
@@ -646,7 +639,7 @@ export default function OfferPanel({
           }}
         />
         <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
-          No phone numbers, emails, or social handles — once payment goes through, the platform handles handoff.
+          No phone numbers, emails, or social handles.
         </p>
       </div>
 

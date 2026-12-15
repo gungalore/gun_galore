@@ -59,7 +59,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'How do I ask a question about a listing?',
-    a: 'Every listing has a public Questions & answers section. Ask your question there before you buy — the seller usually replies, and answered questions stay published on the listing so other buyers can read them. A seller cannot hide an answered question. For anything about an order you have already placed, message the seller from the order page.',
+    a: 'Every listing has a private Ask the Seller a question option and a public FAQ about item. Your conversation stays in Messages; once the seller replies, a cleaned-up version may appear in FAQ about item so other buyers can read it. A seller cannot hide an answered question. For anything about an order you have already placed, message the seller from the order page.',
   },
   {
     q: 'What does it cost to buy or sell?',

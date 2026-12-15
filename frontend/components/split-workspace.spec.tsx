@@ -28,14 +28,24 @@ vi.mock('next/link', () => ({
   ),
 }));
 
+const navigation = vi.hoisted(() => ({ pathname: '/' }));
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => navigation.pathname,
+}));
+
 // The real feed is a client data island with its own spec; here we only care
 // whether it is MOUNTED.
 vi.mock('@/components/community/feed-client', () => ({
   FeedClient: () => <div data-testid="community-feed" />,
 }));
 
+vi.mock('@/components/community/create-post-button', () => ({
+  CreatePostButton: () => <button type="button">Create Post</button>,
+}));
+
 import { SplitWorkspace } from './split-workspace';
-import { SPLIT_QUERY } from '@/lib/split-focus';
+import { SPLIT_QUERY, setSplitFocus } from '@/lib/split-focus';
 import {
   readSplitCollapsed,
   setSplitCollapsed,
@@ -55,6 +65,7 @@ function setWide(wide: boolean): void {
 }
 
 function reset(): void {
+  navigation.pathname = '/';
   delete document.documentElement.dataset.splitFocus;
   delete document.documentElement.dataset.splitCollapsed;
   delete document.documentElement.dataset.standalone;
@@ -87,12 +98,13 @@ describe('SplitWorkspace', () => {
     expect(screen.getByRole('heading', { name: 'Community' })).toBeTruthy();
     // Only here is the feed mounted.
     expect(screen.getByTestId('community-feed')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Create Post' })).toBeTruthy();
     // Both seam controls are present: ratio and minimize.
     expect(
-      screen.getByRole('button', { name: 'Move the split toward Marketplace' }),
+      screen.getByRole('button', { name: 'Move the split toward this page' }),
     ).toBeTruthy();
     expect(
-      screen.getByRole('button', { name: 'Open Marketplace full screen' }),
+      screen.getByRole('button', { name: 'Open this page full screen' }),
     ).toBeTruthy();
   });
 
@@ -102,7 +114,7 @@ describe('SplitWorkspace', () => {
 
     // Buy is dominant, so the chevron points left and the label says so.
     fireEvent.click(
-      screen.getByRole('button', { name: 'Move the split toward Marketplace' }),
+      screen.getByRole('button', { name: 'Move the split toward this page' }),
     );
     expect(document.documentElement.dataset.splitFocus).toBe('community');
     expect(
@@ -120,7 +132,7 @@ describe('SplitWorkspace', () => {
     renderWorkspace();
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Open Marketplace full screen' }),
+      screen.getByRole('button', { name: 'Open this page full screen' }),
     );
 
     expect(readSplitCollapsed()).toBe(true);
@@ -146,7 +158,7 @@ describe('SplitWorkspace', () => {
     expect(community?.getAttribute('aria-hidden')).toBeNull();
     expect(community?.hasAttribute('inert')).toBe(false);
     expect(
-      screen.getByRole('button', { name: 'Open Marketplace full screen' }),
+      screen.getByRole('button', { name: 'Open this page full screen' }),
     ).toBeTruthy();
   });
 
@@ -180,5 +192,27 @@ describe('SplitWorkspace', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Loading the community feed…',
     );
+  });
+
+  it('restores the split and focuses the page when a collapsed buying pane is hidden by navigation', () => {
+    setWide(true);
+    setSplitFocus('community');
+    setSplitCollapsed(true);
+    navigation.pathname = '/';
+    const view = renderWorkspace();
+
+    navigation.pathname = '/listings/abc';
+    view.rerender(
+      <SplitWorkspace shellPaneRef={{ current: null }}>
+        <p>Buy side content</p>
+      </SplitWorkspace>,
+    );
+
+    expect(readSplitCollapsed()).toBe(false);
+    expect(document.documentElement.dataset.splitCollapsed).toBeUndefined();
+    expect(document.documentElement.dataset.splitFocus).toBe('buy');
+    expect(
+      screen.getByRole('button', { name: 'Open this page full screen' }),
+    ).toBeTruthy();
   });
 });

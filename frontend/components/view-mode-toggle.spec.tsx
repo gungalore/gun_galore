@@ -234,9 +234,22 @@ describe('ViewModeToggle', () => {
     expect(readSplitFocus()).toBe('community');
   });
 
-  it('does not touch the split from another route', () => {
+  it('restores the split from a non-home page too, now that the split is site-wide', () => {
     setWide(true);
-    nav.path = '/community';
+    nav.path = '/listings/abc';
+    setSplitFocus('community');
+    setSplitCollapsed(true);
+    render(<ViewModeToggle />);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Marketplace' }));
+
+    expect(readSplitCollapsed()).toBe(false);
+    expect(readSplitFocus()).toBe('buy');
+  });
+
+  it('does not touch the split from a route without the shell', () => {
+    setWide(true);
+    nav.path = '/admin';
     setSplitFocus('community');
     setSplitCollapsed(true);
     render(<ViewModeToggle />);
