@@ -322,69 +322,49 @@ is no session there. Forcing a sign-in at that moment loses the action.
 
 ---
 
-## 3. The 18+ gate — the most important invariant
+## 3. Content access and search indexing — entrance gate retired 2026-12-16
 
-Read this before you touch anything a signed-out visitor can reach.
+The operator retired the one-tap 18+ entrance gate and its `/gate` page so the
+storefront can be crawled and indexed. `/gate` now 308-redirects to `/`.
+Anonymous visitors and search engines receive the same public storefront.
 
-### Why it exists
+### Public content vs member-only
 
-Meta restricted the site twice for regulated goods. The old answer was a
-public/members split: a narrow four-root outdoor storefront to the world, the
-rest behind login. That split is **retired** (2026-11): the catalogue now
-sits behind a one-tap **18+ declaration**, and signed-in state no longer
-changes what content a visitor can see.
+`frontend/lib/route-access.ts` classifies every route (and has a spec):
 
-### Three classes, one enforcement
-
-`frontend/lib/route-gate.ts` classifies every route (and has a spec):
-
-- **gate-exempt** — the gate page itself, auth flows, `/api`, `/admin`,
-  credential links (`/a/*`, `/witness`, `/consent`, `/dealer-portal`,
-  print/book), and two statutory/Meta carve-outs: `/data-deletion` and
-  `/paia`.
+- **public** (default) — catalogue, listings, categories, brands, sellers,
+  community reads, The Bench reads, the Application Tracker root, legal/info
+  pages and technical/auth/credential routes.
 - **member-only** — private data and actions: account surfaces, messages,
-  orders, cart/checkout, seller tools, the Document Library, saved trackers.
-  Needs a session.
-- **content** (default) — catalogue, categories, brands, sellers, community,
-  The Bench, the Application Tracker root, all legal/info pages (Terms
-  included). Needs the declaration OR a member session.
+  orders, cart/checkout, seller tools, the Document Library, saved trackers,
+  community me/settings and listing create/edit. Needs a session.
 
-`frontend/middleware.ts` handles the UX: an undeclared visitor is redirected
-to `/gate?next=…`; a member-only route redirects to sign-in. The backend is
-the authority: `OptionalAuthGuard` stamps `request.catalogueDeclared`, and
-**`ContentAccessGuard` 404s** any content API call from a caller with neither
-a session nor a valid declaration. Both read signed cookies only.
+`frontend/middleware.ts` sends a member-only route to sign-in; public routes
+pass through. The backend's `AuthGuard` is the real boundary for private data
+and actions. Public read controllers retain `OptionalAuthGuard`, and the
+former `ContentAccessGuard` remains in the existing wiring only as a
+pass-through — it is no longer an access boundary.
 
-### The declaration token
+### Crawler visibility
 
-`ao_cat` is a JWT signed with `JWT_MEMBER_SECRET`, audience + purpose
-`catalogue-gate`, 30 days, **no `sub`**. It must never authenticate anything;
-a session token must never satisfy the gate. See
-`backend/src/auth/catalogue-access.ts` and `catalogue.controller.ts` (mint /
-clear). `frontend/lib/catalogue-access.ts` reads it server-side;
-`viewerFetch` forwards it to the API.
-
-### What this deliberately does NOT do
-
-- **No user-agent, IP or device branch.** A crawler gets the same neutral
-  gate page as an undeclared human. That is the whole mechanism; a UA branch
-  would turn the age gate into cloaking, which is what turns a temporary
-  platform block into a permanent ban.
-- **No content sitemap and no SEO of content.** `robots.txt` disallows the
-  site; gated URLs are not advertised. Organic indexing of listings is the
-  price of the gate.
+- **No user-agent, IP or device branch.** A crawler gets the same public
+  content as an anonymous visitor; serving it different content would be
+  cloaking.
+- **`robots.txt` allows public content**, disallows member-only/API/auth/
+  credential/admin paths and points to `/sitemap.xml`.
+- **The sitemap** lists public static pages, ACTIVE non-deal listings,
+  categories and qualifying brands, using anonymous `apiFetch` with
+  `no-store`. Member-only and token-bearing routes are never listed.
 - **No `publicVisible` read filters.** The columns remain (the 2026-08 data is
-  untouched) but no longer decide display. A service-level filter would hide
-  half the catalogue from a declared visitor.
+  untouched) but do not decide display.
 
 ### Cache traps (unchanged, and still sharp)
 
 Next's data cache is shared across users and the browser HTTP cache keys on
 URL, not on the Authorization header. Use `viewerFetch` (server) and
-`useViewerFetch` (client); both force `no-store`. `viewerFetch` forwards BOTH
-the session token and the declaration cookie. A server-to-server fetch carries
-no cookie jar, so forgetting the declaration serves a declared visitor an
-empty catalogue (the backend 404s).
+`useViewerFetch` (client); both force `no-store`. `viewerFetch` forwards the
+member session token when present; anonymous reads are public and need no gate
+credential.
 
 `frontend/next.config.mjs` still sets `Cache-Control: private, no-cache,
 must-revalidate` on non-static routes, so Cloudflare cannot hold one viewer's
@@ -392,20 +372,16 @@ snapshot.
 
 ### Rules when touching this
 
-- Every content controller needs `@UseGuards(OptionalAuthGuard,
-  ContentAccessGuard)` **and both guards provided in its own module** (Nest
-  resolves `@UseGuards` in the controller's module; a missing provider
-  crash-loops at boot while tsc and unit tests stay green).
+- Keep private routes in `lib/route-access.ts` and keep `AuthGuard` on their
+  backend endpoints. Never restore the entrance gate or a crawler-only branch.
 - Status gates are separate: DRAFT / PENDING / EXPIRED listings still 404 for
   everyone but the owner. Never weaken those.
 - `findById` returns 404, never 403.
-- Nothing crawler-reachable may carry weapon vocabulary. The gate page copy is
-  neutral and deliberately so.
+- The old `assertNoWeaponWordInPublic` seed guard stays as defence in depth.
 
 `backend/src/auth/content-access.spec.ts`,
 `backend/src/listings/content-visibility.spec.ts` and
-`frontend/lib/route-gate.spec.ts` lock all of this. If a change makes them
-fail, the change is wrong.
+`frontend/lib/route-access.spec.ts` lock this.
 
 ---
 

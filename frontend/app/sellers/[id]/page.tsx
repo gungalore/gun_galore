@@ -10,7 +10,6 @@ import { ClickableAvatar } from '@/components/avatar-lightbox';
 import { FilterBar } from '@/components/filter-bar';
 import { Pagination } from '@/components/pagination';
 import { viewerFetch } from '@/lib/api-viewer';
-import { catalogueDeclarationToken } from '@/lib/catalogue-access';
 import { serverAuth as auth } from '../../../lib/auth-server';
 import type {
   BrowseResponse,
@@ -74,19 +73,11 @@ export default async function SellerProfilePage({
   qs.set('limit', '24');
 
   const viewerToken = await (await auth()).getToken().catch(() => null);
-  const catalogueDeclaration = await catalogueDeclarationToken();
 
-  // Forwarded to BOTH public reads below. The profile endpoint sits behind the
-  // same OptionalAuthGuard + ContentAccessGuard as the reviews endpoint
-  // (sellers-public.controller.ts), so a server-side fetch with no credential
-  // is refused with 404 — which the page then turned into notFound(). That is
-  // what made every /sellers/<id> link a 404: the viewer's session token and
-  // the ao_cat declaration have to travel with the SSR request.
+  // Forward the member session when present so owner-aware reads know the
+  // viewer. Anonymous SSR reads are public now and need no gate credential.
   const viewerHeaders: Record<string, string> = {
     ...(viewerToken ? { Authorization: `Bearer ${viewerToken}` } : {}),
-    ...(catalogueDeclaration
-      ? { Cookie: `ao_cat=${catalogueDeclaration}` }
-      : {}),
   };
 
   /**
@@ -102,18 +93,14 @@ export default async function SellerProfilePage({
     await Promise.all([
       // Phase E1 — public seller profile with badge fields. 404 here
       // is the canonical "no such seller" so we propagate it to the
-      // page's notFound() below — but only after the viewer's gate
-      // credential has been forwarded; without it the guard returns 404
-      // for every seller.
+      // page's notFound() below.
       fetch(`${API_URL}${sellerPaths.profile}`, {
         cache: 'no-store',
         headers: viewerHeaders,
       }),
-      // Reviews embed the listing TITLE. Content no longer varies by sign-in,
-      // but the read still sits behind the 18+ gate: forward whichever
-      // credential this viewer holds. Raw fetch (not viewerFetch) because the
-      // page needs the Response to distinguish a 404 seller from an empty
-      // review list.
+      // Reviews embed the listing TITLE. Forward the session when present;
+      // raw fetch (not viewerFetch) because the page needs the Response to
+      // distinguish a 404 seller from an empty review list.
       fetch(`${API_URL}${sellerPaths.ratings}`, {
         cache: 'no-store',
         headers: viewerHeaders,

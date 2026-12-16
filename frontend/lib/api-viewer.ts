@@ -3,22 +3,14 @@
 // reads next/headers and throws if pulled into a client bundle.
 import { serverAuth } from './auth-server';
 import { apiFetch } from './api';
-import { catalogueDeclarationToken } from './catalogue-access';
 
 /**
- * Server-side fetch for catalogue data whose ACCESS depends on who is asking.
+ * Server-side fetch for catalogue data that is owner-aware.
  *
- * The site has two viewer states behind the 18+ gate:
- *
- *   - a member session (`ao_at`) — signed in, sees everything;
- *   - a declared visitor (`ao_cat`) — accepted the 18+ gate, sees the same
- *     catalogue as a member.
- *
- * The backend decides which one applies from those cookies, so every server
- * component reading listings, categories, brands, community or tools has to
- * forward them — a server-to-server fetch carries no cookie jar. Without the
- * declaration, a declared visitor's SSR fetch is anonymous and the backend
- * 404s content (ContentAccessGuard).
+ * Anonymous readers now get the same public catalogue as signed-in members.
+ * A signed-in member additionally gets their own private/owner-specific
+ * fields, so SSR must forward their session token — a server-to-server fetch
+ * carries no cookie jar.
  *
  * THREE RULES, all load-bearing:
  *
@@ -29,9 +21,9 @@ import { catalogueDeclarationToken } from './catalogue-access';
  *    This helper forces `cache: 'no-store'` and ignores any caller-supplied
  *    cache option. The pages using it are already dynamic.
  *
- * 2. Identity comes ONLY from the signed cookies. Never a header, a query
- *    param or a user-agent. Serving a crawler different content from a
- *    logged-out human is cloaking; a crawler simply never clicks the gate.
+ * 2. Identity comes ONLY from the signed session cookie. Never a header, a
+ *    query param or a user-agent. Serving a crawler different content from a
+ *    logged-out human is cloaking; crawlers get the public page.
  *
  * 3. Failure is soft: if the cookies can't be read we fall through
  *    anonymously, which shows LESS, never more.
@@ -40,12 +32,9 @@ export async function viewerFetch<T>(
   path: string,
   init?: Omit<RequestInit, 'cache'>,
 ): Promise<T> {
-  // A server-to-server fetch carries no cookie jar, so the cookies the browser
-  // sent us have to be forwarded explicitly.
-  const [{ token }, declaration] = await Promise.all([
-    serverAuth(),
-    catalogueDeclarationToken(),
-  ]);
+  // A server-to-server fetch carries no cookie jar, so the session cookie the
+  // browser sent us has to be forwarded explicitly.
+  const { token } = await serverAuth();
 
   return apiFetch<T>(path, {
     ...init,
@@ -53,7 +42,6 @@ export async function viewerFetch<T>(
     headers: {
       ...(init?.headers ?? {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(declaration ? { Cookie: `ao_cat=${declaration}` } : {}),
     },
   });
 }

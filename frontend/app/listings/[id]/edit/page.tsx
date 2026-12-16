@@ -163,7 +163,7 @@ export default function EditListingPage() {
     if (!isLoaded) return;
     if (!isSignedIn) {
       // ⚠️ THE RETURN PATH IS THE WHOLE POINT. `/listings/<id>/edit` is
-      // member-only in lib/route-gate.ts, so the middleware normally bounces a
+      // member-only in lib/route-access.ts, so the middleware normally bounces a
       // signed-out seller with this URL preserved. This client-side guard is
       // the second half (a session expiring between render and mount), and it
       // used to drop the seller on the bare sign-in page with no way back to

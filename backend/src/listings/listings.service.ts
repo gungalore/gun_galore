@@ -2336,6 +2336,22 @@ export class ListingsService {
   }
 
   /**
+   * Lightweight feed for the XML sitemap — every ACTIVE listing's id and
+   * last-modified time, newest first, capped so the sitemap stays bounded.
+   * Public content is no longer behind the retired 18+ entrance gate.
+   */
+  async sitemapEntries(
+    limit = 5000,
+  ): Promise<{ id: string; updatedAt: Date }[]> {
+    return this.prisma.listing.findMany({
+      where: { status: 'ACTIVE', isDealListing: false },
+      select: { id: true, updatedAt: true },
+      orderBy: { updatedAt: 'desc' },
+      take: limit,
+    });
+  }
+
+  /**
    * Distinct brands/makes across ACTIVE listings, most-listed first. Powers
    * the storefront brand facet (GET /listings/brands). Capped so the dropdown
    * stays usable; blank/whitespace makes are dropped.

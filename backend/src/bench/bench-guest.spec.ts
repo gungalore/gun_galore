@@ -458,12 +458,11 @@ describe('The Bench — who may call which route', () => {
 
   const http = () => request(app.getHttpServer());
 
-  it('404s a read caller with neither a session nor a declaration', async () => {
-    await http().get('/bench/loads').expect(404);
-    await http().get('/bench/powders').expect(404);
-    await http().get('/bench/bullets').expect(404);
-    await http().get('/bench/cartridges').expect(404);
-    await http().get('/bench/share/token').expect(404);
+  it('serves the public bench reads to an anonymous visitor', async () => {
+    await http().get('/bench/loads').expect(200);
+    await http().get('/bench/powders').expect(200);
+    await http().get('/bench/bullets').expect(200);
+    await http().get('/bench/cartridges').expect(200);
   });
 
   it('serves the finder to a declared 18+ visitor, from the query shelf', async () => {
@@ -491,16 +490,16 @@ describe('The Bench — who may call which route', () => {
     await http().get('/bench/cartridges').set('Cookie', DECLARED).expect(200);
   });
 
-  it('404s a visitor whose declaration does not verify', async () => {
+  it('ignores an invalid old declaration cookie and still serves public content', async () => {
     sessions.verifyCatalogueDeclaration.mockResolvedValue(false);
 
-    await http().get('/bench/loads').set('Cookie', DECLARED).expect(404);
+    await http().get('/bench/loads').set('Cookie', DECLARED).expect(200);
   });
 
-  it('404s a spoofed/broken session token with no declaration', async () => {
+  it('serves public content when a supplied session token is invalid', async () => {
     sessions.verify.mockRejectedValue(new Error('bad token'));
 
-    await http().get('/bench/loads').set('Authorization', 'Bearer nope').expect(404);
+    await http().get('/bench/loads').set('Authorization', 'Bearer nope').expect(200);
   });
 
   /**

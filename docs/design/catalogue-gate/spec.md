@@ -1,6 +1,12 @@
-# The 18+ gate — spec
+# The 18+ gate — spec (RETIRED 2026-12-16)
 
-**Status:** live (2026-11-25)
+> **Retired.** The operator removed the entrance gate so the storefront can be
+> crawled and indexed. `/gate` redirects to `/`; public content and read APIs
+> are open to anonymous visitors and crawlers. See `docs/project-reference.md`
+> ("Content access and search indexing") for the current architecture. This
+> document is kept only as history.
+
+**Status:** retired (2026-12-16); formerly live (2026-11-25)
 **Replaces:** the public/members content split (2026-08 → 2026-11)
 
 ## Decision

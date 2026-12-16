@@ -151,12 +151,16 @@ describe('ListingsService — content no longer varies by sign-in', () => {
     expect(where).not.toHaveProperty('publicVisible');
   });
 
-  // A sitemap of gated URLs would be a soft-404 list; the feed is gone.
-  it('no longer exposes a sitemap feed', () => {
-    const { service } = makeListings();
-    expect(
-      (service as unknown as { sitemapEntries?: unknown }).sitemapEntries,
-    ).toBeUndefined();
+  it('exposes ACTIVE listings for the XML sitemap', async () => {
+    const { service, prisma } = makeListings();
+    await service.sitemapEntries();
+    const args = prisma.listing.findMany.mock.calls[0][0] as {
+      where: Record<string, unknown>;
+      select: Record<string, unknown>;
+    };
+    expect(args.where).toEqual({ status: 'ACTIVE', isDealListing: false });
+    expect(args.where).not.toHaveProperty('publicVisible');
+    expect(args.select).toEqual({ id: true, updatedAt: true });
   });
 
   it('folds every brand, for every viewer', async () => {

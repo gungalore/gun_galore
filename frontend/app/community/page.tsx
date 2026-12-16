@@ -14,12 +14,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * Community reads sit behind the 18+ gate, NOT a login (Phase 2). The
- * middleware has already sent an un-declared visitor to /gate, so anyone who
- * arrives here may read the published feed: a declared guest and a member see
- * the same posts. Only the member's own controls differ — the "My" panel
- * (composer, stats, manage links, feed filters) is hidden for a guest, who
- * gets a sign-in prompt in the feed banner instead.
+ * Community reads are public; only the member's own controls differ. The "My"
+ * panel (composer, stats, manage links, feed filters) is hidden for a guest,
+ * who gets a sign-in prompt in the feed banner instead. The page keeps its
+ * noindex metadata from the gated era.
  */
 export default async function CommunityPage() {
   const { userId } = await serverAuth();

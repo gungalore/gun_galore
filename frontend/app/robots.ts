@@ -1,27 +1,78 @@
 import type { MetadataRoute } from 'next';
 
-// Generated /robots.txt.
+// Generated /robots.txt — the 18+ entrance gate was removed on 2026-12-16.
+// The storefront (home, listings, categories, brands, seller profiles and
+// public help/legal pages) is now crawlable. Member-only account surfaces and
+// single-use credential links stay out of the crawl.
 //
-// ── WHY THIS FILE NOW DISALLOWS EVERYTHING ──────────────────────────────
-//
-// The site sits behind a one-tap 18+ age gate (see lib/route-gate.ts and
-// middleware.ts). Every content URL redirects a visitor without the `ao_cat`
-// declaration to /gate, so a search-engine crawler can never see a listing, a
-// category or the community — and a sitemap of gated URLs would be a list of
-// soft-404s. Indexing of content therefore ends by design: the protection
-// against platform crawlers is the gate itself, not a crawl allow-list.
-//
-// ⚠️ META IS NOT DETERRED BY ROBOTS.TXT. Its link-preview fetcher ignores
-// this file and does fetch shared URLs; what it receives is the neutral gate
-// page (no listing title, no photo, no category) because it does not click.
-// That is the mechanism — never a user-agent branch in the app.
+// The canonical host comes from NEXT_PUBLIC_SITE_URL — fallback to production
+// so local builds still emit usable robots.txt content.
+
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') ?? 'https://alloutdoor.co.za';
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
         userAgent: '*',
-        disallow: '/',
+        allow: '/',
+        disallow: [
+          '/admin',
+          '/api/',
+          // Member-only account surfaces (middleware redirects these to
+          // /sign-in too; a Disallow keeps them out of the crawl budget).
+          '/documents',
+          '/account',
+          '/settings',
+          '/profile',
+          '/my',
+          '/messages',
+          '/notifications',
+          '/wishlist',
+          '/saved-searches',
+          '/orders',
+          '/transactions',
+          '/offers',
+          '/cart',
+          '/checkout',
+          '/dashboard',
+          '/shipping',
+          '/value',
+          '/kyc',
+          '/scan',
+          '/community/me',
+          '/community/settings',
+          '/licence-centre',
+          '/listings/new',
+          // Auth flows and machine-facing plumbing.
+          '/sign-in',
+          '/sign-up',
+          '/forgot-password',
+          '/reset-password',
+          '/verify-email',
+          '/verify-phone',
+          '/coming-soon',
+          '/preview',
+          '/offline',
+          // Single-use credential links. These are public by design but must
+          // never be indexed: the token in the URL is the credential.
+          '/a/',
+          '/v/',
+          '/witness/',
+          '/consent/',
+          '/dealer-portal/',
+          '/licence-centre/print/book/',
+          '/scan/handoff',
+          '/scan/selftest',
+          // Noindex legal annexes and the retired gate path.
+          '/regulated-categories',
+          '/members/',
+          '/gate',
+        ],
       },
     ],
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

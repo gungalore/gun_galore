@@ -6,24 +6,18 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { jwtVerify } from 'jose/jwt/verify';
 import { routeMatcher } from './lib/route-matcher';
 import { isSessionFreeKycLanding } from './lib/kyc-return';
-import { routeGate } from './lib/route-gate';
+import { routeAccess } from './lib/route-access';
 import {
   resolveStartSurface,
   START_SURFACE_COOKIE,
 } from './lib/start-surface';
 
 // ─────────────────────────────────────────────────────────────────────
-// THE 18+ GATE (2026-11). Read lib/route-gate.ts first.
-//
-// Content is no longer split into "public storefront" and "members-only".
-// Every content page sits behind a one-tap age declaration; a signed-in
-// account is required only for actions (buy/bid/motivate) and private data.
-// A declared visitor and a member see the same catalogue.
-//
-// This middleware is the UX half: un-declared visitors are redirected to
-// /gate. The BACKEND is the enforcement half — ContentAccessGuard 404s any
-// content API call from a caller carrying neither a session nor a valid
-// declaration. Neither half branches on user-agent.
+// ROUTE ACCESS. The 18+ entrance gate was removed on 2026-12-16 so the
+// storefront can be crawled and indexed. Public content and technical routes
+// are reachable without a session; member-only routes (private data and
+// account actions) still bounce to /sign-in. There is no user-agent branch:
+// search engines see exactly what an anonymous visitor sees.
 // ─────────────────────────────────────────────────────────────────────
 
 const createRouteMatcher = (patterns: string[]) => {
@@ -34,11 +28,6 @@ const createRouteMatcher = (patterns: string[]) => {
 /** Must match ACCESS_COOKIE / REFRESH_COOKIE in the backend. */
 const ACCESS_COOKIE = 'ao_at';
 const REFRESH_COOKIE = 'ao_rt';
-/** Must match CATALOGUE_COOKIE in backend/src/auth/catalogue-access.ts. */
-const CATALOGUE_COOKIE = 'ao_cat';
-/** Must match CATALOGUE_AUDIENCE + the purpose claim there. */
-const CATALOGUE_AUDIENCE = 'catalogue-gate';
-
 let cachedKey: Uint8Array | null = null;
 function memberSecret(): Uint8Array {
   if (!cachedKey) {
@@ -78,27 +67,6 @@ async function hasSession(request: NextRequest): Promise<boolean> {
 }
 
 /**
- * Did this visitor accept the 18+ gate?
- *
- * ⚠️ THIS COOKIE IS NOT A SESSION and must never be treated as one. The token
- * carries no `sub`; the backend verifies the same audience/purpose before it
- * lets the declaration open anything. A tampered or expired declaration is
- * simply "not declared" — the visitor sees the gate, never a 401.
- */
-async function hasCatalogueDeclaration(request: NextRequest): Promise<boolean> {
-  const value = request.cookies.get(CATALOGUE_COOKIE)?.value;
-  if (!value) return false;
-  try {
-    const { payload } = await jwtVerify(value, memberSecret(), {
-      audience: CATALOGUE_AUDIENCE,
-    });
-    return payload.purpose === CATALOGUE_AUDIENCE && payload.v === 1;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * The origin a redirect is built on.
  *
  * Pinned to NEXT_PUBLIC_APP_URL, never the inbound Host header, so a spoofed
@@ -114,14 +82,6 @@ function publicBase(request: NextRequest): string {
   return process.env.NODE_ENV !== 'production' && isLocalHost
     ? `http://${host}`
     : configuredBase;
-}
-
-/** A relative, same-origin next target — never an open redirect. */
-function safeNextPath(value: string | null | undefined): string {
-  if (typeof value !== 'string') return '/';
-  if (!value.startsWith('/') || value.startsWith('//')) return '/';
-  if (value.length > 2000) return '/';
-  return value;
 }
 
 // Routes that ALWAYS pass through the coming-soon gate, even without
@@ -175,6 +135,12 @@ export default async function middleware(request: NextRequest) {
     }
   }
 
+  // The old entrance banner/age gate is retired. Anyone following an old
+  // /gate bookmark or shared link lands on the storefront instead.
+  if (url.pathname === '/gate') {
+    return NextResponse.redirect(new URL('/', publicBase(request)), 308);
+  }
+
   // ── Credential flows bypass BOTH walls ─────────────────────────────
   //
   // /checkout/complete — the gateway return URL, no token and possibly no
@@ -190,10 +156,8 @@ export default async function middleware(request: NextRequest) {
     return;
   }
 
-  const kind = routeGate(url.pathname);
-  if (kind === 'gate-exempt') return;
-
   const session = await hasSession(request);
+  const kind = routeAccess(url.pathname);
 
   if (kind === 'member-only') {
     if (session) return;
@@ -206,29 +170,13 @@ export default async function middleware(request: NextRequest) {
     return NextResponse.redirect(signInUrl);
   }
 
-  // ── Content ───────────────────────────────────────────────────────
-  if (session) {
-    return maybeStartSurface(request);
-  }
-  if (await hasCatalogueDeclaration(request)) {
-    return maybeStartSurface(request);
-  }
-
-  // Neither a member nor a declared 18+ visitor. The URL is preserved so the
-  // gate page can send them straight to what they clicked after accepting.
-  const next = safeNextPath(url.pathname + url.search);
-  const gateUrl = new URL('/gate', publicBase(request));
-  gateUrl.searchParams.set('next', next);
-  return NextResponse.redirect(gateUrl);
+  // Public content (including every storefront/listing route) is open. The
+  // start-surface preference still applies to a bare "/".
+  return maybeStartSurface(request);
 }
 
 /**
  * Open the member's chosen surface instead of the bare marketplace landing.
- *
- * ⚠️ THIS RUNS LAST, AFTER THE 18+ GATE. The gate is the site's front door and
- * must stay in front of this: an undeclared visitor goes to /gate and comes
- * back to "/" afterwards, and only then are they sent on to their surface.
- * Putting this first would hand a crawler a redirect to a content page.
  *
  * ⚠️ ONLY A BARE "/" IS REDIRECTED — see resolveStartSurface. The thing being
  * overridden is "the site's default landing", not "any visit to /".

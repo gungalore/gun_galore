@@ -82,69 +82,53 @@ see Public vs Members.
 
 ---
 
-## The 18+ gate — read before changing any content read path
+## Content access and search indexing — entrance gate retired 2026-12-16
 
-The site's front door is a one-tap **18+ declaration**, not a login. Meta
-restricted the site twice for regulated goods; every content page now sits
-behind the age gate so a crawler only ever receives the neutral gate page.
-Signed in or out, the CATALOGUE IS THE SAME.
+The operator retired the 18+ entrance gate so the storefront can be indexed by
+Google and read by anonymous visitors. `/gate` now 308-redirects to `/`; the
+gate page, its consent component and the `ao_cat` frontend cookie helpers are
+removed. Do not reintroduce the gate or special-case crawlers.
 
-**This is an age gate, NOT cloaking.** Every visitor without a declaration gets
-identical content regardless of user-agent. Never branch on user-agent; never
-special-case a crawler. The mechanism is that a crawler does not click; adding
-a user-agent branch would turn this into exactly the cloak that gets a site
-banned.
-
-**The three classes** (`frontend/lib/route-gate.ts`; middleware + backend
-enforce them):
+**Public content vs member-only** (`frontend/lib/route-access.ts`):
 
 | Class | Needs | Examples |
 |---|---|---|
-| `gate-exempt` | nothing | `/gate`, `/api/*`, `/admin/*`, sign-in/up, `/robots.txt`, credential links (`/a/*`, `/witness`, `/consent`, `/dealer-portal`, print/book), `/data-deletion` and `/paia` (statutory/Meta carve-outs) |
-| `member-only` | a signed-in session | account/settings/messages/orders/my-*, cart/checkout, seller tools, the Document Library (`/documents`, `/licence-centre` + applications/review/pack), saved trackers, community me/settings |
-| `content` (default) | the 18+ declaration OR a session | catalogue, categories, brands, sellers, community, The Bench, Application Tracker root, all legal/info pages |
+| `public` (default) | nothing | catalogue, listings, categories, brands, sellers, community reads, The Bench reads, Application Tracker root/tracking root, all legal/info pages, auth endpoints, credential links (`/a/*`, `/witness`, `/consent`, `/dealer-portal`, print/book) |
+| `member-only` | a signed-in session | account/settings/messages/orders/my-*, cart/checkout, seller tools, the Document Library (`/documents`, `/licence-centre` + applications/review/pack), saved trackers, community me/settings, `/listings/new`, `/listings/<id>/edit` |
 
-**The enforcement, not the UX.** `frontend/middleware.ts` redirects an
-undeclared visitor to `/gate`; the backend's `ContentAccessGuard` 404s any
-content API call from a caller with neither a session nor a valid `ao_cat`
-declaration. Both read only the signed cookies — never a header or UA.
-`OptionalAuthGuard` stamps `request.catalogueDeclared`; `ContentAccessGuard`
-decides access. A service-level 404 based on `publicVisible` is WRONG now: it
-would hide half the catalogue from a declared visitor.
+`frontend/middleware.ts` sends member-only routes to `/sign-in`; public routes
+pass straight through. The backend's `AuthGuard` is the real boundary for
+private data and actions. Public read controllers keep `OptionalAuthGuard` so
+a signed-in owner gets owner-specific fields; `ContentAccessGuard` remains in
+the existing wiring as a pass-through only (not an access boundary).
 
-**The declaration token.** `ao_cat` is a JWT with audience + purpose
-`catalogue-gate`, 30 days, signed with `JWT_MEMBER_SECRET`, no `sub`. It can
-never authenticate and a session can never be used as a declaration. Minting
-and clearing live in `backend/src/auth/catalogue.controller.ts`.
+**Anonymous reads are intentional.** Never branch on user-agent, IP or device:
+a crawler gets exactly what an anonymous visitor gets. A service-level
+`publicVisible` filter is still WRONG — the 2026-08 legacy columns do not
+decide display. Status gates remain: DRAFT / PENDING / EXPIRED listings still
+404 for everyone but the owner.
 
-**Legacy `publicVisible`.** `Category.publicVisible` and
-`Listing.publicVisible` remain in the database (and the 2026-08 gating data is
-untouched) but no longer decide display. Do not add new read-path filters on
-it. `publicVisible` stays in Meilisearch's filterable attributes only because
-documents still carry the field.
+**SEO is on.** `robots.txt` allows public routes, disallows member-only/API/
+auth/credential/admin paths, and points at `/sitemap.xml`. The sitemap lists
+public static pages, every ACTIVE non-deal listing, categories and qualifying
+brands, using anonymous `apiFetch` with `no-store`. Never add member-only or
+token-bearing URLs to the sitemap.
 
 **Rules when touching this:**
 
-- A content controller needs `@UseGuards(OptionalAuthGuard, ContentAccessGuard)`
-  and BOTH guards provided in its own module (Nest resolves `@UseGuards` in the
-  controller's module). A content read path with no guard is a gate-bypass API.
-- Never `revalidate`/`force-cache` a fetch whose result varies by viewer. Use
-  `viewerFetch` (server) / `useViewerFetch` (client) — `viewerFetch` forwards
-  the session token AND the `ao_cat` declaration.
-- `findById` still returns **404**, never 403 and never "sign in to view".
-- Status gates are NOT the content gate: DRAFT / PENDING / EXPIRED listings
-  still 404 for everyone but the owner.
-- **No weapon word in a crawler-reachable string.** The gate page is the only
-  page a crawler sees and its copy is deliberately neutral. The old
-  `assertNoWeaponWordInPublic` seed guard stays as defence in depth.
-- SEO of content is intentionally off (`robots.txt` disallows `/`; no content
-  sitemap). The gate is the protection; a sitemap of gated URLs would only be
-  a list of soft-404s.
+- Keep member-only routes in `lib/route-access.ts` and keep `AuthGuard` on
+  their backend endpoints. Never cache viewer-varying data: use
+  `viewerFetch` (server) / `useViewerFetch` (client), which force `no-store`.
+  `viewerFetch` forwards only the member session token when present.
+- `findById` still returns **404** for missing or hidden listings, never 403.
+- The old `assertNoWeaponWordInPublic` seed guard stays as defence in depth.
+- `Category.publicVisible` / `Listing.publicVisible` remain untouched legacy
+  data; do not reintroduce them as display filters or remove the Meilisearch
+  filterable attribute.
 
 `backend/src/listings/content-visibility.spec.ts`,
 `backend/src/auth/content-access.spec.ts` and
-`frontend/lib/route-gate.spec.ts` lock this. If a change makes them fail, the
-change is wrong.
+`frontend/lib/route-access.spec.ts` lock this.
 
 ### Start surface (which page "/" opens on)
 

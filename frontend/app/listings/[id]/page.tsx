@@ -84,9 +84,8 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  // viewerFetch forwards BOTH the member token (owner-aware fields) and the
-  // 18+ declaration cookie, so a declared visitor gets the real title here.
-  // Crawlers never reach this route: middleware redirects them to /gate.
+  // viewerFetch forwards the member token for owner-aware fields. Anonymous
+  // visitors and crawlers get the public projection and the real title here.
   const listing = await viewerFetch<Listing>(`/listings/${id}`).catch(
     () => null,
   );

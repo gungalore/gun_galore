@@ -26,7 +26,7 @@ const API_URL =
  * user, with evidence photos and a thin linked-order summary. It deliberately
  * does NOT include the assigned admin or internal notes.
  *
- * Member-only: `/account` is classified member-only in lib/route-gate.ts, so
+ * Member-only: `/account` is classified member-only in lib/route-access.ts, so
  * this route inherits the session wall (the middleware bounces a signed-out
  * visitor to sign-in with a return path). The page still checks for the session
  * itself because it renders from an API call that needs a Bearer token.

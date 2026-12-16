@@ -28,8 +28,6 @@
 // ────────────────────────────────────────────────────────────────────
 
 export const CHROMELESS_PREFIXES = [
-  // The 18+ gate: a standalone age confirmation, not a page of the shop.
-  '/gate',
   '/witness',
   '/consent',
   '/motivation',

@@ -64,7 +64,7 @@ describe('documents are never cached by the service worker', () => {
 });
 
 describe('private paths are never cached', () => {
-  it('takes the member-only list from route-gate (one table, one place)', () => {
+  it('takes the member-only list from route-access (one table, one place)', () => {
     for (const path of [
       '/account',
       '/account/complaints',
@@ -92,7 +92,7 @@ describe('private paths are never cached', () => {
     }
   });
 
-  it('adds the auth, money, identity and token paths route-gate cannot classify as private', () => {
+  it('adds the auth, money, identity and token paths route-access cannot classify as private', () => {
     for (const path of [
       '/gate',
       '/kyc/verify',

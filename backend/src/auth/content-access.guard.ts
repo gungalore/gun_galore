@@ -1,35 +1,23 @@
-import { CanActivate, ExecutionContext, Injectable, NotFoundException } from '@nestjs/common';
-import { Request } from 'express';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 
 /**
- * The 18+ gate, enforced server-side.
+ * Retired entrance-gate guard.
  *
- * ⚠️ THIS IS THE ACCESS BOUNDARY FOR EVERY CONTENT READ. The frontend
- * middleware sends a visitor without a declaration to `/gate`; this guard is
- * what stops the same visitor calling `/api/listings` directly. Without it the
- * gate would be a UI trick, and a crawler (or a script) could simply read the
- * API.
+ * The 18+ entrance gate was removed on 2026-12-16 so the storefront and its
+ * content API can be crawled and read publicly. Anonymous content reads are
+ * now intentional: this pass-through lets them through.
  *
- * It runs AFTER {@link OptionalAuthGuard}, which is what stamps
- * `request.userId` and `request.catalogueDeclared`. Access is granted when
- * either is present:
+ * It is kept in the existing controller/module wiring to avoid a wide
+ * mechanical rename; it is NOT an access-control boundary. Private data and
+ * actions remain protected by AuthGuard on their own routes. OptionalAuthGuard
+ * still runs first so signed-in readers get their normal owner-aware fields.
  *
- *   - a member session — signed-in users never see the gate twice;
- *   - a valid `ao_cat` declaration — a visitor who accepted the 18+ gate.
- *
- * Everyone else gets 404, not 403: the same "do not confirm it exists" rule
- * the members-only listing paths already followed. The 404 is what an
- * un-declared crawler receives from the API.
+ * There is still no user-agent, header or query branch: a crawler receives the
+ * same public content as an anonymous visitor.
  */
 @Injectable()
 export class ContentAccessGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest<
-      Request & { userId?: string; catalogueDeclared?: boolean }
-    >();
-
-    if (request.userId || request.catalogueDeclared) return true;
-
-    throw new NotFoundException('Not found');
+  canActivate(_context?: ExecutionContext): boolean {
+    return true;
   }
 }

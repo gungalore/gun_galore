@@ -78,6 +78,15 @@ export class ListingsController {
     return this.listingsService.listBrands(60, userId);
   }
 
+  // ACTIVE listing ids + lastModified for the XML sitemap. MUST stay above
+  // @Get(':id'). Public read → SkipThrottle like browse.
+  @Get('sitemap')
+  @SkipThrottle()
+  @UseGuards(OptionalAuthGuard, ContentAccessGuard)
+  sitemap() {
+    return this.listingsService.sitemapEntries();
+  }
+
   // Public marketplace config the sell form needs to mirror server-side
   // gates without hardcoding constants (e.g. the DG lithium-Wh limit, which
   // is admin-tunable). MUST stay above @Get(':id'). Public read → SkipThrottle.

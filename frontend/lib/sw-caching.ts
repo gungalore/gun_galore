@@ -34,7 +34,7 @@ import type {
   RouteMatchCallbackOptions,
   RuntimeCaching,
 } from 'serwist';
-import { routeGate } from './route-gate';
+import { routeAccess } from './route-access';
 
 /** The shape this module needs off a request, so a spec can pass plain data. */
 export interface RequestShape {
@@ -45,19 +45,17 @@ export interface RequestShape {
 
 /**
  * Paths that must never be cached but are NOT classified member-only by
- * lib/route-gate.ts.
+ * lib/route-access.ts.
  *
  * Two different reasons wear this list:
  *
- *   • `/gate` — the age declaration is per-device state held in a cookie. A
- *     cached copy of the page is harmless in itself, but it is the one document
- *     every undeclared visitor sees, and serving yesterday's copy of it after a
- *     text change is a bug with no upside.
+ *   • `/gate` — the retired entrance-gate URL redirects to the storefront;
+ *     never cache the redirect response.
  *   • `/sign-in`, `/sign-up`, the auth routes — a cached sign-in page posts to
  *     a session that has moved on, and a cached verify page shows a code entry
  *     for an account already created. app/sw.ts names these too, for the
  *     "never serve offline" half of the same decision.
- *   • `/kyc`, `/checkout` — money and identity. route-gate already calls both
+ *   • `/kyc`, `/checkout` — money and identity. route-access already calls both
  *     member-only; they are named here because this list is read WITHOUT a
  *     session, and an over-broad exemption shipped accidentally would be a
  *     silent leak rather than a visible bounce.
@@ -113,15 +111,15 @@ export function isDocumentRequest(request: {
 /**
  * Can this pathname contain a member's own data, or a single-use credential?
  *
- * The member-only list comes from lib/route-gate.ts so there is ONE table of
+ * The member-only list comes from lib/route-access.ts so there is ONE table of
  * private routes in the repo: adding a member surface there automatically
- * makes it uncacheable here. The extra entries are the paths that route-gate
- * classifies as gate-exempt or content but the cache still must not touch
+ * makes it uncacheable here. The extra entries are the paths that route-access
+ * classifies as public but the cache still must not touch
  * (auth, money, tokens) — see PRIVATE_PATH_PREFIXES.
  */
 export function isPrivatePath(pathname: string): boolean {
   const path = pathname || '/';
-  if (routeGate(path) === 'member-only') return true;
+  if (routeAccess(path) === 'member-only') return true;
   return PRIVATE_PATH_PREFIXES.some((prefix) => onPath(path, prefix));
 }
 

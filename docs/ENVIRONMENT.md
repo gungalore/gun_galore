@@ -970,25 +970,22 @@ variable.
 Unset while the gate is on → nobody can bypass, including you. Rotate by
 changing the value and re-issuing the cookie through `/preview`.
 
-## The 18+ content gate
+## Content access and search indexing
 
-There is no separate env variable. The gate reuses **`JWT_MEMBER_SECRET`** to
-sign the `ao_cat` declaration JWT (audience + purpose `catalogue-gate`, 30
-days, no `sub`), so the frontend middleware and the backend verify it with the
-secret both already hold.
+The former 18+ entrance gate was retired on 2026-12-16. There is no gate env
+variable to set. Public content and public read APIs are open to anonymous
+visitors and crawlers; `/gate` redirects to `/`.
 
-- A member session also passes the gate; the session and the declaration are
-  different tokens and cannot be used as each other.
-- `POST`/`DELETE /api/auth/catalogue-declare` mint/clear it (throttled; the
-  cookie is HttpOnly, Secure in production, SameSite=Lax, Path=/).
-- The route classes live in `frontend/lib/route-gate.ts`; enforcement is
-  `frontend/middleware.ts` (redirect to `/gate`) plus the backend
-  `ContentAccessGuard` (404 on content APIs without a session or declaration).
-- `/data-deletion` and `/paia` stay outside the gate for Meta/PAIA reasons;
-  everything else content-shaped, Terms included, is gated.
-- `robots.txt` disallows the site and there is no content sitemap — organic
-  indexing of content ends by design. See
-  `docs/design/catalogue-gate/spec.md`.
+- `JWT_MEMBER_SECRET` still signs member sessions only.
+- Member-only routes and private actions remain protected by the session wall:
+  the route classification lives in `frontend/lib/route-access.ts`, enforced
+  by `frontend/middleware.ts` (redirect to sign-in) and backend `AuthGuard`.
+- `robots.txt` allows public routes, disallows member-only/API/auth/credential
+  paths and points at `/sitemap.xml`. The sitemap lists public pages, ACTIVE
+  listings, categories and qualifying brands.
+- The old catalogue declaration/cookie code is legacy and ignored by the
+  frontend; `ContentAccessGuard` is a pass-through kept for existing wiring.
+  See `docs/project-reference.md` ("Content access and search indexing").
 
 ## Feature flags and build-time switches
 
