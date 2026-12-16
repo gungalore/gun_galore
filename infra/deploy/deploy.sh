@@ -240,36 +240,30 @@ fi
 
 # ── 6. from outside ─────────────────────────────────────────────────
 #
-# ⚠️ "200" IS NO LONGER THE HEALTHY PUBLIC ANSWER. Since the site-wide 18+
-# gate (2026-11), `/` must answer 307 to `/gate?next=%2F` for a visitor with no
-# declaration cookie — that redirect IS the front door. A 200 on `/` with the
-# gate code deployed would mean the gate is off, and a 307 to anywhere else is
-# a broken redirect. The gate page itself must render 200.
+# The 18+ entrance gate was retired on 2026-12-16. `/` must now answer 200 to
+# an anonymous visitor, the old `/gate` URL must permanently redirect to `/`,
+# and robots.txt + sitemap.xml must both be reachable. A redirect on `/` or a
+# 200 gate page means the old gate build is still serving.
 say "public"
 for i in 1 2; do
   out=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://alloutdoor.co.za/)
   code=${out%% *}
   location=${out#* }
   echo "  site: $code ${location:-(no redirect)}"
-  case "$code" in
-    307)
-      case "$location" in
-        *"/gate?next="*) ;;
-        *) die "public redirect is not the 18+ gate: $location" ;;
-      esac
-      ;;
-    200)
-      # Only legitimate while the gate is deliberately off (e.g. a
-      # gate-exempt fix staged before the frontend reload).
-      echo "  NOTE: / answered 200 — the 18+ gate is NOT redirecting"
-      ;;
-    *)
-      die "public site returned $code"
-      ;;
-  esac
-  gate=$(curl -s -o /dev/null -w '%{http_code}' https://alloutdoor.co.za/gate)
-  echo "  gate page: $gate"
-  [ "$gate" = "200" ] || die "public gate page returned $gate"
+  [ "$code" = "200" ] || die "public site returned $code (expected 200; is the old gate still redirecting?)"
+
+  gate_out=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://alloutdoor.co.za/gate)
+  gate_code=${gate_out%% *}
+  gate_location=${gate_out#* }
+  echo "  old gate: $gate_code ${gate_location:-(no redirect)}"
+  [ "$gate_code" = "308" ] || die "old /gate returned $gate_code, expected 308 to /"
+  [ "$gate_location" = "https://alloutdoor.co.za/" ] || die "old /gate redirect went to $gate_location"
+
+  robots=$(curl -s -o /dev/null -w '%{http_code}' https://alloutdoor.co.za/robots.txt)
+  sitemap=$(curl -s -o /dev/null -w '%{http_code}' https://alloutdoor.co.za/sitemap.xml)
+  echo "  robots: $robots, sitemap: $sitemap"
+  [ "$robots" = "200" ] || die "robots.txt returned $robots"
+  [ "$sitemap" = "200" ] || die "sitemap.xml returned $sitemap"
   sleep 3
 done
 
