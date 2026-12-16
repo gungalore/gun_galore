@@ -66,6 +66,13 @@ function safeRelativePath(raw: string | null | undefined): string | null {
 
 type Step = 'form' | 'verify' | 'phone';
 
+type UsernameStatus =
+  | { kind: 'idle' }
+  | { kind: 'checking' }
+  | { kind: 'available' }
+  | { kind: 'taken'; reason: string }
+  | { kind: 'error' };
+
 // The sign-up wizard is hand-rolled — the identity-provider SDK supplies no
 // UI — so it gets the house step rail like every other multi-step setup.
 // Desktop only: /sign-up is a NO_SHELL route (lib/shell-routes.ts) with no
@@ -73,7 +80,7 @@ type Step = 'form' | 'verify' | 'phone';
 // useShellStep to publish a mobile-row counterpart to.
 function signupSteps(current: 1 | 2 | 3): StepRailStep[] {
   return [
-    { label: 'Your details', complete: current > 1 },
+    { label: 'Your account', complete: current > 1 },
     { label: 'Verify email', complete: current > 2 },
     { label: 'Verify phone' },
   ];
@@ -89,13 +96,6 @@ function phoneToE164(raw: string): string {
     digits.startsWith('27') && digits.length > 10 ? digits.slice(2) : digits;
   return '+27' + national.replace(/^0/, '');
 }
-
-type UsernameStatus =
-  | { kind: 'idle' }
-  | { kind: 'checking' }
-  | { kind: 'available' }
-  | { kind: 'taken'; reason: string }
-  | { kind: 'error' }; // availability endpoint failed — advisory only
 
 const inputStyle: React.CSSProperties = {
   width: '100%',
@@ -180,8 +180,6 @@ export default function SignUpForm() {
   const signInHref = `/sign-in?redirect_url=${encodeURIComponent(redirectTarget)}`;
 
   const ids = {
-    firstName: useId(),
-    lastName: useId(),
     username: useId(),
     email: useId(),
     phone: useId(),
@@ -192,8 +190,6 @@ export default function SignUpForm() {
 
   const [step, setStep] = useState<Step>('form');
   const [form, setForm] = useState({
-    firstName: '',
-    lastName: '',
     username: '',
     email: '',
     phone: '',
@@ -242,6 +238,8 @@ export default function SignUpForm() {
   }, [resendCooldown]);
 
   // ── Debounced username availability check ──────────────────────────
+  // The handle is the public identity shown on listings and reviews, so it is
+  // still chosen here; names are the only thing left to KYC.
   useEffect(() => {
     const u = form.username.trim();
     if (!u) {
@@ -268,8 +266,6 @@ export default function SignUpForm() {
         }
       } catch (err) {
         if ((err as Error).name === 'AbortError') return;
-        // Advisory only — the endpoint hiccupped. Do NOT block sign-up; Clerk
-        // enforces uniqueness server-side and returns a real error on submit.
         setUsernameStatus({ kind: 'error' });
       }
     }, 400);
@@ -297,12 +293,10 @@ export default function SignUpForm() {
         // unsafeMetadata and reach us through a webhook, which meant the
         // account and the POPIA record could exist apart.
         body: JSON.stringify({
-          firstName: form.firstName.trim(),
-          lastName: form.lastName.trim(),
           email: form.email.trim(),
           password: form.password,
-          username: form.username.trim().toLowerCase(),
           phone: phoneToE164(form.phone),
+          username: form.username.trim().toLowerCase(),
           ...consentPayload(marketing),
           // The key parked by the welcome banner when this visit arrived on a
           // marketing SMS link. Absent when the visit was not campaign-led.
@@ -411,7 +405,7 @@ export default function SignUpForm() {
   }
 
   // Abandon the in-progress sign-up and return to the form (e.g. the user
-  // mistyped their email). Clerk keeps the pending sign-up server-side, so we
+  // mistyped their email). The backend keeps the pending sign-up server-side, so we
   // just reset our local step; a fresh submit with a corrected email starts
   // over cleanly.
   function handleStartOver() {
@@ -424,8 +418,8 @@ export default function SignUpForm() {
   // ⚠️ GOOGLE SIGN-IN IS GONE, AND IT WAS A REAL FEATURE — do not read its
   // absence as an oversight. It relied on the identity provider's hosted
   // redirect, which is what carried the OAuth handshake; nothing here can
-  // replace it without an OAuth client of our own. The brief was a username,
-  // a password and an email address, so that is what sign-up offers.
+  // replace it without an OAuth client of our own. Sign-up asks only for an
+  // email, a cell number and a password; verification is email + phone.
 
   // ─────────────────────────── RENDER ───────────────────────────────
 
@@ -486,8 +480,8 @@ export default function SignUpForm() {
           Create your account
         </h1>
         <p className="text-sm mb-6" style={{ color: 'var(--text-tertiary)' }}>
-          South Africa&apos;s outdoor gear marketplace — sign up
-          to buy or sell.
+          Choose a username, then verify your email and cell number. No
+          banking or ID details needed to sign up.
         </p>
 
         {/* Top-level form error (announced + focus-managed) */}
@@ -511,36 +505,6 @@ export default function SignUpForm() {
 
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* First name + Surname */}
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="First name" required htmlFor={ids.firstName}>
-              <input
-                id={ids.firstName}
-                type="text"
-                required
-                aria-required
-                value={form.firstName}
-                onChange={(e) => set('firstName', e.target.value)}
-                style={inputStyle}
-                autoComplete="given-name"
-                placeholder="John"
-              />
-            </Field>
-            <Field label="Surname" required htmlFor={ids.lastName}>
-              <input
-                id={ids.lastName}
-                type="text"
-                required
-                aria-required
-                value={form.lastName}
-                onChange={(e) => set('lastName', e.target.value)}
-                style={inputStyle}
-                autoComplete="family-name"
-                placeholder="Doe"
-              />
-            </Field>
-          </div>
-
           {/* Username with live availability check */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
@@ -770,14 +734,7 @@ export default function SignUpForm() {
             </label>
           </div>
 
-          {/* Clerk CAPTCHA mount point — required when smart bot protection is on.
-              Clerk auto-detects and hides this when not needed. */}
-
           {(() => {
-            // Username availability is ADVISORY: block only on a confirmed
-            // 'taken'. 'idle' / 'checking' / 'error' still allow submit — the
-            // API enforces uniqueness and returns a real error.
-            //
             // The PASSWORD rule is not advisory: the API refuses it outright,
             // so blocking here turns a bounced submit into a message beside
             // the field the member is already looking at.

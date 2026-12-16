@@ -17,6 +17,7 @@ import { SecureFileStorageService } from '../common/secure-file-storage.service'
 import { DiditService } from '../didit/didit.service';
 import { BanvService } from '../payments/banv.service';
 import { DiditError, type DiditDecision } from '../didit/didit.types';
+import { markProfileCompleteIfEligible } from '../users/profile-completion';
 import {
   saIdLuhnValid,
   normaliseDob,
@@ -417,18 +418,14 @@ export class KycService {
     return { sent: true, phoneMasked: `•••${user.phone.slice(-4)}` };
   }
 
-  // ─────────────────── Offer: listing goes live ──────────────────────
+  // ───────────── Legacy go-live offer (no longer called) ─────────────
   /**
-   * Ask a seller to verify their identity the moment their listing goes live.
+   * Formerly asked a seller to verify identity the moment a listing went live.
+   * Removed from the publish/approval paths on 2026-12-16: verification is now
+   * requested only after a sale is actually paid (`enforceAtPayment`).
    *
-   * This is an OFFER, not a gate: the listing publishes regardless, so a
-   * seller is never blocked from trying to sell. It exists so the check is
-   * waiting for them BEFORE money is involved — a seller asked at go-live has
-   * days to do a three-minute task, whereas one asked at the moment a buyer's
-   * payment clears is holding up a real sale.
-   *
-   * One channel, once: email. Idempotent on `kycRequiredAt` — a seller with
-   * five live listings is told once, not five times.
+   * Kept as a method so older callers/tests do not break, but no production
+   * path invokes it.
    */
   async offerAtListingLive(sellerId: string): Promise<void> {
     const seller = await this.prisma.user.findUnique({
@@ -786,6 +783,12 @@ export class KycService {
     if (finalStatus === 'VERIFIED') {
       // Release any sale that was held at payment awaiting this exact check.
       await this.markSellerCleared(user.id);
+      // KYC fills in the legal name from the document; if the other seller
+      // details (address, bank, phone) are already on file this can be the
+      // last missing piece of the payout-profile gate.
+      await markProfileCompleteIfEligible(this.prisma, user.id).catch(
+        () => false,
+      );
       void this.banv?.request(user.id).catch(() => undefined);
     }
     return { applied: true, status: finalStatus };

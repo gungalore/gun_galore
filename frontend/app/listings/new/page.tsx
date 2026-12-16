@@ -49,10 +49,6 @@ import {
   PreviewResult,
   PreviewSnapshot,
 } from '@/components/listing-preview-modal';
-import {
-  ProfileCompletionModal,
-  shouldSuppressProfileModal,
-} from '@/components/profile-completion-modal';
 import { HelpTip } from '@/components/help-tip';
 import { useMediaReview } from '@/lib/use-media-review';
 import { requiresAdminReview } from '@/lib/listing-publish-review';
@@ -1130,9 +1126,8 @@ export default function NewListingPage() {
   // user has BOTH an address AND coords saved (coords are needed for
   // the rate / nearest-locker maths). One-shot on mount.
   const prefilledRef = useRef(false);
-  // Full /users/me snapshot held client-side so we can check
-  // profileCompletedAt at publish time (decides whether to pop the
-  // ProfileCompletionModal before redirecting to the listing).
+  // Full /users/me snapshot held client-side for contact verification and the
+  // saved parcel defaults / pickup-address prefill.
   const [currentMe, setCurrentMe] = useState<Me | null>(null);
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;
@@ -1190,13 +1185,6 @@ export default function NewListingPage() {
       cancelled = true;
     };
   }, [isLoaded, isSignedIn, getToken]);
-
-  // Modal state — set when a listing publish succeeded AND the seller
-  // hasn't completed their profile yet. The router.push is deferred
-  // until they finish the modal.
-  const [pendingRedirectId, setPendingRedirectId] = useState<string | null>(
-    null,
-  );
 
   // Live marketplace quote. `form.price` is the seller's ASK and is also the
   // listed price — the buyer-paid Platform Fee is added at checkout.
@@ -2668,22 +2656,9 @@ export default function NewListingPage() {
         return;
       }
 
-      // Gate: if the seller still owes us the post-publish profile
-      // (banking + ID + name), show the modal BEFORE we redirect.
-      // BUT respect the 24h "Finish later" suppression flag — if the
-      // seller already chose to defer in the last 24h, redirect
-      // straight to the listing. Payout is still gated server-side
-      // until the profile is actually completed.
-      if (
-        currentMe &&
-        !currentMe.profileCompletedAt &&
-        !shouldSuppressProfileModal(currentMe.id)
-      ) {
-        setPendingRedirectId(listing.id);
-        setSubmitting(false);
-        setPublishProgress(null);
-        return;
-      }
+      // Listing goes live with only the verified contact details required to
+      // sign up. Bank / ID / address details are requested only once a sale
+      // needs them, never immediately after publishing.
       router.push(`/listings/${listing.id}`);
     } catch (err) {
       // Half-built listing cleanup: if create() succeeded but some
@@ -5016,32 +4991,6 @@ export default function NewListingPage() {
         </div>
       )}
 
-      {/* Post-publish profile-completion gate. Pops when the listing
-          is created AND the seller hasn't completed their profile
-          (banking + ID + name). Cannot be dismissed — onComplete is
-          the only exit, and it triggers the deferred redirect to the
-          newly-published listing. */}
-      {pendingRedirectId && currentMe && (
-        <ProfileCompletionModal
-          me={currentMe}
-          onComplete={() => {
-            const id = pendingRedirectId;
-            setPendingRedirectId(null);
-            router.push(`/listings/${id}`);
-          }}
-          onFinishLater={() => {
-            // Stamp the 24h suppression flag (handled inside the
-            // modal via markProfileFinishLater) and continue the
-            // happy-path redirect to the listing. The seller is
-            // told their payout is blocked via copy below the
-            // CTA + a dashboard banner — payout itself stays
-            // blocked server-side until the profile is complete.
-            const id = pendingRedirectId;
-            setPendingRedirectId(null);
-            router.push(`/listings/${id}`);
-          }}
-        />
-      )}
     </main>
   );
 }

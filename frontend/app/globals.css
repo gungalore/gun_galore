@@ -2572,6 +2572,18 @@ canvas,
   outline-offset: 2px;
 }
 
+/* The profile cloud's always-available "Change profile picture" link. */
+.gg-profile-cloud-link:hover,
+.gg-profile-cloud-link:focus-visible {
+  text-decoration: underline !important;
+  text-underline-offset: 2px;
+}
+.gg-profile-cloud-link:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 /* ── Marketplace / Auction / Community switch ────────────────────────
    The indicator is the only moving part. It is a SOLID accent pill with a
    white label (operator, 2026-12-03 — it used to be the accent at 22%, which

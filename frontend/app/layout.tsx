@@ -18,8 +18,6 @@ import { SwUpdateBanner } from '@/components/sw-update-banner';
 import { PageViewTracker } from '@/components/page-view-tracker';
 import { GoogleAnalytics } from '@/components/google-analytics';
 import { PushFirstLaunchPrompt } from '@/components/push-first-launch-prompt';
-import { ProfileSetupPrompt } from '@/components/profile-setup-prompt';
-import { ProfileCompleteNudge } from '@/components/profile-complete-nudge';
 import { WishlistProvider } from '@/lib/use-wishlist';
 import { BugReportProvider } from '@/components/bug-report/bug-report-context';
 import { WelcomeBanner } from '@/components/welcome-banner';
@@ -470,19 +468,6 @@ export default function RootLayout({
               condition. Matches the iOS/Android-native pattern where
               an installed app asks for notifications on first launch. */}
           <PushFirstLaunchPrompt />
-          {/* One-time post-signup "finish your profile" welcome dialog.
-              Self-gates: signed-in + profile <100% + freshly-created
-              account + not snoozed + off auth/KYC/create-listing/admin
-              routes + once per session. Shows a progress bar off the
-              profileCompleteness value already in /users/me and points
-              to /profile/edit. Fully dismissible (unlike the create-
-              listing hard-wall modal). */}
-          <ProfileSetupPrompt />
-          {/* Persistent bottom-left reminder bubble — unlike ProfileSetupPrompt
-              this has no signup-age limit and reappears every browser session
-              (sessionStorage dismiss, not localStorage) for as long as the
-              profile stays under 100%. Self-gates the same way. */}
-          <ProfileCompleteNudge />
           {/* SMS-arrival welcome banner — self-gates: renders only when the
               URL carries an active campaign key (?c=KEY), once per session. */}
           <WelcomeBanner />

@@ -35,6 +35,8 @@ export type StepStatus =
   | 'idle';
 
 interface Props {
+  /** Optional DOM id, e.g. for a deep link to "change profile picture". */
+  id?: string;
   number: number;
   title: string;
   description?: string;
@@ -54,6 +56,7 @@ interface Props {
 }
 
 export function StepAccordion({
+  id,
   number,
   title,
   description,
@@ -118,6 +121,7 @@ export function StepAccordion({
 
   return (
     <section
+      id={id}
       className="rounded-[8px] overflow-hidden"
       style={{
         background: 'var(--bg-card)',

@@ -26,6 +26,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { AccountClosureService } from './account-closure.service';
+import { ACTIVE_SALE_PAYMENT_STATUSES } from './profile-completion';
 import {
   UsersService,
   ProfileUpdate,
@@ -145,7 +146,18 @@ export class UsersController {
         // `gg_surface` cookie so the edge middleware can redirect without a
         // database read — this is the durable copy that survives a new device.
         startSurface: true,
-        _count: { select: { listings: true } },
+        // An active (paid, not yet paid-out/refunded) sale is what turns on
+        // seller verification requirements. Listing something does not.
+        _count: {
+          select: {
+            sellerTransactions: {
+              where: {
+                paidAt: { not: null },
+                paymentStatus: { in: [...ACTIVE_SALE_PAYMENT_STATUSES] },
+              },
+            },
+          },
+        },
       },
     });
     const user = await meQuery();
@@ -159,7 +171,7 @@ export class UsersController {
     // the banking section must reflect reality, not the redaction.
     const profileCompleteness = computeCompleteness({
       ...user,
-      listingsCount: user._count.listings,
+      hasActiveSale: user._count.sellerTransactions > 0,
     });
     // When reached via a CHECKOUT action token (a replayable 24h
     // URL-bearer credential, not a full the identity provider session) NEVER return the
@@ -637,12 +649,15 @@ export class UsersController {
 //   account, so it's required of everyone, not just sellers — and the
 //   profile editor's Banking step reads red-until-filled like the
 //   Verification step instead of "optional".
-//   Sellers (≥1 listing OR kycRequiredAt set): five sections at 20%
-//   each — the buyer four plus the two identity-verification stages
-//   (folded into one Verification section in the UI). UNDER_REVIEW
-//   counts as done for the percent (nothing more is needed FROM the
-//   seller); the "being reviewed" state renders on the verification
-//   progress bar instead.
+//   Members without an active paid sale (one awaiting payout) are buyers:
+//   verified phone (email is implicit) is all that is required, so they read
+//   as 100% and never see a profile-completion nag. Address and delivery
+//   details are collected at checkout; refund bank details only when a refund
+//   exists. Once a paid sale is awaiting payout, the seller shape begins:
+//   five sections at 20% each
+//   (contact, address, banking, identity, verification). UNDER_REVIEW counts
+//   as done for the percent; the "being reviewed" state renders on the
+//   verification progress bar instead.
 // `missing` is the array the frontend renders into a checklist with
 // deep-links to the right page.
 export type CompletenessMissing =
@@ -663,13 +678,15 @@ interface CompletenessInput {
   addrPostalCode: string | null;
   addrLat: number | null;
   addrLng: number | null;
+  bankName?: string | null;
   bankAccountNumber?: string | null;
   bankBranchCode?: string | null;
   bankAccountHolder?: string | null;
+  bankAccountType?: string | null;
   kycStatus?: string | null;
   kycIdVerifiedAt?: Date | null;
-  kycRequiredAt?: Date | null;
-  listingsCount?: number;
+  /** True when at least one paid sale is still waiting for its payout. */
+  hasActiveSale?: boolean;
 }
 
 export function computeCompleteness(u: CompletenessInput): {
@@ -677,38 +694,31 @@ export function computeCompleteness(u: CompletenessInput): {
   missing: CompletenessMissing[];
   shape: 'buyer' | 'seller';
 } {
-  const hasName = !!(u.firstName && u.lastName);
   const hasPhone = !!(u.phone && u.phoneVerified);
-  const hasAddress = !!(
-    u.addrStreet &&
-    u.addrCity &&
-    u.addrPostalCode &&
-    u.addrLat != null &&
-    u.addrLng != null
-  );
-
-  const hasBanking = !!(
-    u.bankAccountNumber &&
-    u.bankBranchCode &&
-    u.bankAccountHolder
-  );
-
-  const isSeller = (u.listingsCount ?? 0) > 0 || !!u.kycRequiredAt;
-  if (!isSeller) {
-    const done = [hasName, hasPhone, hasAddress, hasBanking].filter(
-      Boolean,
-    ).length;
-    const missing: CompletenessMissing[] = [];
-    if (!hasName) missing.push('name');
-    if (!hasPhone) missing.push('phone');
-    if (!hasAddress) missing.push('address');
-    if (!hasBanking) missing.push('banking');
+  if (!u.hasActiveSale) {
+    // Buyers need only verified contact details (email is the session's own
+    // proof). Do not count address / banking as required before a sale.
     return {
-      percent: Math.round((done / 4) * 100),
-      missing,
+      percent: hasPhone ? 100 : 0,
+      missing: hasPhone ? [] : ['phone'],
       shape: 'buyer',
     };
   }
+
+  const hasName = !!(u.firstName && u.lastName);
+  const hasAddress = !!(
+    u.addrStreet &&
+    u.addrCity &&
+    u.addrPostalCode
+  );
+
+  const hasBanking = !!(
+    u.bankName &&
+    u.bankAccountNumber &&
+    u.bankBranchCode &&
+    u.bankAccountHolder &&
+    u.bankAccountType
+  );
 
   const hasIdentity = !!u.kycIdVerifiedAt;
   const hasVerification =

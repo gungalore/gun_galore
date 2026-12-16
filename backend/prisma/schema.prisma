@@ -249,7 +249,8 @@ model User {
   // Set once at provisioning and never overwritten (first-touch attribution).
   campaignKey     String?
   // Public-facing handle — the ONLY identity shown to other members.
-  // Chosen at sign-up and required. usernameLower is what the unique index
+  // Chosen at sign-up and editable on /profile/edit. usernameLower is what
+  // the unique index
   // is really for: without it "Gerhard" and "gerhard" are two accounts, and
   // impersonating a seller is one rename away.
   username        String     @unique

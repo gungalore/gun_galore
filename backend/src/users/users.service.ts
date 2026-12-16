@@ -17,6 +17,10 @@ import { MotivationRetentionService } from '../motivations/motivation-retention.
 import { LicenceCentreRetentionService } from '../licence-centre/licence-centre-retention.service';
 import { KycService } from '../kyc/kyc.service';
 import { AccountClosureService } from './account-closure.service';
+import {
+  ACTIVE_SALE_PAYMENT_STATUSES,
+  markProfileCompleteIfEligible,
+} from './profile-completion';
 import { BanvService } from '../payments/banv.service';
 
 /**
@@ -873,6 +877,7 @@ export class UsersService {
       // The "we need bank details" task is NOT resolved here: nothing has been
       // accepted yet. It resolves in the webhook, on PASS.
       void this.requestBankVerification(userId);
+      await markProfileCompleteIfEligible(this.prisma, userId).catch(() => false);
       return parked;
     }
 
@@ -907,6 +912,7 @@ export class UsersService {
     void this.notifications.resolveByEntity('bank', user.id);
     void this.notifications.resolveBankDetailTasks(user.id);
     void this.requestBankVerification(user.id);
+    await markProfileCompleteIfEligible(this.prisma, userId).catch(() => false);
     return updated;
   }
 
@@ -975,6 +981,8 @@ export class UsersService {
           : {}),
       },
     });
+
+    await markProfileCompleteIfEligible(this.prisma, userId).catch(() => false);
 
     // Address soft-flag — never blocks. If 4+ accounts now share the
     // same lat/lng + street + postal code, raise an AdminAlert so the
@@ -1211,6 +1219,7 @@ export class UsersService {
       },
     });
 
+    await markProfileCompleteIfEligible(this.prisma, userId).catch(() => false);
     return { verified: true };
   }
 
@@ -1793,6 +1802,7 @@ export class UsersService {
         id: true,
         kycStatus: true,
         kycRequiredAt: true,
+        profileCompletedAt: true,
         // Claude-flow partial-progress markers for the kyc-finish nudge.
         kycConsentGivenAt: true,
         kycIdVerifiedAt: true,
@@ -1803,7 +1813,7 @@ export class UsersService {
     });
     if (!user) return { notifications: [] };
 
-    const [winningBids, acceptedOffers, salesNeedingDispatch, listingsCount] =
+    const [winningBids, acceptedOffers, salesNeedingDispatch, activeSalesCount] =
       await Promise.all([
         this.prisma.bid.findMany({
           where: {
@@ -1835,7 +1845,13 @@ export class UsersService {
             shippingStatus: 'PENDING',
           },
         }),
-        this.prisma.listing.count({ where: { sellerId: user.id } }),
+        this.prisma.transaction.count({
+          where: {
+            sellerId: user.id,
+            paidAt: { not: null },
+            paymentStatus: { in: [...ACTIVE_SALE_PAYMENT_STATUSES] },
+          },
+        }),
       ]);
 
     const notifications: {
@@ -1845,34 +1861,25 @@ export class UsersService {
       severity: 'info' | 'warning' | 'critical';
     }[] = [];
 
-    // 1. KYC first — it gates the seller's payout entirely. UNDER_REVIEW
-    // is suppressed: the file is with the admins, nothing to act on.
+    // 1. Verification starts only while a paid sale is awaiting its payout. A live
+    // listing is not a reason to ask for identity, address or banking details.
+    // UNDER_REVIEW is suppressed: the file is with the admins, nothing to act on.
     const kycSettled =
       user.kycStatus === 'VERIFIED' || user.kycStatus === 'UNDER_REVIEW';
-    if (user.kycRequiredAt && !kycSettled) {
+    if (activeSalesCount > 0 && !kycSettled) {
       notifications.push({
         id: 'kyc-required',
         label: 'Verify identity to release payout',
         href: '/kyc/verify',
         severity: 'critical',
       });
-    } else if (
-      !kycSettled &&
-      listingsCount >= 1 &&
-      (user.kycConsentGivenAt ||
-        user.kycIdVerifiedAt ||
-        user.kycIdStorageKey ||
-        user.kycIdDocumentUrl)
-    ) {
-      // 1b. Started-but-unfinished verification (no forcing sale yet).
-      // Softer nudge so a seller who bailed mid-wizard picks it back up
-      // BEFORE a sale forces it. Never shown to pure buyers, and never
-      // alongside kyc-required (that branch already won above).
+    }
+    if (activeSalesCount > 0 && !user.profileCompletedAt) {
       notifications.push({
-        id: 'kyc-finish',
-        label: 'Finish your identity verification',
-        href: '/kyc/verify',
-        severity: 'warning',
+        id: 'profile-required',
+        label: 'Complete seller details to release payout',
+        href: '/profile/edit',
+        severity: 'critical',
       });
     }
 

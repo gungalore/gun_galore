@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ActionTokensService } from '../actions/action-tokens.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { DiditService } from '../didit/didit.service';
+import { SmsService } from '../sms/sms.service';
 import { AuthModule } from './auth.module';
 import { AuthService } from './auth.service';
 import { SessionService } from './session.service';
@@ -32,8 +33,15 @@ import { ContentAccessGuard } from './content-access.guard';
     { provide: ActionTokensService, useValue: {} },
     { provide: NotificationsService, useValue: {} },
     { provide: DiditService, useValue: {} },
+    { provide: SmsService, useValue: { toE164: () => null } },
   ],
-  exports: [PrismaService, ActionTokensService, NotificationsService, DiditService],
+  exports: [
+    PrismaService,
+    ActionTokensService,
+    NotificationsService,
+    DiditService,
+    SmsService,
+  ],
 })
 class StubGlobalsModule {}
 

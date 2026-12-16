@@ -86,7 +86,7 @@ export function SignInForm() {
           authErrorMessage(
             res,
             data,
-            'Email, username or password is not right.',
+            'Email, username, phone number or password is not right.',
           ),
         );
         return;
@@ -133,7 +133,7 @@ export function SignInForm() {
   return (
     <form onSubmit={submit} className="w-full max-w-sm flex flex-col gap-3">
       <label className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-        Email or username
+        Email, username or phone number
         <input
           type="text"
           autoComplete="username"

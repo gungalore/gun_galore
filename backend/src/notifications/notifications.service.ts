@@ -5021,7 +5021,7 @@ export class NotificationsService {
     const html = this.email({
       status: { tone: 'pending', label: 'Action needed' },
       headline: 'Verify your identity to release your payout',
-      body: `Hi ${b(sellerName)}, congratulations — your first sale is on its way. Before we can release the funds, we need to verify your identity. This is a quick two-step process: first, confirm your SA ID number (we cross-check it against Home Affairs); second, take a quick selfie so we can match it to your ID photo. The whole thing takes about a minute. Your buyer's payment is safely held until you're done.`,
+      body: `Hi ${b(sellerName)}, congratulations — your first sale is on its way. Before we can release the funds, we need to verify your identity. This is a quick two-step process: first, confirm your SA ID number (we cross-check it against Home Affairs); second, take a quick selfie so we can match it to your ID photo. The whole thing takes about a minute. Also make sure your banking details and delivery address are saved in your profile — we need them to pay you. Your buyer's payment is safely held until you're done.`,
       cta: { label: 'Verify identity now', url },
       preheader: 'Verify your identity to release your payout',
     });

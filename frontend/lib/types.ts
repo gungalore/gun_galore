@@ -248,9 +248,10 @@ export interface Me {
   // Set by the backend when the seller's first sale triggers verification.
   // The in-app KYC banner reads this to decide whether to surface.
   kycRequiredAt: string | null;
-  // Computed server-side. Buyers: name/phone/address at ~33% each.
-  // Sellers (≥1 listing or kycRequiredAt): five sections at 20% each,
-  // adding banking + the two identity-verification stages. Render
+  // Computed server-side. Before a paid sale a member is a buyer: verified
+  // contact details are enough (no address/banking requirement). After the
+  // first paid sale: five sections at 20% each, adding address, banking and
+  // the two identity-verification stages. Render
   // defensively — skip unknown keys so old clients never crash when the
   // backend grows the union.
   profileCompleteness: {
@@ -295,11 +296,11 @@ export interface Me {
   defaultLengthCm?: number | null;
   defaultWidthCm?: number | null;
   defaultHeightCm?: number | null;
-  // Set by POST /users/me/profile-complete (the post-publish modal).
-  // Null = the seller still owes us the profile-completion step;
-  // payout flow is gated on this being non-null.
+  // Stamped when the seller's payout details (name, verified phone, address
+  // and banking) are all on file — including via the normal profile edits.
+  // Payout flow is gated on this being non-null.
   profileCompletedAt: string | null;
-  // Banking — collected on the profile-completion modal. Account
+  // Banking — collected only when the member needs it (a payout, or a buyer refund). Account
   // number is returned masked client-side (we don't show the raw
   // value back); the other fields show in /profile/edit so the
   // seller can confirm what we have on file.

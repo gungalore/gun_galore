@@ -120,10 +120,6 @@ export function DashboardProfileProgress() {
             />
           </div>
         </Link>
-      ) : me && percent >= 100 ? (
-        <p className="text-xs" style={{ color: 'var(--success)', marginTop: 6 }}>
-          Profile complete ✓
-        </p>
       ) : null}
     </div>
   );

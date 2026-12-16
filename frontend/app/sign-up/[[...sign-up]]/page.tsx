@@ -1,14 +1,14 @@
-﻿// Custom sign-up form — PRODUCTION, fully wired to Clerk (see sign-up-form.tsx:
-// signUp.create → email-code verification → setActive). Consent is recorded via
-// POST /users/me/consent (flushed by <ConsentSync/>).
+// Custom sign-up form — PRODUCTION, wired to our own register/auth endpoints
+// (see sign-up-form.tsx: register → email-code verification → phone OTP).
+// Consent travels with the register request.
 //
-// Field map → Clerk field:
-//   firstName     → Clerk firstName
-//   lastName      → Clerk lastName
-//   username      → Clerk username (also stored as unique User.username locally)
-//   email         → Clerk emailAddress
-//   phone         → unsafeMetadata.phone (→ our webhook → User.phone; unverified)
-//   password      → Clerk password
+// Field map:
+//   email     → User.email (verified by email OTP)
+//   phone     → User.phone (verified by SMS OTP)
+//   username  → the member's public handle (required)
+//   password  → bcrypt hash
+// First and last names are not collected at sign-up; KYC supplies them from
+// the ID document when the seller verifies.
 //
 // Delivery address is captured at first checkout (both seller + buyer give it,
 // so it can be passed to the courier for the waybill).

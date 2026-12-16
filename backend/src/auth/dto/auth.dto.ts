@@ -94,17 +94,19 @@ function IsMemberPassword() {
 const USERNAME_RE = /^[A-Za-z0-9_-]+$/;
 
 export class RegisterDto {
+  // Names are optional until identity verification fills them from the ID
+  // document. The member still chooses their public username at sign-up.
+  @IsOptional()
   @IsString()
-  @MinLength(1)
   @MaxLength(60)
-  @Matches(/\S/, { message: 'First name is required' })
-  firstName: string;
+  @Matches(/\S/, { message: 'First name cannot be blank' })
+  firstName?: string;
 
+  @IsOptional()
   @IsString()
-  @MinLength(1)
   @MaxLength(60)
-  @Matches(/\S/, { message: 'Last name is required' })
-  lastName: string;
+  @Matches(/\S/, { message: 'Last name cannot be blank' })
+  lastName?: string;
 
   @IsString()
   @MinLength(3)
@@ -148,7 +150,7 @@ export class ResendEmailCodeDto {
 }
 
 export class LoginDto {
-  /** Email or username — members remember one or the other, rarely both. */
+  /** Email, username or phone number (local or E.164). */
   @IsString() @MinLength(3) @MaxLength(255) identifier: string;
 
   @IsString() @MaxLength(PASSWORD_MAX) password: string;

@@ -55,6 +55,7 @@ import { DeliveryOption, ListingStatus, PaymentProvider, Prisma, Province, Shipp
 import { planShippingGroups } from '../shipping/consolidation';
 import { allocateOrderFee } from './order-fee';
 import { KycService } from '../kyc/kyc.service';
+import { markProfileCompleteIfEligible } from '../users/profile-completion';
 import { ShippingService } from '../shipping/shipping.service';
 import { TrackingService } from '../shipping/tracking.service';
 import { Inject, forwardRef } from '@nestjs/common';
@@ -5032,6 +5033,9 @@ export class TransactionsService {
             bankAvsResult: `PASS:${resultCode ?? ''}:${flags}`,
           },
         });
+        await markProfileCompleteIfEligible(this.prisma, user.id).catch(
+          () => false,
+        );
         if (isPendingChange) {
           // The change is now the account on file, so a "we need your bank
           // details" task is genuinely satisfied.

@@ -789,19 +789,29 @@ export default function EditProfilePage() {
   const nameFilled = !!(me?.firstName && me?.lastName);
   const emailPhoneDone = emailVerified && !!me?.phoneVerified;
   const idDone = kyc === 'VERIFIED' || kyc === 'UNDER_REVIEW';
-  const addressFilled = !!me && !missing.includes('address');
+  const addressFilled = !!(
+    me?.addrStreet &&
+    me?.addrCity &&
+    me?.addrPostalCode
+  );
   const bankingFilled = !!me?.bankAccountNumber;
   const photoFilled = !!viewer?.hasImage;
 
   const statusOf = (filled: boolean, required: boolean): StepStatus =>
     filled ? 'complete' : required ? 'active' : 'idle';
 
-  const step1Status = statusOf(nameFilled, true);
+  // Only a paid sale makes the seller details required. Before that the
+  // account only needs email + phone verification (already done at sign-up);
+  // address and banking are optional until a sale needs them.
+  const step1Status = statusOf(nameFilled, isSeller);
   // Email + phone are required for everyone; the ID leg only gates the
   // green once the profile is seller-shaped (has a listing / KYC due).
   const step2Status = statusOf(emailPhoneDone && (idDone || !isSeller), true);
-  const step3Status = statusOf(addressFilled, true);
-  const step4Status = statusOf(bankingFilled, missing.includes('banking'));
+  const step3Status = statusOf(addressFilled, isSeller);
+  const step4Status = statusOf(
+    bankingFilled,
+    isSeller && missing.includes('banking'),
+  );
   const step5Status = statusOf(photoFilled, false);
 
   const [openStep, setOpenStep] = useState<number | null>(null);
@@ -822,6 +832,24 @@ export default function EditProfilePage() {
     const firstActive = statuses.findIndex((s) => s === 'active');
     setOpenStep(firstActive === -1 ? null : firstActive + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me]);
+
+  // The nav profile cloud links here with #profile-photo. Open the photo step
+  // even if another step was auto-opened first.
+  useEffect(() => {
+    if (!me) return;
+    function openPhotoHash() {
+      if (window.location.hash !== '#profile-photo') return;
+      setOpenStep(5);
+      requestAnimationFrame(() => {
+        document
+          .getElementById('profile-photo')
+          ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
+    }
+    openPhotoHash();
+    window.addEventListener('hashchange', openPhotoHash);
+    return () => window.removeEventListener('hashchange', openPhotoHash);
   }, [me]);
 
   function toggleStep(n: number) {
@@ -850,9 +878,9 @@ export default function EditProfilePage() {
     : 'No address yet';
   const step4Summary = bankingFilled
     ? `${bankName || 'Bank'} ···${bankAccountNumber.slice(-4)}`
-    : missing.includes('banking')
+    : isSeller && missing.includes('banking')
       ? 'No banking details yet'
-      : 'Optional — needed before your first payout';
+      : 'Optional — only needed when you have a sale to be paid';
   const step5Summary = photoFilled ? 'Photo uploaded' : 'No photo yet';
 
   const percent = me?.profileCompleteness?.percent ?? 0;
@@ -903,8 +931,8 @@ export default function EditProfilePage() {
             Edit profile
           </h1>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-            Work through the steps below — green means done. Each step saves
-            on its own.
+            Add only what you need now — each step saves on its own. Banking
+            and ID details are only required once you have a sale to be paid.
           </p>
         </div>
         <Link
@@ -924,7 +952,11 @@ export default function EditProfilePage() {
 
       {/* Reveal — house standard. Sell-form layout: steps column + a
           sticky completeness sidebar on desktop. */}
-      <PageReveal className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
+      <PageReveal
+        className={`grid grid-cols-1 gap-6 items-start ${
+          isSeller ? 'lg:grid-cols-[minmax(0,1fr)_320px]' : ''
+        }`}
+      >
         <div data-reveal className="space-y-3 max-w-[820px]">
         {/* ── Personal info ───────────────────────────────────────────
             First + last name are NOT editable here — they come from the
@@ -1663,6 +1695,7 @@ export default function EditProfilePage() {
             (2FA isn't enabled on the instance, so there's nothing else
             left that needs Clerk's own UI.) */}
         <StepAccordion
+          id="profile-photo"
           number={5}
           title="Photo & password"
           description="Your public profile photo and the password you sign in with."
@@ -1842,6 +1875,7 @@ export default function EditProfilePage() {
             sidebar slot, repurposed: live percent + a per-step checklist
             that jumps to (and opens) the step you click. Mirrors the nav
             ring / dashboard bar exactly (same /users/me source). */}
+        {isSeller && (
         <aside data-reveal className="hidden lg:block">
           <div
             className="sticky top-20 rounded-[8px] p-5 space-y-4"
@@ -1946,11 +1980,12 @@ export default function EditProfilePage() {
               className="text-xs"
               style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
             >
-              A complete profile means faster checkout, selling without
-              hold-ups, and payouts that clear first time.
+              These are the details needed to release your payout after a
+              sale. Add them when you&apos;re ready.
             </p>
           </div>
         </aside>
+        )}
       </PageReveal>
     </main>
   );

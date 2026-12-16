@@ -11,6 +11,7 @@ import { createHash, randomInt, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ActionTokensService } from '../actions/action-tokens.service';
+import { SmsService } from '../sms/sms.service';
 import { SessionService, IssuedSession } from './session.service';
 import {
   ChangePasswordDto,
@@ -71,6 +72,7 @@ export class AuthService {
     // platform is the KYC identity session.
     private readonly notifications: NotificationsService,
     private readonly tokens: ActionTokensService,
+    private readonly sms: SmsService,
   ) {}
 
   /**
@@ -122,7 +124,8 @@ export class AuthService {
    */
   async register(dto: RegisterDto, meta: { userAgent?: string; ip?: string }) {
     const email = dto.email.trim().toLowerCase();
-    const usernameLower = dto.username.trim().toLowerCase();
+    const username = dto.username.trim();
+    const usernameLower = username.toLowerCase();
 
     const [byEmail, byUsername] = await Promise.all([
       this.prisma.user.findUnique({
@@ -148,6 +151,9 @@ export class AuthService {
       );
     }
 
+    // The member still chooses their public handle at sign-up. Names stay
+    // optional here — KYC supplies the legal names from the ID document.
+
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_COST);
     const now = new Date();
     const consent = {
@@ -157,14 +163,21 @@ export class AuthService {
       marketingConsentAt: dto.marketing ? now : null,
       consentPolicyVersion: dto.policyVersion ?? null,
     };
+    const names = {
+      ...(dto.firstName !== undefined
+        ? { firstName: dto.firstName?.trim() || null }
+        : {}),
+      ...(dto.lastName !== undefined
+        ? { lastName: dto.lastName?.trim() || null }
+        : {}),
+    };
 
     const user = byEmail
       ? await this.prisma.user.update({
           where: { id: byEmail.id },
           data: {
-            firstName: dto.firstName.trim(),
-            lastName: dto.lastName.trim(),
-            username: dto.username.trim(),
+            ...names,
+            username,
             usernameLower,
             passwordHash,
             phone: dto.phone?.trim() || null,
@@ -177,9 +190,9 @@ export class AuthService {
       : await this.prisma.user.create({
           data: {
             email,
-            firstName: dto.firstName.trim(),
-            lastName: dto.lastName.trim(),
-            username: dto.username.trim(),
+            firstName: dto.firstName?.trim() || null,
+            lastName: dto.lastName?.trim() || null,
+            username,
             usernameLower,
             passwordHash,
             phone: dto.phone?.trim() || null,
@@ -357,14 +370,26 @@ export class AuthService {
     dto: LoginDto,
     meta: { userAgent?: string; ip?: string },
   ): Promise<IssuedSession & { userId: string }> {
-    const identifier = dto.identifier.trim().toLowerCase();
-    const user = await this.prisma.user.findFirst({
+    const rawIdentifier = dto.identifier.trim();
+    const identifier = rawIdentifier.toLowerCase();
+    // Members may type their cell number in the local 08x format or E.164.
+    // `toE164` is the one phone-normalisation rule used by OTP and KYC.
+    const phone = this.sms.toE164(rawIdentifier);
+    const phoneMatches = Array.from(
+      new Set([phone, rawIdentifier].filter((value): value is string => !!value)),
+    );
+    const candidates = await this.prisma.user.findMany({
       where: {
-        OR: [{ email: identifier }, { usernameLower: identifier }],
+        OR: [
+          { email: identifier },
+          { usernameLower: identifier },
+          ...(phoneMatches.length ? [{ phone: { in: phoneMatches } }] : []),
+        ],
       },
       select: {
         id: true,
         email: true,
+        usernameLower: true,
         passwordHash: true,
         emailVerifiedAt: true,
         failedLoginCount: true,
@@ -372,24 +397,52 @@ export class AuthService {
         isBanned: true,
         accountClosedAt: true,
       },
+      take: 20,
     });
+    // Email and username are unique; phone is not, so there can be several
+    // candidates. Prefer an exact email/username match, then try the password
+    // against every phone match — sharing a cell number must not lock a member
+    // out because another account got picked first.
+    const priority = (u: (typeof candidates)[number]) =>
+      u.email === identifier ? 0 : u.usernameLower === identifier ? 1 : 2;
+    candidates.sort((a, b) => priority(a) - priority(b));
 
     // One message for every failure below, so the response cannot be used to
     // tell "no such account" from "wrong password" from "locked".
     const refuse = () =>
-      new UnauthorizedException('Email, username or password is not right.');
+      new UnauthorizedException(
+        'Email, username, phone number or password is not right.',
+      );
 
-    if (!user || user.accountClosedAt) {
+    if (candidates.length === 0) {
       // Burn comparable time so a missing account is not measurably faster
       // than a wrong password.
       await bcrypt.compare(dto.password, `$2a$${BCRYPT_COST}$${'.'.repeat(53)}`);
       throw refuse();
     }
-    if (user.lockedUntil && user.lockedUntil > new Date()) throw refuse();
 
-    const valid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!valid) {
-      await this.recordFailedLogin(user.id, user.failedLoginCount);
+    const now = new Date();
+    let user: (typeof candidates)[number] | null = null;
+    const lockedPasswordMatches = new Set<string>();
+    for (const candidate of candidates) {
+      if (candidate.accountClosedAt) continue;
+      const valid = await bcrypt.compare(dto.password, candidate.passwordHash);
+      if (!valid) continue;
+      if (candidate.lockedUntil && candidate.lockedUntil > now) {
+        lockedPasswordMatches.add(candidate.id);
+        continue;
+      }
+      user = candidate;
+      break;
+    }
+
+    if (!user) {
+      for (const candidate of candidates) {
+        if (candidate.accountClosedAt) continue;
+        if (candidate.lockedUntil && candidate.lockedUntil > now) continue;
+        if (lockedPasswordMatches.has(candidate.id)) continue;
+        await this.recordFailedLogin(candidate.id, candidate.failedLoginCount);
+      }
       throw refuse();
     }
 

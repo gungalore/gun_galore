@@ -1016,14 +1016,67 @@ change.
   lng }`) returns `{ distances: Record<id, number|null> }` — one query, same
   5 km snap as `:id/distance`, never coordinates.
 
+### Minimal sign-up and data minimisation
+
+Operator, 2026-12-16: "basic sign up with only email and phone verification. We
+only confront them to fully verify upon the first sale … We take information
+only when required for both buyer and seller."
+
+- Sign-up collects a **chosen username**, email, cell number and password.
+  Email is verified by OTP, then the phone by SMS OTP before the member
+  reaches the app. First and last names are not asked at sign-up: they come
+  from the ID document when KYC runs (or can be entered on `/profile/edit`).
+  `RegisterDto` keeps names optional for direct API compatibility; username is
+  required and still checked for uniqueness.
+- Sign-in accepts **email, username or cell number** plus the password.
+  `AuthService.login` normalizes local `08…` and E.164 phone input with
+  `SmsService.toE164`, then tries the password against all matching accounts
+  (emails/usernames are unique; a phone number may be shared) without changing
+  the generic failure message.
+- No profile-completion popup or nudge is mounted at sign-up or on the
+  homepage (`ProfileSetupPrompt` / `ProfileCompleteNudge` stay out of the
+  layout). Publishing a listing no longer shows `ProfileCompletionModal` or
+  offers KYC at go-live.
+- **The nav account avatar is back** via `components/profile-avatar-menu.tsx`:
+  it carries the completion ring while an active-sale seller is under 100%.
+  Hovering/focusing the account tile opens a profile cloud. With an active paid
+  sale it shows the profile-completeness percentage, progress bar and the
+  exact outstanding labels still required for payout (or the all-complete /
+  KYC-under-review state). Without an active sale it shows no percentage — only
+  a line that no sale is awaiting payout. In every state the cloud contains
+  "Change profile picture →" to `/profile/edit#profile-photo`, which opens
+  step 5 (Photo & password) and scrolls to it.
+- `computeCompleteness` treats a member without an active paid sale as a buyer: only
+  verified email/phone count, so address/banking are never marked outstanding
+  and the percent is 100. `/profile/edit` shows completeness/sidebar only for
+  the seller shape; address and banking are optional for everyone else.
+  Delivery address is asked at checkout; refund bank details only when a refund
+  exists. The seller shape (and its five required sections) starts only when
+  `hasActiveSale` is true (a paid `sellerTransactions` row still in `HELD`,
+  `PENDING_ADMIN_VERIFICATION` or `DISPUTED` — i.e. awaiting payout).
+
 ### KYC — seller-only
 
 - Buyers, bidders and offer-makers **never** need KYC, in any module.
-- The seller gate fires from the shared checkout core
-  (`backend/src/payments/transactions.service.ts:612-618`, inside
-  `reserveAndCreateLine()`) when a buyer **starts** checkout. It is
-  fire-and-forget and idempotent, and both single-item and multi-item checkout go
-  through that core.
+- **Seller verification starts only at the first paid sale (while it awaits payout).** `markPaid()` calls
+  `KycService.enforceAtPayment()`; an unverified seller gets `kycRequiredAt`
+  set, an urgent `KYC_HOLD` alert and the `sellerKycRequired` email. The old
+  go-live offer (`offerAtListingLive`, called when a listing published or was
+  approved) was removed on 2026-12-16 — listing an item no longer asks for ID
+  or banking details. An active paid sale is also what makes `computeCompleteness`
+  switch to the five-section seller shape (`hasActiveSale` from paid
+  `sellerTransactions` awaiting payout); before that a member is a buyer with only verified
+  email/phone required, so address/banking are never marked outstanding.
+- **`profileCompletedAt` is the payout-profile marker** (name, verified phone,
+  address, full banking). It is no longer set by the retired post-publish
+  profile-completion modal. Normal edits to `/profile/edit` auto-stamp it via
+  `backend/src/users/profile-completion.ts` once those fields are on file —
+  also after KYC fills the legal names, phone verification, and the Peach BANV
+  pass. `/users/me/profile-complete` still exists for compatibility but is not
+  mounted in the UI. Once an active paid sale exists, `getUrgentSummary` adds a
+  "Complete seller details to release payout" bell item (href `/profile/edit`)
+  while that stamp is missing; the KYC email also tells the seller to save
+  banking and delivery details.
 - **The payout hard gate** is seller `kycStatus === VERIFIED` **and**
   `profileCompletedAt` set. `collectDue` skips anyone failing it and surfaces them
   as blocked money in the admin payouts-due preview rather than silently omitting
@@ -2870,13 +2923,17 @@ against production. `seed-categories.ts` touches categories only and is the repa
 tool for a database whose rows have drifted from the tree; it deactivates every
 category and reactivates only what the tree declares.
 
-### Profile-completion verify-success fallback
+### Legacy profile-completion verify-success fallback
 
 iOS Safari can drop the response to `POST /users/me/profile-complete` in a PWA even
 when the server succeeded. Two layers: `keepalive: true` on the fetch, and on any
 thrown network error re-fetch `/users/me` and treat `profileCompletedAt` being set
 as success. The member sees an error only if the server genuinely refused, or if
 both the POST and the verification GET fail.
+
+The modal that used this fallback is no longer mounted (2026-12-16); normal
+profile edits now stamp `profileCompletedAt` automatically once the payout
+details are complete.
 
 ---
 

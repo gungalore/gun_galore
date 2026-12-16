@@ -48,6 +48,7 @@ function make(row: Row, notifications: Record<string, unknown> = {}) {
     sessions as never,
     notif as never,
     {} as never,
+    { toE164: () => null } as never,
   );
   // recordLogin writes a LoginEvent we do not care about here.
   (service as unknown as { recordLogin: () => Promise<void> }).recordLogin =

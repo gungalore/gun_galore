@@ -2,11 +2,9 @@
 
 import Link from 'next/link';
 import { av } from '@/lib/asset-version';
-import Image from 'next/image';
 import { SignInButton, useUser, useClerk } from '../lib/auth';
 import { useRouter, usePathname } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
-import { AvatarCompletionRing } from '@/components/avatar-completion-ring';
 import { LiveSearch } from '@/components/live-search';
 import { UrgentBell } from '@/components/urgent-bell';
 import { CartButton } from '@/components/cart-button';
@@ -18,6 +16,7 @@ import { CategoryMenu } from '@/components/category-menu';
 import { ViewModeToggle } from '@/components/view-mode-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Logo } from '@/components/brand/Logo';
+import { ProfileAvatarMenu } from '@/components/profile-avatar-menu';
 
 // The nav is a singleton, so a fixed id is safe and keeps aria-controls on
 // the search button pointing at the panel without threading a useId through.
@@ -349,114 +348,10 @@ export function Nav() {
                         context for the dropdown that used to hang off
                         this tile. The menu is gone; the wrapper stays
                         only to keep the flex row's spacing. */}
-                    <div>
-                      {/* One quiet account trigger: avatar + name + chevron,
-                          with no card border or fill. Replaces the old
-                          separate name link, "Account ▾" button and Clerk
-                          UserButton. The avatar is wrapped in
-                          AvatarCompletionRing, which draws a
-                          profile-completeness arc hugging it and vanishes at
-                          100%. */}
-                      {/* ⚠️ A LINK, NOT A MENU TRIGGER (operator,
-                          2026-08-27). This opened a 27-link dropdown; the
-                          account tile page is the design's answer to the
-                          same need, so the avatar just goes there.
-                          aria-expanded / aria-haspopup went with the menu:
-                          announcing a popup that no longer exists is worse
-                          than announcing nothing. */}
-                      {/* ⚠️ NO BORDER, NO CARD FILL (operator, 2026-11-23).
-                          The old tile read as a third button beside Sell.
-                          The trigger is now just the avatar, the name and the
-                          chevron; the hover tint is a stylesheet rule
-                          (.gg-nav-account) so it can override cleanly. */}
-                      <Link
-                        href="/account"
-                        aria-label="Your account"
-                        className="gg-press gg-nav-account"
-                        style={{
-                          textDecoration: 'none',
-                          color: 'var(--text-primary)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 7,
-                          padding: '4px 6px',
-                          borderRadius: 8,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <AvatarCompletionRing>
-                          <span
-                            style={{
-                              width: 28,
-                              height: 28,
-                              borderRadius: '50%',
-                              overflow: 'hidden',
-                              flexShrink: 0,
-                              // Neutral, not the action accent. The blue is
-                              // reserved for Sell; the completion ring around
-                              // this avatar remains the only progress colour.
-                              background: 'var(--bg-inset)',
-                              border: '1px solid var(--border)',
-                              color: 'var(--text-primary)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: 13,
-                              fontWeight: 500,
-                            }}
-                          >
-                            {user?.imageUrl ? (
-                              <Image
-                                src={user.imageUrl}
-                                alt=""
-                                width={28}
-                                height={28}
-                                style={{ objectFit: 'cover' }}
-                              />
-                            ) : (
-                              (displayName || 'G').charAt(0).toUpperCase()
-                            )}
-                          </span>
-                        </AvatarCompletionRing>
-                        <span
-                          className="hidden sm:inline"
-                          style={{
-                            maxWidth: 210,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                            fontSize: 14,
-                            color: 'var(--text-secondary)',
-                          }}
-                        >
-                          {/* "Welcome back," rides along on wide viewports
-                              only, so the username itself never gets
-                              ellipsed on narrower ones. Replaces the old
-                              SignedInWelcome strip on the landing page. */}
-                          <span
-                            className="hidden lg:inline"
-                            style={{ color: 'var(--text-tertiary)' }}
-                          >
-                            Welcome back,{' '}
-                          </span>
-                          {displayName}
-                        </span>
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="var(--text-tertiary)"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden
-                          style={{ marginRight: 2 }}
-                        >
-                          <path d="M6 9l6 6 6-6" />
-                        </svg>
-                      </Link>
-                    </div>
+                    <ProfileAvatarMenu
+                      displayName={displayName}
+                      imageUrl={user?.imageUrl ?? null}
+                    />
                   </>
                 ) : (
                   <SignInButton mode="modal">
