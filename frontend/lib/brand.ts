@@ -83,6 +83,13 @@ export const SITE_URL =
   'https://alloutdoor.co.za';
 
 /**
+ * Official ALL Outdoor Facebook Page — the only social profile we link today.
+ * Do not add guessed Instagram/WhatsApp URLs beside it; a social link that
+ * points at the wrong account is worse than no link.
+ */
+export const FACEBOOK_URL = 'https://www.facebook.com/alloutdoorza/';
+
+/**
  * The payment reassurance line, held here until card payments go live.
  *
  * ⚠️ PHRASING IS FIXED BY OPERATOR RULE (2026-08-15) — say when the SELLER IS

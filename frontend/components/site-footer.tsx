@@ -15,6 +15,7 @@
 // route group with its own chrome) but rendered on every public
 // page. Server-rendered to keep zero JS cost.
 
+import { FACEBOOK_URL } from '@/lib/brand';
 import { SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY } from '@/lib/support-contact';
 
 import Link from 'next/link';
@@ -65,6 +66,22 @@ export function SiteFooter() {
             outdoor gear. Every item checked · couriered and tracked to
             your door · buy, bid or make an offer.
           </p>
+          <a
+            href={FACEBOOK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Follow us on Facebook (opens in a new tab)"
+            style={{
+              display: 'inline-block',
+              marginTop: 10,
+              color: 'var(--red)',
+              fontWeight: 500,
+              textDecoration: 'underline',
+              textUnderlineOffset: 3,
+            }}
+          >
+            Follow us on Facebook
+          </a>
         </div>
 
         {/* Shop links */}
