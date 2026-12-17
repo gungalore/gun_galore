@@ -1158,6 +1158,11 @@ only when required for both buyer and seller."
   confirms the handover, or auto-release 5 days after the seller accepted
   (`acceptedAt`), whichever comes first; both parties get the contact details
   of the other side in-app, by SMS and by email when the seller accepts.
+  Sellers can optionally also tick to share their full pickup address
+  (`Listing.sharePickupAddress`). It is never public: the transaction API and
+  order page reveal it to the buyer only once that same paid + accepted
+  Private handover reveal is unlocked; without the tick the address stays
+  private even for Private handovers.
   A handover dispute (`DISPUTED`) blocks the auto-release. The five-day clock
   starts at `acceptedAt`, not `paidAt`, so a late acceptance still gives the
   buyer the full five days.
@@ -1769,30 +1774,35 @@ shooting, Hiking, Camping etc."
   (`filterTopic`), and is cleared when the top category changes. Post cards
   show the topic badge beside the parent badge.
 
-### Homepage hero: the motivation pitch card
+### Homepage hero: a quiet motivation link and member-tools rail
 
 The h1 is **"Sellers list for FREE."** — FREE in caps, matching the phone-only
 seller band (`frontend/components/seller-promo-headline.tsx`), which says the
 same words. (Operator, 2026-12-07.)
 
-The primary CTA is a left-aligned pitch **card** (`components/hero.tsx`, in the
-`hero-reveal-3` slot): a 460px-max column with a 15%
-`--action-primary-bg` wash via `color-mix`, `14px 16px 16px` padding, 12px gap
-and `--r-sm`. Inside it is the sentence **"Bought a new Firearm? Create a
-motivation here"** (15px/600, fixed white ink, text-shadow) above a
-**full-width** `HeroMotivationButton` — the `fullWidth` prop makes its wrapper
-`display:flex; width:100%` and the Link `width:100%`, while the solid accent fill
-and orbiting glow are unchanged. Below the card, **Explore Gear is demoted** to
-a 38px outlined secondary button (`0 18px`, 13px/600), and the
-`100% payout on Marketplace.` badge follows. All three share the card's left
-edge in the same 460px column.
+The former highlighted Motivation Creator pitch card and its orbiting glow are
+gone (operator, 2026-12-17). The seller headline remains the focus of the 330px
+hero. Below it, **Explore Gear** is the only outlined button. Under that is a
+quiet underlined inline link, **"Bought a firearm? Create a motivation · R295 →"**,
+then the `100% payout on Marketplace.` badge. All three share the left edge of
+one 460px column. The inline link (`components/motivation-creator-link.tsx`) is
+not a filled card and must not grow back into one.
+
+Armory and Motivation are surfaced together by the quiet **Member tools** rail
+under the top nav (`components/shop-mode-tiles.tsx`): signed-in members see the
+Armory disclosure beside **Create a motivation · R295**; signed-out visitors see
+only the public motivation link, never Armory or its member-tool vocabulary.
+The rail uses neutral outlined controls (no accent fill or glow), is not
+sticky, and is measured by the split workspace as part of its top offset.
+Armory's four child links come from the `ACCOUNT_GROUPS` "Armory" group so they
+cannot drift from the account menu. Click events use
+`trackMemberToolClick` (`lib/analytics.ts`) with the tool, placement, signed-in
+state and Armory action, and never include personal data.
 
 ⚠️ The stack must still fit the fixed 330px desktop band at the narrowest
 desktop width (768px) in both themes — the band is a dark plate either way, so
 the ink stays white and nothing may clip (the hero section is
-`overflow: hidden`). The old side-by-side row put a 46px outlined button beside
-a taller pitch box and read as two mismatched heights; the vertical stack is
-deliberate.
+`overflow: hidden`).
 
 ---
 

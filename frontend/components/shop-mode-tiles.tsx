@@ -10,41 +10,40 @@ import {
 } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { findAccountItem } from '@/lib/account-menu-data';
+import { ACCOUNT_GROUPS } from '@/lib/account-menu-data';
 import { useUser } from '@/lib/auth';
+import { trackMemberToolClick } from '@/lib/analytics';
 import { isFinePrintRoute } from '@/lib/fine-print-routes';
 import { isTabRoute } from '@/lib/shell-routes';
+import { MotivationCreatorLink } from './motivation-creator-link';
 
 /**
- * The quick actions bar — Sell your gear, Motivation Creator and Armory —
- * mounted once in components/shell/app-shell.tsx directly under the top nav.
+ * The quiet member-tools rail under the top nav — mounted once in
+ * components/shell/app-shell.tsx.
  *
- * ⚠️ THE OLD FOUR-BOX STRIP IS GONE (operator, 2026-11-23). It had grown
- * descriptions, live counts, a primary-fill button, a gold-fill button and an
- * Armory panel; every one of those competed with the nav, the hero and the
- * product feed. The two buying surfaces (Marketplace / Auction) now live in the
- * top switch; Community is the split's right-hand pane on desktop and its own
- * /community destination on a phone. This bar is three label-only buttons.
+ * It is intentionally secondary navigation: no accent fills, glow or sticky
+ * promotion. Signed in, it pairs the Armory disclosure with a direct
+ * "Create a motivation" link; signed out, only the public motivation link is
+ * rendered (Armory's member-only vocabulary never appears in public HTML).
  *
- * Armory is the one disclosure. Signed in, it opens three child buttons, each
- * carrying its own short description INSIDE the button. Signed out it is a
- * link to /account instead: the member tool names must not render on the
- * public homepage, and /account is already behind the auth wall.
+ * The Armory disclosure's children come from ACCOUNT_GROUPS, the same source
+ * as the account menu, so labels and destinations cannot drift apart.
  */
 
-const ARMORY_PANEL_SOURCE: { href: string; blurb: string }[] = [
-  { href: '/documents', blurb: 'Store all Motivation Documents' },
-  { href: '/bench', blurb: 'Work up a load' },
-  { href: '/licence-centre/tracking', blurb: 'Track your Application' },
-];
+const ARMORY_BLURBS: Record<string, string> = {
+  '/documents': 'Store all Motivation Documents',
+  '/licence-centre/applications': 'Write your motivation application',
+  '/bench': 'Work up a load',
+  '/licence-centre/tracking': 'Track your Application',
+};
 
-const ARMORY_CHILDREN = ARMORY_PANEL_SOURCE.flatMap(({ href, blurb }) => {
-  const item = findAccountItem(href);
-  // Defensive, not paranoid: this component must not crash over a menu-data
-  // edit made elsewhere. app/account/page.tsx uses the same pattern.
-  if (!item) return [];
-  return [{ href: item.href, label: item.label, blurb }];
-});
+// Read the same Armory group as the account menu so the panel cannot drift
+// back to a different subset of tools.
+const ARMORY_GROUP = ACCOUNT_GROUPS.find((group) => group.title === 'Armory');
+const ARMORY_CHILDREN = (ARMORY_GROUP?.items ?? []).map((item) => ({
+  ...item,
+  blurb: ARMORY_BLURBS[item.href] ?? '',
+}));
 
 function Caret({ open }: { open: boolean }) {
   return (
@@ -187,15 +186,23 @@ export function ShopModeBar() {
 
   if (hidden) return null;
 
-  // The public licence entry is the neutral /motivation page; a signed-in
-  // member goes straight to the application. Both are the same product.
-  const motivationHref = isSignedIn
-    ? '/licence-centre/applications'
-    : '/motivation';
-
   // Until the session settles, treat Armory as signed out. That renders a
-  // plain /account link rather than briefly mounting the member-only panel.
+  // plain public motivation link rather than briefly mounting the member-only
+  // Armory disclosure.
   const canOpenArmory = isLoaded && isSignedIn;
+
+  function toggleArmory() {
+    const next = !open;
+    setOpen(next);
+    if (next) {
+      trackMemberToolClick({
+        tool: 'armory',
+        action: 'open',
+        placement: 'tools_rail',
+        signedIn: true,
+      });
+    }
+  }
 
   return (
     // `data-shop-scope` is the mobile gate, and it is CSS-only. On desktop the
@@ -207,22 +214,16 @@ export function ShopModeBar() {
       ref={barRef}
       data-shop-mode-bar
       data-shop-scope={isTabRoute(pathname) ? 'tabs' : 'tabs-only'}
-      data-signed-out={canOpenArmory ? undefined : 'true'}
     >
       <nav
-        aria-label="Quick actions"
-        className="max-w-[var(--page-max)] mx-auto px-4 sm:px-6 pt-[18px]"
+        aria-label="Member tools"
+        className="max-w-[var(--page-max)] mx-auto px-4 sm:px-6 pt-3 pb-1"
       >
-        <div className="gg-quick-actions">
-          {/* PWA only. On desktop/tablet this lives beside Explore Gear in the
-              hero; repeating it under the nav would be the duplicate the
-              move was meant to remove. */}
-          <Link
-            href={motivationHref}
-            className="gg-quick-action gg-quick-action-mobile gg-press"
-          >
-            Motivation Creator
-          </Link>
+        <div className="gg-member-tools">
+          {canOpenArmory && (
+            <span className="gg-member-tools-label">Member tools</span>
+          )}
+          <div className="gg-member-tools-actions">
           {/* Armory is member-only; it is deliberately absent signed out so
               no restricted member-tool vocabulary reaches a public crawler. */}
           {canOpenArmory && (
@@ -230,13 +231,35 @@ export function ShopModeBar() {
               type="button"
               aria-expanded={open}
               aria-controls="armory-panel"
-              onClick={() => setOpen((o) => !o)}
-              className="gg-quick-action gg-press"
+              onClick={toggleArmory}
+              className="gg-member-tool gg-member-tool-armory gg-press"
             >
-              Armory
+              <span className="gg-member-tool-icon" aria-hidden>
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="7" width="18" height="13" rx="2" />
+                  <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" />
+                </svg>
+              </span>
+              <span className="gg-member-tool-copy">
+                <span className="gg-member-tool-title">Armory</span>
+                <span className="gg-member-tool-desc">
+                  Paperwork · reloading · tracking
+                </span>
+              </span>
               <Caret open={open} />
             </button>
           )}
+            <MotivationCreatorLink placement="tools_rail" />
+          </div>
         </div>
       </nav>
 
@@ -271,12 +294,21 @@ export function ShopModeBar() {
           </div>
           <div
             id="armory-panel"
-            className="grid grid-cols-1 sm:grid-cols-3 gap-[11px] sm:gap-[14px] pt-[11px] items-stretch"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[11px] sm:gap-[14px] pt-[11px] items-stretch"
           >
             {ARMORY_CHILDREN.map((item, index) => (
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() =>
+                  trackMemberToolClick({
+                    tool: 'armory',
+                    action: 'destination',
+                    placement: 'tools_rail',
+                    signedIn: true,
+                    destination: item.href,
+                  })
+                }
                 className="gg-armory-action gg-press gg-armory-sub"
                 style={{ animationDelay: `${index * 120}ms` }}
               >

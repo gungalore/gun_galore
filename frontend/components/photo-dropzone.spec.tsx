@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PhotoDropzone } from './photo-dropzone';
 
@@ -42,5 +42,23 @@ describe('PhotoDropzone thumbnails', () => {
       expect(imgs).toHaveLength(1);
       expect(imgs[0]).toHaveAttribute('src', 'blob:photo-1');
     });
+  });
+
+  it('renders the editorial sell variant while keeping the upload prompt', () => {
+    const { container } = render(
+      <PhotoDropzone
+        files={[]}
+        onChange={() => undefined}
+        maxFiles={10}
+        variant="sell"
+      />,
+    );
+
+    expect(container.querySelector('.sell-photo-dropzone')).not.toBeNull();
+    expect(screen.getByText('Add photos')).toBeInTheDocument();
+    expect(screen.getByText(/up to 10 photos/)).toBeInTheDocument();
+    expect(screen.getByText('First photo is the cover')).toBeInTheDocument();
+    expect(screen.getByText('Your cover photo')).toBeInTheDocument();
+    expect(container.querySelector('.sell-photo-drop-area')).not.toBeNull();
   });
 });

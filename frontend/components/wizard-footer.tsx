@@ -36,41 +36,23 @@ export function WizardFooter({
   const isLast = stepNumber >= totalSteps;
 
   return (
-    <div>
+    <div className="sell-wizard-footer">
       {!complete && (
         <div
-          className="rounded-[8px] px-3.5 py-2.5 mb-2"
-          style={{
-            // Amber, not red. Red is the brand's "act now" colour and is about
-            // to appear on the Continue button itself; using it here too would
-            // read as an error, when nothing has gone wrong — the seller has
-            // simply not finished yet.
-            background: 'var(--gold-wash)',
-            border: '1px solid var(--gold-line)',
-          }}
+          className="sell-wizard-missing"
+          role="status"
+          aria-live="polite"
         >
           <p
-            className="text-xs uppercase"
-            style={{
-              color: 'var(--gold-strong)',
-              letterSpacing: '0.1em',
-              fontWeight: 600,
-              margin: 0,
-            }}
+            className="sell-wizard-missing-title"
           >
             {isLast ? 'Still needed before you can publish' : 'Still needed to continue'}
           </p>
           <ul
-            className="text-sm mt-1.5"
-            style={{
-              color: 'var(--text-secondary)',
-              margin: 0,
-              paddingLeft: 18,
-              listStyle: 'disc',
-            }}
+            className="sell-wizard-missing-list"
           >
             {missing.map((m) => (
-              <li key={m} style={{ marginTop: 1 }}>
+              <li key={m}>
                 {m}
               </li>
             ))}
@@ -78,19 +60,12 @@ export function WizardFooter({
         </div>
       )}
 
-      <div className="flex items-center gap-3">
+      <div className="sell-wizard-actions">
         {onBack && stepNumber > 1 && (
           <button
             type="button"
             onClick={onBack}
-            className="px-5 py-2.5 rounded-[6px] text-sm gg-press"
-            style={{
-              background: 'transparent',
-              border: '1px solid var(--border-visible)',
-              color: 'var(--text-secondary)',
-              fontWeight: 500,
-              cursor: 'pointer',
-            }}
+            className="sell-btn sell-btn-quiet gg-press"
           >
             ← Back
           </button>
@@ -100,16 +75,7 @@ export function WizardFooter({
             type="button"
             onClick={onContinue}
             disabled={!complete}
-            className="px-6 py-2.5 rounded-[6px] text-sm gg-press"
-            style={{
-              marginLeft: 'auto',
-              background: complete ? 'var(--action-primary-bg)' : 'var(--bg-inset)',
-              color: complete ? '#fff' : 'var(--text-tertiary)',
-              border: complete ? 'none' : '1px solid var(--border)',
-              fontWeight: 500,
-              cursor: complete ? 'pointer' : 'not-allowed',
-              transition: 'background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out)',
-            }}
+            className="sell-btn sell-btn-primary gg-press"
           >
             Continue →
           </button>

@@ -189,6 +189,13 @@ export class CreateListingDto {
   @IsBoolean()
   privateArrangeConsent?: boolean;
 
+  // Optional consent to include the pickup address when the normal
+  // PRIVATE_ARRANGE contact reveal unlocks. Ignored unless the listing offers
+  // PRIVATE_ARRANGE.
+  @IsOptional()
+  @IsBoolean()
+  sharePickupAddress?: boolean;
+
   // Where the seller plans to dealer-stock a firearm/barrel. MANDATORY
   // for firearm listings (2026-07-13) — the service requires all three
   // parts for firearms and composes them into the display string

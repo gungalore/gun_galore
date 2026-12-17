@@ -447,7 +447,7 @@ export function AddressAutocomplete({
     process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY === 'placeholder';
 
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="sell-address-autocomplete" style={{ position: 'relative' }}>
       <div style={{ position: 'relative' }}>
         <input
           ref={inputRef}

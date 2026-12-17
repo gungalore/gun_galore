@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // The horizontal step rail — one system, every multi-step flow.
 //
@@ -66,6 +66,7 @@ export function StepRail({
   current,
   onJump,
   mobile = 'inline',
+  variant = 'default',
   className = '',
 }: {
   steps: StepRailStep[];
@@ -75,6 +76,8 @@ export function StepRail({
   onJump?: (step: number) => void;
   /** Where the phone-sized display comes from. See the note above. */
   mobile?: 'inline' | 'shell';
+  /** Opt-in presentation for the editorial Sell flow. Defaults stay untouched. */
+  variant?: 'default' | 'sell';
   className?: string;
 }) {
   if (steps.length === 0) return null;
@@ -146,7 +149,7 @@ export function StepRail({
 
     <nav
       aria-label="Progress"
-      className={`gg-step-rail ${className}`}
+      className={`gg-step-rail ${variant === 'sell' ? 'sell-step-rail' : ''} ${className}`}
       style={{
         // ⚠️ NO `display` HERE. An inline display beats the .gg-step-rail class
         // that hides this below md, so setting it inline put the full desktop

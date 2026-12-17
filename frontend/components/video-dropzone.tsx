@@ -27,6 +27,7 @@ export function VideoDropzone({
   status,
   isHero = false,
   onHeroChange,
+  variant = 'default',
 }: {
   file: File | null;
   onChange: (next: File | null) => void;
@@ -43,6 +44,8 @@ export function VideoDropzone({
   /** Show the clip first, as the listing cover, instead of after the photos. */
   isHero?: boolean;
   onHeroChange?: (next: boolean) => void;
+  /** Editorial Sell flow treatment. Defaults to the existing form look. */
+  variant?: 'default' | 'sell';
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -84,7 +87,7 @@ export function VideoDropzone({
   const hasAny = !!file || !!existingUrl;
 
   return (
-    <div>
+    <div className={variant === 'sell' ? 'sell-video-dropzone' : undefined}>
       <div
         onClick={() => inputRef.current?.click()}
         onDrop={onDrop}

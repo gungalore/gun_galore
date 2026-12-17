@@ -346,6 +346,16 @@ export interface Listing {
   // platform policy 2026-05-26 + SAPS regs); PRIVATE_ARRANGE is the
   // optional additional offer the seller can include.
   shippingMethods: ShippingMethod[];
+  // Optional consent to include the full pickup address with the normal
+  // PRIVATE_ARRANGE contact reveal. Only populated on the private order
+  // detail response after payment + acceptance; never on public listings.
+  sharePickupAddress?: boolean;
+  pickupBuilding?: string | null;
+  pickupStreet?: string | null;
+  pickupAddress2?: string | null;
+  pickupSuburb?: string | null;
+  pickupCity?: string | null;
+  pickupPostalCode?: string | null;
   // The SELLER-nominated stocking dealer (e.g. "Pretoria Arms, Centurion"),
   // shown to buyers on listing detail. Required only when the listing offers
   // DEALER_TRANSFER; null for private-only firearms and non-firearms.

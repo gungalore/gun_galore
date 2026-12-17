@@ -106,6 +106,22 @@ export default async function TransactionPage({
   // releases immediately on capture (see TransactionsService
   // .maybeImmediatePayout). The buttons below are courier-flow only.
   const isPrivateArrange = tx.shippingMethod === 'PRIVATE_ARRANGE';
+  // Only included when the seller opted in at listing time and the API has
+  // unlocked the paid + accepted Private handover reveal for this buyer.
+  const sharedPickupAddress =
+    isBuyer && isPrivateArrange && tx.listing.sharePickupAddress
+      ? [
+          tx.listing.pickupBuilding,
+          tx.listing.pickupStreet,
+          tx.listing.pickupAddress2,
+          tx.listing.pickupSuburb,
+          tx.listing.pickupCity,
+          PROVINCE_LABELS[tx.listing.province],
+          tx.listing.pickupPostalCode,
+        ]
+          .filter(Boolean)
+          .join(', ')
+      : '';
 
   // COLLECTION — buyer collects in person from the seller. No dispatch
   // step, no courier, no tracking/waybill. Once paid we reveal contact
@@ -451,6 +467,31 @@ export default async function TransactionPage({
                       >
                         {them.email}
                       </p>
+                    )}
+                    {sharedPickupAddress && (
+                      <div
+                        className="mt-2 pt-2"
+                        style={{ borderTop: '0.5px solid var(--border)' }}
+                      >
+                        <p
+                          className="text-xs uppercase mb-0.5"
+                          style={{
+                            color: 'var(--text-tertiary)',
+                            letterSpacing: '0.05em',
+                            fontWeight: 600,
+                          }}
+                        >
+                          Pickup address
+                        </p>
+                        <p
+                          style={{
+                            color: 'var(--text-secondary)',
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          {sharedPickupAddress}
+                        </p>
+                      </div>
                     )}
                   </div>
                 );

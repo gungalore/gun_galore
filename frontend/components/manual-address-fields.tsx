@@ -63,7 +63,7 @@ export function ManualAddressFields({ value, onChange, idPrefix }: Props) {
   const p = idPrefix ? `${idPrefix}-` : '';
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2.5 sell-manual-address">
       <input
         id={`${p}addr-building`}
         style={inputStyle}

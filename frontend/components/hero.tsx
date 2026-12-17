@@ -6,7 +6,7 @@
 import Link from 'next/link';
 import { av } from '@/lib/asset-version';
 import { HeroVideo } from './hero-video';
-import { HeroMotivationButton } from './hero-motivation-button';
+import { MotivationCreatorLink } from './motivation-creator-link';
 
 export function Hero() {
   return (
@@ -260,24 +260,10 @@ export function Hero() {
           }
         }
 
-        /* The two hero CTAs carried a transition-colors class for months with
-           nothing to transition TO — no hover, focus or active rule existed
-           anywhere, so it was decoration on inert buttons. Colour only, and
-           gated so it never fires from a touch (a sticky hover after a tap is
-           worse than no hover). The press comes from .gg-press.
-
-           The pair then swapped hierarchy (operator, 2026-12-02):
-           - Explore Gear is transparent with an accent edge, so its hover
-             CANNOT be a fill — filling it would defeat "transparent". It takes
-             a 14% accent wash instead, which reads as the edge glowing rather
-             than the button becoming solid. The old --red-hover fill is gone.
-           - Motivation Creator is the solid accent button, so its hover
-             darkens that same fill through --action-primary-hover (a token in
-             both the light and dark palettes).
-
-           ⚠️ NO BACKTICKS IN THIS BLOCK. It lives inside a JSX template
-           literal, so a backtick here ends the string and takes the whole
-           component out with it. */
+        /* Explore Gear is now the only outlined hero button. The motivation
+           action is a quiet underlined text link below it — no accent fill,
+           no glow — so it stays discoverable without becoming the page's
+           focal point. Hover is colour-only and gated off touch. */
         @media (hover: hover) and (pointer: fine) {
           .hero-cta {
             transition: background-color var(--dur-fast) var(--ease-standard);
@@ -285,10 +271,9 @@ export function Hero() {
           .hero-cta:hover {
             background: color-mix(in srgb, var(--action-primary-bg) 14%, transparent) !important;
           }
-          .hero-motivation {
-            transition: background-color var(--dur-fast) var(--ease-standard);
+          .hero-motivation-inline:hover {
+            text-decoration-color: #fff !important;
           }
-          .hero-motivation:hover { background: var(--action-primary-hover) !important; }
         }
 
         .hero-reveal { opacity: 1; transform: translateX(0); }
@@ -371,56 +356,11 @@ export function Hero() {
             Sellers list for FREE.
           </h1>
 
-          {/* ⚠️ THE PITCH CARD IS THE PRIMARY CTA (operator, 2026-12-07). The
-              old row put a 46px outlined Explore Gear button beside a taller
-              pitch box, so the pair read as two mismatched heights, and the
-              short Motivation label left dead space inside the box. The stack
-              is now vertical and left-aligned:
-                [ pitch card: sentence + FULL-WIDTH Motivation button ]
-                [ Explore Gear: 38px outlined secondary ]
-                [ 100% payout badge ]
-              The card is the visual focus; Explore Gear is still one tap away,
-              just demoted. The card keeps the 15% accent wash (a highlight on
-              the photograph, not a second solid surface), and its sentence is
-              fixed light ink because the band is a dark plate in both themes.
-
-              ⚠️ THE CARD, THE LINK AND THE BADGE SHARE ONE 460px COLUMN, so
-              their left edges line up and the composition reads as one stack
-              rather than three independently placed rows. The wrapper is not a
-              .hero-reveal itself; each child keeps its own reveal delay (card
-              3, the secondary CTA and the badge 4). */}
-          <div className="self-start flex w-full max-w-[460px] flex-col gap-3">
-            <div
-              className="hero-reveal hero-reveal-3 flex w-full flex-col"
-              style={{
-                maxWidth: 460,
-                gap: 12,
-                padding: '14px 16px 16px',
-                borderRadius: 'var(--r-sm)',
-                // A wash, not a surface: colour-mix so the photograph still
-                // reads through it and the fill follows the theme accent.
-                background:
-                  'color-mix(in srgb, var(--action-primary-bg) 15%, transparent)',
-              }}
-            >
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: 15,
-                  fontWeight: 600,
-                  lineHeight: 1.35,
-                  // Fixed light ink — the hero is a dark plate in both themes.
-                  color: '#FFFFFF',
-                  textShadow: '0 2px 8px rgba(0, 0, 0, 0.45)',
-                }}
-              >
-                Bought a new Firearm? Create a motivation here
-              </p>
-              <HeroMotivationButton fullWidth />
-            </div>
-
-            {/* The quiet secondary CTA. Still the accent edge and no fill; the
-                size comes down so the card above is unmistakably primary. */}
+          {/* A quiet secondary stack: Explore Gear is the only outlined hero
+              button. The motivation action below it is a plain underlined
+              link for firearm buyers — visible without competing with the
+              seller headline. All three children share one 460px column. */}
+          <div className="self-start flex w-full max-w-[460px] flex-col items-start gap-3">
             <Link
               href="/?sort=newest"
               className="hero-cta hero-reveal hero-reveal-4 gg-press inline-flex items-center justify-center"
@@ -440,6 +380,7 @@ export function Hero() {
             >
               Explore Gear
             </Link>
+            <MotivationCreatorLink placement="hero_inline" />
 
             {/* ⚠️ ONE PROOF LINE, NOT TWO (operator, 2026-12-02). The badge row
                 used to read "Sellers list for free." | "100% payout on

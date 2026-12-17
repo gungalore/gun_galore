@@ -1232,6 +1232,12 @@ model Listing {
   // stays hidden.
   privateArrangeConsentAt DateTime?
 
+  // Optional seller permission to include the full pickup address when the
+  // normal contact reveal unlocks for a paid PRIVATE_ARRANGE handover.
+  // Never public: it is only exposed to the buyer on their accepted paid
+  // Private handover, and only when this is true.
+  sharePickupAddress Boolean @default(false)
+
   // Seller-nominated stocking dealer (e.g. "Pretoria Arms, Centurion"),
   // chosen via Google Places. Required only when the listing offers
   // DEALER_TRANSFER (operator 2026-12-10); null for private-only firearms

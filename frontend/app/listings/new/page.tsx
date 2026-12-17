@@ -26,10 +26,10 @@ import { useViewerFetch } from '@/lib/use-viewer-fetch';
 import { PillGroup, MultiSelectPillGroup } from '@/components/pill';
 import { PhotoDropzone } from '@/components/photo-dropzone';
 import { VideoDropzone } from '@/components/video-dropzone';
-import { FormSection } from '@/components/form-section';
 import { WizardFooter } from '@/components/wizard-footer';
 import { useShellStep } from '@/components/shell/shell-step';
 import { StepRail } from '@/components/step-rail';
+import { SellStepCard, SellStepHeader } from '@/components/sell/sell-flow-ui';
 import { PageReveal } from '@/components/page-reveal';
 import {
   AddressAutocomplete,
@@ -55,6 +55,7 @@ import { requiresAdminReview } from '@/lib/listing-publish-review';
 import { isDealerAddressPlace } from '@/lib/dealer-address';
 import { VideoDecisionModal } from '@/components/media/video-decision-modal';
 import { MediaNoticeModal } from '@/components/media/media-notice-modal';
+import './sell-flow.css';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -185,12 +186,14 @@ function normaliseAttrValues(
 const inputStyle: React.CSSProperties = {
   width: '100%',
   background: 'var(--field-bg)',
-  border: '1px solid var(--border-hover)',
+  border: '1.5px solid var(--border-hover)',
   color: 'var(--text-primary)',
-  borderRadius: '6px',
-  padding: '10px 12px',
-  fontSize: '14px',
+  borderRadius: '14px',
+  padding: '12px 15px',
+  fontSize: '16px',
+  lineHeight: 1.45,
   outline: 'none',
+  transition: 'border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out)',
 };
 
 // ─────────────────────────── Field wrapper ───────────────────────────
@@ -217,15 +220,14 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div>
+    <div className="sell-field">
       <label
-        className="block text-xs mb-2"
-        style={{ color: 'var(--text-secondary)', fontWeight: 500 }}
+        className="sell-field-label"
       >
-        <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+        <span className="sell-field-label-inner">
           {label}
           {required && (
-            <span style={{ color: 'var(--red)', marginLeft: 4 }}>*</span>
+            <span className="sell-required-star">*</span>
           )}
           {tip && (
             <HelpTip title={tipTitle ?? label} side="right" label={tipLabel}>
@@ -236,7 +238,7 @@ function Field({
       </label>
       {children}
       {hint && (
-        <p className="text-xs mt-1.5" style={{ color: 'var(--text-tertiary)' }}>
+        <p className="sell-field-hint">
           {hint}
         </p>
       )}
@@ -260,10 +262,9 @@ function SmallNumberField({
   placeholder?: string;
 }) {
   return (
-    <label className="block">
+    <label className="sell-number-field">
       <span
-        className="block text-xs mb-1"
-        style={{ color: 'var(--text-tertiary)', fontWeight: 500 }}
+        className="sell-field-label sell-number-label"
       >
         {label}
       </span>
@@ -275,21 +276,7 @@ function SmallNumberField({
           onChange(e.target.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'))
         }
         placeholder={placeholder}
-        style={{
-          width: '100%',
-          boxSizing: 'border-box',
-          // Matches inputStyle. PriceInput carries its own inline style rather
-          // than reading that constant, so when every other field went white it
-          // was left as the one grey well on the form — and it is the field the
-          // seller cares most about.
-          background: 'var(--field-bg)',
-          border: '1px solid var(--border-hover)',
-          borderRadius: 6,
-          padding: '8px 10px',
-          fontSize: 13,
-          color: 'var(--text-primary)',
-          outline: 'none',
-        }}
+        style={{ ...inputStyle, padding: '11px 13px' }}
       />
     </label>
   );
@@ -514,6 +501,42 @@ const PREVIEW_RANK: Record<PreviewResult['decision'], number> = {
 // reworked. Flip this back on to restore the cross-link.
 const SHOW_VALUE_CTA = false;
 
+/**
+ * Editorial step headings from the "How to list for free" social explainer.
+ * The labels match SELL_STEP_LABELS; only the presentation copy lives here.
+ */
+const SELL_STEP_HERO: Array<{
+  kicker: string;
+  title: string;
+  accent: string;
+  lead: string;
+}> = [
+  {
+    kicker: 'STEP 1 OF 4 · PHOTOS',
+    title: 'Start with',
+    accent: 'great photos.',
+    lead: 'Daylight. Every angle. Show any wear.',
+  },
+  {
+    kicker: 'STEP 2 OF 4 · ABOUT THIS ITEM',
+    title: 'Tell buyers',
+    accent: 'what it is.',
+    lead: 'Specific title. Honest condition. Real details.',
+  },
+  {
+    kicker: 'STEP 3 OF 4 · HOW ARE YOU SELLING?',
+    title: 'Pick how',
+    accent: 'you’re selling.',
+    lead: 'Fixed price or let buyers bid.',
+  },
+  {
+    kicker: 'STEP 4 OF 4 · DELIVERY & ADDRESS',
+    title: 'Sort delivery',
+    accent: '& pickup.',
+    lead: 'Courier door-to-door, or offer a private handover.',
+  },
+];
+
 export default function NewListingPage() {
   const { isLoaded, isSignedIn, getToken } = useAuth();
   // Viewer-aware fetch for the category tree. See the effect below for WHY
@@ -616,6 +639,9 @@ export default function NewListingPage() {
   // Seller's consent to share phone + email with the buyer for a
   // PRIVATE_ARRANGE firearm transfer. Required to offer that option.
   const [paConsent, setPaConsent] = useState(false);
+  // Optional: include the full pickup address with the contact reveal for a
+  // PRIVATE_ARRANGE handover. Only sent while Private is actually offered.
+  const [sharePickupAddress, setSharePickupAddress] = useState(false);
   // Phase M dealer-lock — where the seller plans to dealer-stock this
   // firearm/barrel. MANDATORY for firearms (2026-07-13): dealer name +
   // province + area are all required. Only collected + sent when isFirearm.
@@ -1732,14 +1758,17 @@ export default function NewListingPage() {
   function goToStep(n: number) {
     const step = Math.min(4, Math.max(1, Math.round(n))) as 1 | 2 | 3 | 4;
     setActivePanel(step);
-    // The rail sits above the panel, and swapping a tall panel for a short one
-    // can leave the seller looking at the middle of a form with the rail
-    // scrolled off. Put them back at the top of the step they just opened.
-    requestAnimationFrame(() => {
+    // Put the seller at the top of the new step's hero so the kicker, heading
+    // and lead stay together. Scrolling to the card itself hid the editorial
+    // header and made the new step look like a different page.
+    // Wait for the new step to paint before measuring where its header sits.
+    // A rAF fires before React has necessarily committed the replacement
+    // panel, leaving the old scroll position in place on the first switch.
+    window.setTimeout(() => {
       document
-        .getElementById(stepAnchor(step))
+        .querySelector('.sell-step-header')
         ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    }, 60);
   }
 
   // What the footer lists under the CURRENT panel.
@@ -1963,6 +1992,8 @@ export default function NewListingPage() {
       ...(shippingMethods.includes('PRIVATE_ARRANGE')
         ? { privateArrangeConsent: paConsent }
         : {}),
+      sharePickupAddress:
+        shippingMethods.includes('PRIVATE_ARRANGE') && sharePickupAddress,
       // Phase M dealer-lock — mandatory structured planned dealer-stock
       // location for firearms (dealer name + province + area). The backend
       // composes them into the display string. Non-firearm submissions
@@ -2788,9 +2819,19 @@ export default function NewListingPage() {
 
   if (!isLoaded || !isSignedIn) return null;
 
+  const stepHero = SELL_STEP_HERO[activePanel - 1];
+  const stepLead =
+    activePanel === 4
+      ? isFirearm
+        ? 'Dealer transfer or private handover.'
+        : effectiveCollectionOnly
+          ? 'Arrange collection or a private handover.'
+          : stepHero.lead
+      : stepHero.lead;
+
   return (
     <main
-      className="relative max-w-[var(--page-max)] mx-auto px-4 py-6 sm:py-8"
+      className="sell-flow relative max-w-[var(--page-max)] mx-auto px-4 py-6 sm:py-8"
     >
       {/* The house step rail, and — since 2026-08-28 — the ONLY step display
           on this page. Desktop only; below md the shell header shows the
@@ -2822,46 +2863,28 @@ export default function NewListingPage() {
         current={activePanel}
         mobile="shell"
         onJump={goToStep}
-        className="-mx-4 mb-5"
+        variant="sell"
+        className="sell-step-rail"
       />
 
       <PageReveal variant="slide-up">
-      {/* Page header */}
-      <header data-reveal className="mb-5 max-w-[760px]">
-        <p
-          className="text-xs uppercase mb-2"
-          style={{
-            color: 'var(--red)',
-            letterSpacing: '0.18em',
-            fontWeight: 500,
-          }}
+      <SellStepHeader
+        kicker={stepHero.kicker}
+        title={stepHero.title}
+        accent={stepHero.accent}
+        lead={stepLead}
+      />
+      <p className="sell-flow-helper">
+        Required fields are marked <span className="sell-required-star">*</span>
+      </p>
+      {SHOW_VALUE_CTA && (
+        <Link
+          href="/value"
+          className="sell-value-link"
         >
-          Sell on ALL Outdoor
-        </p>
-        <h1
-          className="text-3xl sm:text-4xl mb-2"
-          style={{
-            color: 'var(--text-primary)',
-            fontWeight: 500,
-            letterSpacing: '-0.02em',
-          }}
-        >
-          Create a listing
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Honest titles and crisp photos sell faster. Required fields marked{' '}
-          <span style={{ color: 'var(--red)' }}>*</span>.
-        </p>
-        {SHOW_VALUE_CTA && (
-          <Link
-            href="/value"
-            className="inline-block mt-3 text-sm font-medium"
-            style={{ color: 'var(--red)', textDecoration: 'none' }}
-          >
-            Not sure what it&apos;s worth? Value it first
-          </Link>
-        )}
-      </header>
+          Not sure what it&apos;s worth? Value it first
+        </Link>
+      )}
 
       {/* Relist notice — the seller came from the Relist CTA, so the form
           arrived pre-filled from their previous listing and Steps 2-4 are
@@ -2936,19 +2959,19 @@ export default function NewListingPage() {
       <form
         data-reveal
         onSubmit={handlePreview}
-        className={`grid grid-cols-1 gap-6 ${
+        className={`sell-form-grid ${
           form.title.trim().length > 0
-            ? 'lg:grid-cols-[minmax(0,1fr)_320px]'
+            ? 'has-preview'
             : ''
         }`}
       >
         {/* ───── Form column ───── */}
-        <div className="space-y-3 max-w-[820px] pb-2">
+        <div className="sell-form-col">
           {/* Step 1 — Photos. Photos first so the AI "Help me describe
               this" button can pre-fill the other steps (title, category,
               condition, description) before the seller types anything. */}
           {activePanel === 1 && (
-          <FormSection
+          <SellStepCard
             id={stepAnchor(1)}
             title="Photos"
             titleAccessory={
@@ -2964,12 +2987,13 @@ export default function NewListingPage() {
             }
             description="Show every angle, markings and any wear. Keep contact details and shop signage out of frame."
           >
-            <PhotoDropzone
-              files={images}
-              onChange={handleImagesChange}
-              maxFiles={10}
-              statusFor={media.imageStatusFor}
-            />
+              <PhotoDropzone
+                files={images}
+                onChange={handleImagesChange}
+                maxFiles={10}
+                statusFor={media.imageStatusFor}
+                variant="sell"
+              />
             {/* One optional clip. Photos stay mandatory; the clip is a
                 seller's best answer to "can you show me it working?", and it
                 renders first in the listing gallery. */}
@@ -2985,6 +3009,7 @@ export default function NewListingPage() {
                 onAudioChange={handleVideoAudioChange}
                 isHero={videoIsHero}
                 onHeroChange={setVideoIsHero}
+                variant="sell"
                 status={
                   media.videoReview?.status === 'checking'
                     ? 'Checking…'
@@ -3004,12 +3029,12 @@ export default function NewListingPage() {
                 objection that took the researched specs out of the
                 wording tool on the same day. The seller writes the facts;
                 we tidy how they read.) */}
-          </FormSection>
+          </SellStepCard>
           )}
 
           {/* Step 2 — About this item (basics + condition + firearm details) */}
           {activePanel === 2 && (
-          <FormSection
+          <SellStepCard
             id={stepAnchor(2)}
             title="About this item"
             description="Tell buyers what it is, what shape it's in, and what makes it interesting."
@@ -3033,82 +3058,91 @@ export default function NewListingPage() {
               />
             </Field>
 
-            <Field
-              label="Category"
-              required
-              hint="Pick the closest top category, then the sub-type."
-            >
+            <div className="sell-select-row">
               <CategoryPicker
                 categories={categories}
                 value={form.categoryId || null}
                 onChange={(id) => set('categoryId', id)}
                 secondhandOnly
               />
-              {categoryUnavailable && (
-                <p
-                  role="status"
-                  className="mt-3 text-sm"
-                  style={{
-                    color: 'var(--text-secondary)',
-                    background: 'var(--red-wash)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--r-md)',
-                    padding: '10px 12px',
-                  }}
-                >
-                  The category this listing was saved under isn&rsquo;t
-                  available any more. Pick the closest one above to carry on.
-                </p>
-              )}
-            </Field>
-
-            <Field
-              label="Condition"
-              required
-              tipTitle="What the grades mean"
-              tip={
-                <>
-                  Buyers here buy sight-unseen, so a grade is a promise —
-                  these are the definitions we hold everyone to.
-                  <br />
-                  <br />
-                  <strong>New:</strong> unused, sealed or tagged. <br />
-                  <strong>Like New:</strong> a handful of uses, no wear you
-                  would notice in a photo. <br />
-                  <strong>Good:</strong> honest use, visible marks, everything
-                  works — the normal secondhand grade. <br />
-                  <strong>Fair:</strong> a fault, a missing part, or heavy
-                  wear. Describe it in full. <br />
-                  <strong>Poor:</strong> for parts or a project; do not expect
-                  it to work.
-                  <br />
-                  <br />
-                  An accurate <strong>Fair</strong> with the fault described
-                  sells faster than an optimistic <strong>Good</strong> that
-                  arrives and disappoints. Disclose wear, scratches or missing
-                  parts upfront — it builds trust and avoids returns.{' '}
-                  <a
-                    href="/condition-guide"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ color: 'var(--red)' }}
+              <Field
+                label="Condition"
+                required
+                tipTitle="What the grades mean"
+                tip={
+                  <>
+                    Buyers here buy sight-unseen, so a grade is a promise —
+                    these are the definitions we hold everyone to.
+                    <br />
+                    <br />
+                    <strong>New:</strong> unused, sealed or tagged. <br />
+                    <strong>Like New:</strong> a handful of uses, no wear you
+                    would notice in a photo. <br />
+                    <strong>Good:</strong> honest use, visible marks, everything
+                    works — the normal secondhand grade. <br />
+                    <strong>Fair:</strong> a fault, a missing part, or heavy
+                    wear. Describe it in full. <br />
+                    <strong>Poor:</strong> for parts or a project; do not expect
+                    it to work.
+                    <br />
+                    <br />
+                    An accurate <strong>Fair</strong> with the fault described
+                    sells faster than an optimistic <strong>Good</strong> that
+                    arrives and disappoints. Disclose wear, scratches or missing
+                    parts upfront — it builds trust and avoids returns.{' '}
+                    <a
+                      href="/condition-guide"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: 'var(--red)' }}
+                    >
+                      Full guide + per-category checklists →
+                    </a>
+                  </>
+                }
+              >
+                <div className="sell-select-wrap">
+                  <select
+                    id="sell-condition"
+                    className="sell-select"
+                    aria-label="Condition"
+                    value={form.condition}
+                    onChange={(e) => set('condition', e.target.value)}
                   >
-                    Full guide + per-category checklists →
-                  </a>
-                </>
-              }
-            >
-              <PillGroup
-                value={form.condition as keyof typeof CONDITION_LABELS}
-                onChange={(v) => set('condition', v)}
-                options={(
-                  Object.entries(CONDITION_LABELS) as [
-                    keyof typeof CONDITION_LABELS,
-                    string,
-                  ][]
-                ).map(([k, v]) => ({ value: k, label: v }))}
-              />
-            </Field>
+                    <option value="">Select condition</option>
+                    {(
+                      Object.entries(CONDITION_LABELS) as [
+                        keyof typeof CONDITION_LABELS,
+                        string,
+                      ][]
+                    ).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </Field>
+            </div>
+            <p id="sell-category-help" className="sell-select-help">
+              Pick the closest category, then the sub-category that fits best.
+            </p>
+            {categoryUnavailable && (
+              <p
+                role="status"
+                className="mt-3 text-sm"
+                style={{
+                  color: 'var(--text-secondary)',
+                  background: 'var(--red-wash)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--r-md)',
+                  padding: '10px 12px',
+                }}
+              >
+                The category this listing was saved under isn&rsquo;t
+                available any more. Pick the closest one above to carry on.
+              </p>
+            )}
 
             {/* Province isn't asked here — we'll derive it from the
                 seller's pickup address once the delivery section lands.
@@ -3149,7 +3183,7 @@ export default function NewListingPage() {
                   type="button"
                   onClick={handleEnhance}
                   disabled={enhancing || form.description.trim().length < 10}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-[6px] text-sm transition-opacity"
+                  className="sell-wording-btn inline-flex items-center gap-2 px-4 py-2 rounded-[6px] text-sm transition-opacity"
                   style={{
                     background: 'var(--action-primary-bg)',
                     color: '#fff',
@@ -3278,12 +3312,12 @@ export default function NewListingPage() {
                 </div>
               </div>
             )}
-          </FormSection>
+          </SellStepCard>
           )}
 
           {/* Step 3 — Listing type + pricing */}
           {activePanel === 3 && (
-          <FormSection
+          <SellStepCard
             id={stepAnchor(3)}
             title="How are you selling?"
             // "You can always change later" was untrue and expensive: the
@@ -3320,7 +3354,7 @@ export default function NewListingPage() {
               {/* Descriptive choice cards — each mode shows what it is and
                   what it's best for, visible BEFORE the seller picks, so they
                   know where to list and why. Selecting one sets listingType. */}
-              <div className="flex flex-col gap-2">
+              <div className="sell-mode-grid">
                 {/* Collection-only categories (trailers / caravans) settle
                     through the standard checkout — only Marketplace + Auction are
                     offered; Take-a-Shot has no collection path. */}
@@ -3337,48 +3371,25 @@ export default function NewListingPage() {
                       type="button"
                       onClick={() => set('listingType', m.value)}
                       aria-pressed={selected}
-                      className="text-left rounded-[8px] p-3"
-                      style={{
-                        background: selected
-                          ? 'var(--red-wash)'
-                          : 'var(--bg-card)',
-                        border: `1px solid ${selected ? 'var(--red)' : 'var(--border)'}`,
-                        cursor: 'pointer',
-                      }}
+                      className={`sell-mode-card${selected ? ' is-selected' : ''}`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className="text-sm"
-                          style={{ color: 'var(--text-primary)', fontWeight: 600 }}
-                        >
-                          {m.name}
-                        </span>
+                      <div className="sell-mode-top">
+                        <span className="sell-mode-name">{m.name}</span>
                         <span
                           aria-hidden
-                          className="text-[11px]"
-                          style={{
-                            color: selected ? 'var(--red)' : 'var(--text-tertiary)',
-                            fontWeight: 500,
-                          }}
+                          className="sell-mode-check"
                         >
-                          {selected ? '✓ Selected' : 'Choose'}
+                          {selected ? '✓' : ''}
                         </span>
                       </div>
-                      <p
-                        className="text-xs mt-0.5 mb-2"
-                        style={{ color: 'var(--text-secondary)' }}
-                      >
+                      <p className="sell-mode-tagline">
                         {m.tagline}
                       </p>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="sell-mode-chips">
                         {m.bestFor.map((b) => (
                           <span
                             key={b}
-                            className="text-[11px] px-2 py-0.5 rounded-full"
-                            style={{
-                              background: 'var(--bg-inset)',
-                              color: 'var(--text-tertiary)',
-                            }}
+                            className="sell-mode-chip"
                           >
                             {b}
                           </span>
@@ -3398,29 +3409,17 @@ export default function NewListingPage() {
                            derived at 70% of the reserve (never typed).
                 TAKE_A_SHOT → handled separately under its own block. */}
             {/* The Marketplace price field is the seller's asking price and the
-                listed price. The buyer pays the Platform Fee on top at
-                checkout, so the label is unambiguous and the breakdown below
-                shows exactly what the buyer will be charged. */}
+                listed price. The payout summary and its fee explainer are
+                deliberately not repeated in this compact sell step. */}
             {form.listingType === 'BUY_NOW' && (
+              <div className="sell-buy-grid">
               <Field
                 label="Your asking price"
                 required
-                tipLabel="How you get paid"
-                tipTitle="How you get paid"
-                tip={
-                  <>
-                    The buyer pays and the money is held for you. Accept the
-                    order within 48 hours, then hand the item over within 5
-                    days. Once the buyer confirms delivery — or 48 hours after
-                    delivery with no issue raised — your payout is released —
-                    allow 2-3 business days to reach your bank.
-                    Payouts need a verified account with bank details on file.
-                  </>
-                }
-                hint="This is the listed price and the exact amount paid out to you. The buyer pays the Platform Fee on top at checkout — nothing is taken off your side."
               >
                 <div style={{ position: 'relative' }}>
                   <span
+                    className="sell-price-prefix"
                     style={{
                       position: 'absolute',
                       left: 12,
@@ -3439,15 +3438,12 @@ export default function NewListingPage() {
                     step="0.01"
                     value={form.price}
                     onChange={(e) => set('price', e.target.value)}
-                    style={{ ...inputStyle, paddingLeft: 26 }}
+                    className="sell-price-input"
+                    style={{ ...inputStyle, paddingLeft: 32 }}
                     placeholder="0.00"
                   />
                 </div>
-                <SellerAskBreakdown
-                  askCents={Math.round((parseFloat(form.price) || 0) * 100)}
-                />
               </Field>
-            )}
 
             {/* (The optional compare-at / "was" price lived here — removed by
                 the operator 2026-08-28. It was a CPA s41 liability the seller
@@ -3459,7 +3455,7 @@ export default function NewListingPage() {
             {/* Quantity — right under the Buy-Now price so it's part of the
                 pricing decision, not buried in the delivery step. Only
                 Buy-Now non-firearm (auctions + firearms are single-item). */}
-            {form.listingType === 'BUY_NOW' && !isFirearm && (
+              {!isFirearm && (
               <Field
                 label="Quantity available"
                 hint="How many identical units are you selling? Your listing stays live until every unit sells. Leave at 1 for a single item."
@@ -3473,6 +3469,8 @@ export default function NewListingPage() {
                   />
                 </div>
               </Field>
+              )}
+              </div>
             )}
 
             {/* Auction block — Reserve → Duration → derived Opening bid.
@@ -3735,12 +3733,12 @@ export default function NewListingPage() {
               </Field>
               </>
             )}
-          </FormSection>
+          </SellStepCard>
           )}
 
           {/* Step 4 — Delivery & address */}
           {activePanel === 4 && (
-          <FormSection
+          <SellStepCard
             id={stepAnchor(4)}
             title={
               effectiveCollectionOnly ? 'Private handover & address' : 'Delivery & address'
@@ -3757,6 +3755,7 @@ export default function NewListingPage() {
                 Hidden for firearms because DEALER_TRANSFER and
                 PRIVATE_ARRANGE don't use the courier API. Also hidden for
                 collection-only listings — there's no courier to quote. */}
+            <div className="sell-step4-logistics">
             {!isFirearm && !effectiveCollectionOnly && (
               <Field
                 label="Parcel weight & size"
@@ -3819,6 +3818,7 @@ export default function NewListingPage() {
                 }
               >
                 <MultiSelectPillGroup<ShippingMethod>
+                  variant="sell"
                   value={shippingMethods}
                   onChange={(next) => {
                     if (!next.includes('COURIER')) {
@@ -3846,9 +3846,15 @@ export default function NewListingPage() {
                     },
                   ]}
                 />
-                {shippingMethods.includes('PRIVATE_ARRANGE') && (
+              </Field>
+            )}
+            </div>
+            {!isFirearm &&
+              !effectiveCollectionOnly &&
+              shippingMethods.includes('PRIVATE_ARRANGE') && (
+                <div className="sell-private-consents">
                   <label
-                    className="mt-3 flex items-start gap-2 rounded-[8px] p-3 cursor-pointer"
+                    className="sell-private-consent flex items-start gap-2 rounded-[8px] p-3 cursor-pointer"
                     style={{
                       background: paConsent
                         ? 'var(--red-wash)'
@@ -3877,9 +3883,12 @@ export default function NewListingPage() {
                       handover. Required to offer private arrangement.
                     </span>
                   </label>
-                )}
-              </Field>
-            )}
+                  <PickupAddressShareConsent
+                    checked={sharePickupAddress}
+                    onChange={setSharePickupAddress}
+                  />
+                </div>
+              )}
 
             {/* Collection-only info panel - replaces the whole courier
                 picker. There's nothing for the seller to choose: the item
@@ -4042,6 +4051,7 @@ export default function NewListingPage() {
             >
               <>
               <MultiSelectPillGroup<ShippingMethod>
+                variant="sell"
                 value={shippingMethods}
                 onChange={setShippingMethods}
                 options={[
@@ -4065,7 +4075,7 @@ export default function NewListingPage() {
                   sale sees the seller's phone + email to coordinate the meet. */}
               {isFirearm && shippingMethods.includes('PRIVATE_ARRANGE') && (
                 <label
-                  className="mt-3 flex items-start gap-2 rounded-[8px] p-3 cursor-pointer"
+                  className="sell-private-consent mt-3 flex items-start gap-2 rounded-[8px] p-3 cursor-pointer"
                   style={{
                     background: paConsent ? 'var(--red-wash)' : 'var(--bg-inset)',
                     border: `0.5px solid ${paConsent ? 'var(--red)' : 'var(--border)'}`,
@@ -4082,6 +4092,12 @@ export default function NewListingPage() {
                     once they&apos;ve paid, so we can arrange the in-person firearm transfer at a SAPS-licensed dealer. Required to offer private arrangement.
                   </span>
                 </label>
+              )}
+              {isFirearm && shippingMethods.includes('PRIVATE_ARRANGE') && (
+                <PickupAddressShareConsent
+                  checked={sharePickupAddress}
+                  onChange={setSharePickupAddress}
+                />
               )}
 
               {/* Seller-nominated dealer stock — required only when the
@@ -4606,7 +4622,7 @@ export default function NewListingPage() {
                 parcel off anywhere. Have it packed and ready.
               </p>
             )}
-          </FormSection>
+          </SellStepCard>
           )}
 
           {/* ⚠️ THE STEP ACTION NEVER SCROLLS AWAY. Back/Continue — and, on the
@@ -4621,7 +4637,7 @@ export default function NewListingPage() {
               The WizardFooter's own mt-3 was removed — this wrapper owns the
               spacing now. */}
           <div
-            className="sticky bottom-0 z-20 pt-3"
+            className="sell-sticky-footer sticky bottom-0 z-20"
             style={{
               background: 'var(--bg)',
               borderTop: '1px solid var(--border)',
@@ -4676,42 +4692,34 @@ export default function NewListingPage() {
                   : `Complete all 4 steps (${completedCount}/4)`;
             return (
               <div className="mt-2">
+                {allComplete && (
+                  <div className="sell-ready">
+                    <span className="sell-ready-check" aria-hidden>✓</span>
+                    <div>
+                      <strong>Ready. Set. Listed.</strong>
+                      <span>One last look, then publish.</span>
+                    </div>
+                  </div>
+                )}
                 <div className="flex gap-3 items-start">
                   <button
                     type="submit"
                     disabled={disabled}
-                    className="flex-1 py-3.5 rounded-[6px] text-sm transition-opacity"
-                    style={{
-                      background: disabled
-                        ? 'var(--bg-inset)'
-                        : issueCount > 0
-                          ? 'var(--warning)'
-                          : 'var(--red)',
-                      color: disabled ? 'var(--text-tertiary)' : '#fff',
-                      fontWeight: 500,
-                      cursor: disabled ? 'not-allowed' : 'pointer',
-                      border: 'none',
-                    }}
+                    className={`sell-btn sell-btn-primary sell-preview-submit${issueCount > 0 && !disabled ? ' has-issues' : ''}`}
                   >
                     {previewBtnLabel}
                   </button>
                   <button
                     type="button"
                     onClick={() => router.back()}
-                    className="px-5 py-3.5 rounded-[6px] text-sm"
-                    style={{
-                      background: 'transparent',
-                      color: 'var(--text-secondary)',
-                      border: '0.5px solid var(--border)',
-                      cursor: 'pointer',
-                    }}
+                    className="sell-btn sell-btn-quiet sell-preview-cancel"
                   >
                     Cancel
                   </button>
                 </div>
                 {!allComplete && (
                   <p
-                    className="text-xs mt-2 text-center"
+                    className="sell-finish-hint text-xs mt-2 text-center"
                     style={{ color: 'var(--text-tertiary)' }}
                   >
                     Finish all four steps on the rail above to enable
@@ -4736,12 +4744,12 @@ export default function NewListingPage() {
 
         {/* ───── Sidebar ───── */}
         {form.title.trim().length > 0 && (
-        <aside className="hidden lg:block">
+        <aside className="sell-preview-aside hidden lg:block">
           <div
-            className="sticky top-20 rounded-[8px] p-5 space-y-5"
+            className="sell-preview-card sticky top-20"
             style={{
               background: 'var(--bg-card)',
-              border: '0.5px solid var(--border)',
+              border: '1.5px solid var(--border)',
             }}
           >
             {/* How it will look — the board's live preview. Renders from the
@@ -4750,7 +4758,7 @@ export default function NewListingPage() {
             {form.title.trim().length > 0 && (
               <div>
                 <p
-                  className="text-xs uppercase mb-3"
+                  className="text-xs uppercase mb-3 sell-preview-eyebrow"
                   style={{
                     color: 'var(--text-tertiary)',
                     letterSpacing: '0.1em',
@@ -4759,12 +4767,13 @@ export default function NewListingPage() {
                   How it will look
                 </p>
                 <div
-                  className="rounded-[6px] overflow-hidden"
+                  className="sell-preview-tile rounded-[6px] overflow-hidden"
                   style={{ border: '1px solid var(--border)' }}
                 >
                   <div
+                    className="sell-preview-image"
                     style={{
-                      height: 118,
+                      height: 172,
                       background: 'var(--bg-inset)',
                       display: 'flex',
                       alignItems: 'center',
@@ -4788,8 +4797,9 @@ export default function NewListingPage() {
                       </span>
                     )}
                   </div>
-                  <div className="px-3 py-3 space-y-1">
+                  <div className="sell-preview-info px-3 py-3 space-y-1">
                     <div
+                      className="sell-preview-price"
                       style={{
                         fontFamily: 'var(--font-display)',
                         fontWeight: 700,
@@ -4806,7 +4816,7 @@ export default function NewListingPage() {
                         : '—'}
                     </div>
                     <div
-                      className="text-sm"
+                      className="sell-preview-title text-sm"
                       style={{
                         color: 'var(--text-secondary)',
                         lineHeight: 1.35,
@@ -4819,8 +4829,11 @@ export default function NewListingPage() {
                       {form.title}
                     </div>
                     {(form.condition || form.province) && (
-                      <div className="text-xs" style={{ color: 'var(--text-faint)' }}>
-                        {[form.condition, form.province]
+                      <div className="sell-preview-meta text-xs" style={{ color: 'var(--text-faint)' }}>
+                        {[
+                          CONDITION_LABELS[form.condition as keyof typeof CONDITION_LABELS] ?? form.condition,
+                          form.province,
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </div>
@@ -4828,7 +4841,7 @@ export default function NewListingPage() {
                   </div>
                 </div>
                 <p
-                  className="text-xs mt-2"
+                  className="sell-preview-note text-xs mt-2"
                   style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
                 >
                   {form.listingType === 'AUCTION'
@@ -5009,7 +5022,7 @@ function PriceBreakdown({ priceCents }: { priceCents: number }) {
 
   return (
     <div
-      className="rounded-[6px] p-4 mt-3"
+      className="sell-price-breakdown rounded-[6px] p-4 mt-3"
       style={{
         background: 'var(--bg-inset)',
         border: '0.5px solid var(--border)',
@@ -5111,7 +5124,7 @@ function SellerAskBreakdown({ askCents }: { askCents: number }) {
 
   return (
     <div
-      className="rounded-[6px] p-4 mt-3"
+      className="sell-ask-breakdown rounded-[6px] p-4 mt-3"
       style={{
         background: 'var(--bg-inset)',
         border: '0.5px solid rgba(47,158,107,0.45)',
@@ -5174,6 +5187,45 @@ function SellerAskBreakdown({ askCents }: { askCents: number }) {
   );
 }
 
+/**
+ * Optional address-sharing permission for a Private handover. Kept separate
+ * from the required phone/email consent so a seller can coordinate without
+ * giving their street address until they choose to.
+ */
+function PickupAddressShareConsent({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <label
+      className="sell-private-address-consent mt-2 flex items-start gap-2 rounded-[8px] p-3 cursor-pointer"
+      style={{
+        background: checked ? 'var(--red-wash)' : 'var(--bg-inset)',
+        border: `0.5px solid ${checked ? 'var(--red)' : 'var(--border)'}`,
+      }}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        style={{ marginTop: 3, flexShrink: 0 }}
+      />
+      <span
+        className="text-xs"
+        style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
+      >
+        <strong style={{ color: 'var(--text-primary)' }}>
+          Share my pickup address with the buyer
+        </strong>{' '}
+        once they&apos;ve paid and the handover is accepted. Optional.
+      </span>
+    </label>
+  );
+}
+
 // Same commission math as calcCommissionCents but WITHOUT the R10 floor,
 // used by both breakdowns to detect when the floor kicked in (so we can
 // surface "R10 minimum" instead of a percentage label that looks weird
@@ -5216,15 +5268,16 @@ function PriceInput({
   placeholder?: string;
 }) {
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="sell-price-field" style={{ position: 'relative' }}>
       <span
+        className="sell-price-currency"
         style={{
           position: 'absolute',
-          left: 12,
+          left: 14,
           top: '50%',
           transform: 'translateY(-50%)',
           color: 'var(--text-tertiary)',
-          fontSize: 14,
+          fontSize: 16,
         }}
       >
         R
@@ -5240,7 +5293,8 @@ function PriceInput({
         autoComplete="off"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ''))}
-        style={{ ...inputStyle, paddingLeft: 26 }}
+        className="sell-price-input"
+        style={{ ...inputStyle, paddingLeft: 32 }}
         placeholder={placeholder}
       />
     </div>

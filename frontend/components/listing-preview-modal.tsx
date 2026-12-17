@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useRef } from 'react';
 import type { Condition, Province, ListingType, Category } from '@/lib/types';
@@ -223,7 +223,7 @@ export function ListingPreviewModal({
       // action bar and cover "Publish listing", which is the only publish path
       // there is. Any new full-screen overlay needs this attr.
       data-blocking-overlay="true"
-      className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto p-4 sm:p-8"
+      className="sell-preview-modal fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto p-4 sm:p-8"
       style={{ background: 'rgba(0,0,0,0.72)', opacity: 0 }}
       onClick={(e) => {
         if (e.target === e.currentTarget && !publishing) animatedClose();
@@ -231,7 +231,7 @@ export function ListingPreviewModal({
     >
       <div
         ref={panelRef}
-        className="w-full max-w-[920px] rounded-[12px] overflow-hidden"
+        className="sell-preview-modal-panel w-full max-w-[920px] rounded-[12px] overflow-hidden"
         style={{
           background: 'var(--bg-card)',
           border: '0.5px solid var(--border)',
@@ -240,7 +240,7 @@ export function ListingPreviewModal({
       >
         {/* Verdict header */}
         <header
-          className="px-6 py-5 flex items-start gap-4"
+          className="sell-preview-modal-head px-6 py-5 flex items-start gap-4"
           style={{
             background: 'var(--bg-inset)',
             borderBottom: '0.5px solid var(--border)',

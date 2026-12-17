@@ -83,8 +83,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             HTML of every static route and pop in after hydration. */}
         <ShellHeader />
 
-        {/* The quick actions bar — Sell your gear / Motivation Creator /
-            Armory, directly under the nav. It slots in AFTER the header and
+        {/* The quiet member-tools rail — Armory and Create a motivation,
+            directly under the nav. It slots in AFTER the header and
             BEFORE the pane so the order is header → bar → content in both
             modes: on mobile the shell is a real flex column and the bar is the
             second row; on desktop the shell is `display: contents`, so the bar

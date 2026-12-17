@@ -32,3 +32,41 @@ export function shouldTrackGaPage(pathname: string | null | undefined): boolean 
   if (pathname.startsWith('/api/')) return false;
   return true;
 }
+
+export type MemberTool = 'armory' | 'motivation';
+export type MemberToolPlacement = 'tools_rail' | 'hero_inline';
+
+/**
+ * Low-friction click measurement for the two member tools that were hard to
+ * discover. No personal data: just which tool, where it was clicked, whether
+ * the member was signed in, and (for Armory) whether the panel was opened or
+ * a destination link was chosen.
+ *
+ * The global gtag is only mounted when GA_MEASUREMENT_ID is configured, so
+ * this is a safe no-op in development and in specs.
+ */
+export function trackMemberToolClick({
+  tool,
+  placement,
+  signedIn,
+  action = 'destination',
+  destination,
+}: {
+  tool: MemberTool;
+  placement: MemberToolPlacement;
+  signedIn: boolean;
+  action?: 'open' | 'destination';
+  destination?: string;
+}): void {
+  if (typeof window === 'undefined') return;
+  const gtag = (
+    window as unknown as { gtag?: (...args: unknown[]) => void }
+  ).gtag;
+  gtag?.('event', 'member_tool_click', {
+    tool,
+    tool_action: action,
+    placement,
+    signed_in: signedIn,
+    ...(destination ? { destination } : {}),
+  });
+}

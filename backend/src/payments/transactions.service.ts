@@ -91,6 +91,27 @@ import {
 import { sellerPaysForSaleReject } from '../common/seller-failure-policy';
 export { PAYMENT_MODE, PAYMENTS_LIVE, assertPaymentsLive };
 
+// The full pickup address is never part of a public listing or a transaction
+// payload by default. It is revealed to a buyer only once a PRIVATE_ARRANGE
+// handover is paid + accepted AND the seller opted to share it. This is the
+// last line of defence even though the UI already gates on the same state.
+const PRIVATE_PICKUP_FIELDS = [
+  'pickupBuilding',
+  'pickupStreet',
+  'pickupAddress2',
+  'pickupSuburb',
+  'pickupCity',
+  'pickupPostalCode',
+  'pickupLat',
+  'pickupLng',
+  'pickupProvince',
+] as const;
+
+function redactPrivatePickupAddress(listing: unknown) {
+  const target = listing as Record<string, unknown>;
+  for (const field of PRIVATE_PICKUP_FIELDS) target[field] = null;
+}
+
 // The only buyer-dispute reason the platform acts on. A dispute refunds the
 // buyer ONLY when the item was never delivered — condition, description,
 // damage, fit and change-of-mind issues are between the buyer and the seller.
@@ -7768,6 +7789,16 @@ export class TransactionsService {
     if (role === 'buyer') {
       for (const r of rows) {
         (r as unknown as { carrierDropoffPin: string | null }).carrierDropoffPin = null;
+        const canSeeSharedPickupAddress =
+          r.shippingMethod === 'PRIVATE_ARRANGE' &&
+          r.listing.sharePickupAddress === true &&
+          !!r.privateArrangeAcceptedAt &&
+          !!r.paidAt &&
+          (r.paymentStatus === 'RELEASED' ||
+            (!!r.acceptedAt && r.paymentStatus === 'HELD'));
+        if (!canSeeSharedPickupAddress) {
+          redactPrivatePickupAddress(r.listing);
+        }
       }
     }
     return rows;
@@ -7901,6 +7932,17 @@ export class TransactionsService {
       // Require paidAt so contact details never reveal before real payment.
       !!tx.paidAt &&
       (tx.paymentStatus === 'HELD' || tx.paymentStatus === 'RELEASED');
+    // The buyer may only see the detailed pickup address on the same accepted
+    // paid Private handover that reveals contact details, and only if the
+    // seller ticked the optional sharing box at listing time. Sellers always
+    // keep access to their own address; every other viewer gets coarse
+    // province/public-locality only.
+    const canSeeSharedPickupAddress =
+      tx.sellerId === user.id ||
+      (isPaidPrivateArrange && tx.listing.sharePickupAddress === true);
+    if (!canSeeSharedPickupAddress) {
+      redactPrivatePickupAddress(tx.listing);
+    }
     if (!isPaidPrivateArrange && !isPaidCollection) {
       // POPIA + platform policy: the COUNTERPARTY's identity is private
       // until a paid PRIVATE_ARRANGE reveal. Blank the other party's

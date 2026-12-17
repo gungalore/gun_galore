@@ -2012,6 +2012,10 @@ export class ListingsService {
           dto.privateArrangeConsent,
           null,
         ),
+        sharePickupAddress:
+          !effectiveCollectionOnly &&
+          dto.sharePickupAddress === true &&
+          !!dto.shippingMethods?.includes(ShippingMethod.PRIVATE_ARRANGE),
         // Firearm/barrel dealer-lock — mandatory structured location
         // (dealer name + province + area) composed into the display
         // string plannedDealerLocation. All-null for non-firearm listings.
@@ -3893,6 +3897,19 @@ export class ListingsService {
                 dto.privateArrangeConsent,
                 listing.privateArrangeConsentAt,
               ),
+            }
+          : {}),
+        // Optional address share follows the live delivery choices. Removing
+        // Private clears it; a Private edit that omits the new field keeps the
+        // existing answer so older edit clients don't wipe it by accident.
+        ...(dto.shippingMethods !== undefined || dto.sharePickupAddress !== undefined
+          ? {
+              sharePickupAddress:
+                !dgTighten &&
+                (dto.sharePickupAddress ?? listing.sharePickupAddress) === true &&
+                (dto.shippingMethods ?? listing.shippingMethods).includes(
+                  ShippingMethod.PRIVATE_ARRANGE,
+                ),
             }
           : {}),
         ...(clearTestedWorkingStamp ? { testedWorkingAttestedAt: null } : {}),

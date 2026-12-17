@@ -41,6 +41,7 @@ export function Pill({
     <button
       ref={ref}
       type="button"
+      aria-pressed={selected}
       disabled={disabled}
       onClick={() => {
         if (disabled) return;
@@ -172,6 +173,7 @@ export function MultiSelectPillGroup<T extends string>({
   value,
   onChange,
   size = 'md',
+  variant = 'default',
 }: {
   options: {
     value: T;
@@ -183,6 +185,8 @@ export function MultiSelectPillGroup<T extends string>({
   value: T[];
   onChange: (next: T[]) => void;
   size?: 'sm' | 'md';
+  /** Editorial card treatment for the Sell flow's delivery choices. */
+  variant?: 'default' | 'sell';
 }) {
   function toggle(opt: T) {
     if (value.includes(opt)) {
@@ -192,16 +196,37 @@ export function MultiSelectPillGroup<T extends string>({
     }
   }
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className={variant === 'sell' ? 'sell-shipping-grid' : 'flex flex-wrap gap-2'}>
       {options.map((opt) => (
-        <Pill
-          key={opt.value}
-          label={opt.label}
-          selected={value.includes(opt.value)}
-          onClick={() => toggle(opt.value)}
-          size={size}
-          disabled={opt.disabled}
-        />
+        variant === 'sell' ? (
+          <button
+            key={opt.value}
+            type="button"
+            aria-pressed={value.includes(opt.value)}
+            disabled={opt.disabled}
+            onClick={() => toggle(opt.value)}
+            className={`sell-shipping-card${value.includes(opt.value) ? ' is-selected' : ''}`}
+          >
+            <span className="sell-shipping-copy">
+              <span className="sell-shipping-name">{opt.label}</span>
+              {opt.description && (
+                <span className="sell-shipping-desc">{opt.description}</span>
+              )}
+            </span>
+            <span className="sell-shipping-check" aria-hidden>
+              {value.includes(opt.value) ? '✓' : ''}
+            </span>
+          </button>
+        ) : (
+          <Pill
+            key={opt.value}
+            label={opt.label}
+            selected={value.includes(opt.value)}
+            onClick={() => toggle(opt.value)}
+            size={size}
+            disabled={opt.disabled}
+          />
+        )
       ))}
     </div>
   );

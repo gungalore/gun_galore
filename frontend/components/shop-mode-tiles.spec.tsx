@@ -3,15 +3,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ShopModeBar } from './shop-mode-tiles';
 
-// ────────────────────────────────────────────────────────────────────
-// The bar is now label-only quick actions, not described boxes.
-// The assertions that matter:
+// The quiet member-tools rail under the header. The assertions that matter:
 //   * it still hides on fine-print/checkout routes;
-//   * signed out, it offers Motivation Creator only — no Sell, no Armory;
-//   * signed in, Motivation Creator sits beside the Armory disclosure;
-//   * Armory opens three described child buttons;
-//   * there is exactly one Motivation Creator entry.
-// ────────────────────────────────────────────────────────────────────
+//   * signed out: only the public Create a motivation link, never Armory;
+//   * signed in: the Armory disclosure and the motivation link sit together
+//     under a "Member tools" label;
+//   * Armory opens the same four tools as the account menu;
+//   * its existing close behaviours still work.
 
 const nav = vi.hoisted(() => ({ path: '/' }));
 const auth = vi.hoisted(() => ({ isLoaded: true, isSignedIn: false }));
@@ -24,44 +22,38 @@ vi.mock('@/lib/auth', () => ({
   useUser: () => auth,
 }));
 
+const gtag = vi.fn();
+
 beforeEach(() => {
   nav.path = '/';
   auth.isLoaded = true;
   auth.isSignedIn = false;
+  gtag.mockReset();
+  (window as unknown as { gtag?: typeof gtag }).gtag = gtag;
 });
 
 describe('ShopModeBar — where it hides itself', () => {
-  it('signed out: only Motivation Creator, with no Sell and no Armory', () => {
+  it('signed out: offers only the public Create a motivation link, never Armory', () => {
     render(<ShopModeBar />);
-    const bar = screen.getByRole('navigation', { name: 'Quick actions' });
+    const bar = screen.getByRole('navigation', { name: 'Member tools' });
 
     const motivation = within(bar).getByRole('link', {
-      name: 'Motivation Creator',
+      name: /Create a motivation/i,
     });
     expect(motivation.getAttribute('href')).toBe('/motivation');
-    // This is the PWA fallback; desktop gets the button beside Explore Gear.
-    expect(motivation.className).toContain('gg-quick-action-mobile');
+    expect(motivation.textContent).toContain('Licence application · R295');
     expect(within(bar).queryByRole('link', { name: 'Sell your gear' })).toBeNull();
-    expect(within(bar).queryByRole('link', { name: 'Armory' })).toBeNull();
+    expect(within(bar).queryByRole('link', { name: /Armory/i })).toBeNull();
     expect(within(bar).queryByRole('button', { name: /Armory/i })).toBeNull();
-    // The desktop-only empty band is hidden by CSS on data-signed-out.
-    expect(
-      bar.closest('[data-shop-mode-bar]')?.getAttribute('data-signed-out'),
-    ).toBe('true');
-  });
-
-  it('carries no descriptions on the top-level buttons', () => {
-    render(<ShopModeBar />);
-    expect(screen.queryByText(/Fixed prices/i)).toBeNull();
-    expect(screen.queryByText(/Live bidding/i)).toBeNull();
-    expect(screen.queryByText(/Store all Motivation Documents/i)).toBeNull();
+    expect(within(bar).queryByText('Paper Work Vault')).toBeNull();
+    expect(within(bar).queryByText('Member tools')).toBeNull();
   });
 
   it('is absent on a fine-print page', () => {
     nav.path = '/terms';
     const { container } = render(<ShopModeBar />);
     expect(container.querySelector('[data-shop-mode-bar]')).toBeNull();
-    expect(screen.queryByText('Motivation Creator')).toBeNull();
+    expect(screen.queryByText(/Create a motivation/i)).toBeNull();
   });
 
   it('is absent on /privacy', () => {
@@ -79,7 +71,7 @@ describe('ShopModeBar — where it hides itself', () => {
   it('is not fooled by a route that merely starts with the same word', () => {
     nav.path = '/checkouts-of-the-world';
     render(<ShopModeBar />);
-    expect(screen.getByRole('navigation', { name: 'Quick actions' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Member tools' })).toBeInTheDocument();
   });
 });
 
@@ -101,31 +93,48 @@ describe('ShopModeBar — the mobile scope stamp', () => {
   });
 });
 
-describe('ShopModeBar — the member Armory disclosure', () => {
-  it('signed out: no disclosure, no member child labels', () => {
-    render(<ShopModeBar />);
-    expect(screen.queryByRole('button', { name: /armory/i })).toBeNull();
-    expect(screen.queryByText(/Paper Work Vault/i)).toBeNull();
-    expect(screen.queryByText(/Reloading Tool/i)).toBeNull();
-  });
-
-  it('signed in: Motivation Creator goes straight to the application, beside Armory', () => {
+describe('ShopModeBar — the member tools rail', () => {
+  it('signed in: groups Armory with the direct motivation link', () => {
     auth.isSignedIn = true;
     render(<ShopModeBar />);
-    const bar = screen.getByRole('navigation', { name: 'Quick actions' });
-    expect(
-      within(bar)
-        .getByRole('link', { name: 'Motivation Creator' })
-        .getAttribute('href'),
-    ).toBe('/licence-centre/applications');
+    const bar = screen.getByRole('navigation', { name: 'Member tools' });
+
+    expect(within(bar).getByText('Member tools')).toBeInTheDocument();
+    const motivation = within(bar).getByRole('link', {
+      name: /Create a motivation/i,
+    });
+    expect(motivation.getAttribute('href')).toBe('/licence-centre/applications');
+    expect(motivation.className).toContain('gg-member-tool');
     expect(within(bar).getByRole('button', { name: /Armory/i })).toBeInTheDocument();
+    expect(within(bar).getByText('Paperwork · reloading · tracking')).toBeInTheDocument();
     expect(within(bar).queryByRole('link', { name: 'Sell your gear' })).toBeNull();
-    expect(
-      bar.closest('[data-shop-mode-bar]')?.getAttribute('data-signed-out'),
-    ).toBeNull();
   });
 
-  it('opens three child buttons with their descriptions inside the button', () => {
+  it('reports the Armory open and destination clicks with placement', () => {
+    auth.isSignedIn = true;
+    render(<ShopModeBar />);
+    const armory = screen.getByRole('button', { name: /Armory/i });
+
+    fireEvent.click(armory);
+    expect(gtag).toHaveBeenCalledWith('event', 'member_tool_click', {
+      tool: 'armory',
+      tool_action: 'open',
+      placement: 'tools_rail',
+      signed_in: true,
+    });
+
+    const vault = screen.getByRole('link', { name: /Paper Work Vault/i });
+    fireEvent.click(vault);
+    expect(gtag).toHaveBeenCalledWith('event', 'member_tool_click', {
+      tool: 'armory',
+      tool_action: 'destination',
+      placement: 'tools_rail',
+      signed_in: true,
+      destination: '/documents',
+    });
+  });
+
+  it('opens four described child buttons, including Motivation Writer', () => {
     auth.isSignedIn = true;
     render(<ShopModeBar />);
     const armory = screen.getByRole('button', { name: /Armory/i });
@@ -139,19 +148,27 @@ describe('ShopModeBar — the member Armory disclosure', () => {
     expect(panel).not.toBeNull();
 
     const children = within(panel).getAllByRole('link');
-    expect(children).toHaveLength(3);
+    expect(children).toHaveLength(4);
     expect(
       within(panel).getByRole('link', { name: /Paper Work Vault/i }),
     ).toHaveTextContent('Store all Motivation Documents');
+    expect(
+      within(panel).getByRole('link', { name: /Motivation Writer/i }),
+    ).toHaveTextContent('Write your motivation application');
     expect(
       within(panel).getByRole('link', { name: /Reloading Tool/i }),
     ).toHaveTextContent('Work up a load');
     expect(
       within(panel).getByRole('link', { name: /Application Tracker/i }),
     ).toHaveTextContent('Track your Application');
+  });
 
-    // The dedicated Motivation Creator button is the only motivation entry.
-    expect(within(panel).queryByText(/Motivation Writer/i)).toBeNull();
+  it('signed out: no Armory disclosure or member child labels', () => {
+    render(<ShopModeBar />);
+    expect(screen.queryByRole('button', { name: /armory/i })).toBeNull();
+    expect(screen.queryByText(/Paper Work Vault/i)).toBeNull();
+    expect(screen.queryByText(/Reloading Tool/i)).toBeNull();
+    expect(screen.queryByText(/Motivation Writer/i)).toBeNull();
   });
 });
 

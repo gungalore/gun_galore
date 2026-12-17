@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useRef, useState, DragEvent } from 'react';
 
@@ -20,6 +20,8 @@ interface Props {
   maxFiles?: number;
   /** Early moderation status for the small badge on each thumbnail. */
   statusFor?: (file: File) => string | undefined;
+  /** Editorial Sell flow treatment. Defaults to the existing form look. */
+  variant?: 'default' | 'sell';
 }
 
 function Thumbnail({ file }: { file: File }) {
@@ -50,6 +52,7 @@ export function PhotoDropzone({
   accept = 'image/jpeg,image/png,image/webp',
   maxFiles = 5,
   statusFor,
+  variant = 'default',
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOverDrop, setDragOverDrop] = useState(false);
@@ -126,14 +129,42 @@ export function PhotoDropzone({
   const atLimit = files.length >= maxFiles;
 
   return (
-    <div>
+    <div className={variant === 'sell' ? 'sell-photo-dropzone' : undefined}>
+      {variant === 'sell' && files.length === 0 && (
+        <div className="sell-photo-empty-cover" aria-hidden="true">
+          <div className="sell-photo-empty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="4" y="5" width="16" height="14" rx="2.5" />
+              <circle cx="9" cy="10" r="1.5" />
+              <path d="m5.7 17 4.3-4 3 2.8 2.1-2 3.2 3.2" />
+            </svg>
+          </div>
+          <div className="sell-photo-empty-title">Your cover photo</div>
+          <div className="sell-photo-empty-copy">
+            Your first photo will appear here.
+          </div>
+        </div>
+      )}
       {/* Drop area */}
       <div
         onClick={() => inputRef.current?.click()}
+        role="button"
+        tabIndex={0}
+        aria-label={
+          variant === 'sell'
+            ? 'Add photos. Drop photos here or click to upload.'
+            : undefined
+        }
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
         onDrop={handleDropZoneDrop}
         onDragOver={handleDropZoneDragOver}
         onDragLeave={handleDropZoneDragLeave}
-        className="rounded-[8px] text-center transition-colors cursor-pointer"
+        className={`rounded-[8px] text-center transition-colors cursor-pointer${variant === 'sell' ? ' sell-photo-drop-area' : ''}`}
         style={{
           padding: '36px 16px',
           background: dragOverDrop ? 'var(--red-wash)' : 'transparent',
@@ -142,18 +173,45 @@ export function PhotoDropzone({
             : '1.5px dashed var(--action-option-edge)',
         }}
       >
-        <div
-          className="text-sm mb-1"
-          style={{
-            color: dragOverDrop ? 'var(--red)' : 'var(--text-primary)',
-            fontWeight: 500,
-          }}
-        >
-          {dragOverDrop ? 'Drop to upload' : 'Drop photos here or click to upload'}
-        </div>
-        <div className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-          JPG, PNG or WebP · up to {maxFiles} photos · first photo is the cover
-        </div>
+        {variant === 'sell' ? (
+          <>
+            <div className="sell-photo-drop-icon" aria-hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z" />
+                <circle cx="12" cy="13.2" r="3.4" />
+              </svg>
+            </div>
+            <div className="sell-photo-drop-title">
+              {dragOverDrop ? 'Drop to upload' : 'Add photos'}
+            </div>
+            <div className="sell-photo-drop-copy">
+              {dragOverDrop
+                ? 'Release to add them to your listing'
+                : 'Drop photos here or click to upload'}
+            </div>
+            <div className="sell-photo-drop-meta">
+              JPG, PNG or WebP · up to {maxFiles} photos
+            </div>
+            <div className="sell-photo-drop-rule">
+              First photo is the cover
+            </div>
+          </>
+        ) : (
+          <>
+            <div
+              className="text-sm mb-1"
+              style={{
+                color: dragOverDrop ? 'var(--red)' : 'var(--text-primary)',
+                fontWeight: 500,
+              }}
+            >
+              {dragOverDrop ? 'Drop to upload' : 'Drop photos here or click to upload'}
+            </div>
+            <div className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+              JPG, PNG or WebP · up to {maxFiles} photos · first photo is the cover
+            </div>
+          </>
+        )}
 
         {/* NO `capture` attribute — deliberately. With `capture` set,
             iOS Safari opens the rear camera IMMEDIATELY with no other
@@ -179,7 +237,7 @@ export function PhotoDropzone({
 
       {/* Thumbnail grid */}
       {files.length > 0 && (
-        <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+        <div className={`mt-3 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2${variant === 'sell' ? ' sell-photo-thumbs' : ''}`}>
           {files.map((file, idx) => {
             const isHero = idx === 0;
             const isDragSource = dragSourceIdx === idx;
@@ -192,7 +250,7 @@ export function PhotoDropzone({
                 onDragOver={(e) => handleThumbDragOver(e, idx)}
                 onDragEnd={handleThumbDragEnd}
                 onDrop={(e) => handleThumbDrop(e, idx)}
-                className="relative rounded-[6px] overflow-hidden group"
+                className={`relative rounded-[6px] overflow-hidden group${variant === 'sell' ? ' sell-photo-tile' : ''}`}
                 style={{
                   aspectRatio: '1/1',
                   background: 'var(--bg-inset)',
@@ -211,7 +269,7 @@ export function PhotoDropzone({
                 {/* Cover badge */}
                 {isHero && (
                   <span
-                    className="absolute top-1.5 left-1.5 text-xs px-1.5 py-0.5 rounded-[3px]"
+                  className="absolute top-1.5 left-1.5 text-xs px-1.5 py-0.5 rounded-[3px] sell-photo-cover"
                     style={{
                       background: 'var(--action-primary-bg)',
                       color: '#fff',
@@ -235,7 +293,7 @@ export function PhotoDropzone({
                       e.stopPropagation();
                       moveToHero(idx);
                     }}
-                    className="absolute top-1.5 left-1.5 text-xs px-1.5 py-0.5 rounded-[3px]"
+                  className="absolute top-1.5 left-1.5 text-xs px-1.5 py-0.5 rounded-[3px] sell-photo-action"
                     style={{
                       background: 'rgba(10,10,10,0.85)',
                       color: '#fff',
@@ -256,7 +314,7 @@ export function PhotoDropzone({
                     e.stopPropagation();
                     removeAt(idx);
                   }}
-                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-xs"
+                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-xs sell-photo-remove"
                   style={{
                     background: 'rgba(10,10,10,0.85)',
                     color: '#fff',
@@ -321,7 +379,7 @@ export function PhotoDropzone({
       {/* Slot counter */}
       {files.length > 0 && (
         <p
-          className="text-xs mt-2"
+          className="text-xs mt-2 sell-photo-counter"
           style={{ color: 'var(--text-tertiary)' }}
         >
           {files.length} of {maxFiles} photo{files.length === 1 ? '' : 's'}
