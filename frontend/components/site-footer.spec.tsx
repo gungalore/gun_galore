@@ -33,6 +33,33 @@ describe('SiteFooter Facebook link', () => {
     expect(link).toHaveAccessibleName('Follow us on Facebook (opens in a new tab)');
   });
 
+  it('shows the Facebook mark as a small decorative icon beside the label', () => {
+    render(<SiteFooter />);
+
+    const link = screen.getByRole('link', { name: FACEBOOK_LINK_NAME });
+    const icons = link.querySelectorAll('img');
+    expect(icons).toHaveLength(1);
+
+    const icon = icons[0];
+    expect(icon).toHaveAttribute('src', '/social/facebook.png');
+    expect(icon).toHaveAttribute('alt', '');
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(icon).toHaveAttribute('width', '18');
+    expect(icon).toHaveAttribute('height', '18');
+    expect(icon.style.display).toBe('block');
+    expect(icon.style.flexShrink).toBe('0');
+
+    // Icon and label sit side by side in the flex row, with the underline on
+    // the label only so it never draws through the artwork.
+    expect(link.style.display).toBe('inline-flex');
+    expect(link.style.alignItems).toBe('center');
+    expect(link.style.gap).toBe('8px');
+    expect(link.style.textDecoration).toBe('none');
+    expect(icon.nextElementSibling?.tagName).toBe('SPAN');
+    expect(icon.nextElementSibling?.textContent).toBe('Follow us on Facebook');
+    expect((icon.nextElementSibling as HTMLElement).style.textDecoration).toBe('underline');
+  });
+
   it('sits in the brand block, beneath the brand description', () => {
     const { container } = render(<SiteFooter />);
 

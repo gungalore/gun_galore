@@ -18,6 +18,7 @@
 import { FACEBOOK_URL } from '@/lib/brand';
 import { SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY } from '@/lib/support-contact';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { GetTheAppCta } from '@/components/get-the-app-cta';
 
@@ -72,15 +73,27 @@ export function SiteFooter() {
             rel="noopener noreferrer"
             aria-label="Follow us on Facebook (opens in a new tab)"
             style={{
-              display: 'inline-block',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
               marginTop: 10,
               color: 'var(--red)',
               fontWeight: 500,
-              textDecoration: 'underline',
-              textUnderlineOffset: 3,
+              textDecoration: 'none',
             }}
           >
-            Follow us on Facebook
+            <Image
+              src="/social/facebook.png"
+              alt=""
+              aria-hidden="true"
+              width={18}
+              height={18}
+              unoptimized
+              style={{ display: 'block', flexShrink: 0 }}
+            />
+            <span style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>
+              Follow us on Facebook
+            </span>
           </a>
         </div>
 
