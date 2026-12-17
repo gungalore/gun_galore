@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   // intro line, and the sell-flow HelpTip on /listings/new) — keep them in
   // step.
   description:
-    'The three ways to sell on ALL Outdoor — Marketplace, Auction and Take a Shot — what each one is, who it suits, and how it works, so you list your item the right way.',
+    'The three ways to sell on ALL Outdoor — Marketplace, Auction and Take a Shot — what each is, who it suits and how it works.',
   alternates: { canonical: '/how-selling-works' },
 };
 
