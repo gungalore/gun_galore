@@ -1,4 +1,4 @@
-﻿// Cookie Policy — covers the actual cookies the platform uses today.
+// Cookie Policy — covers the actual cookies the platform uses today.
 // Essential, functional and a FIRST-PARTY analytics item (`gg_did`) are in
 // use; marketing is the only category that is genuinely "none at this time".
 // That category is still written out in full, rather than dropped, so adding
@@ -85,6 +85,7 @@ export const metadata = {
   title: 'Cookie Policy',
   description:
     'What cookies ALL Outdoor uses, why, and how to manage them.',
+  alternates: { canonical: '/cookies' },
 };
 
 export default function CookiesPage() {

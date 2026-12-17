@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'How selling works — ALL Outdoor',
+  title: 'How selling works',
   // Three selling modes. The count is stated in three places (here, the
   // intro line, and the sell-flow HelpTip on /listings/new) — keep them in
   // step.

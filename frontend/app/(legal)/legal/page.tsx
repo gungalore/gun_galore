@@ -1,4 +1,4 @@
-﻿// /legal — index of every legal document, plus the full ECT § 43
+// /legal — index of every legal document, plus the full ECT § 43
 // disclosure block. Linked from the site footer. The point of this
 // page is to give regulators, lawyers, journalists and curious users
 // one URL where the entire compliance posture is visible.
@@ -12,6 +12,7 @@ export const metadata = {
   title: 'Legal',
   description:
     'All ALL Outdoor legal documents and statutory disclosures in one place.',
+  alternates: { canonical: '/legal' },
 };
 
 const DOCS: { href: string; title: string; description: string }[] = [

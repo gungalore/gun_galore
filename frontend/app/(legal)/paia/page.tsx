@@ -1,4 +1,4 @@
-﻿// /paia — the section 51 manual required of every private body under
+// /paia — the section 51 manual required of every private body under
 // the Promotion of Access to Information Act 2 of 2000 (PAIA).
 // Structured to follow the Information Regulator's published manual
 // template: particulars of the body, the section 10 Guide, categories
@@ -16,6 +16,7 @@ export const metadata = {
   title: 'PAIA Manual',
   description:
     'ALLOUTDOOR (PTY) LTD information manual under section 51 of the Promotion of Access to Information Act 2 of 2000.',
+  alternates: { canonical: '/paia' },
 };
 
 export default function PaiaPage() {

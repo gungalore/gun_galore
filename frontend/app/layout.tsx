@@ -159,9 +159,10 @@ export const metadata: Metadata = {
     // small card — same 1200x630 asset as Open Graph.
     images: [av('/og/open-graph-dark-1200x630.png')],
   },
-  alternates: {
-    canonical: SITE_URL,
-  },
+  // Do not set a canonical here. `alternates` is inherited by child routes, so
+  // a root-level canonical made About, Contact, Support and every legal page
+  // declare the homepage as their canonical URL. Each indexable page declares
+  // its own canonical instead (the homepage does so in app/page.tsx).
   // ⚠️ THE SHOP MANIFEST IS AN EXPLICIT ROUTE, NOT app/manifest.ts. The file
   // convention emitted this link on /admin/* too and overrode the admin
   // layout's own manifest, so an iOS install from the Warden panel became a

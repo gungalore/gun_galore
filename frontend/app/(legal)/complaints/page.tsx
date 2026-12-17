@@ -20,6 +20,7 @@ export const metadata = {
   title: 'Complaints',
   description:
     'How to raise a complaint with ALL Outdoor, our resolution timeframes, and where to escalate if we cannot resolve it.',
+  alternates: { canonical: '/complaints' },
 };
 
 export default function ComplaintsPage() {

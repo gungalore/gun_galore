@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BRAND_NAME, SUPPORT_EMAIL } from '@/lib/brand';
+import { SUPPORT_EMAIL } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: `Help & FAQ — ${BRAND_NAME}`,
+  title: 'Help & FAQ',
   description:
     'Answers to common questions about buying and selling on ALL Outdoor: ordering, delivery, refunds and disputes, verification and fees.',
   alternates: { canonical: '/faq' },

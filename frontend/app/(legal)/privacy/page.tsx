@@ -22,6 +22,7 @@ export const metadata = {
   title: 'Privacy Policy',
   description:
     'How ALLOUTDOOR (PTY) LTD collects, uses and protects your personal information under POPIA.',
+  alternates: { canonical: '/privacy' },
 };
 
 export default function PrivacyPage() {

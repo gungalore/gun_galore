@@ -1,4 +1,4 @@
-﻿// Refund & Dispute Policy — states the operator's refund position plainly:
+// Refund & Dispute Policy — states the operator's refund position plainly:
 // we refund an order only when the item is not delivered, and condition,
 // description, damage, fit and change of mind are between the Buyer and the
 // Seller. The contract of sale is theirs; our role is the marketplace, payment
@@ -25,6 +25,7 @@ export const metadata = {
   title: 'Refund & Dispute Policy',
   description:
     'When ALL Outdoor refunds an order that is not delivered, what is not a refund ground, and your statutory rights under the Consumer Protection Act.',
+  alternates: { canonical: '/refund-policy' },
 };
 
 export default function RefundPolicyPage() {

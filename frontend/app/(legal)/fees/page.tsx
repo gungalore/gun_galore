@@ -28,6 +28,7 @@ export const metadata = {
   title: 'Fees',
   description:
     'What ALL Outdoor charges — the single Platform Fee, the banded marketplace rates, the 5% / 5% auction split, cancellation costs, payouts and delivery.',
+  alternates: { canonical: '/fees' },
 };
 
 const BANDS: [string, string][] = [

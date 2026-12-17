@@ -1,10 +1,10 @@
-﻿import type { Metadata } from 'next';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Condition guide — ALL Outdoor',
+  title: 'Condition guide',
   description:
-    'What NEW, LIKE NEW, GOOD, FAIR and POOR actually mean on ALL Outdoor, plus what to check before you grade electronics, tents, packs, clothing and boots. Grade honestly and your listing sells faster with fewer disputes.',
+    'What NEW, LIKE NEW, GOOD, FAIR and POOR mean on ALL Outdoor, and what to check before grading outdoor gear.',
   alternates: { canonical: '/condition-guide' },
 };
 

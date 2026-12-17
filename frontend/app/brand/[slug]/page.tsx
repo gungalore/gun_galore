@@ -3,6 +3,7 @@ import { BrowseRailShell } from '@/components/browse-rail-shell';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { viewerFetch } from '@/lib/api-viewer';
+import { BRAND_NAME } from '@/lib/brand';
 import { browseMetaDescription } from '@/lib/seo';
 import { BrowseResponse, BrandSummary } from '@/lib/types';
 import { ListingCard } from '@/components/listing-card';
@@ -31,8 +32,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const brand = await getBrand(slug);
-  if (!brand) return { title: 'Brand not found — ALL Outdoor' };
-  const title = `${brand.label} for sale — ALL Outdoor`;
+  if (!brand) return { title: 'Brand not found' };
+  const title = `${brand.label} for sale`;
+  const ogTitle = `${title} — ${BRAND_NAME}`;
   // Shared blurb (lib/seo.ts) — brand pages cover camp fridges and rods as
   // often as rifles, so the snippet leads outdoor like every other surface.
   const description = browseMetaDescription(`${brand.label} gear for sale`);
@@ -40,7 +42,7 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: `/brand/${brand.slug}` },
-    openGraph: { title, description, url: `/brand/${brand.slug}` },
+    openGraph: { title: ogTitle, description, url: `/brand/${brand.slug}` },
   };
 }
 

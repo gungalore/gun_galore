@@ -1,4 +1,4 @@
-﻿// /contact — the single public "how to reach us" page. Static, no
+// /contact — the single public "how to reach us" page. Static, no
 // auth and deliberately no form: email and phone only, plus the
 // registered company details a visitor (or a regulator) needs to
 // know exactly who they are dealing with. Links onward to complaints
@@ -12,6 +12,7 @@ export const metadata = {
   title: 'Contact',
   description:
     'How to reach ALLOUTDOOR (PTY) LTD — email, phone and registered company details.',
+  alternates: { canonical: '/contact' },
 };
 
 export default function ContactPage() {

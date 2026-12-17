@@ -10,7 +10,7 @@
 //
 // 2026-08 REPOSITIONING — read before editing:
 //
-// The word "firearms" USED to be in SITE_CATEGORY_KEYWORDS deliberately, on
+// The word "firearms" USED to be in the category keyword list deliberately, on
 // the reasoning that regulated stock is a real part of the catalogue and we
 // should not hide it. That is no longer the right call for PUBLIC copy: these
 // strings render on signed-out pages, which are exactly what crawlers and
@@ -24,15 +24,7 @@
 // and the members-only Regulated Items Annex and must never be softened to
 // match the tone here.
 
-import { BRAND_NAME, BRAND_BLURB } from './brand';
-
-/** How the site describes itself on generic (non-listing-specific) pages. */
-export const SITE_MARKETPLACE_BLURB = BRAND_BLURB;
-
-/** Breadth keywords for the public catalogue. Public trees only — anything
- *  members-only must not appear here (see the header note). */
-export const SITE_CATEGORY_KEYWORDS =
-  'camping, overlanding, fishing, clothing and outdoor gear';
+import { BRAND_NAME } from './brand';
 
 /**
  * Meta description for a browse surface. `what` is the thing being browsed
@@ -47,5 +39,5 @@ export const SITE_CATEGORY_KEYWORDS =
  * And never the word "escrow" anywhere, on any surface.
  */
 export function browseMetaDescription(what: string): string {
-  return `Browse ${what} on ${BRAND_NAME} — ${SITE_MARKETPLACE_BLURB}: ${SITE_CATEGORY_KEYWORDS}. New and secondhand, couriered to your door.`;
+  return `Browse ${what} on ${BRAND_NAME} — new and secondhand outdoor gear, checked and couriered to your door.`;
 }

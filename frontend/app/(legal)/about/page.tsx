@@ -1,4 +1,4 @@
-﻿// /about — a short, honest description of what ALL Outdoor is, who
+// /about — a short, honest description of what ALL Outdoor is, who
 // operates it and where to find the detail. Kept factual (no
 // marketing claims): what the store does, how held payments work, and
 // the registered company behind it.
@@ -23,6 +23,7 @@ export const metadata = {
   title: 'About',
   description:
     'What ALL Outdoor is, how it works, and the company that operates it.',
+  alternates: { canonical: '/about' },
 };
 
 export default function AboutPage() {

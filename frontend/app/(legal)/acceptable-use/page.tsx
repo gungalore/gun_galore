@@ -1,4 +1,4 @@
-﻿// Acceptable Use Policy — what's allowed and what's banned on the
+// Acceptable Use Policy — what's allowed and what's banned on the
 // platform. Referenced from the Terms of Service. Drafted to be
 // readable AND enforceable: each "banned" item has a clear test so
 // admins can apply it consistently.
@@ -19,6 +19,7 @@ export const metadata = {
   title: 'Acceptable Use Policy',
   description:
     'What is and is not allowed on ALL Outdoor — listings, content and behaviour rules.',
+  alternates: { canonical: '/acceptable-use' },
 };
 
 export default function AcceptableUsePage() {

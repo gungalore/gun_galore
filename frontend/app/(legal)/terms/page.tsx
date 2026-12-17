@@ -19,6 +19,7 @@ export const metadata = {
   title: 'Terms of Service',
   description:
     'The contract governing your use of ALLOUTDOOR (PTY) LTD. Drafted under South African law.',
+  alternates: { canonical: '/terms' },
 };
 
 export default function TermsPage() {

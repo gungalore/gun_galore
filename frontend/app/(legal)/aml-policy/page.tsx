@@ -1,4 +1,4 @@
-﻿// AML Policy — ALL Outdoor's voluntary FICA-aligned controls.
+// AML Policy — ALL Outdoor's voluntary FICA-aligned controls.
 //
 //   ALL Outdoor is not a designated accountable institution but
 //   voluntarily applies identity verification, contact-detail filtering and audit
@@ -12,6 +12,7 @@ export const metadata = {
   title: 'AML Policy',
   description:
     'How ALL Outdoor handles anti-money-laundering controls across the marketplace.',
+  alternates: { canonical: '/aml-policy' },
 };
 
 export default function AmlPolicyPage() {

@@ -84,12 +84,14 @@ export async function generateMetadata({
       title: listingType
         ? `“${q}” in ${surface.title} — ALL Outdoor`
         : `Results for “${q}” — ALL Outdoor`,
+      alternates: { canonical: '/' },
     };
   }
   return {
     title: listingType
       ? `${surface.title} — ${BRAND_NAME}`
       : `${BRAND_NAME} — New & Secondhand Outdoor Gear`,
+    alternates: { canonical: '/' },
   };
 }
 

@@ -89,10 +89,11 @@ export async function generateMetadata({
   const listing = await viewerFetch<Listing>(`/listings/${id}`).catch(
     () => null,
   );
-  if (!listing) return { title: `Listing not found — ${BRAND_NAME}` };
+  if (!listing) return { title: 'Listing not found' };
   const url = `/listings/${id}`;
 
-  const title = `${listing.title} — ${BRAND_NAME}`;
+  const title = listing.title;
+  const ogTitle = `${listing.title} — ${BRAND_NAME}`;
   const description = listing.description.slice(0, 160);
   const primary =
     listing.images?.find((i) => i.isPrimary) ?? listing.images?.[0];
@@ -101,7 +102,7 @@ export async function generateMetadata({
     description,
     alternates: { canonical: url },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       url,
       type: 'website',
