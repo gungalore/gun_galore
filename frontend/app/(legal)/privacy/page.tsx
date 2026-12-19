@@ -385,8 +385,8 @@ export default function PrivacyPage() {
         ALL Outdoor sends two kinds of communications:
       </p>
       <ul>
-        <li><strong>Transactional</strong> — order updates, dispatch confirmations, dispute outcomes, account-security alerts. These are necessary to operate the Store and are sent regardless of your marketing preferences.</li>
-        <li><strong>Marketing</strong> — newsletters and promotional offers. These are only sent if you have <strong>opted in</strong> at sign-up or in your profile settings. You may withdraw consent at any time by clicking the unsubscribe link in any marketing message or by changing your preferences in your account.</li>
+        <li><strong>Transactional and onboarding</strong> — order updates, dispatch confirmations, dispute outcomes, account-security alerts, account-confirmation messages, and one-time onboarding messages about your account or a listing you placed going live. These are service messages tied to your account or a listing and are sent regardless of your marketing preferences.</li>
+        <li><strong>Marketing</strong> — ongoing newsletters and promotional offers. These are only sent if you have <strong>opted in</strong> at sign-up or in your profile settings. You may withdraw consent at any time by clicking the unsubscribe link in any marketing message or by changing your preferences in your account.</li>
       </ul>
 
       <h2>13. Information about children</h2>

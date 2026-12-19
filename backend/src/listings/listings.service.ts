@@ -3927,6 +3927,11 @@ export class ListingsService {
       // linked ('listing', id). Nothing else cleared them, so they sat in the
       // inbox forever. Fire-and-forget; a hiccup must not fail the edit.
       void this.notifications.resolveByEntity('listing', updated.id);
+      if (listing.status !== ListingStatus.ACTIVE) {
+        // An edit can make a pending/restored listing live with its cover
+        // already present. The notification claim makes this a one-off.
+        void this.notifications.firstListingLive?.(updated.id);
+      }
     } else if (listing.status === ListingStatus.ACTIVE) {
       // The edit knocked a live listing back into review (moderation REJECT).
       // Leaving the old document behind would keep the pre-edit copy
@@ -4280,6 +4285,11 @@ export class ListingsService {
           `reindex after first image failed for ${id}: ${(err as Error).message}`,
         ),
       );
+      // A direct-to-ACTIVE listing becomes genuinely public now, not when its
+      // coverless row was created. A pending listing waits for approval.
+      if (current.status === ListingStatus.ACTIVE) {
+        void this.notifications.firstListingLive?.(id);
+      }
     }
     return image;
   }

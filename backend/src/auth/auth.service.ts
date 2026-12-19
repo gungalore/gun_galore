@@ -304,6 +304,7 @@ export class AuthService {
     });
     if (!user || user.accountClosedAt) throw new UnauthorizedException();
 
+    let justVerifiedEmail = false;
     if (!user.emailVerifiedAt) {
       if (!user.emailOtpHash || !user.emailOtpExpiresAt) {
         throw new BadRequestException(
@@ -357,6 +358,12 @@ export class AuthService {
           emailOtpAttempts: 0,
         },
       });
+      justVerifiedEmail = true;
+    }
+
+    if (justVerifiedEmail) {
+      // One-time lifecycle onboarding; failure never blocks the sign-in.
+      void this.notifications.welcomeNewMember?.(user.id);
     }
 
     const issued = await this.sessions.create(user.id, meta);

@@ -36,6 +36,7 @@ function make(row: Row, notifications: Record<string, unknown> = {}) {
   const prisma = prismaWith(row);
   const notif = {
     emailVerificationCode: jest.fn().mockResolvedValue(undefined),
+    welcomeNewMember: jest.fn().mockResolvedValue(true),
     ...notifications,
   };
   const sessions = {
@@ -232,11 +233,13 @@ describe('verifyEmail', () => {
   }
 
   it('accepts the right code and stamps the address verified', async () => {
-    const { service, prisma } = make(pending());
+    const { service, prisma, notif } = make(pending());
     await service.verifyEmail('a@b.com', CODE, meta);
     expect(prisma.updates[0]).toMatchObject({
       emailVerifiedAt: expect.any(Date),
     });
+    expect(notif.welcomeNewMember).toHaveBeenCalledTimes(1);
+    expect(notif.welcomeNewMember).toHaveBeenCalledWith('u1');
   });
 
   it('spends the code on success', async () => {
@@ -258,13 +261,14 @@ describe('verifyEmail', () => {
   });
 
   it('rejects a wrong code and counts the attempt', async () => {
-    const { service, prisma } = make(pending());
+    const { service, prisma, notif } = make(pending());
     await expect(
       service.verifyEmail('a@b.com', '999999', meta),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.updates[0]).toMatchObject({
       emailOtpAttempts: { increment: 1 },
     });
+    expect(notif.welcomeNewMember).not.toHaveBeenCalled();
   });
 
   it('refuses an expired code and clears it', async () => {
@@ -325,12 +329,13 @@ describe('verifyEmail', () => {
 
   it('is a no-op on an already-verified address, and issues a session', async () => {
     // Re-submitting a code after a double tap must not fail the member.
-    const { service, prisma } = make(
+    const { service, prisma, notif } = make(
       pending({ emailVerifiedAt: new Date(), emailOtpHash: null }),
     );
     await expect(
       service.verifyEmail('a@b.com', CODE, meta),
     ).resolves.toBeDefined();
     expect(prisma.updates).toHaveLength(0);
+    expect(notif.welcomeNewMember).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,4 @@
+# The repo root .gitignore ignores every *.zip. The brand-pack archive is the
+# one deliberate exception: it is the canonical, unmodified copy persisted in
+# the repo (see README.md). Re-include only this file.
+!ALL-Outdoor-Brand-Pack-v1.2.zip

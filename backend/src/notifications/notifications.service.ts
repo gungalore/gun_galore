@@ -6,7 +6,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
 import { Saps534Service, Saps534Data } from '../payments/saps534.service';
 import { buyerBreakdown, sellerBreakdown } from '../payments/fee-presentation';
-import { EMAIL_FROM, SUPPORT_EMAIL } from '../common/brand';
+import { BRAND_NAME, EMAIL_FROM, SUPPORT_EMAIL } from '../common/brand';
+import {
+  listingShareMessage,
+  welcomeShareMessage,
+  whatsappShareUrl,
+} from './onboarding-email';
 
 // Compile-time list of the entity types we can link a Notification
 // row to. Used by resolveByEntity() callers so typos don't sit silently
@@ -221,8 +226,8 @@ function renderEmail(c: EmailContent, logoUrl: string): string {
             <span style="font-family:Arial,sans-serif;font-size:20px;font-weight:700;color:#ffffff;letter-spacing:0.12em;">ALL OUTDOOR</span>
             <![endif]-->
             <!--[if !mso]><!-->
-            <img src="${logoUrl}" alt="ALL Outdoor" width="180" height="36"
-                 style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;height:36px;width:180px;" />
+            <img src="${logoUrl}" alt="ALL Outdoor" width="180" height="43"
+                 style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;height:auto;max-width:180px;width:180px;" />
             <!--<![endif]-->
           </td>
         </tr>
@@ -776,7 +781,7 @@ export class NotificationsService {
   // when you want to point at a Cloudinary copy.
   private email(content: EmailContent): string {
     // ?v= is a CACHE BUSTER, not decoration. Cloudflare fronts /public with a
-    // 30-day max-age, so replacing email-logo.png in place left the edge — and
+    // 30-day max-age, so replacing the email logo in place left the edge — and
     // every mail client that had already cached it — serving the old artwork.
     // Bump this whenever the file is replaced. Mirrors frontend/lib/asset-version.ts.
     const logoUrl =
@@ -785,7 +790,7 @@ export class NotificationsService {
       // pre-rebrand domain, so every transactional email was fetching its
       // header logo from the retired host — which is a redirect at best and a
       // broken image the day that host stops answering.
-      'https://alloutdoor.co.za/email-logo.png?v=20260821';
+      'https://alloutdoor.co.za/brand/email-logo-dark.png?v=20261219';
     return renderEmail(content, logoUrl);
   }
 
@@ -2383,7 +2388,336 @@ export class NotificationsService {
   // ---------------------------------------------------------------
   // Seller: listing approved
   // ---------------------------------------------------------------
+
+  /**
+   * One-time welcome / account-confirmed email. Claimed after a successful
+   * verification so overlapping verification requests and later logins can
+   * never send it twice. Fail-open: mail problems never block sign-in.
+   */
+  async welcomeNewMember(userId: string): Promise<boolean> {
+    try {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          email: true,
+          username: true,
+          firstName: true,
+          emailVerifiedAt: true,
+          accountClosedAt: true,
+          isBanned: true,
+          notifyEmailEnabled: true,
+          welcomeEmailSentAt: true,
+        },
+      });
+      if (
+        !user?.email ||
+        !user.emailVerifiedAt ||
+        user.accountClosedAt ||
+        user.isBanned ||
+        user.notifyEmailEnabled === false ||
+        user.welcomeEmailSentAt
+      ) {
+        return false;
+      }
+      const claim = await this.prisma.user.updateMany({
+        where: {
+          id: user.id,
+          welcomeEmailSentAt: null,
+          emailVerifiedAt: { not: null },
+          accountClosedAt: null,
+          isBanned: false,
+          notifyEmailEnabled: true,
+        },
+        data: { welcomeEmailSentAt: new Date() },
+      });
+      if (claim.count !== 1) return false;
+
+      const name = user.firstName?.trim() || user.username || 'there';
+      const html = this.welcomeEmailHtml(name);
+      await this.send(
+        user.email,
+        `Welcome to ${BRAND_NAME} — your account is ready`,
+        html,
+      );
+      return true;
+    } catch (err) {
+      this.logger.error(
+        `Welcome email for ${userId} failed: ${(err as Error).message}`,
+      );
+      return false;
+    }
+  }
+
+  private welcomeEmailHtml(name: string): string {
+    const siteUrl = this.appUrl.replace(/\/+$/, '');
+    const shareUrl = whatsappShareUrl(welcomeShareMessage(siteUrl));
+    return this.email({
+      status: { tone: 'success', label: 'Account confirmed' },
+      headline: `Welcome to ${BRAND_NAME}`,
+      body:
+        `Hi ${b(name)}, your email is verified and your account is ready. ` +
+        `Browse new and secondhand outdoor gear, or list something you no longer need.<br><br>` +
+        `<strong>Know someone who loves the outdoors?</strong> Send them a link and ` +
+        `<a href="${escapeHtml(shareUrl)}" style="color:${TOKEN.textPrimary} !important;text-decoration:underline;">share ${BRAND_NAME} on WhatsApp</a>. ` +
+        `You choose the contact in WhatsApp.`,
+      cta: { label: 'Share ALL Outdoor on WhatsApp', url: shareUrl },
+      footnote: `Or start browsing at <a href="${escapeHtml(siteUrl)}" style="color:${TOKEN.textSecondary} !important;">${escapeHtml(siteUrl)}</a>.`,
+      preheader: 'Your account is ready — come and see what’s on ALL Outdoor.',
+    });
+  }
+
+  /**
+   * Send the enhanced "first listing live" email ONLY if this is genuinely
+   * the seller's first live listing. Callers may invoke this opportunistically
+   * (after approval, first photo, edit to ACTIVE); the User claim makes it
+   * exactly-once and NOT-READY defers a photo-less approval until its photo.
+   */
+  async firstListingLive(listingId: string): Promise<void> {
+    const outcome = await this.sendFirstListingLiveIfFirst(listingId);
+    if (outcome === 'error') {
+      this.logger.warn(
+        `First-listing-live email for ${listingId} was not sent this time`,
+      );
+    }
+  }
+
+  private async sendFirstListingLiveIfFirst(
+    listingId: string,
+  ): Promise<'sent' | 'not-first' | 'not-ready' | 'suppressed' | 'error'> {
+    try {
+      const listing = await this.prisma.listing.findUnique({
+        where: { id: listingId },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          seller: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              username: true,
+              notifyEmailEnabled: true,
+              accountClosedAt: true,
+              isBanned: true,
+              welcomeEmailSentAt: true,
+              firstListingLiveEmailSentAt: true,
+            },
+          },
+          images: {
+            where: { isPrimary: true },
+            select: { id: true },
+            take: 1,
+          },
+        },
+      });
+      if (!listing?.seller) return 'not-ready';
+      const seller = listing.seller;
+      if (seller.firstListingLiveEmailSentAt) return 'not-first';
+      if (listing.status !== 'ACTIVE' || listing.images.length === 0)
+        return 'not-ready';
+      if (
+        !seller.email ||
+        seller.notifyEmailEnabled === false ||
+        seller.accountClosedAt ||
+        seller.isBanned
+      ) {
+        return 'suppressed';
+      }
+
+      const now = new Date();
+      const claim = await this.prisma.user.updateMany({
+        where: {
+          id: seller.id,
+          firstListingLiveEmailSentAt: null,
+          notifyEmailEnabled: true,
+          accountClosedAt: null,
+          isBanned: false,
+        },
+        data: { firstListingLiveEmailSentAt: now },
+      });
+      if (claim.count !== 1) return 'not-first';
+      // A seller who first lists after signup already got the welcome; this
+      // closes that loop for existing non-sellers before the catch-up runs.
+      if (!seller.welcomeEmailSentAt) {
+        await this.prisma.user
+          .updateMany({
+            where: { id: seller.id, welcomeEmailSentAt: null },
+            data: { welcomeEmailSentAt: now },
+          })
+          .catch(() => undefined);
+      }
+
+      const name = seller.firstName?.trim() || seller.username || 'there';
+      const html = this.listingLiveEmailHtml(name, listing.title, listing.id, true);
+      await this.persistByEmail(seller.email, {
+        category: 'SELLER',
+        type: 'listing_approved',
+        title: 'Your first listing is live',
+        body: `${listing.title} is now live on the marketplace.`,
+        url: `/listings/${listing.id}`,
+        iconKey: 'sold',
+        linkedType: 'listing',
+        linkedId: listing.id,
+        dismissible: true,
+      });
+      await this.send(
+        seller.email,
+        'Your first listing is live on ALL Outdoor',
+        html,
+      );
+      return 'sent';
+    } catch (err) {
+      this.logger.error(
+        `First-listing-live check for ${listingId} failed: ${(err as Error).message}`,
+      );
+      return 'error';
+    }
+  }
+
+  private listingLiveEmailHtml(
+    name: string,
+    listingTitle: string,
+    listingId: string,
+    first: boolean,
+  ): string {
+    const siteUrl = this.appUrl.replace(/\/+$/, '');
+    const listingUrl = `${siteUrl}/listings/${listingId}`;
+    const shareUrl = whatsappShareUrl(listingShareMessage(listingTitle, listingUrl));
+    return this.email({
+      status: { tone: 'success', label: 'Live' },
+      headline: first ? 'Your first listing is live' : 'Your listing is live',
+      body:
+        `Hi ${b(name)}, ${first ? 'your first listing' : 'your listing'} ` +
+        `${b(listingTitle)} is now live on ${BRAND_NAME}.<br><br>` +
+        `<strong>Know someone who might be interested?</strong> ` +
+        `<a href="${escapeHtml(shareUrl)}" style="color:${TOKEN.textPrimary} !important;text-decoration:underline;">Share it on WhatsApp</a> ` +
+        `and choose who to send it to.`,
+      cta: { label: 'View your listing', url: listingUrl },
+      footnote: `Your listing link: <a href="${escapeHtml(listingUrl)}" style="color:${TOKEN.textSecondary} !important;">${escapeHtml(listingUrl)}</a>`,
+      preheader: `${first ? 'Your first listing is' : 'Your listing is'} live on ${BRAND_NAME}`,
+    });
+  }
+
+  /**
+   * One-time catch-up for existing verified customers. Dry-run by default;
+   * --apply claims each recipient and sends at a deliberately gentle pace.
+   * This is the operator-approved exception to marketing opt-in; ongoing
+   * campaigns still require marketingConsentAt.
+   */
+  async sendExistingCustomerCatchup(
+    opts: { apply?: boolean; limit?: number } = {},
+  ): Promise<{
+    dryRun: boolean;
+    scanned: number;
+    welcome: number;
+    listing: number;
+    skipped: number;
+  }> {
+    const apply = opts.apply === true;
+    if (apply && !this.resend) {
+      throw new Error(
+        'RESEND_API_KEY is not set — refusing to mark catch-up emails sent',
+      );
+    }
+    const limit = Math.min(Math.max(Math.floor(opts.limit ?? 100), 1), 1000);
+    const users = await this.prisma.user.findMany({
+      where: {
+        emailVerifiedAt: { not: null },
+        accountClosedAt: null,
+        isBanned: false,
+        notifyEmailEnabled: true,
+        welcomeEmailSentAt: null,
+      },
+      orderBy: { createdAt: 'asc' },
+      take: limit,
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        username: true,
+        listings: {
+          where: {
+            status: 'ACTIVE',
+            images: { some: { isPrimary: true } },
+          },
+          orderBy: [{ listedAt: 'desc' }, { createdAt: 'desc' }],
+          take: 1,
+          select: { id: true, title: true },
+        },
+      },
+    });
+
+    let welcome = 0;
+    let listing = 0;
+    let skipped = 0;
+    for (const u of users) {
+      if (!u.email) {
+        skipped += 1;
+        continue;
+      }
+      const live = u.listings[0] ?? null;
+      if (!apply) {
+        if (live) listing += 1;
+        else welcome += 1;
+        continue;
+      }
+      const now = new Date();
+      const claim = await this.prisma.user.updateMany({
+        where: {
+          id: u.id,
+          welcomeEmailSentAt: null,
+          emailVerifiedAt: { not: null },
+          accountClosedAt: null,
+          isBanned: false,
+          notifyEmailEnabled: true,
+        },
+        data: { welcomeEmailSentAt: now },
+      });
+      if (claim.count !== 1) {
+        skipped += 1;
+        continue;
+      }
+      const name = u.firstName?.trim() || u.username || 'there';
+      if (live) {
+        // Defensive for a listing that went live before the migration
+        // backfill or between deploy and catch-up.
+        await this.prisma.user
+          .updateMany({
+            where: { id: u.id, firstListingLiveEmailSentAt: null },
+            data: { firstListingLiveEmailSentAt: now },
+          })
+          .catch(() => undefined);
+        await this.send(
+          u.email,
+          `Your listing is live on ${BRAND_NAME}`,
+          this.listingLiveEmailHtml(name, live.title, live.id, false),
+        );
+        listing += 1;
+      } else {
+        await this.send(
+          u.email,
+          `Welcome to ${BRAND_NAME} — your account is ready`,
+          this.welcomeEmailHtml(name),
+        );
+        welcome += 1;
+      }
+      // Keep batches gentle on Resend and the mailbox providers.
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    }
+    return { dryRun: !apply, scanned: users.length, welcome, listing, skipped };
+  }
+
   async listingApproved(d: ListingDecisionDetails) {
+    // A qualifying first listing gets the enhanced first-live email instead
+    // of this generic approval mail. NOT-READY defers it until its first
+    // photo. Suppressed/duplicate cases fall through so the existing in-app
+    // notification is still recorded; send() enforces the email preference.
+    const first = await this.sendFirstListingLiveIfFirst(d.listingId);
+    if (first === 'sent' || first === 'not-ready') {
+      return;
+    }
     const listingUrl = `${this.appUrl}/listings/${d.listingId}`;
     // In-app inbox: informational — dismissible.
     await this.persistByEmail(d.sellerEmail, {
@@ -5582,13 +5916,14 @@ export class NotificationsService {
       return;
     }
     try {
-      await this.resend.emails.send({
+      const { error } = await this.resend.emails.send({
         from: FROM,
         to,
         subject,
         html,
         ...(attachments && attachments.length > 0 ? { attachments } : {}),
       });
+      if (error) throw new Error(error.message || 'Resend rejected the email');
       this.logger.debug(`Email sent → ${to} "${subject}"`);
     } catch (err) {
       // Don't lose the email — park it in the outbox; the 10-min retry

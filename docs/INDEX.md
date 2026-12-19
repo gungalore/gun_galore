@@ -46,7 +46,7 @@ The live product is **Marketplace** (Buy Now listings with offers), **Auctions**
 | [`docs/design/licence-centre/SPEC-BUILD.md`](design/licence-centre/SPEC-BUILD.md) | You are building the **`/licence-centre` review sheet** (Motivation Centre). |
 | [`docs/design/community-feed/spec.md`](design/community-feed/spec.md) | You are working on the members-only community feed. |
 | [`docs/design/catalogue-gate/spec.md`](design/catalogue-gate/spec.md) | History only: the 18+ age gate was retired on 2026-12-16. For current public-content vs member-only rules use `docs/project-reference.md` ("Content access and search indexing"). |
-| [`docs/design/brand-pack-v1.2/`](design/brand-pack-v1.2/) | You need the official ALL-Outdoor Brand Pack v1.2 tokens, components and assets. See `SOURCE.md` inside for provenance. |
+| [`docs/brand/README.md`](brand/README.md) | You need the official ALL-Outdoor Brand Pack v1.2 archive (unmodified, SHA-256 recorded), its folder guide, usage rules and Cloudinary mirror, or the approved email-header logo (`frontend/public/brand/email-logo-dark.png`, served at `/brand/email-logo-dark.png`). Extracted developer references remain in `docs/design/brand-pack-v1.2/`. |
 | [`docs/SESSION-LOG.md`](SESSION-LOG.md) | You want what a recent session actually did: edits, root causes, traps and open items, newest entry first. |
 
 ---

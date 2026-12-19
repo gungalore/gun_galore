@@ -1500,6 +1500,34 @@ notices remain AllOutdoor messages.
 (headline, body, optional status pill, labelled rows, one CTA, footnote,
 preheader) with theme tokens inlined. **There are no per-event template files.**
 
+**One-time onboarding emails (2026-12-19).** After the first successful email
+verification, `AuthService.verifyEmail` fires `welcomeNewMember` (account
+confirmed, marketplace link, optional-to-use WhatsApp share link). The first
+listing to become genuinely public (`ACTIVE` **with a primary photo**) fires
+`firstListingLive`: an enhanced first-listing email replaces the generic admin
+`listingApproved` email; a coverless approval waits for its first photo, and a
+direct-to-ACTIVE listing waits for the first photo rather than firing on
+create. `User.welcomeEmailSentAt` / `firstListingLiveEmailSentAt` are claimed
+atomically, so repeat verification, upload/approval overlap, edits and
+reactivation cannot send twice. `firstListingLiveEmailSentAt` is backfilled
+for sellers whose listings already had `listedAt`; welcome is not backfilled.
+Both emails use the shared `renderEmail()` wrapper and its hosted brand logo at
+`/brand/email-logo-dark.png` (see `docs/brand/README.md`).
+
+WhatsApp sharing uses an official click-to-chat URL
+(`https://wa.me/?text=<encoded message>`). It opens WhatsApp with the message
+prefilled and lets the member pick the contact; it cannot read contacts,
+preselect recipients or send automatically. The operator chose to send one
+extra one-time catch-up to **all existing verified, non-closed, non-banned
+members with email enabled**, including those without marketing consent:
+eligible sellers with a public listing get the listing-live variant for the
+newest ready listing (never called "first"), everyone else gets the welcome
+variant. This is a one-time exception recorded in HANDOFF; ongoing campaigns
+stay opt-in only. `npm run onboarding:catchup` is a dry-run count by default;
+`-- --apply --limit=N` sends and claims. It is not run by the migration. The
+privacy page's direct-marketing section discloses these service/onboarding
+messages alongside transactional mail.
+
 **Resolved-by-action, not read-on-open.** Opening the inbox or tapping an item
 does **not** clear it. A notification stays, and counts toward the badge, until the
 user **acts** on the underlying entity or explicitly dismisses an informational

@@ -553,6 +553,10 @@ model User {
   // via PushSubscription.category.
   notifyEmailEnabled    Boolean               @default(true)
   notifySmsEnabled      Boolean               @default(true)
+  // One-time onboarding lifecycle mail. Claimed atomically so repeat
+  // verification / overlapping image+approval hooks cannot send duplicates.
+  welcomeEmailSentAt           DateTime?
+  firstListingLiveEmailSentAt  DateTime?
   // Offers specifically. A seller who lists twenty items and is happy to
   // receive offers on all of them may still not want a ping for each one —
   // operator, 2026-08-27. This silences the notification only: the offer is
