@@ -7,6 +7,53 @@ overwritten.
 
 Last updated: **2026-12-21**.
 
+## 2026-12-21 - DEPLOYED b3fac751: CATEGORY PRICING + OFFER BASKET + BROWSER UX AUDIT (NO PEACH PA)
+
+- **Deployed full release `b3fac75108b19d40fff2b97e9f0036e1d9fe1aa0`** to
+  `alloutdoor` on `feat/takealot-ux-parity`; code commit `16f82dbb` contains the
+  66-file non-Peach-PA package and `b3fac751` drops the server-local SMS script
+  from the commit so the deploy pull could proceed. Rollback point:
+  `alloutdoor-20261221-211253.dump` (43,096,796 bytes). Full backend + frontend
+  rebuild, Warden reload; Prisma reported no pending migrations. Backend and
+  frontend health returned 200 twice; public `/`, `/fees`, robots/sitemap and
+  manifest checks passed; `/fees` shows the category-rate wording and the
+  homepage no longer carries the desktop payout proof badge. PM2 backend,
+  frontend and Warden online.
+- **Included:** category-based Marketplace Platform Fees (backend calculator,
+  order-fee allocation, pricing DTO/controller, frontend mirror and fee-sync,
+  legal/FAQ/help copy); accepted BUY_NOW offer basket (offer-cart, cart store,
+  totals, backend offer validation/checkout/unwind); Field Guide money-path
+  styling for cart/listing/offer checkout; the full 2026-12-21 browser audit
+  (single-button browser-mobile Menu, removed second member-tools rail,
+  collapsed/lazy fresh-desktop Community, heading cleanup); PWA menu updates;
+  the hero payout-badge removal and the listing-detail right-pane 24px inset
+  fix. 66 files (58 modified + 8 new) committed.
+- **Explicitly excluded — multi-seller Peach PA/Zoho work:** main-only migration
+  `20261218230000_shared_order_payment_id` and schema gatewayPaymentId
+  non-unique change; admin PA hint; payment-rails partial-recovery changes;
+  peach.service partial CP/RV recovery; peach-preauth-flow and order-payment PA
+  specs; Zoho PA per-child invoice / parent credit changes and new PA credit
+  spec. `backend/src/payments/transactions.service.ts` is a hybrid: all
+  category-pricing and offer-basket changes kept, while multi-item PA remains
+  fail-closed (`ORDER_PREAUTH_UNSUPPORTED`) and the existing single-item PA
+  helper blocks are release-identical. No schema change or new migration.
+  `backend/scripts/sms-batch-campaign.mjs` existed on the box untracked and was
+  removed from the release commit; it remains a server-local file.
+- **Gate in clean release clone:** backend `npx tsc --noEmit` clean, Prisma
+  generate OK, full Jest **482 suites / 7,008 tests passed**, backend build OK;
+  frontend `npx tsc --noEmit` clean, full Vitest **255 files / 2,751 tests
+  passed, 1 skipped** (one transient worker timeout passed in a clean rerun),
+  foreground production build OK incl. theme-sync and category fee-sync.
+  `git diff --check` clean. First deploy attempt stopped before any change
+  because the box had the untracked sms script; after dropping it from the
+  release commit the redeploy completed successfully.
+- **Docs note:** `docs/project-reference.md` and `docs/ARCHITECTURE.md` were NOT
+  replaced from main because those copies also describe the excluded multi-seller
+  PA/Zoho flow. The deployed code/docs in `COMPLIANCE-RULES.md`, Field Guide and
+  PWA notes are updated; sync the main reference fee wording later without the
+  PA paragraphs. Real-device/menu signed-in QA and a live money-path smoke for
+  category fee + accepted-offer basket remain manual follow-ups.
+
 ## 2026-12-21 - DEPLOYED ccaca24b: PWA SINGLE-BUTTON MENU, CONTINUITY, OFFLINE SHELF
 
 - **Deployed full release `ccaca24beb9fdb6261cc0a67c67aaf5cae3ae57b`** to
