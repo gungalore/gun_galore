@@ -199,14 +199,14 @@ export default function CheckAnswersPage() {
 
   if (!sheet) {
     return (
-      <main className="mx-auto w-full max-w-[720px] px-4 py-10 text-[13.5px] text-[var(--text-tertiary)]">
+    <main className="fg-armory fg-armory--application mx-auto w-full max-w-[720px] px-4 py-10 text-[13.5px] text-[var(--text-tertiary)]">
         {error ?? 'Loading your answers…'}
       </main>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-[720px] px-4 pb-32 pt-5">
+    <main className="fg-armory fg-armory--application mx-auto w-full max-w-[720px] px-4 pb-32 pt-5">
       {/* One popup, at the start, per application. See the component. */}
       <BetaNotice motivationId={id} />
       <Link

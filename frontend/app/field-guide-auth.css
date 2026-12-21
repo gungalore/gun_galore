@@ -1,0 +1,577 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   ALL Outdoor Field Guide — auth, verification, secure token tasks and edge
+   routes. Compact, high-trust "secure task" treatment.
+
+   Shared tokens and primitives (--fg-*, .fg-page-title, .fg-card, .fg-button,
+   .fg-chip, .fg-choice, global input sheets) live in field-guide.css.
+   This file never restyles .admin-os or .sell-flow, and never paints its own
+   palette: every colour below is an existing theme token so light/dark parity
+   is automatic.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/* ── Secure-task ground & shell ─────────────────────────────────────────── */
+
+.fg-auth {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(24px, 6vh, 64px) 16px max(28px, env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+  color: var(--text-primary);
+}
+
+/* Signed-in task pages that already sit inside the app shell: no full-viewport
+   centring and no second page ground. */
+.fg-auth--app {
+  min-height: 0;
+  justify-content: flex-start;
+  padding: 32px 16px 56px;
+  background: transparent;
+}
+
+.fg-auth--top {
+  justify-content: flex-start;
+}
+
+.fg-auth-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  max-width: 460px;
+}
+
+.fg-auth-shell--wide {
+  max-width: 560px;
+}
+
+.fg-auth-brand {
+  align-self: center;
+  margin-bottom: 20px;
+  line-height: 0;
+  border-radius: 8px;
+}
+
+.fg-auth-brand:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 4px;
+}
+
+/* Compact warm-paper task card: 20px radius, 1.5px warm border, no lift. */
+.fg-auth-card {
+  width: 100%;
+  padding: clamp(22px, 3.4vw, 32px);
+  border: var(--fg-border);
+  border-radius: var(--fg-radius-compact);
+  background: var(--fg-paper);
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.fg-auth-card--center {
+  text-align: center;
+}
+
+.fg-auth-card > .fg-page-title,
+.fg-auth-card > .fg-step-title {
+  margin: 0 0 10px;
+}
+
+.fg-auth-lead {
+  margin: 0 0 20px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.fg-auth-lead strong,
+.fg-auth-lead b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.fg-auth-muted {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.fg-auth-center {
+  text-align: center;
+}
+
+/* Compact display title for step/state screens that are NOT a full landing
+   masthead (e.g. "Check your email", "That link is incomplete"). Sits under
+   .fg-page-title in the hierarchy. */
+.fg-step-title {
+  margin: 0 0 8px;
+  color: var(--text-primary);
+  font-family: var(--font-head) !important;
+  font-size: clamp(1.4rem, 1.1rem + 1.1vw, 1.85rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.08 !important;
+  text-wrap: balance;
+}
+
+/* ── Forms inside a task card ───────────────────────────────────────────── */
+
+.fg-auth-card form.fg-auth-form,
+.fg-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fg-auth-card label {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.fg-auth-card input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden']),
+.fg-auth-card textarea,
+.fg-auth-card select {
+  min-height: 46px;
+  padding: 11px 13px;
+  font-size: 15px;
+}
+
+.fg-auth-card input::placeholder,
+.fg-auth-card textarea::placeholder {
+  color: var(--text-tertiary);
+  opacity: 0.85;
+}
+
+/* One-time-code / OTP entry: generous, centred, tabular figures. */
+.fg-otp-input {
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 14px;
+  text-align: center;
+  font-family: var(--font-body) !important;
+  font-size: 1.4rem !important;
+  font-weight: 600;
+  letter-spacing: 0.42em !important;
+  text-indent: 0.42em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Inline link-style buttons ("Resend", "Wrong number?", "Start over"). */
+.fg-linkbtn {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--red);
+  font: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.fg-linkbtn:hover:not(:disabled) {
+  text-decoration-thickness: 2px;
+}
+
+.fg-linkbtn:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+.fg-linkbtn:disabled {
+  color: var(--text-tertiary);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+/* Text links inside auth cards ("Forgot password?", "Create an account"). */
+.fg-auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-top: 4px;
+}
+
+.fg-auth-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.fg-auth-link:hover {
+  color: var(--red);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.fg-auth-link:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+.fg-auth-foot {
+  margin: 18px 0 0;
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.fg-auth-foot a:not(.fg-linkbtn) {
+  color: var(--red);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.fg-auth-foot a:not(.fg-linkbtn):hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── Inline status messages (error / notice / info) ────────────────────── */
+
+.fg-auth-error,
+.fg-auth-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--red) 40%, transparent);
+  border-left: 3px solid var(--red);
+  border-radius: var(--fg-radius-thumb);
+  background: color-mix(in srgb, var(--red) 7%, var(--fg-paper));
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.fg-auth-error {
+  color: var(--red);
+}
+
+.fg-auth-notice {
+  border-color: var(--border-visible);
+  border-left-color: var(--border-visible);
+  background: var(--bg-inset);
+  color: var(--text-secondary);
+}
+
+.fg-auth-error:focus {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+/* Field-level validation text stays quiet but legible. */
+.fg-auth-card [role='alert'].text-xs {
+  line-height: 1.5;
+}
+
+/* Loading placeholder for Suspense / account fetch. */
+.fg-auth-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.fg-auth-loading::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border-visible);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: fg-auth-spin 0.8s linear infinite;
+}
+
+@keyframes fg-auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Edge / status screens (404, error, offline, coming soon) ───────────── */
+
+.fg-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.fg-state-actions .fg-button {
+  min-width: 140px;
+}
+
+.fg-state-card .fg-button {
+  text-decoration: none;
+}
+
+.fg-state-body {
+  margin: 0 auto;
+  max-width: 46ch;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.fg-state-small {
+  margin: 18px auto 0;
+  max-width: 46ch;
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+
+.fg-state-card {
+  max-width: 460px;
+  text-align: center;
+}
+
+.fg-state-brand {
+  display: block;
+  margin: 0 auto 22px;
+}
+
+.fg-state-foot {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-divider);
+}
+
+/* ── Secure task pages (token actions, consent, witness, verification) ───
+   These pages mix Tailwind utilities with inline styles and their own step
+   cards. Scoping every normalisation under .fg-task keeps them from leaking
+   into the rest of the site; nothing here changes layout or gating. */
+
+.fg-task {
+  color: var(--text-primary);
+}
+
+/* One warm-paper card wrapping a whole multi-step task. */
+.fg-task-card {
+  width: 100%;
+  padding: clamp(20px, 3.4vw, 30px);
+  border: var(--fg-border);
+  border-radius: var(--fg-radius-compact);
+  background: var(--fg-paper);
+  color: var(--text-primary);
+}
+
+.fg-task h1 {
+  color: var(--text-primary);
+  font-family: var(--font-head) !important;
+  font-size: clamp(1.35rem, 1.05rem + 0.9vw, 1.7rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.022em !important;
+  line-height: 1.12 !important;
+  text-wrap: balance;
+}
+
+.fg-task h2 {
+  color: var(--text-primary);
+  font-family: var(--font-head) !important;
+  font-size: 1.04rem;
+  font-weight: 700 !important;
+  letter-spacing: -0.012em !important;
+  line-height: 1.25 !important;
+}
+
+.fg-task h3 {
+  font-family: var(--font-head) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.fg-task section {
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--fg-paper) !important;
+  padding: clamp(16px, 3vw, 22px) !important;
+}
+
+/* A step section sitting in the shared task card is already on the sheet —
+   don't draw a second card inside it. */
+.fg-task-card section {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+/* Consent/witness already draw their sub-cards with these utility radii;
+   turn them into the same warm 20px compact sheet. Inputs keep the global
+   field treatment and are excluded. */
+.fg-task [class*='rounded-[var(--r-md)]']:not(button):not(a):not(input):not(textarea):not(select):not(option),
+.fg-task [class*='rounded-[var(--r-sm)]']:not(button):not(a):not(input):not(textarea):not(select):not(option) {
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--bg-card) !important;
+}
+
+/* Inline-styled task cards (token actions, dealer portal, KYC sections,
+   shipping) repeat `background: var(--bg-card)` + `0.5px solid var(--border)`.
+   Lift them to the same 20px warm-paper sheet. */
+.fg-task [style*='background: var(--bg-card)'][style*='0.5px solid var(--border)'],
+.fg-task [style*='background: var(--bg-card)'][style*='border-radius: 12px'] {
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--fg-paper) !important;
+}
+
+/* Inline-styled section headings on token pages get the display voice at
+   their existing task size (never the masthead scale). */
+.fg-task p[style*='font-weight: 600'],
+.fg-task p[style*='font-weight: 700'],
+.fg-task div[style*='font-weight: 600'] {
+  font-family: var(--font-head);
+  letter-spacing: -0.012em;
+}
+
+.fg-task button {
+  border-radius: var(--fg-radius-control) !important;
+}
+
+.fg-task button:focus-visible,
+.fg-task a:focus-visible,
+.fg-task input:focus-visible,
+.fg-task select:focus-visible,
+.fg-task textarea:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+/* Filled primary buttons that still carry the raw utility background. */
+.fg-task button[class*='action-primary-bg'] {
+  background-color: var(--action-primary-bg) !important;
+  color: var(--action-primary-ink) !important;
+  font-weight: 600;
+  min-height: 44px;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.fg-task button[class*='action-primary-bg']:hover:not(:disabled) {
+  background-color: var(--action-primary-hover) !important;
+}
+
+.fg-task button[class*='action-primary-bg']:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.fg-task button[class*='action-primary-bg']:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fg-task button:disabled {
+  cursor: not-allowed;
+}
+
+.fg-task a[class*='action-primary-bg'] {
+  border-radius: var(--fg-radius-control) !important;
+  background-color: var(--action-primary-bg) !important;
+  color: var(--action-primary-ink) !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.fg-task a[class*='action-primary-bg']:hover {
+  background-color: var(--action-primary-hover) !important;
+}
+
+/* Red/amber notice boxes built from the theme wash tokens. */
+.fg-task [class*='red-wash'] {
+  border-radius: var(--fg-radius-thumb) !important;
+}
+
+.fg-task [class*='success-wash'] {
+  border-radius: var(--fg-radius-thumb) !important;
+}
+
+/* The token-action landing wrapper (app/a/[token]/page.tsx) and validation
+   screens. */
+.fg-task-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(24px, 6vh, 56px) 16px max(28px, env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+}
+
+/* ── Dark theme specifics ───────────────────────────────────────────────── */
+
+html[data-theme='dark'] .fg-auth-error {
+  background: color-mix(in srgb, var(--red) 14%, var(--fg-paper));
+  border-color: color-mix(in srgb, var(--red) 55%, transparent);
+}
+
+html[data-theme='dark'] .fg-auth-card {
+  background: var(--fg-paper);
+  border-color: var(--border);
+}
+
+/* ── Phone readability ──────────────────────────────────────────────────── */
+
+@media (max-width: 480px) {
+  .fg-auth {
+    justify-content: flex-start;
+    padding-top: 28px;
+  }
+
+  .fg-auth-card {
+    padding: 22px 18px;
+  }
+
+  .fg-auth-card input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden']),
+  .fg-auth-card textarea,
+  .fg-auth-card select {
+    font-size: 16px; /* stops iOS zooming the page on focus */
+  }
+
+  .fg-auth-card .fg-button {
+    min-height: 48px;
+  }
+
+  .fg-state-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-auth-loading::before {
+    animation: none;
+  }
+
+  .fg-task button,
+  .fg-auth-card .fg-button {
+    transition: none;
+  }
+
+  .fg-task button[class*='action-primary-bg']:active:not(:disabled) {
+    transform: none;
+  }
+}

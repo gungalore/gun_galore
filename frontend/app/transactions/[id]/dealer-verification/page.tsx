@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // Dealer stock-in verification — seller-facing upload page.
 //
@@ -279,9 +279,9 @@ export default function DealerVerificationPage() {
   // ─── Result view (after successful submit) ────────────────────
   if (result) {
     return (
-      <main className="max-w-[720px] mx-auto px-4 py-6">
+      <main className="gg-fg-txn max-w-[720px] mx-auto px-4 py-6">
         <h1
-          className="text-xl font-medium mb-4"
+          className="fg-page-title fg-page-title--compact mb-4"
           style={{ color: 'var(--text-primary)' }}
         >
           Dealer verification
@@ -303,7 +303,7 @@ export default function DealerVerificationPage() {
 
   // ─── Upload form ──────────────────────────────────────────────
   return (
-    <main className="max-w-[720px] mx-auto px-4 py-6">
+    <main className="gg-fg-txn max-w-[720px] mx-auto px-4 py-6">
       <p
         className="text-xs mb-2"
         style={{ color: 'var(--text-tertiary)' }}
@@ -311,7 +311,7 @@ export default function DealerVerificationPage() {
         Order reference: <code style={{ fontFamily: 'monospace' }}>{orderRef}</code>
       </p>
       <h1
-        className="text-xl font-medium mb-3"
+        className="fg-page-title fg-page-title--compact mb-4"
         style={{ color: 'var(--text-primary)' }}
       >
         Confirm firearm received by dealer

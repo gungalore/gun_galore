@@ -26,7 +26,7 @@ export default async function MyCommunityPage() {
         ← Back to the feed
       </Link>
       <h1
-        className="text-xl font-medium mb-1"
+        className="fg-page-title fg-page-title--compact mb-1"
         style={{ color: 'var(--text-primary)' }}
       >
         My posts

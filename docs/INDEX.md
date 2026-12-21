@@ -47,6 +47,8 @@ The live product is **Marketplace** (Buy Now listings with offers), **Auctions**
 | [`docs/design/community-feed/spec.md`](design/community-feed/spec.md) | You are working on the members-only community feed. |
 | [`docs/design/catalogue-gate/spec.md`](design/catalogue-gate/spec.md) | History only: the 18+ age gate was retired on 2026-12-16. For current public-content vs member-only rules use `docs/project-reference.md` ("Content access and search indexing"). |
 | [`docs/brand/README.md`](brand/README.md) | You need the official ALL-Outdoor Brand Pack v1.2 archive (unmodified, SHA-256 recorded), its folder guide, usage rules and Cloudinary mirror, or the approved email-header logo (`frontend/public/brand/email-logo-dark.png`, served at `/brand/email-logo-dark.png`). Extracted developer references remain in `docs/design/brand-pack-v1.2/`. |
+| [`docs/design/animations/ANIMATION-BRIEF-TEMPLATE.md`](design/animations/ANIMATION-BRIEF-TEMPLATE.md) | You are asking an animation AI to create a code-rendered ALL Outdoor how-to animation. Copy the template to a filled brief under `docs/design/animations/briefs/`; it defines the source-of-truth map, visual/motion contract and golden-frame acceptance checks. |
+| [`docs/design/FIELD-GUIDE-ROLLOUT.md`](design/FIELD-GUIDE-ROLLOUT.md) | You are touching the Field Guide theme and need the 2026-12-21 surface map, which customer routes use which scoped layer, the deliberately separate admin/reference themes, and what still needs authenticated visual verification. |
 | [`docs/SESSION-LOG.md`](SESSION-LOG.md) | You want what a recent session actually did: edits, root causes, traps and open items, newest entry first. |
 
 ---

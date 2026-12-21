@@ -102,14 +102,14 @@ export default function FaqPage() {
   };
 
   return (
-    <main className="max-w-[760px] mx-auto px-4 py-10">
+    <main className="fg-help fg-faq-page max-w-[760px] mx-auto px-4 py-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }}
       />
 
       <h1
-        className="text-3xl"
+        className="fg-page-title"
         style={{
           color: 'var(--text-primary)',
           fontWeight: 500,
@@ -118,7 +118,7 @@ export default function FaqPage() {
       >
         Help &amp; FAQ
       </h1>
-      <p className="text-sm mt-2" style={{ color: 'var(--text-tertiary)' }}>
+      <p className="fg-help-intro text-sm mt-2" style={{ color: 'var(--text-tertiary)' }}>
         Common questions about buying and selling on ALL Outdoor. Still stuck?{' '}
         <a
           href={`mailto:${SUPPORT_EMAIL}`}
@@ -129,24 +129,24 @@ export default function FaqPage() {
         .
       </p>
 
-      <div className="mt-8 flex flex-col gap-3">
+      <div className="fg-faq-list mt-8 flex flex-col gap-3">
         {FAQS.map((f) => (
           <details
             key={f.q}
-            className="rounded-[8px] p-4"
+            className="fg-faq-item rounded-[8px] p-4"
             style={{
               background: 'var(--bg-card)',
               border: '0.5px solid var(--border)',
             }}
           >
             <summary
-              className="cursor-pointer text-base"
+              className="fg-faq-q cursor-pointer text-base"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
               {f.q}
             </summary>
             <p
-              className="text-sm mt-3"
+              className="fg-faq-a text-sm mt-3"
               style={{ color: 'var(--text-secondary)', lineHeight: 1.7 }}
             >
               {f.a}
@@ -155,7 +155,7 @@ export default function FaqPage() {
         ))}
       </div>
 
-      <p className="text-xs mt-8" style={{ color: 'var(--text-tertiary)' }}>
+      <p className="fg-fineprint text-xs mt-8" style={{ color: 'var(--text-tertiary)' }}>
         This page is a general guide. For the binding detail see our{' '}
         <Link href="/terms" style={{ color: 'var(--text-secondary)' }}>
           Terms

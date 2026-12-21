@@ -71,27 +71,13 @@ function serializeAttrs(filters: AttrFilters): string | undefined {
   return encodeURIComponent(JSON.stringify(clean));
 }
 
-const selectStyle: React.CSSProperties = {
-  background: 'var(--field-bg)',
-  border: '0.5px solid var(--border)',
-  color: 'var(--text-secondary)',
-  borderRadius: '6px',
-  padding: '7px 10px',
-  fontSize: '13px',
-  outline: 'none',
-  cursor: 'pointer',
-};
+// Field Guide skin: the border, radius, paper fill and hover/focus states for
+// these inputs/selects come from the shared field rules in field-guide.css.
+// The bar itself only supplies the compact sizing (see .fg-filterbar in
+// field-guide-discovery.css) and these two inline dimensions.
+const selectStyle: React.CSSProperties = {};
 
-const priceInputStyle: React.CSSProperties = {
-  background: 'var(--field-bg)',
-  border: '0.5px solid var(--border)',
-  color: 'var(--text-secondary)',
-  borderRadius: '6px',
-  padding: '7px 8px',
-  fontSize: '13px',
-  outline: 'none',
-  width: '92px',
-};
+const priceInputStyle: React.CSSProperties = { width: '92px' };
 
 // Surface labels for the listingType control. Held in ONE place so the
 // <select> options and the active-filter chips can never drift apart — a
@@ -101,23 +87,6 @@ const LISTING_TYPE_LABELS: Record<string, string> = {
   BUY_NOW: 'Marketplace',
   AUCTION: 'Auction',
   TAKE_A_SHOT: 'Take a Shot',
-};
-
-// Active-filter chip pill (BIG-1). A chip is a real <button>: the WHOLE pill
-// removes that one filter, so the tap target is the pill, not a 12px ×.
-const chipStyle: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '6px',
-  maxWidth: '100%',
-  background: 'transparent',
-  border: '1px solid var(--border-visible)',
-  color: 'var(--text-primary)',
-  borderRadius: '999px',
-  padding: '5px 10px',
-  fontSize: '12px',
-  lineHeight: 1.35,
-  cursor: 'pointer',
 };
 
 // Shared focus ring. There is no global :focus-visible rule in this app and
@@ -946,7 +915,7 @@ export function FilterBar({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="fg-filterbar flex flex-col gap-3">
       {/* ─── Control row ───
           Below `sm` this is just the search box + a "Filters (n)" trigger, so
           the first listing sits near the top of the phone viewport instead of
@@ -1001,17 +970,7 @@ export function FilterBar({
           onClick={() => setSheetOpen(true)}
           aria-haspopup="dialog"
           aria-expanded={sheetOpen}
-          className={`sm:hidden shrink-0 rounded-[6px] ${FOCUS_RING}`}
-          style={{
-            background: 'transparent',
-            color: 'var(--text-primary)',
-            border: '1px solid var(--border-visible)',
-            padding: '9px 14px',
-            fontSize: '13px',
-            fontWeight: 500,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
+          className="fg-button fg-button--quiet fg-filter-trigger sm:hidden shrink-0"
         >
           Filters{activeCount > 0 ? ` (${activeCount})` : ''}
         </button>
@@ -1038,8 +997,7 @@ export function FilterBar({
               // say what the click DOES — otherwise a screen reader announces
               // "Gauteng, button" with no hint that it removes it.
               aria-label={`Remove filter: ${chip.label}`}
-              className={FOCUS_RING}
-              style={chipStyle}
+              className="fg-chip fg-filter-chip"
             >
               <span
                 style={{
@@ -1066,15 +1024,7 @@ export function FilterBar({
           <button
             type="button"
             onClick={clearAll}
-            className={FOCUS_RING}
-            style={{
-              ...chipStyle,
-              background: 'transparent',
-              border: '0.5px solid transparent',
-              color: 'var(--red)',
-              textDecoration: 'underline',
-              textUnderlineOffset: '2px',
-            }}
+            className="fg-filter-clear"
           >
             Clear all
           </button>
@@ -1128,13 +1078,8 @@ export function FilterBar({
               role="dialog"
               aria-modal="true"
               aria-label="Filters"
-              className="fixed left-0 right-0 bottom-0 flex flex-col rounded-t-[16px]"
-              style={{
-                zIndex: 71,
-                background: 'var(--bg-card)',
-                borderTop: '0.5px solid var(--border)',
-                maxHeight: '85vh',
-              }}
+              className="fg-filter-sheet fixed left-0 right-0 bottom-0 flex flex-col"
+              style={{ zIndex: 71, maxHeight: '85vh' }}
             >
               {/* Header */}
               <div
@@ -1206,13 +1151,7 @@ export function FilterBar({
                   <button
                     type="button"
                     onClick={clearAll}
-                    className={`flex-1 py-3 rounded-[6px] text-sm ${FOCUS_RING}`}
-                    style={{
-                      background: 'transparent',
-                      border: '0.5px solid var(--border)',
-                      color: 'var(--text-secondary)',
-                      cursor: 'pointer',
-                    }}
+                    className="fg-button fg-button--quiet flex-1"
                   >
                     Clear all
                   </button>
@@ -1220,14 +1159,7 @@ export function FilterBar({
                 <button
                   type="button"
                   onClick={() => setSheetOpen(false)}
-                  className={`flex-1 py-3 rounded-[6px] text-sm ${FOCUS_RING}`}
-                  style={{
-                    background: 'var(--action-primary-bg)',
-                    color: '#fff',
-                    fontWeight: 500,
-                    border: 'none',
-                    cursor: 'pointer',
-                  }}
+                  className="fg-button flex-1"
                 >
                   Show results
                 </button>

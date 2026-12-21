@@ -55,11 +55,7 @@ export function SkeletonGrid({ count = 6 }: { count?: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="rounded-[6px] overflow-hidden"
-          style={{
-            background: 'var(--bg-card)',
-            border: '0.5px solid var(--border)',
-          }}
+          className="fg-listing-skeleton overflow-hidden"
         >
           <Skel style={{ paddingBottom: CARD_PHOTO_ASPECT, width: '100%' }} className="rounded-none" />
           <div className="p-3 space-y-2">

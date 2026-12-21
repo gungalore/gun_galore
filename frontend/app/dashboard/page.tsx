@@ -83,7 +83,7 @@ export default async function DashboardPage() {
 
   return (
     <main
-      className="relative max-w-[var(--page-max)] mx-auto px-4 py-6"
+      className="fg-member relative max-w-[var(--page-max)] mx-auto px-4 py-6"
     >
       {/* House standard scenery — wrenches at low opacity tie this surface
           to the rest of the seller's control-room pages (Edit Profile,
@@ -103,14 +103,14 @@ export default async function DashboardPage() {
         <div className="flex items-center gap-4">
           <Link
             href="/value"
-            className="text-sm font-medium"
+            className="fg-m-link text-sm font-medium"
             style={{ color: 'var(--red)', textDecoration: 'none', paddingTop: 4 }}
           >
             Value My Item →
           </Link>
           <Link
             href="/my/orders"
-            className="text-sm"
+            className="fg-m-link text-sm"
             style={{ color: 'var(--text-tertiary)', textDecoration: 'none', paddingTop: 4 }}
           >
             View orders →
@@ -119,30 +119,32 @@ export default async function DashboardPage() {
       </div>
 
       {!data ? (
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Could not load dashboard data.
-        </p>
+        <div className="fg-m-state fg-m-state--error" style={{ padding: '24px 20px' }}>
+          <p className="fg-m-state-title" style={{ margin: 0 }}>
+            Could not load dashboard data.
+          </p>
+        </div>
       ) : (
         <PageReveal className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
           {/* Trust score card */}
           <div
             data-reveal
-            className="rounded-[8px] p-5"
+            className="fg-m-card rounded-[8px] p-5"
             style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
           >
             <div className="flex items-start justify-between mb-5">
               <div>
-                <p className="text-xs uppercase mb-1" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
+                <p className="fg-m-label text-xs uppercase mb-1" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
                   Trust Score (private)
                 </p>
-                <p className="text-4xl font-medium" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+                <p className="fg-m-amount text-4xl font-medium" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
                   {data.trustScore}
                   <span className="text-lg font-normal" style={{ color: 'var(--text-tertiary)' }}>/100</span>
                 </p>
               </div>
               <div className="text-right">
                 <p
-                  className="text-sm font-medium px-2.5 py-1 rounded-full"
+                  className="fg-m-pill text-sm font-medium px-2.5 py-1 rounded-full"
                   style={{
                     background: `${TIER_COLOR[data.sellerTier]}18`,
                     color: TIER_COLOR[data.sellerTier],
@@ -190,10 +192,10 @@ export default async function DashboardPage() {
           {/* Recent ratings */}
           <div
             data-reveal
-            className="rounded-[8px] p-5"
+            className="fg-m-card rounded-[8px] p-5"
             style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
           >
-            <p className="text-xs uppercase mb-4" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
+            <p className="fg-m-label text-xs uppercase mb-4" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
               Recent ratings
             </p>
 
@@ -230,7 +232,7 @@ export default async function DashboardPage() {
 
             {data.averageRating && (
               <div className="mt-4 pt-3 flex items-center gap-2" style={{ borderTop: '0.5px solid var(--border-divider)' }}>
-                <span className="text-2xl font-medium" style={{ color: 'var(--text-primary)' }}>
+                <span className="fg-m-amount text-2xl font-medium" style={{ color: 'var(--text-primary)' }}>
                   {data.averageRating.toFixed(1)}
                 </span>
                 <span style={{ color: 'var(--warning)' }}>★</span>

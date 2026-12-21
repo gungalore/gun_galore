@@ -39,6 +39,7 @@ export function WishlistRemoveButton({ listingId }: { listingId: string }) {
       type="button"
       onClick={onClick}
       disabled={busy}
+      className="fg-button fg-button--quiet fg-button--sm"
       style={{
         padding: '6px 10px',
         borderRadius: 6,

@@ -78,7 +78,7 @@ export default function ResumeCheckoutPage() {
   }, [getToken, router, transactionId]);
 
   return (
-    <main className="max-w-[480px] mx-auto px-4 py-20 text-center">
+    <main className="gg-fg-resume max-w-[480px] mx-auto px-4 py-20 text-center">
       {status === 'working' ? (
         <>
           <div
@@ -100,9 +100,9 @@ export default function ResumeCheckoutPage() {
           >
             !
           </div>
-          <p className="text-base font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+          <h1 className="fg-page-title fg-page-title--compact mb-2" style={{ color: 'var(--text-primary)' }}>
             We could not resume payment
-          </p>
+          </h1>
           <p
             className="text-sm mb-5"
             style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
@@ -110,23 +110,10 @@ export default function ResumeCheckoutPage() {
             {message}
           </p>
           <div className="flex gap-2 justify-center">
-            <Link
-              href="/my/orders"
-              className="px-5 py-2.5 rounded-[6px] text-sm"
-              style={{ background: 'var(--action-primary-bg)', color: '#fff', textDecoration: 'none' }}
-            >
+            <Link href="/my/orders" className="fg-button">
               View my orders
             </Link>
-            <Link
-              href="/"
-              className="px-5 py-2.5 rounded-[6px] text-sm"
-              style={{
-                background: 'var(--bg-inset)',
-                color: 'var(--text-primary)',
-                border: '0.5px solid var(--border)',
-                textDecoration: 'none',
-              }}
-            >
+            <Link href="/" className="fg-button fg-button--quiet">
               Back to marketplace
             </Link>
           </div>

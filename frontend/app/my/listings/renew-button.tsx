@@ -60,7 +60,7 @@ export default function RenewButton({
         onClick={handleRenew}
         disabled={busy}
         title={`Listed ${daysOld} days ago — confirm it's still available so it isn't expired at 90 days`}
-        className="px-2.5 py-1 rounded text-xs"
+        className="fg-button fg-button--quiet fg-button--sm"
         style={{
           color: 'var(--text-primary)',
           border: '1px solid var(--border-visible)',

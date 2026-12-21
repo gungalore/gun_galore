@@ -20,70 +20,27 @@ const AUTO_RETRY_SCRIPT = `window.addEventListener('online',function(){setTimeou
 
 export default function OfflinePage() {
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        background: 'var(--bg-deep)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        // ⚠️ THIS PAGE HAS NO SHELL, so nothing else pads it: it is served by
-        // the service worker into a chromeless route, in the installed app,
-        // with the member's thumb on the home indicator and the notch over the
-        // top edge. `max()` rather than a bare env() so the 24px breathing room
-        // survives on devices with no inset at all (where env() is 0).
-        padding:
-          'max(24px, env(safe-area-inset-top, 0px)) 24px max(24px, env(safe-area-inset-bottom, 0px))',
-      }}
-    >
-      <div style={{ maxWidth: 400, textAlign: 'center' }}>
-        <Logo height={40} priority className="mx-auto mb-8 block" />
-        <h1
-          style={{
-            fontSize: 22,
-            color: 'var(--text-primary)',
-            fontWeight: 500,
-            marginBottom: 12,
-            letterSpacing: '-0.01em',
-          }}
-        >
+    // ⚠️ THIS PAGE HAS NO SHELL, so nothing else pads it: it is served by
+    // the service worker into a chromeless route, in the installed app,
+    // with the member's thumb on the home indicator and the notch over the
+    // top edge. `.fg-auth` handles the safe-area padding.
+    <main className="fg-auth">
+      <div className="fg-auth-card fg-auth-card--center fg-state-card">
+        <Logo height={40} priority className="fg-state-brand" />
+        <h1 className="fg-page-title fg-page-title--compact">
           You&apos;re offline
         </h1>
-        <p
-          style={{
-            fontSize: 14,
-            color: 'var(--text-secondary)',
-            lineHeight: 1.6,
-            marginBottom: 28,
-          }}
-        >
+        <p className="fg-state-body">
           ALL Outdoor needs a network connection to show fresh listings,
           bids and prices. Check your Wi-Fi or mobile data and try
           again.
         </p>
-        <Link
-          href="/"
-          style={{
-            display: 'inline-block',
-            background: 'var(--action-primary-bg)',
-            color: '#fff',
-            padding: '12px 28px',
-            borderRadius: 6,
-            fontSize: 14,
-            fontWeight: 500,
-            textDecoration: 'none',
-          }}
-        >
-          Try again →
-        </Link>
-        <p
-          style={{
-            fontSize: 11,
-            color: 'var(--text-tertiary)',
-            marginTop: 28,
-            lineHeight: 1.5,
-          }}
-        >
+        <div className="fg-state-actions">
+          <Link href="/" className="fg-button">
+            Try again →
+          </Link>
+        </div>
+        <p className="fg-state-small">
           We&apos;ll reconnect automatically the moment your connection
           returns. Tip: install ALL Outdoor to your home screen and core
           interface assets will be cached for faster repeat visits.

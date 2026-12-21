@@ -58,17 +58,17 @@ export default async function MyListingsPage() {
   const listings: MyListing[] = failed ? [] : await res.json();
 
   return (
-    <main className="max-w-[var(--page-max)] mx-auto px-4 py-6">
+    <main className="fg-member max-w-[var(--page-max)] mx-auto px-4 py-6">
       <PageReveal variant="slide-up">
-      <div data-reveal className="flex items-center justify-between mb-6 gap-2">
-        <h1 className="text-xl font-medium" style={{ color: 'var(--text-primary)' }}>
+      <div data-reveal className="fg-m-head flex items-center justify-between mb-6 gap-2">
+        <h1 className="fg-page-title fg-page-title--compact" style={{ color: 'var(--text-primary)' }}>
           My Listings
         </h1>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="fg-m-head-actions flex items-center gap-2 shrink-0">
           {/* Removed + expired listings live here, not in the working list. */}
           <Link
             href="/my/listings/archive"
-            className="px-3 py-1.5 rounded-[6px] text-sm font-medium"
+            className="fg-button fg-button--secondary fg-button--sm"
             style={{
               background: 'var(--bg-inset)',
               color: 'var(--text-secondary)',
@@ -80,7 +80,7 @@ export default async function MyListingsPage() {
           </Link>
           <Link
             href="/listings/new"
-            className="px-3 py-1.5 rounded-[6px] text-sm font-medium"
+            className="fg-button fg-button--sm"
             style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
           >
             + New listing
@@ -95,26 +95,26 @@ export default async function MyListingsPage() {
            from the router cache and would appear to do nothing). */
         <div
           data-reveal
-          className="rounded-[8px] py-12 px-6 text-center"
+          className="fg-m-state fg-m-state--error rounded-[8px] py-12 px-6 text-center"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px solid var(--red)',
           }}
         >
           <p
-            className="text-base mb-2"
+            className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
             We couldn&apos;t load your listings
           </p>
-          <p className="text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
+          <p className="fg-m-state-body text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
             This is a problem on our side, not with your account — your
             listings are still live and unchanged. Pull to refresh, or
             tap below to try again.
           </p>
           <a
             href="/my/listings"
-            className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+            className="fg-button"
             style={{
               background: 'var(--action-primary-bg)',
               color: '#fff',
@@ -128,20 +128,20 @@ export default async function MyListingsPage() {
       ) : listings.length === 0 ? (
         <div
           data-reveal
-          className="rounded-[8px] py-12 px-6 text-center"
+          className="fg-m-state rounded-[8px] py-12 px-6 text-center"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px dashed var(--border)',
           }}
         >
           <p
-            className="text-base mb-2"
+            className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
             No active listings
           </p>
           <p
-            className="text-sm mb-5"
+            className="fg-m-state-body text-sm mb-5"
             style={{ color: 'var(--text-tertiary)' }}
           >
             Live, draft and sold listings appear here. Removed and expired
@@ -150,7 +150,7 @@ export default async function MyListingsPage() {
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Link
               href="/listings/new"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button"
               style={{
                 background: 'var(--action-primary-bg)',
                 color: '#fff',
@@ -162,7 +162,7 @@ export default async function MyListingsPage() {
             </Link>
             <Link
               href="/my/listings/archive"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button fg-button--secondary"
               style={{
                 background: 'var(--bg-inset)',
                 color: 'var(--text-secondary)',
@@ -195,7 +195,7 @@ export default async function MyListingsPage() {
             return (
               <div
                 key={l.id}
-                className="rounded-[8px] p-4 flex gap-3 items-start"
+                className="fg-m-card rounded-[8px] p-4 flex gap-3 items-start"
                 style={{
                   background: 'var(--bg-card)',
                   border: '0.5px solid var(--border)',
@@ -222,7 +222,7 @@ export default async function MyListingsPage() {
                     </Link>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span
-                        className="text-xs px-2 py-0.5 rounded-full shrink-0"
+                        className="fg-m-pill shrink-0"
                         title={status.hint ?? status.label}
                         style={{
                           color,
@@ -264,7 +264,7 @@ export default async function MyListingsPage() {
                   )}
                   <div className="flex items-center justify-between mt-2 gap-2">
                     <span
-                      className="text-sm font-medium"
+                      className="fg-m-amount text-sm font-medium"
                       style={{ color: 'var(--text-primary)' }}
                     >
                       R{(l.price / 100).toLocaleString('en-ZA', { minimumFractionDigits: 2 })}
@@ -277,7 +277,7 @@ export default async function MyListingsPage() {
                       {(l.status === 'ACTIVE' || l.status === 'PENDING_REVIEW') && (
                         <Link
                           href={`/listings/${l.id}/edit`}
-                          className="text-xs px-2 py-1 rounded-[6px]"
+                          className="fg-button fg-button--quiet fg-button--sm"
                           style={{
                             background: 'var(--bg-inset)',
                             color: 'var(--text-secondary)',
@@ -303,7 +303,7 @@ export default async function MyListingsPage() {
                         l.status === 'AUCTION_ENDED_NO_BIDS') && (
                         <Link
                           href={`/listings/new?relistFrom=${l.id}`}
-                          className="text-xs px-2 py-1 rounded-[6px]"
+                          className="fg-button fg-button--quiet fg-button--sm"
                           style={{
                             background: 'var(--bg-inset)',
                             color: 'var(--red)',

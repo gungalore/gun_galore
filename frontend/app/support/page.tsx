@@ -136,8 +136,8 @@ export default function SupportPage() {
 
   if (isLoaded && !isSignedIn) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-6">
-        <h1 className="text-xl font-semibold text-[var(--text-primary)]">Support</h1>
+      <div className="fg-support max-w-2xl mx-auto px-4 py-6">
+        <h1 className="fg-page-title text-[var(--text-primary)]">Support</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
           We&apos;re here to help. The quickest ways to reach the ALL Outdoor team:
         </p>
@@ -164,7 +164,7 @@ export default function SupportPage() {
         </p>
         <a
           href="/sign-in?redirect_url=/support"
-          className="mt-5 inline-block rounded-md px-4 py-2 text-sm font-medium text-white"
+          className="fg-button mt-5 inline-block rounded-md px-4 py-2 text-sm font-medium text-white"
           style={{ background: 'var(--action-primary-bg)' }}
         >
           Sign in to open a support ticket
@@ -176,14 +176,14 @@ export default function SupportPage() {
   // ── Thread view ──
   if (active) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-6">
+      <div className="fg-support max-w-2xl mx-auto px-4 py-6">
         <button
           onClick={() => { setActive(null); void loadList(); }}
           className="text-sm text-[var(--text-tertiary)] mb-4"
         >
           ← Back to tickets
         </button>
-        <h1 className="text-lg font-semibold text-[var(--text-primary)]">{active.subject}</h1>
+        <h1 className="fg-page-title fg-page-title--compact text-[var(--text-primary)]">{active.subject}</h1>
         <p className="text-xs text-[var(--text-tertiary)] mb-4">
           {STATUS_LABEL[active.status] ?? active.status} · {active.category}
         </p>
@@ -191,7 +191,7 @@ export default function SupportPage() {
           {active.replies.map((r) => (
             <div
               key={r.id}
-              className="rounded-lg p-3 text-sm"
+              className={`fg-reply rounded-lg p-3 text-sm${r.fromAdmin ? ' fg-reply--admin' : ''}`}
               style={{
                 background: r.fromAdmin ? 'var(--bg-card)' : 'var(--bg-inset)',
                 border: `0.5px solid ${r.fromAdmin ? 'var(--red)' : 'var(--border)'}`,
@@ -217,7 +217,7 @@ export default function SupportPage() {
             <button
               onClick={sendReply}
               disabled={busy || !reply.trim()}
-              className="mt-2 px-4 py-2 rounded text-sm font-medium text-white disabled:opacity-50"
+              className="fg-button mt-2 px-4 py-2 rounded text-sm font-medium text-white disabled:opacity-50"
               style={{ background: 'var(--action-primary-bg)' }}
             >
               {busy ? 'Sending…' : 'Send reply'}
@@ -230,13 +230,13 @@ export default function SupportPage() {
 
   // ── List + create ──
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
+    <div className="fg-support max-w-2xl mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-xl font-semibold text-[var(--text-primary)]">Support</h1>
+        <h1 className="fg-page-title text-[var(--text-primary)]">Support</h1>
         {!creating && (
           <button
             onClick={() => setCreating(true)}
-            className="px-3 py-1.5 rounded-md text-sm font-medium text-white"
+            className="fg-button px-3 py-1.5 rounded-md text-sm font-medium text-white"
             style={{ background: 'var(--action-primary-bg)' }}
           >
             New ticket
@@ -245,7 +245,7 @@ export default function SupportPage() {
       </div>
 
       {creating && (
-        <div className="rounded-lg border border-[var(--border)] p-4 mb-5 space-y-3">
+        <div className="fg-panel rounded-lg border border-[var(--border)] p-4 mb-5 space-y-3">
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -268,13 +268,13 @@ export default function SupportPage() {
           />
           {error && <p className="text-xs text-[var(--red)]">{error}</p>}
           <div className="flex gap-2">
-            <button onClick={() => { setCreating(false); setError(null); }} className="flex-1 py-2 rounded text-sm border border-[var(--border)] text-[var(--text-secondary)]">
+            <button onClick={() => { setCreating(false); setError(null); }} className="fg-button fg-button--quiet flex-1 py-2 rounded text-sm border border-[var(--border)] text-[var(--text-secondary)]">
               Cancel
             </button>
             <button
               onClick={submitNew}
               disabled={busy || subject.trim().length < 3 || bodyText.trim().length < 5}
-              className="flex-1 py-2 rounded text-sm font-medium text-white disabled:opacity-50"
+              className="fg-button flex-1 py-2 rounded text-sm font-medium text-white disabled:opacity-50"
               style={{ background: 'var(--action-primary-bg)' }}
             >
               {busy ? 'Submitting…' : 'Submit'}
@@ -285,7 +285,7 @@ export default function SupportPage() {
 
       {error && !creating && <p className="text-xs text-[var(--red)] mb-2">{error}</p>}
 
-      <div className="space-y-2">
+      <div className="fg-ticket-list space-y-2">
         {tickets.length === 0 && !creating && (
           <p className="text-sm text-[var(--text-tertiary)]">
             No tickets yet. Have a question or a problem? Open a ticket and we&apos;ll help.
@@ -295,12 +295,12 @@ export default function SupportPage() {
           <button
             key={t.id}
             onClick={() => openTicket(t.id)}
-            className="w-full text-left rounded-lg border border-[var(--border)] p-3 hover:bg-[var(--bg-card)]"
+            className="fg-ticket-row w-full text-left rounded-lg border border-[var(--border)] p-3 hover:bg-[var(--bg-card)]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-[var(--text-primary)] truncate">{t.subject}</span>
               <span
-                className="text-xs px-2 py-0.5 rounded-full shrink-0"
+                className="fg-status-chip text-xs px-2 py-0.5 rounded-full shrink-0"
                 style={{
                   background: t.status === 'AWAITING_USER' ? 'var(--action-primary-bg)' : 'var(--bg-inset)',
                   color: t.status === 'AWAITING_USER' ? '#fff' : 'var(--text-tertiary)',

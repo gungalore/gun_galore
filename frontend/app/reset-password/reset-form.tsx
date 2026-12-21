@@ -78,18 +78,17 @@ export function ResetForm() {
 
   if (done) {
     return (
-      <div className="w-full max-w-sm text-center">
-        <p className="text-sm mb-2" style={{ color: 'var(--text-primary)' }}>
+      <div className="fg-auth-center">
+        <h1 className="fg-page-title fg-page-title--compact">
           Your password is changed.
-        </p>
-        <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
+        </h1>
+        <p className="fg-auth-lead">
           Every other device has been signed out.
         </p>
         <button
           type="button"
           onClick={() => router.push('/sign-in')}
-          className="px-4 py-2 rounded-[6px] text-sm"
-          style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none' }}
+          className="fg-button"
         >
           Sign in
         </button>
@@ -99,14 +98,13 @@ export function ResetForm() {
 
   if (!token) {
     return (
-      <div className="w-full max-w-sm text-center">
-        <p className="text-sm mb-2" style={{ color: 'var(--text-primary)' }}>
+      <div className="fg-auth-center">
+        <h1 className="fg-page-title fg-page-title--compact">
           That link is incomplete.
-        </p>
+        </h1>
         <Link
           href="/forgot-password"
-          className="text-xs"
-          style={{ color: 'var(--text-secondary)' }}
+          className="fg-auth-link"
         >
           Request a new one
         </Link>
@@ -115,12 +113,12 @@ export function ResetForm() {
   }
 
   return (
-    <form onSubmit={submit} className="w-full max-w-sm flex flex-col gap-3">
-      <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
+    <form onSubmit={submit} className="fg-auth-form">
+      <h1 className="fg-page-title fg-page-title--compact">
         Choose a new password
-      </p>
+      </h1>
 
-      <label className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+      <label>
         <span style={{ display: 'inline-flex', alignItems: 'center' }}>
           New password
           {/* Above, not below — the input sits directly under this label. */}
@@ -142,11 +140,11 @@ export function ResetForm() {
       {/* The rule stays visible; the tooltip is the long form, not the only
           form. A requirement reachable only by hover is one a phone meets by
           trial and error. */}
-      <p className="text-xs -mt-1" style={{ color: 'var(--text-faint)' }}>
+      <p className="fg-auth-muted">
         {PASSWORD_HINT}
       </p>
 
-      <label className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+      <label>
         Confirm new password
         <input
           type="password"
@@ -159,7 +157,7 @@ export function ResetForm() {
       </label>
 
       {(passwordIssue || mismatch || error) && (
-        <p className="text-xs" style={{ color: 'var(--red)' }} role="alert">
+        <p className="fg-auth-error" role="alert">
           {error ?? passwordIssue ?? 'Those two do not match.'}
         </p>
       )}
@@ -167,13 +165,7 @@ export function ResetForm() {
       <button
         type="submit"
         disabled={busy || !!passwordIssue || mismatch || !password}
-        className="w-full py-2.5 rounded-[6px] text-sm"
-        style={{
-          background: 'var(--action-primary-bg)',
-          color: '#fff',
-          border: 'none',
-          opacity: busy || passwordIssue || mismatch || !password ? 0.6 : 1,
-        }}
+        className="fg-button w-full"
       >
         {busy ? 'Saving…' : 'Change password'}
       </button>

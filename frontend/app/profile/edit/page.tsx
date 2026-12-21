@@ -85,7 +85,7 @@ function PrimaryButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className="px-5 py-2.5 rounded-[6px] text-sm"
+      className="fg-button fg-button--sm"
       style={{
         background: disabled ? 'var(--bg-inset)' : 'var(--action-primary-bg)',
         color: disabled ? 'var(--text-tertiary)' : '#fff',
@@ -118,7 +118,11 @@ function SecondaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="px-4 py-2 rounded-[6px] text-sm"
+      className={
+        accentText
+          ? 'fg-m-link text-sm'
+          : 'fg-button fg-button--secondary fg-button--sm'
+      }
       style={{
         background: 'transparent',
         color: accentText
@@ -148,7 +152,7 @@ function StatusBanner({
     tone === 'success' ? 'var(--success)' : tone === 'error' ? 'var(--red)' : 'var(--warning)';
   return (
     <div
-      className="text-xs rounded-[6px] px-3 py-2"
+      className="fg-m-note text-xs rounded-[6px] px-3 py-2"
       style={{
         background: `color-mix(in srgb, ${colour} 8%, transparent)`,
         border: `0.5px solid ${colour}`,
@@ -888,7 +892,7 @@ export default function EditProfilePage() {
   if (!isLoaded) return null;
   if (!isSignedIn) {
     return (
-      <main className="max-w-[600px] mx-auto px-4 py-12">
+      <main className="fg-member max-w-[600px] mx-auto px-4 py-12">
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
           Please sign in to edit your profile.
         </p>
@@ -898,7 +902,7 @@ export default function EditProfilePage() {
 
   return (
     <main
-      className="relative max-w-[var(--page-max)] mx-auto px-4 py-8 sm:py-12"
+      className="fg-member relative max-w-[var(--page-max)] mx-auto px-4 py-8 sm:py-12"
     >
       {/* Page-wide settings scenery — dimmed photo + vignette so the
           cards stay primary. House standard on every signed-in page;
@@ -911,7 +915,7 @@ export default function EditProfilePage() {
       <header className="mb-8 flex items-start justify-between gap-4 flex-wrap max-w-[820px]">
         <div>
           <p
-            className="text-xs uppercase mb-2"
+            className="fg-eyebrow text-xs uppercase mb-2"
             style={{
               color: 'var(--red)',
               letterSpacing: '0.12em',
@@ -921,7 +925,7 @@ export default function EditProfilePage() {
             Account
           </p>
           <h1
-            className="text-3xl sm:text-4xl mb-2"
+            className="fg-page-title fg-page-title--compact text-3xl sm:text-4xl mb-2"
             style={{
               color: 'var(--text-primary)',
               fontWeight: 500,
@@ -930,14 +934,14 @@ export default function EditProfilePage() {
           >
             Edit profile
           </h1>
-          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+          <p className="fg-lead text-sm" style={{ color: 'var(--text-secondary)' }}>
             Add only what you need now — each step saves on its own. Banking
             and ID details are only required once you have a sale to be paid.
           </p>
         </div>
         <Link
           href="/profile"
-          className="text-sm"
+          className="fg-m-link text-sm"
           style={{ color: 'var(--text-tertiary)', textDecoration: 'none', paddingTop: 4 }}
         >
           ← Back to profile
@@ -1316,7 +1320,7 @@ export default function EditProfilePage() {
 
           {/* Step 2 — enter OTP. Branded with the ALL Outdoor logo. */}
           {phoneMode === 'entering-code' && (
-            <div className="rounded-[8px] p-5 sm:p-6 text-center"
+            <div className="fg-m-card rounded-[8px] p-5 sm:p-6 text-center"
               style={{
                 background: 'var(--bg-inset)',
                 border: '0.5px solid var(--border)',
@@ -1878,20 +1882,13 @@ export default function EditProfilePage() {
         {isSeller && (
         <aside data-reveal className="hidden lg:block">
           <div
-            className="sticky top-20 rounded-[8px] p-5 space-y-4"
+            className="fg-m-card sticky top-20 rounded-[8px] p-5 space-y-4"
             style={{
               background: 'var(--bg-card)',
               border: '0.5px solid var(--border)',
             }}
           >
-            <p
-              className="text-xs uppercase"
-              style={{
-                color: 'var(--text-tertiary)',
-                letterSpacing: '0.08em',
-                fontWeight: 500,
-              }}
-            >
+            <p className="fg-m-card-title text-xs uppercase">
               Profile completeness
             </p>
             <div className="flex items-baseline gap-2">
@@ -1942,7 +1939,7 @@ export default function EditProfilePage() {
                   key={s.n}
                   type="button"
                   onClick={() => setOpenStep(s.n)}
-                  className="w-full flex items-center justify-between gap-2 text-left text-sm rounded-[6px] px-2 py-1.5"
+                  className="fg-m-rowlink w-full flex items-center justify-between gap-2 text-left text-sm rounded-[6px] px-2 py-1.5"
                   style={{
                     background:
                       openStep === s.n ? 'var(--bg-inset)' : 'transparent',

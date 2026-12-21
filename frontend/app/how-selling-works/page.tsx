@@ -69,9 +69,9 @@ const MODES: {
 
 export default function HowSellingWorksPage() {
   return (
-    <main className="max-w-[760px] mx-auto px-4 py-10">
+    <main className="fg-help fg-selling-page max-w-[760px] mx-auto px-4 py-10">
       <h1
-        className="text-3xl"
+        className="fg-page-title"
         style={{
           color: 'var(--text-primary)',
           fontWeight: 500,
@@ -80,17 +80,17 @@ export default function HowSellingWorksPage() {
       >
         How selling works
       </h1>
-      <p className="text-sm mt-2" style={{ color: 'var(--text-tertiary)' }}>
+      <p className="fg-help-intro text-sm mt-2" style={{ color: 'var(--text-tertiary)' }}>
         There are three ways to list an item on ALL Outdoor. Pick the one that
         fits what you&apos;re selling — you can always change it before it goes
         live.
       </p>
 
-      <div className="mt-8 flex flex-col gap-4">
+      <div className="fg-selling-list mt-8 flex flex-col gap-4">
         {MODES.map((m) => (
           <section
             key={m.name}
-            className="rounded-[10px] p-5"
+            className="fg-card fg-selling-card rounded-[10px] p-5"
             style={{
               background: 'var(--bg-card)',
               border: '0.5px solid var(--border)',
@@ -110,7 +110,7 @@ export default function HowSellingWorksPage() {
             </p>
 
             <p
-              className="text-xs mt-4 mb-1"
+              className="fg-kicker text-xs mt-4 mb-1"
               style={{ color: 'var(--text-tertiary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}
             >
               Best for
@@ -128,7 +128,7 @@ export default function HowSellingWorksPage() {
             </ul>
 
             <p
-              className="text-xs mt-4 mb-1"
+              className="fg-kicker text-xs mt-4 mb-1"
               style={{ color: 'var(--text-tertiary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}
             >
               How it works
@@ -159,7 +159,7 @@ export default function HowSellingWorksPage() {
           listing-create and spelled out to members in the Annex. Keep the
           notice here generic and let the link carry the specifics. */}
       <div
-        className="rounded-[10px] p-5 mt-4"
+        className="fg-callout rounded-[10px] p-5 mt-4"
         style={{ background: 'var(--bg-inset)', border: '0.5px solid var(--border)' }}
       >
         <h2 className="text-base" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
@@ -181,7 +181,7 @@ export default function HowSellingWorksPage() {
         </p>
       </div>
 
-      <p className="text-sm mt-6" style={{ color: 'var(--text-secondary)' }}>
+      <p className="fg-body-copy text-sm mt-6" style={{ color: 'var(--text-secondary)' }}>
         Whichever you choose, the basics are the same: listing is free,
         listings are checked before they go live, you are{' '}
         <strong style={{ color: 'var(--text-primary)' }}>paid out once delivery is confirmed — or automatically 48 hours after delivery if no issue is raised</strong>,
@@ -195,17 +195,17 @@ export default function HowSellingWorksPage() {
         page.
       </p>
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="fg-cta-row mt-6 flex flex-wrap gap-3">
         <Link
           href="/listings/new"
-          className="inline-block text-sm px-5 py-2.5 rounded-[6px]"
+          className="fg-button inline-block text-sm px-5 py-2.5 rounded-[6px]"
           style={{ background: 'var(--action-primary-bg)', color: '#fff', fontWeight: 500 }}
         >
           Start selling
         </Link>
         <Link
           href="/faq"
-          className="inline-block text-sm px-5 py-2.5 rounded-[6px]"
+          className="fg-button fg-button--quiet inline-block text-sm px-5 py-2.5 rounded-[6px]"
           style={{ border: '0.5px solid var(--border)', color: 'var(--text-secondary)' }}
         >
           More FAQs

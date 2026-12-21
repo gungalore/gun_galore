@@ -701,7 +701,7 @@ export function BottomTabBar() {
           // everywhere it is written down.
           flexDirection: 'column',
           background: 'var(--bg-card)',
-          borderTop: '1px solid var(--border)',
+          borderTop: '1.5px solid var(--border)',
           // Pad below the home indicator so the tappable row sits above it.
           // The design draws no device chrome at all, so this is ours.
           //
@@ -1122,14 +1122,11 @@ function ShopSheet({
         role="dialog"
         aria-label="Shop"
         aria-modal="true"
+        className="fg-sheet"
         style={{
           width: '100%',
           maxHeight: '85dvh',
           overflowY: 'auto',
-          background: 'var(--bg-card)',
-          borderTop: '0.5px solid var(--border)',
-          borderTopLeftRadius: 16,
-          borderTopRightRadius: 16,
           paddingTop: 6,
           paddingBottom: 'calc(20px + env(safe-area-inset-bottom))',
           ...dragStyle,
@@ -1144,19 +1141,7 @@ function ShopSheet({
             still gets the user somewhere. */}
         {showCategories && (
           <>
-            <p
-              style={{
-                padding: '4px 20px 10px',
-                fontSize: 11,
-                fontWeight: 600,
-                letterSpacing: 0.6,
-                textTransform: 'uppercase',
-                color: 'var(--text-tertiary)',
-                margin: 0,
-              }}
-            >
-              Shop by category
-            </p>
+            <p className="fg-sheet-title">Shop by category</p>
             <ul
               aria-label="Shop by category"
               aria-busy={catState === 'loading'}
@@ -1183,9 +1168,9 @@ function ShopSheet({
                       aria-hidden
                       style={{
                         height: 58,
-                        borderRadius: 10,
+                        borderRadius: 'var(--fg-radius-thumb)',
                         background: 'var(--bg-inset)',
-                        border: '0.5px solid var(--border)',
+                        border: '1.5px solid var(--border)',
                         opacity: 0.55,
                       }}
                     />
@@ -1208,11 +1193,11 @@ function ShopSheet({
                             height: '100%',
                             minHeight: 58,
                             padding: '10px 12px',
-                            borderRadius: 10,
+                            borderRadius: 'var(--fg-radius-thumb)',
                             background: active
                               ? 'var(--action-option-selected-bg)'
                               : 'transparent',
-                            border: `0.5px solid ${
+                            border: `1.5px solid ${
                               active
                                 ? 'var(--action-option-selected-edge)'
                                 : 'var(--border-visible)'
@@ -1240,7 +1225,7 @@ function ShopSheet({
                             <span
                               style={{
                                 fontSize: 11.5,
-                                color: 'var(--text-tertiary)',
+                                color: 'var(--text-secondary)',
                                 lineHeight: 1.3,
                               }}
                             >
@@ -1264,16 +1249,12 @@ function ShopSheet({
             just looks like a rendering fault — so fall back to the
             original standalone heading. */}
         <p
+          className="fg-sheet-title"
           style={{
             padding: showCategories ? '14px 20px 10px' : '4px 20px 12px',
             margin: showCategories ? '10px 0 0' : 0,
-            fontSize: 11,
-            fontWeight: 600,
-            letterSpacing: 0.6,
-            textTransform: 'uppercase',
-            color: 'var(--text-tertiary)',
             borderTop: showCategories
-              ? '0.5px solid var(--border-divider)'
+              ? '1px solid var(--border-divider)'
               : undefined,
           }}
         >
@@ -1294,11 +1275,11 @@ function ShopSheet({
                   alignItems: 'center',
                   gap: 14,
                   padding: '14px 16px',
-                  borderRadius: 10,
+                  borderRadius: 'var(--fg-radius-thumb)',
                   background: s.isActive
                     ? 'var(--action-option-selected-bg)'
                     : 'transparent',
-                  border: `0.5px solid ${
+                  border: `1.5px solid ${
                     s.isActive ? 'var(--action-option-selected-edge)' : 'var(--border-visible)'
                   }`,
                   color: 'var(--text-primary)',
@@ -1310,12 +1291,12 @@ function ShopSheet({
                   style={{
                     width: 40,
                     height: 40,
-                    borderRadius: 8,
+                    borderRadius: 10,
                     background: s.isActive
                       ? 'var(--action-option-selected-bg)'
                       : 'var(--bg-card)',
                     color: s.isActive
-                      ? 'var(--red)'
+                      ? 'var(--action-option-selected-ink)'
                       : 'var(--text-secondary)',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -1332,7 +1313,7 @@ function ShopSheet({
                       fontSize: 15,
                       fontWeight: 600,
                       color: s.isActive
-                        ? 'var(--red)'
+                        ? 'var(--action-option-selected-ink)'
                         : 'var(--text-primary)',
                       marginBottom: 2,
                     }}
@@ -1475,14 +1456,11 @@ function MoreSheet({
         role="dialog"
         aria-label="More"
         aria-modal="true"
+        className="fg-sheet"
         style={{
           width: '100%',
           maxHeight: '88dvh',
           overflowY: 'auto',
-          background: 'var(--bg-card)',
-          borderTop: '0.5px solid var(--border)',
-          borderTopLeftRadius: 16,
-          borderTopRightRadius: 16,
           paddingTop: 6,
           paddingBottom: 'calc(80px + env(safe-area-inset-bottom))',
           ...dragStyle,
@@ -1509,9 +1487,9 @@ function MoreSheet({
               gap: 12,
               margin: '0 12px 8px',
               padding: '12px 14px',
-              borderRadius: 12,
+              borderRadius: 'var(--fg-radius-thumb)',
               background: 'var(--bg-inset)',
-              border: '0.5px solid var(--border)',
+              border: '1.5px solid var(--border)',
               color: 'var(--text-primary)',
               textDecoration: 'none',
             }}
@@ -1572,7 +1550,7 @@ function MoreSheet({
                 style={{
                   display: 'block',
                   fontSize: 12,
-                  color: 'var(--text-tertiary)',
+                  color: 'var(--text-secondary)',
                   marginTop: 2,
                 }}
               >
@@ -1595,7 +1573,7 @@ function MoreSheet({
                   background: 'var(--action-primary-bg)',
                   color: '#fff',
                   border: 'none',
-                  borderRadius: 12,
+                  borderRadius: 'var(--fg-radius-control)',
                   fontSize: 15,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -1693,15 +1671,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
           sheet reads as grouped sections rather than one wall of
           links. */}
       <p
+        className="fg-sheet-title"
         style={{
           padding: '14px 20px 6px',
-          fontSize: 11,
-          fontWeight: 600,
-          letterSpacing: 0.6,
-          textTransform: 'uppercase',
-          color: 'var(--text-tertiary)',
-          margin: 0,
-          borderTop: '0.5px solid var(--border-divider)',
+          borderTop: '1px solid var(--border-divider)',
         }}
       >
         {title}
@@ -1734,6 +1707,7 @@ function SheetLink({
       <Link
         href={href}
         onClick={onNavigate}
+        className="fg-sheet-link"
         // The count belongs in the accessible name, not just the pill —
         // otherwise a screen-reader user hears "Cart" and learns nothing
         // about the two items sitting in it.

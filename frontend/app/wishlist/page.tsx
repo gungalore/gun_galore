@@ -65,16 +65,16 @@ export default async function WishlistPage() {
   const tombstones = rows.filter((r) => TERMINAL_STATUSES.has(r.listing.status));
 
   return (
-    <main className="max-w-[var(--page-max)] mx-auto px-4 py-6">
+    <main className="fg-member max-w-[var(--page-max)] mx-auto px-4 py-6">
       <PageReveal variant="slide-up">
       <header data-reveal className="mb-6">
         <h1
-          className="text-xl font-medium mb-1"
+          className="fg-page-title fg-page-title--compact text-xl font-medium mb-1"
           style={{ color: 'var(--text-primary)' }}
         >
           Wishlist
         </h1>
-        <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
+        <p className="fg-m-sub text-sm" style={{ color: 'var(--text-tertiary)' }}>
           {rows.length === 0
             ? 'Nothing saved yet.'
             : `${rows.length} listing${rows.length === 1 ? '' : 's'} saved`}
@@ -86,20 +86,20 @@ export default async function WishlistPage() {
            shopping surfaces. Avoids the dead-end "nothing here" UX. */
         <div
           data-reveal
-          className="rounded-[8px] py-12 px-6 text-center"
+          className="fg-m-state rounded-[8px] py-12 px-6 text-center"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px dashed var(--border)',
           }}
         >
           <p
-            className="text-base mb-2"
+            className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
             Nothing saved yet
           </p>
           <p
-            className="text-sm mb-5 max-w-md mx-auto"
+            className="fg-m-state-body text-sm mb-5 max-w-md mx-auto"
             style={{ color: 'var(--text-tertiary)' }}
           >
             Tap the heart on any listing to save it for later. Saves
@@ -108,7 +108,7 @@ export default async function WishlistPage() {
           <div className="flex gap-2 justify-center flex-wrap">
             <Link
               href="/?listingType=BUY_NOW"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button"
               style={{
                 background: 'var(--action-primary-bg)',
                 color: '#fff',
@@ -120,7 +120,7 @@ export default async function WishlistPage() {
             </Link>
             <Link
               href="/?listingType=AUCTION"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button fg-button--secondary"
               style={{
                 background: 'var(--bg-inset)',
                 color: 'var(--text-secondary)',
@@ -152,7 +152,7 @@ export default async function WishlistPage() {
           {tombstones.length > 0 && (
             <div data-reveal>
               <p
-                className="text-xs uppercase tracking-wider mb-3"
+                className="fg-m-card-title text-xs uppercase tracking-wider mb-3"
                 style={{ color: 'var(--text-tertiary)' }}
               >
                 No longer available ({tombstones.length})
@@ -167,7 +167,7 @@ export default async function WishlistPage() {
                   return (
                     <div
                       key={r.listing.id}
-                      className="flex items-center gap-3 p-3 rounded-[8px]"
+                      className="fg-m-card flex items-center gap-3 p-3 rounded-[8px]"
                       style={{
                         background: 'var(--bg-card)',
                         border: '0.5px solid var(--border)',
@@ -213,7 +213,7 @@ export default async function WishlistPage() {
             <Link
               href="/?listingType=BUY_NOW"
               prefetch
-              className="inline-block py-2 px-4 rounded-[6px] text-sm"
+              className="fg-button fg-button--quiet fg-button--sm"
               style={{
                 background: 'var(--bg-inset)',
                 color: 'var(--text-secondary)',

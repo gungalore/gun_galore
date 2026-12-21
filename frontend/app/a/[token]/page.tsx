@@ -1,4 +1,4 @@
-﻿import { redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { Logo } from '@/components/brand/Logo';
 import { apiFetch } from '@/lib/api';
 import { withDiagnostics } from '@/lib/scan/diag-flag';
@@ -184,22 +184,8 @@ export default async function ActionTokenPage({
  */
 function MobileShell({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: 'var(--bg)',
-        padding: '20px 16px 32px',
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 480,
-          margin: '0 auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-        }}
-      >
+    <div className="fg-auth fg-auth--top fg-task">
+      <div className="fg-auth-shell fg-auth-shell--wide" style={{ gap: 16 }}>
         <LogoHeader />
         {children}
         <PageFootnote />
@@ -210,30 +196,20 @@ function MobileShell({ children }: { children: React.ReactNode }) {
 
 function LogoHeader() {
   return (
-    <div style={{ textAlign: 'center', padding: '8px 0 4px' }}>
-      <Logo variant="emblem" height={56} />
+    <div className="fg-auth-brand" style={{ marginBottom: 0 }}>
+      <Logo variant="emblem" height={56} priority />
     </div>
   );
 }
 
 function PageFootnote() {
   return (
-    <p
-      style={{
-        fontSize: 11,
-        color: 'var(--text-tertiary)',
-        textAlign: 'center',
-        lineHeight: 1.6,
-        marginTop: 12,
-      }}
-    >
+    <p className="fg-auth-foot">
       This is a single-use link from ALL Outdoor. It expires after use
       and does not sign you into your account.
       <br />
       Need full account access?{' '}
-      <a href="/sign-in" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>
-        Sign in →
-      </a>
+      <a href="/sign-in">Sign in →</a>
     </p>
   );
 }

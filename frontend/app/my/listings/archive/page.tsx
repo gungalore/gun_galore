@@ -41,7 +41,7 @@ export default async function ListingsArchivePage() {
   const listings: ArchivedListing[] = failed ? [] : await res.json();
 
   return (
-    <main className="max-w-[var(--page-max)] mx-auto px-4 py-6">
+    <main className="fg-member max-w-[var(--page-max)] mx-auto px-4 py-6">
       <PageReveal variant="slide-up">
         <div
           data-reveal
@@ -50,13 +50,13 @@ export default async function ListingsArchivePage() {
           <div>
             <Link
               href="/my/listings"
-              className="text-xs"
+              className="fg-m-link text-xs"
               style={{ color: 'var(--text-tertiary)' }}
             >
               ← My Listings
             </Link>
             <h1
-              className="text-xl font-medium mt-1"
+              className="fg-page-title fg-page-title--compact mt-1"
               style={{ color: 'var(--text-primary)' }}
             >
               Listing archive
@@ -64,7 +64,7 @@ export default async function ListingsArchivePage() {
           </div>
           <Link
             href="/listings/new"
-            className="px-3 py-1.5 rounded-[6px] text-sm font-medium shrink-0"
+            className="fg-button fg-button--sm shrink-0"
             style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
           >
             + New listing
@@ -73,7 +73,7 @@ export default async function ListingsArchivePage() {
 
         <p
           data-reveal
-          className="text-sm mb-6 max-w-[640px]"
+          className="fg-m-sub text-sm mb-6 max-w-[640px]"
           style={{ color: 'var(--text-secondary)' }}
         >
           Removed and expired listings are kept here for your records. They are
@@ -83,27 +83,27 @@ export default async function ListingsArchivePage() {
         {failed ? (
           <div
             data-reveal
-            className="rounded-[8px] py-12 px-6 text-center"
+            className="fg-m-state fg-m-state--error rounded-[8px] py-12 px-6 text-center"
             style={{
               background: 'var(--bg-card)',
               border: '0.5px solid var(--red)',
             }}
           >
             <p
-              className="text-base mb-2"
+              className="fg-m-state-title text-base mb-2"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
               We couldn&apos;t load your archive
             </p>
             <p
-              className="text-sm mb-5"
+              className="fg-m-state-body text-sm mb-5"
               style={{ color: 'var(--text-tertiary)' }}
             >
               This is a problem on our side — your archive is still intact.
             </p>
             <a
               href="/my/listings/archive"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button"
               style={{
                 background: 'var(--action-primary-bg)',
                 color: '#fff',
@@ -117,27 +117,27 @@ export default async function ListingsArchivePage() {
         ) : listings.length === 0 ? (
           <div
             data-reveal
-            className="rounded-[8px] py-12 px-6 text-center"
+            className="fg-m-state rounded-[8px] py-12 px-6 text-center"
             style={{
               background: 'var(--bg-card)',
               border: '0.5px dashed var(--border)',
             }}
           >
             <p
-              className="text-base mb-2"
+              className="fg-m-state-title text-base mb-2"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
               Your archive is empty
             </p>
             <p
-              className="text-sm mb-5"
+              className="fg-m-state-body text-sm mb-5"
               style={{ color: 'var(--text-tertiary)' }}
             >
               Removed and expired listings will appear here automatically.
             </p>
             <Link
               href="/my/listings"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button"
               style={{
                 background: 'var(--action-primary-bg)',
                 color: '#fff',
@@ -161,7 +161,7 @@ export default async function ListingsArchivePage() {
               return (
                 <div
                   key={l.id}
-                  className="rounded-[8px] p-4 flex gap-3 items-start"
+                  className="fg-m-card rounded-[8px] p-4 flex gap-3 items-start"
                   style={{
                     background: 'var(--bg-card)',
                     border: '0.5px solid var(--border)',
@@ -199,7 +199,7 @@ export default async function ListingsArchivePage() {
                         {l.title}
                       </p>
                       <span
-                        className="text-xs px-2 py-0.5 rounded-full shrink-0"
+                        className="fg-m-pill shrink-0"
                         title={status.hint ?? archiveStatusLabel(l.status)}
                         style={{
                           color,
@@ -229,7 +229,7 @@ export default async function ListingsArchivePage() {
 
                     <div className="flex items-center justify-between mt-2 gap-2">
                       <span
-                        className="text-sm font-medium"
+                        className="fg-m-amount text-sm font-medium"
                         style={{ color: 'var(--text-primary)' }}
                       >
                         {price ?? '—'}
@@ -237,7 +237,7 @@ export default async function ListingsArchivePage() {
                       {relist && (
                         <Link
                           href={`/listings/new?relistFrom=${l.id}`}
-                          className="text-xs px-2 py-1 rounded-[6px]"
+                          className="fg-button fg-button--quiet fg-button--sm"
                           style={{
                             background: 'var(--bg-inset)',
                             color: 'var(--red)',

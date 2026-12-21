@@ -554,7 +554,7 @@ export function PostModal({
         aria-modal="true"
         aria-label={post.title ?? 'Post'}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl max-h-[90vh] rounded-[10px] overflow-hidden flex flex-col"
+        className="fg-sheet w-full max-w-2xl max-h-[90vh] rounded-[10px] overflow-hidden flex flex-col"
         style={{
           background: 'var(--bg-card)',
           border: '0.5px solid var(--border)',

@@ -55,37 +55,19 @@ export function ThemeChoice() {
 
   return (
     <div
-      className="rounded-[10px] p-5 mb-6 flex items-center justify-between gap-4 flex-wrap"
+      className="fg-m-card rounded-[10px] p-5 mb-6 flex items-center justify-between gap-4 flex-wrap"
       style={{
         background: 'var(--bg-card)',
         border: '0.5px solid var(--border)',
       }}
     >
       <div style={{ minWidth: 0 }}>
-        <p
-          style={{
-            margin: 0,
-            fontSize: 14,
-            fontWeight: 600,
-            color: 'var(--text-primary)',
-          }}
-        >
+        <p className="fg-m-card-title" style={{ margin: 0 }}>
           Theme
         </p>
       </div>
 
-      <div
-        role="radiogroup"
-        aria-label="Theme"
-        style={{
-          display: 'inline-flex',
-          padding: 3,
-          gap: 3,
-          borderRadius: 'var(--r-sm)',
-          background: 'var(--bg-inset)',
-          border: '0.5px solid var(--border)',
-        }}
-      >
+      <div className="fg-m-segment" role="radiogroup" aria-label="Theme">
         {OPTIONS.map((option) => {
           const selected = preference === option.value;
           return (
@@ -101,19 +83,7 @@ export function ThemeChoice() {
                 setTheme(option.value);
                 setPreference(option.value);
               }}
-              className="gg-press"
-              style={{
-                minHeight: 34,
-                padding: '0 12px',
-                borderRadius: 'var(--r-sm)',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: 13,
-                fontWeight: selected ? 600 : 500,
-                fontFamily: 'inherit',
-                background: selected ? 'var(--bg-card)' : 'transparent',
-                color: selected ? 'var(--text-primary)' : 'var(--text-secondary)',
-              }}
+              className="fg-m-segment-option gg-press"
             >
               {option.label}
             </button>

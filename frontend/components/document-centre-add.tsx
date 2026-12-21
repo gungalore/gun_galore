@@ -100,7 +100,7 @@ export default function DocumentCentreAdd({
         type="button"
         disabled={busy}
         onClick={() => fileRef.current?.click()}
-        className="inline-flex min-h-[38px] items-center gap-2 rounded-[10px] border border-[var(--red)] bg-[var(--action-primary-bg)] px-3.5 text-[13px] font-semibold text-white hover:bg-[var(--red-hover)] disabled:opacity-50"
+        className="armory-action armory-action--primary inline-flex min-h-[38px] items-center gap-2 rounded-[10px] border border-[var(--red)] bg-[var(--action-primary-bg)] px-3.5 text-[13px] font-semibold text-white hover:bg-[var(--red-hover)] disabled:opacity-50"
       >
         <svg
           width="15"
@@ -124,7 +124,7 @@ export default function DocumentCentreAdd({
         disabled={busy}
         aria-expanded={scanning}
         onClick={() => setScanning(true)}
-        className="inline-flex min-h-[38px] items-center gap-2 rounded-[10px] border border-[var(--border)] px-3.5 text-[13px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
+        className="armory-action inline-flex min-h-[38px] items-center gap-2 rounded-[10px] border border-[var(--border)] px-3.5 text-[13px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
       >
         <svg
           width="15"

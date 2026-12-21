@@ -246,7 +246,7 @@ export default function CredentialCard({
       page. The state now sits where the list puts it too: on a pill, with a
       word in it.
     */
-    <li className="rounded-[10px] border border-[var(--border)] bg-[var(--bg-card)] p-4">
+    <li className="dc-card rounded-[10px] border border-[var(--border)] bg-[var(--bg-card)] p-4">
       {/* ⚠️ A REAL RENDER, AND ONLY A REAL ONE. A placeholder page glyph stood
           here once and told nobody anything, so it was removed (operator,
           2026-08-25) with a note to put a real render back the day it was
@@ -289,7 +289,7 @@ export default function CredentialCard({
             aria-label="Name for this document"
           />
         ) : (
-          <p className="flex items-start gap-1.5 text-base font-semibold leading-snug">
+          <p className="dc-card-title flex items-start gap-1.5 text-base font-semibold leading-snug">
             <span className="min-w-0">{row.title}</span>
             <button
               type="button"
@@ -982,4 +982,3 @@ export default function CredentialCard({
     </li>
   );
 }
-

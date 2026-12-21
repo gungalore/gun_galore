@@ -38,11 +38,11 @@ export default async function MessagesPage({
   }
 
   return (
-    <main className="max-w-[760px] mx-auto px-4 py-6">
+    <main className="fg-messages-page max-w-[760px] mx-auto px-4 py-6">
       <PageReveal variant="slide-up">
         <div data-reveal className="mb-5">
           <h1
-            className="text-xl font-medium"
+            className="fg-page-title fg-page-title--compact"
             style={{ color: 'var(--text-primary)' }}
           >
             Messages

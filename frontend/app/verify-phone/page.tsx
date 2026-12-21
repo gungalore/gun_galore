@@ -11,10 +11,18 @@ export const metadata = { title: 'Verify your phone number' };
  */
 export default function VerifyPhonePage() {
   return (
-    <main className="mx-auto w-full max-w-md px-4 py-10">
-      <Suspense fallback={null}>
-        <VerifyPhoneForm />
-      </Suspense>
+    <main className="fg-auth fg-auth--app">
+      <div className="fg-auth-shell">
+        <div className="fg-auth-card">
+          <Suspense
+            fallback={
+              <p className="fg-auth-loading">Loading your account…</p>
+            }
+          >
+            <VerifyPhoneForm />
+          </Suspense>
+        </div>
+      </div>
     </main>
   );
 }

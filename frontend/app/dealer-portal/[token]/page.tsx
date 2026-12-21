@@ -151,7 +151,7 @@ export default function DealerPortalPage() {
 
   if (loadError) {
     return (
-      <main className="max-w-lg mx-auto px-4 py-16">
+      <main className="fg-task max-w-lg mx-auto px-4 py-16">
         <h1 className="text-xl font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>
           Dealer link unavailable
         </h1>
@@ -164,7 +164,7 @@ export default function DealerPortalPage() {
 
   if (!summary) {
     return (
-      <main className="max-w-lg mx-auto px-4 py-16">
+      <main className="fg-task max-w-lg mx-auto px-4 py-16">
         <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
           Loading the dealer form…
         </p>
@@ -175,7 +175,7 @@ export default function DealerPortalPage() {
   if (result) {
     const approved = result.status === 'APPROVED';
     return (
-      <main className="max-w-lg mx-auto px-4 py-16">
+      <main className="fg-task max-w-lg mx-auto px-4 py-16">
         <h1 className="text-xl font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>
           {approved ? 'Dealership confirmed' : 'Submitted for review'}
         </h1>
@@ -192,7 +192,7 @@ export default function DealerPortalPage() {
   }
 
   return (
-    <main className="max-w-lg mx-auto px-4 py-12">
+    <main className="fg-task max-w-lg mx-auto px-4 py-12">
       <p
         className="text-xs uppercase mb-2"
         style={{ color: 'var(--red)', letterSpacing: '0.06em', fontWeight: 600 }}
@@ -318,20 +318,7 @@ export default function DealerPortalPage() {
           !stamp ||
           !saps350
         }
-        className="w-full py-3 rounded-[8px] text-sm"
-        style={{
-          background:
-            submitting || isPreview || !ack
-              ? 'var(--bg-inset)'
-              : 'var(--red)',
-          color:
-            submitting || isPreview || !ack
-              ? 'var(--text-tertiary)'
-              : '#fff',
-          border: 'none',
-          fontWeight: 500,
-          cursor: submitting ? 'wait' : 'pointer',
-        }}
+        className="fg-button w-full"
       >
         {isPreview
           ? 'Preview only — submission disabled'

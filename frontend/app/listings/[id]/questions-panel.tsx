@@ -185,29 +185,15 @@ export function QuestionsPanel({
     <section
       id="ask-seller"
       aria-labelledby="ask-seller-heading"
-      className="rounded-[6px] text-sm"
-      style={{
-        background: 'var(--bg-card)',
-        border: '0.5px solid var(--border)',
-      }}
+      className="ld-card text-sm"
     >
       <details className="group">
-        <summary
-          className="flex cursor-pointer items-center justify-between gap-3 px-3 py-3"
-          style={{ listStylePosition: 'inside' }}
-        >
+        <summary className="ld-summary">
           <span className="min-w-0">
-            <h2
-              id="ask-seller-heading"
-              className="m-0 text-sm"
-              style={{ color: 'var(--text-primary)', fontWeight: 500 }}
-            >
+            <h2 id="ask-seller-heading" className="ld-disclosure-title">
               {isOwner ? 'Buyer questions' : 'Ask the Seller a question'}
             </h2>
-            <span
-              className="mt-0.5 block text-xs"
-              style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
-            >
+            <span className="ld-disclosure-caption">
               {isOwner
                 ? 'Buyer conversations about this listing.'
                 : 'Private conversation — replies stay in Messages.'}
@@ -215,8 +201,8 @@ export function QuestionsPanel({
           </span>
           <svg
             aria-hidden
-            width="14"
-            height="14"
+            width="16"
+            height="16"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -224,17 +210,14 @@ export function QuestionsPanel({
             strokeLinecap="round"
             strokeLinejoin="round"
             className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-            style={{ color: 'var(--text-tertiary)' }}
+            style={{ color: 'var(--text-secondary)' }}
           >
             <path d="m6 9 6 6 6-6" />
           </svg>
         </summary>
 
-        <div
-          className="px-3 pb-3"
-          style={{ borderTop: '0.5px solid var(--border-divider)' }}
-        >
-          <div className="pt-3 text-sm">
+        <div className="ld-disclosure-body">
+          <div className="text-sm">
             {isOwner ? (
               <div className="text-xs" style={{ lineHeight: 1.6 }}>
                 {loading ? (

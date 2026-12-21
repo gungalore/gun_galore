@@ -602,13 +602,13 @@ export function FeedClient() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="fg-feed flex flex-col gap-4">
       {/* A declared visitor has no session: reads work, actions do not. The
           copy is the sign-in prompt; PostCard disables its member controls. */}
       {isLoaded && !isSignedIn && (
         <div
           role="note"
-          className="rounded-[8px] px-4 py-3 flex flex-wrap items-center gap-3"
+          className="fg-note rounded-[8px] px-4 py-3 flex flex-wrap items-center gap-3"
           style={{
             background: 'var(--bg-inset)',
             border: '0.5px solid var(--border)',
@@ -634,6 +634,7 @@ export function FeedClient() {
 
       <ChipRail
         items={FEED_FILTERS}
+        className="fg-feed-chips"
         value={filterType}
         onChange={(v) => {
           setFilterType(typeof v === 'string' ? v : '');
@@ -645,6 +646,7 @@ export function FeedClient() {
 
       {isPostTopicParent(filterType) && (
         <ChipRail
+          className="fg-feed-chips"
           items={[
             { value: '', label: 'All' },
             ...POST_TOPIC_ORDER.map((t) => ({
@@ -659,7 +661,7 @@ export function FeedClient() {
         />
       )}
 
-      <label className="relative block mt-1">
+      <label className="fg-feed-search relative block mt-1">
         <span className="sr-only">Search the community feed</span>
         <span
           aria-hidden="true"
@@ -682,13 +684,13 @@ export function FeedClient() {
         />
       </label>
 
-      <div className="flex items-center justify-between mt-2">
+      <div className="fg-feed-toolbar flex items-center justify-between mt-2">
         <button
           type="button"
           onClick={() => void refresh()}
           disabled={loading || refreshing}
           aria-label="Refresh the feed"
-          className="gg-press inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[13px] font-medium"
+          className="gg-press fg-feed-refresh inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[13px] font-medium"
           style={{
             background: 'var(--bg-card)',
             border: '1px solid var(--border-visible)',
@@ -716,18 +718,18 @@ export function FeedClient() {
       </div>
 
       {loading && (
-        <p className="text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
+        <p className="fg-feed-state text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
           Loading…
         </p>
       )}
       {error && (
-        <p className="text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
+        <p className="fg-feed-state fg-feed-state--error text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
           {error}
         </p>
       )}
       {!loading && !error && posts.length === 0 && (
         <p
-          className="text-center text-[14px] py-8"
+          className="fg-feed-state fg-feed-empty text-center text-[14px] py-8"
           style={{ color: 'var(--text-tertiary)' }}
         >
           {searchQuery
@@ -738,14 +740,14 @@ export function FeedClient() {
         </p>
       )}
 
-      <div className="flex flex-col gap-4">{feedItems}</div>
+      <div className="fg-feed-list flex flex-col gap-4">{feedItems}</div>
 
       {nextBefore && (
         <button
           type="button"
           onClick={loadMore}
           disabled={loadingMore}
-          className="gg-press mx-auto px-5 py-2.5 rounded-[6px] text-[13px]"
+          className="gg-press fg-button fg-button--quiet fg-load-more mx-auto px-5 py-2.5 rounded-[6px] text-[13px]"
           style={{
             background: 'transparent',
             border: '1px solid var(--border-visible)',

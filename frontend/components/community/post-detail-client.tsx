@@ -133,7 +133,7 @@ export function PostDetailClient({ id }: { id: string }) {
       />
 
       <div
-        className="gg-tile rounded-[8px] p-4"
+        className="fg-community-tile gg-tile rounded-[8px] p-4"
         style={{
           background: 'var(--bg-card)',
           border: '0.5px solid var(--border)',

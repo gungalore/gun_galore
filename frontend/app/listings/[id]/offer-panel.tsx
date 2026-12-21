@@ -294,18 +294,18 @@ export default function OfferPanel({
         <SignInButton mode="modal">
           <button
             type="button"
-            className="w-full py-3 rounded-[6px] text-sm font-medium"
-            style={
-              // Muted alongside a primary CTA (secondary=true); full weight
-              // when this panel is the page's only action (legacy
-              // TAKE_A_SHOT listings).
+            className={
               secondary
-                ? {
-                    background: 'var(--bg-inset)',
-                    color: 'var(--text-secondary)',
-                    border: '1px solid var(--border-visible)',
-                    cursor: 'pointer',
-                  }
+                ? 'ld-signin w-full py-3 text-sm'
+                : 'w-full py-3 rounded-[6px] text-sm font-medium'
+            }
+            style={
+              // Quiet secondary alongside a primary CTA (secondary=true),
+              // drawn like the sell-flow's field sheets; full weight when
+              // this panel is the page's only action (legacy TAKE_A_SHOT
+              // listings).
+              secondary
+                ? { cursor: 'pointer' }
                 : {
                     background: 'var(--action-primary-bg)',
                     color: '#fff',

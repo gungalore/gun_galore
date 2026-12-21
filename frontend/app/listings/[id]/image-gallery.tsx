@@ -86,8 +86,8 @@ export function ImageGallery({
   if (slideCount === 0) {
     return (
       <div
-        className="relative rounded-[6px] overflow-hidden"
-        style={{ aspectRatio: '4 / 3', background: 'var(--bg-inset)' }}
+        className="ld-gallery-hero relative"
+        style={{ aspectRatio: '4 / 3' }}
       >
         <div
           className="absolute inset-0 flex items-center justify-center text-sm"
@@ -108,7 +108,7 @@ export function ImageGallery({
           would override paddingBottom. */}
       {videoActive && video ? (
         <div
-          className="relative rounded-[6px] overflow-hidden"
+          className="ld-gallery-hero relative"
           style={{ aspectRatio: '4 / 3', background: '#000' }}
         >
           <HeroVideo video={video} title={title} />
@@ -118,14 +118,8 @@ export function ImageGallery({
           type="button"
           onClick={() => openAt(active)}
           aria-label={`Open ${title} photos`}
-          className="relative rounded-[6px] overflow-hidden block w-full"
-          style={{
-            aspectRatio: '4 / 3',
-            background: 'var(--bg-inset)',
-            cursor: 'zoom-in',
-            border: 0,
-            padding: 0,
-          }}
+          className="ld-gallery-hero ld-gallery-trigger relative block w-full"
+          style={{ aspectRatio: '4 / 3' }}
         >
           {activeImage && (
             <Image
@@ -145,7 +139,7 @@ export function ImageGallery({
           thumbnail gets a red outline. A cover video leads; otherwise it
           follows the photos. */}
       {slideCount > 1 && (
-        <div className="flex gap-2 mt-2 gg-row pb-1 justify-center">
+        <div className="ld-thumb-row gg-row">
           {hasVideo && video && videoIsHero && (
             <VideoThumb
               video={video}
@@ -165,17 +159,7 @@ export function ImageGallery({
                 onDoubleClick={() => openAt(slide)}
                 aria-label={`Show photo ${idx + 1} of ${images.length}`}
                 aria-current={isActive ? 'true' : undefined}
-                className="relative flex-shrink-0 w-20 h-20 rounded-[4px] overflow-hidden"
-                style={{
-                  background: 'var(--bg-inset)',
-                  border: isActive
-                    ? '1.5px solid var(--action-primary-bg)'
-                    : '0.5px solid var(--border)',
-                  cursor: 'pointer',
-                  padding: 0,
-                  opacity: isActive ? 1 : 0.85,
-                  transition: 'opacity 0.15s, border-color 0.15s',
-                }}
+                className="ld-thumb relative flex-shrink-0 w-20 h-20 overflow-hidden"
               >
                 <Image
                   src={img.url}
@@ -319,17 +303,7 @@ function VideoThumb({
       onClick={onSelect}
       aria-label="Show video"
       aria-current={active ? 'true' : undefined}
-      className="relative flex-shrink-0 w-20 h-20 rounded-[4px] overflow-hidden"
-      style={{
-        background: 'var(--bg-inset)',
-        border: active
-          ? '1.5px solid var(--action-primary-bg)'
-          : '0.5px solid var(--border)',
-        cursor: 'pointer',
-        padding: 0,
-        opacity: active ? 1 : 0.85,
-        transition: 'opacity 0.15s, border-color 0.15s',
-      }}
+      className="ld-thumb relative flex-shrink-0 w-20 h-20 overflow-hidden"
     >
       {live && !active ? (
         <video

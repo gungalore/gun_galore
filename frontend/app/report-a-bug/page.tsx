@@ -37,11 +37,11 @@ export default function ReportBugPage() {
   }, []);
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
-      <h1 className="text-xl font-semibold text-[var(--text-primary)]">
+    <div className="fg-support fg-report-page max-w-2xl mx-auto px-4 py-6">
+      <h1 className="fg-page-title fg-page-title--compact text-[var(--text-primary)]">
         {feedbackKindTitle(kind)}
       </h1>
-      <p className="text-sm text-[var(--text-secondary)] mt-1 mb-4">
+      <p className="fg-help-intro text-sm text-[var(--text-secondary)] mt-1 mb-4">
         {kind === 'bug'
           ? "Found something broken? Tell us what happened and we'll fix it."
           : 'Have an idea to make ALL Outdoor better? Tell us what you would like to see.'}

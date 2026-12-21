@@ -26,42 +26,22 @@ export default async function BrandsPage() {
   return (
     <main className="max-w-[var(--page-max)] mx-auto px-4 py-8">
       <BrowseRailShell>
-      <nav
-        aria-label="Breadcrumb"
-        className="text-sm mb-4 flex flex-wrap items-center gap-1.5"
-        style={{ color: 'var(--text-tertiary)' }}
-      >
-        <Link href="/" style={{ color: 'var(--text-tertiary)' }}>
+      <nav aria-label="Breadcrumb" className="fg-crumb">
+        <Link href="/">
           Home
         </Link>
         <span aria-hidden>/</span>
-        <span style={{ color: 'var(--text-secondary)' }}>Brands</span>
+        <span className="fg-crumb-current">Brands</span>
       </nav>
 
-      <h1
-        className="text-2xl sm:text-3xl"
-        style={{
-          color: 'var(--text-primary)',
-          fontWeight: 500,
-          letterSpacing: '-0.01em',
-        }}
-      >
-        Shop by brand
-      </h1>
-      <p className="text-sm mt-1" style={{ color: 'var(--text-tertiary)' }}>
+      <h1 className="fg-page-title">Shop by brand</h1>
+      <p className="fg-result-meta">
         {brands.length.toLocaleString('en-ZA')} brand
         {brands.length !== 1 ? 's' : ''} with listings right now
       </p>
 
       {brands.length === 0 ? (
-        <div
-          className="mt-8 rounded-[8px] p-8 text-center"
-          style={{
-            background: 'var(--bg-card)',
-            border: '0.5px solid var(--border)',
-            color: 'var(--text-tertiary)',
-          }}
-        >
+        <div className="mt-8 fg-card fg-card--compact fg-empty">
           No brands to show yet. Check back soon.
         </div>
       ) : (
@@ -70,22 +50,10 @@ export default async function BrandsPage() {
             <Link
               key={b.slug}
               href={`/brand/${b.slug}`}
-              className="rounded-[8px] px-4 py-3 flex items-center justify-between gap-2 transition-colors"
-              style={{
-                background: 'var(--bg-card)',
-                border: '0.5px solid var(--border)',
-              }}
+              className="fg-card fg-card--compact fg-brand-tile"
             >
-              <span
-                className="text-sm truncate"
-                style={{ color: 'var(--text-primary)', fontWeight: 500 }}
-              >
-                {b.label}
-              </span>
-              <span
-                className="text-xs shrink-0"
-                style={{ color: 'var(--text-tertiary)' }}
-              >
+              <span className="fg-brand-tile-name">{b.label}</span>
+              <span className="fg-brand-tile-count">
                 {b.count.toLocaleString('en-ZA')}
               </span>
             </Link>

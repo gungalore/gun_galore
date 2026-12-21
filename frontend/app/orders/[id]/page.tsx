@@ -388,15 +388,15 @@ export default function OrderDetailPage() {
 
   if (state === 'loading') {
     return (
-      <main className="max-w-xl mx-auto px-4 py-16 text-center">
+      <main className="gg-fg-order max-w-xl mx-auto px-4 py-16 text-center">
         <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>Loading your order…</p>
       </main>
     );
   }
   if (state === 'error' || !order) {
     return (
-      <main className="max-w-xl mx-auto px-4 py-16 text-center">
-        <h1 className="text-lg font-medium mb-2" style={{ color: 'var(--text-primary)' }}>Order not found</h1>
+      <main className="gg-fg-order max-w-xl mx-auto px-4 py-16 text-center">
+        <h1 className="fg-page-title fg-page-title--compact mb-3" style={{ color: 'var(--text-primary)' }}>Order not found</h1>
         <Link href="/my/orders" className="text-sm" style={{ color: 'var(--red)' }}>
           Back to my orders
         </Link>
@@ -424,13 +424,13 @@ export default function OrderDetailPage() {
         .map((line) => orderLineListingId(line))
         .filter(Boolean)}
     >
-      <main className="max-w-xl mx-auto px-4 py-8">
+      <main className="gg-fg-order max-w-xl mx-auto px-4 py-8">
         <PageReveal variant="slide-up">
-          <Link href="/my/orders" className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+          <Link href="/my/orders" className="gg-fg-back text-xs" style={{ color: 'var(--text-tertiary)' }}>
             ← My orders
           </Link>
-          <div className="flex items-center justify-between mt-2 mb-1 gap-2">
-            <h1 className="text-lg font-medium" style={{ color: 'var(--text-primary)' }}>
+          <div className="flex items-center justify-between mt-2 mb-2 gap-2 flex-wrap">
+            <h1 className="fg-page-title fg-page-title--compact" style={{ color: 'var(--text-primary)' }}>
               Order {orderReference(order)}
             </h1>
             <span
@@ -452,10 +452,7 @@ export default function OrderDetailPage() {
           </p>
 
           {notice && (
-            <p
-              className="text-xs rounded-[8px] p-3 mb-4"
-              style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)', lineHeight: 1.5 }}
-            >
+            <p className="gg-fg-banner gg-fg-banner--quiet px-4 py-3 mb-4 text-xs">
               {notice}
             </p>
           )}
@@ -468,10 +465,7 @@ export default function OrderDetailPage() {
           {/* Unpaid: the two order-level actions. Paid: no removal — the
               service refuses a line delete on a captured order. */}
           {unpaid && (
-            <div
-              className="rounded-[8px] p-4 mb-5"
-              style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-            >
+            <div className="fg-card fg-card--compact p-4 mb-5">
               <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
                 Payment not completed
               </p>
@@ -487,14 +481,7 @@ export default function OrderDetailPage() {
                     onClick={() => void resumePayment()}
                     disabled={busy != null}
                     aria-busy={busy === 'resume'}
-                    className="text-sm px-4 py-2 rounded-[6px]"
-                    style={{
-                      background: 'var(--action-primary-bg)',
-                      color: '#fff',
-                      fontWeight: 500,
-                      border: 'none',
-                      cursor: busy ? 'wait' : 'pointer',
-                    }}
+                    className="fg-button gg-fg-sm"
                   >
                     {busy === 'resume' ? 'Opening payment…' : 'Resume payment'}
                   </button>
@@ -505,14 +492,7 @@ export default function OrderDetailPage() {
                     onClick={() => void cancelOrder()}
                     disabled={busy != null}
                     aria-busy={busy === 'cancel'}
-                    className="text-sm px-4 py-2 rounded-[6px]"
-                    style={{
-                      background: 'transparent',
-                      color: 'var(--text-primary)',
-                      fontWeight: 500,
-                      border: '1px solid var(--border-visible)',
-                      cursor: busy ? 'wait' : 'pointer',
-                    }}
+                    className="fg-button fg-button--quiet gg-fg-sm"
                   >
                     {busy === 'cancel' ? 'Cancelling…' : 'Cancel order'}
                   </button>
@@ -530,8 +510,7 @@ export default function OrderDetailPage() {
           {sellerGroups.map((seller) => (
             <div
               key={seller.sellerId}
-              className="rounded-[8px] mb-4 overflow-hidden"
-              style={{ border: '0.5px solid var(--border)' }}
+              className="fg-card fg-card--compact mb-4 overflow-hidden"
             >
               <div
                 className="px-3 py-2 text-xs"
@@ -598,8 +577,7 @@ export default function OrderDetailPage() {
           {sellerlessRows.map((row) => (
             <div
               key={row.key}
-              className="rounded-[8px] mb-4 px-3 py-2 flex items-center justify-between text-xs"
-              style={{ border: '0.5px solid var(--border)', background: 'var(--bg-card)' }}
+              className="fg-card fg-card--compact mb-4 px-3 py-2 flex items-center justify-between text-xs"
             >
               <span style={{ color: 'var(--text-tertiary)' }}>{row.label}</span>
               <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
@@ -622,14 +600,8 @@ export default function OrderDetailPage() {
             page links back here instead of showing a second, per-line widget.
           */}
           {showsSellerRatingSection(order.sellers) ? (
-            <div
-              className="rounded-[8px] p-4 mb-5"
-              style={{
-                background: 'var(--bg-card)',
-                border: '0.5px solid var(--border)',
-              }}
-            >
-              <p className="text-sm font-medium mb-3" style={{ color: 'var(--text-primary)' }}>
+            <div className="fg-card fg-card--compact p-4 mb-5">
+              <p className="fg-section-title text-base mb-3" style={{ color: 'var(--text-primary)' }}>
                 Rate your sellers
               </p>
               <div className="space-y-4">
@@ -674,10 +646,7 @@ export default function OrderDetailPage() {
           ) : null}
 
           {/* Totals — ONE aggregate Platform Fee for the whole order. */}
-          <div
-            className="rounded-[8px] p-4"
-            style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-          >
+          <div className="fg-card fg-card--compact p-4">
             <div className="flex justify-between text-sm py-1">
               <span style={{ color: 'var(--text-tertiary)' }}>Items</span>
               <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>

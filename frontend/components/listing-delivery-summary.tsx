@@ -60,32 +60,12 @@ export function ListingDeliverySummary({
   return (
     <section
       aria-label="Delivery and handover"
-      className="rounded-[6px] mb-4"
-      style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-visible)',
-      }}
+      className="ld-card ld-delivery mb-4"
     >
-      <div className="flex items-center justify-between px-3 pt-2.5 pb-1.5">
-        <p
-          className="text-[11px] uppercase"
-          style={{
-            color: 'var(--text-tertiary)',
-            letterSpacing: '0.08em',
-            fontWeight: 600,
-          }}
-        >
-          Delivery
-        </p>
+      <div className="ld-delivery-head">
+        <p className="ld-title">Delivery</p>
         {isFirearm && (
-          <a
-            href="/members/regulated-items"
-            className="text-[11px]"
-            style={{
-              color: 'var(--text-secondary)',
-              textDecoration: 'underline',
-            }}
-          >
+          <a href="/members/regulated-items" className="ld-inline-link">
             How it works
           </a>
         )}
@@ -94,7 +74,7 @@ export function ListingDeliverySummary({
       <div
         role="radiogroup"
         aria-label="Delivery method"
-        className="grid grid-cols-2 gap-2 px-3 pb-2"
+        className="ld-choice-grid"
       >
         {options.map((option) => {
           const active = selected === option.method;
@@ -106,26 +86,18 @@ export function ListingDeliverySummary({
               aria-checked={active}
               onClick={() => choose(option.method)}
               title={option.description}
-              className="rounded-[6px] px-2.5 py-2 text-center text-[12.5px]"
-              style={{
-                background: active ? 'var(--red-wash)' : 'var(--bg-inset)',
-                border: `1px solid ${active ? 'var(--red)' : 'var(--border)'}`,
-                color: 'var(--text-primary)',
-                fontWeight: active ? 600 : 500,
-              }}
+              className="ld-choice gg-press"
             >
-              {option.label}
+              <span className="ld-choice-label">{option.label}</span>
+              <span aria-hidden className="ld-choice-check">
+                ✓
+              </span>
             </button>
           );
         })}
       </div>
 
-      <p
-        className="px-3 pb-2.5 text-[11px]"
-        style={{ color: 'var(--text-tertiary)', lineHeight: 1.4 }}
-      >
-        We&apos;ll use this at checkout.
-      </p>
+      <p className="ld-delivery-note">We&apos;ll use this at checkout.</p>
     </section>
   );
 }

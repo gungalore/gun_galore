@@ -7,18 +7,6 @@ import { authErrorMessage } from '@/lib/auth-error';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
-const field: React.CSSProperties = {
-  width: '100%',
-  padding: '10px 12px',
-  borderRadius: 6,
-  border: '0.5px solid var(--border)',
-  background: 'var(--field-bg)',
-  color: 'var(--text-primary)',
-  fontSize: 20,
-  letterSpacing: '0.35em',
-  textAlign: 'center',
-};
-
 /** The code lives five minutes at the provider; nudge before it lapses. */
 const RESEND_COOLDOWN_S = 60;
 
@@ -100,13 +88,14 @@ export function VerifyEmailForm() {
   }
 
   return (
-    <form onSubmit={submit} className="w-full max-w-sm flex flex-col gap-3">
-      <p className="text-sm text-center" style={{ color: 'var(--text-primary)' }}>
+    <form onSubmit={submit} className="fg-auth-form">
+      <h1 className="fg-page-title fg-page-title--compact">Verify your email</h1>
+      <p className="fg-auth-lead" style={{ marginBottom: 0 }}>
         Enter the 6-digit code we emailed to
       </p>
       <p
-        className="text-sm text-center -mt-2 mb-1"
-        style={{ color: 'var(--text-secondary)' }}
+        className="fg-auth-lead"
+        style={{ marginTop: -10, marginBottom: 4, color: 'var(--text-primary)' }}
       >
         {email || 'your address'}
       </p>
@@ -118,17 +107,17 @@ export function VerifyEmailForm() {
         required
         value={code}
         onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-        style={field}
+        className="fg-otp-input"
         aria-label="Verification code"
       />
 
       {error && (
-        <p className="text-xs text-center" style={{ color: 'var(--red)' }} role="alert">
+        <p className="fg-auth-error" role="alert">
           {error}
         </p>
       )}
       {note && (
-        <p className="text-xs text-center" style={{ color: 'var(--text-tertiary)' }}>
+        <p className="fg-auth-notice">
           {note}
         </p>
       )}
@@ -136,13 +125,7 @@ export function VerifyEmailForm() {
       <button
         type="submit"
         disabled={busy || code.length < 4}
-        className="w-full py-2.5 rounded-[6px] text-sm"
-        style={{
-          background: 'var(--action-primary-bg)',
-          color: '#fff',
-          border: 'none',
-          opacity: busy || code.length < 4 ? 0.6 : 1,
-        }}
+        className="fg-button w-full"
       >
         {busy ? 'Checking…' : 'Verify'}
       </button>
@@ -151,12 +134,8 @@ export function VerifyEmailForm() {
         type="button"
         onClick={resend}
         disabled={cooldown > 0}
-        className="text-xs py-1"
-        style={{
-          background: 'none',
-          border: 'none',
-          color: cooldown > 0 ? 'var(--text-faint)' : 'var(--text-tertiary)',
-        }}
+        className="fg-linkbtn"
+        style={{ alignSelf: 'center' }}
       >
         {cooldown > 0 ? `Send a new code in ${cooldown}s` : 'Send a new code'}
       </button>

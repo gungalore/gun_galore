@@ -136,7 +136,7 @@ export default function DocumentRow({
         onClick={() => onSelect(row.id)}
         aria-current={row.id === selectedId ? 'true' : undefined}
         data-name-card
-        className="grid w-full min-h-[44px] grid-cols-[minmax(0,1fr)_112px] items-center gap-3 rounded-[6px] px-3 py-2.5 text-left hover:bg-[var(--bg-card-hover)] sm:grid-cols-[minmax(0,1fr)_108px_112px_124px]"
+        className="dc-row grid w-full min-h-[44px] grid-cols-[minmax(0,1fr)_112px] items-center gap-3 rounded-[6px] px-3 py-2.5 text-left hover:bg-[var(--bg-card-hover)] sm:grid-cols-[minmax(0,1fr)_108px_112px_124px]"
         style={{
           background:
             row.id === selectedId ? 'var(--bg-inset)' : 'transparent',
@@ -145,7 +145,7 @@ export default function DocumentRow({
         }}
       >
         <span className="min-w-0">
-          <FullName className="text-[13.5px] font-medium">
+          <FullName className="dc-row-name text-[13.5px] font-medium">
             {rowName(row, section)}
           </FullName>
           {row.otherSide && (
@@ -207,7 +207,7 @@ export default function DocumentRow({
 
         {/* State carries a word, never only a colour. */}
         <span
-          className="justify-self-start rounded-full px-2.5 py-1 text-[11px] font-medium"
+          className="dc-row-status justify-self-start rounded-full px-2.5 py-1 text-[11px] font-medium"
           style={{
             color: tone.colour,
             background: tone.wash,
@@ -229,7 +229,7 @@ export default function DocumentRow({
           type="button"
           onClick={() => onSelect(c.id)}
           aria-current={c.id === selectedId ? 'true' : undefined}
-          className="ml-9 flex min-h-[44px] w-[calc(100%-2.25rem)] items-center rounded-[6px] border-l-2 border-[var(--border-divider)] px-3 text-left text-[11.5px] text-[var(--text-tertiary-on-card)] hover:bg-[var(--bg-card-hover)]"
+          className="dc-row-copy ml-9 flex min-h-[44px] w-[calc(100%-2.25rem)] items-center rounded-[6px] border-l-2 border-[var(--border-divider)] px-3 text-left text-[11.5px] text-[var(--text-tertiary-on-card)] hover:bg-[var(--bg-card-hover)]"
           style={{
             background: c.id === selectedId ? 'var(--bg-inset)' : 'transparent',
           }}

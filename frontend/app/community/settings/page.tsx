@@ -28,7 +28,7 @@ export default async function FeedPreferencesPage() {
         ← Back to the feed
       </Link>
       <h1
-        className="text-xl font-medium mb-5"
+        className="fg-page-title fg-page-title--compact mb-5"
         style={{ color: 'var(--text-primary)' }}
       >
         Feed preferences

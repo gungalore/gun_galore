@@ -68,12 +68,12 @@ export default function PhoneCapturePage() {
 
   if (invalid) {
     return (
-      <main className="min-h-dvh flex items-center justify-center px-6 text-center">
-        <div>
-          <h1 className="text-lg font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>
+      <main className="fg-auth fg-task">
+        <div className="fg-auth-card fg-auth-card--center fg-state-card">
+          <h1 className="mb-2">
             This link has expired
           </h1>
-          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+          <p className="fg-state-body">
             Ask the desktop to show a new code.
           </p>
         </div>
@@ -82,7 +82,7 @@ export default function PhoneCapturePage() {
   }
 
   return (
-    <main className="min-h-dvh px-4 py-6" style={{ maxWidth: 520, margin: '0 auto' }}>
+    <main className="fg-task min-h-dvh px-4 py-6" style={{ maxWidth: 520, margin: '0 auto' }}>
       <h1 className="text-lg font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
         Add photos
       </h1>
@@ -112,13 +112,8 @@ export default function PhoneCapturePage() {
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={busy || (state?.slotsRemaining ?? 0) <= 0}
-        className="w-full rounded-[10px] py-4 text-sm font-semibold mb-4"
-        style={{
-          background: (state?.slotsRemaining ?? 0) <= 0 ? 'var(--bg-inset)' : 'var(--action-primary-bg)',
-          color: (state?.slotsRemaining ?? 0) <= 0 ? 'var(--text-tertiary)' : '#fff',
-          border: 'none',
-          cursor: busy ? 'wait' : 'pointer',
-        }}
+        className="fg-button w-full mb-4"
+        style={{ minHeight: 52 }}
       >
         {busy ? 'Uploading...' : 'Take or choose a photo'}
       </button>

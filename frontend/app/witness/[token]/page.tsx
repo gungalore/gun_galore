@@ -234,7 +234,7 @@ export default function WitnessPage({
     <Shell>
       <WitnessStepper steps={STEPS} current={step} />
 
-      <div className="rounded border border-[var(--border)] bg-[var(--bg-card)] p-4 sm:p-6">
+      <div>
         {error && (
           <p
             role="alert"
@@ -646,8 +646,8 @@ function Shell({ children }: { children: React.ReactNode }) {
           </p>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:py-10">
-        {children}
+      <main className="fg-task mx-auto w-full max-w-2xl px-4 py-6 sm:py-10">
+        <div className="fg-task-card">{children}</div>
       </main>
       <footer className="mx-auto w-full max-w-2xl px-4 pb-10 text-xs text-[var(--text-secondary)]">
         <p>

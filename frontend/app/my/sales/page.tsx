@@ -38,7 +38,7 @@ export default async function MySalesPage() {
     return (
       <Link
         href={`/transactions/${tx.id}`}
-        className="flex items-center gap-4 p-4 rounded-[8px] transition-colors"
+        className="fg-m-row flex items-center gap-4 p-4 rounded-[8px] transition-colors"
         style={{
           background: 'var(--bg-card)',
           border: '0.5px solid var(--border)',
@@ -68,11 +68,11 @@ export default async function MySalesPage() {
           <p className="text-xs mb-0.5" style={{ color: 'var(--text-tertiary)' }}>
             Payout
           </p>
-          <p className="font-medium text-sm" style={{ color: 'var(--text-primary)' }}>
+          <p className="fg-m-amount font-medium text-sm" style={{ color: 'var(--text-primary)' }}>
             R{(tx.sellerPayout / 100).toLocaleString('en-ZA', { minimumFractionDigits: 2 })}
           </p>
           <span
-            className="text-xs px-2 py-0.5 rounded-full"
+            className="fg-m-pill"
             title={
               paymentStatusHint(tx.paymentStatus, tx.shippingMethod) ??
               status.hint ??
@@ -91,29 +91,29 @@ export default async function MySalesPage() {
   }
 
   return (
-    <main className="max-w-[var(--page-max)] mx-auto px-4 py-6">
+    <main className="fg-member max-w-[var(--page-max)] mx-auto px-4 py-6">
       <PageReveal variant="slide-up">
-      <h1 data-reveal className="text-xl font-medium mb-6" style={{ color: 'var(--text-primary)' }}>
+      <h1 data-reveal className="fg-page-title fg-page-title--compact mb-6" style={{ color: 'var(--text-primary)' }}>
         My Sales
       </h1>
 
       {transactions.length === 0 ? (
         <div
           data-reveal
-          className="rounded-[8px] py-12 px-6 text-center"
+          className="fg-m-state rounded-[8px] py-12 px-6 text-center"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px dashed var(--border)',
           }}
         >
           <p
-            className="text-base mb-2"
+            className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
             No sales yet
           </p>
           <p
-            className="text-sm mb-5"
+            className="fg-m-state-body text-sm mb-5"
             style={{ color: 'var(--text-tertiary)' }}
           >
             Once a buyer pays for one of your listings, the sale lands
@@ -122,7 +122,7 @@ export default async function MySalesPage() {
           <div className="flex gap-2 justify-center flex-wrap">
             <Link
               href="/listings/new"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button"
               style={{
                 background: 'var(--action-primary-bg)',
                 color: '#fff',
@@ -134,7 +134,7 @@ export default async function MySalesPage() {
             </Link>
             <Link
               href="/my/listings"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button fg-button--secondary"
               style={{
                 background: 'var(--bg-inset)',
                 color: 'var(--text-secondary)',
@@ -150,7 +150,7 @@ export default async function MySalesPage() {
         <div data-reveal className="space-y-6">
           {pending.length > 0 && (
             <div>
-              <p className="text-xs uppercase tracking-wider mb-3" style={{ color: 'var(--text-tertiary)' }}>
+              <p className="fg-m-card-title text-xs uppercase tracking-wider mb-3" style={{ color: 'var(--text-tertiary)' }}>
                 Active ({pending.length})
               </p>
               <div className="space-y-2">
@@ -160,7 +160,7 @@ export default async function MySalesPage() {
           )}
           {completed.length > 0 && (
             <div>
-              <p className="text-xs uppercase tracking-wider mb-3" style={{ color: 'var(--text-tertiary)' }}>
+              <p className="fg-m-card-title text-xs uppercase tracking-wider mb-3" style={{ color: 'var(--text-tertiary)' }}>
                 Completed ({completed.length})
               </p>
               <div className="space-y-2">

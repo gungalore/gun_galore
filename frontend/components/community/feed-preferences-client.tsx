@@ -82,7 +82,7 @@ export function FeedPreferencesClient() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="fg-prefs flex flex-col gap-6">
       <section>
         <h2
           className="text-[15px] font-medium mb-2"

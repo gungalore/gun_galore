@@ -29,7 +29,7 @@ export default async function CommunityPage() {
       style={{ maxWidth: 'var(--content-max)' }}
     >
       <h1
-        className="text-xl font-medium mb-4"
+        className="fg-page-title mb-4"
         style={{ color: 'var(--text-primary)' }}
       >
         Community

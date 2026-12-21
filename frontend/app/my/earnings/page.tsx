@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../../lib/auth';
@@ -128,9 +128,9 @@ export default function EarningsPage() {
   const maxGmv = Math.max(1, ...(analytics?.timeSeries.map((p) => p.gmvCents) ?? [1]));
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
+    <div className="fg-member max-w-4xl mx-auto px-4 py-6 space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h1 className="text-xl font-semibold text-[var(--text-primary)]">Earnings &amp; insights</h1>
+        <h1 className="fg-page-title fg-page-title--compact text-xl font-semibold text-[var(--text-primary)]">Earnings &amp; insights</h1>
         <select
           aria-label="Period"
           value={period}
@@ -160,8 +160,8 @@ export default function EarningsPage() {
       )}
 
       {analytics && analytics.timeSeries.length > 0 && (
-        <div className="rounded-lg border border-[var(--border)] p-4">
-          <p className="text-xs uppercase tracking-wider text-[var(--text-tertiary)] mb-3">
+        <div className="fg-m-card rounded-lg border border-[var(--border)] p-4">
+          <p className="fg-m-label text-xs uppercase tracking-wider text-[var(--text-tertiary)] mb-3">
             Revenue (released sales)
           </p>
           <div className="flex items-end gap-1 h-28">
@@ -185,10 +185,10 @@ export default function EarningsPage() {
           metric — only money + listing counts, which are real. */}
 
       {statement && (
-        <div className="rounded-lg border border-[var(--border)] overflow-hidden">
+        <div className="fg-m-card rounded-lg border border-[var(--border)] overflow-hidden">
           <div className="flex items-center justify-between p-4 border-b border-[var(--border)]">
             <div>
-              <p className="text-sm font-medium text-[var(--text-primary)]">Payout statement</p>
+              <p className="fg-m-card-title text-sm font-medium text-[var(--text-primary)]">Payout statement</p>
               <p className="text-xs text-[var(--text-tertiary)]">
                 Last 90 days · {statement.summary.orderCount} released ·{' '}
                 {rand(statement.summary.netPayout)} net
@@ -197,7 +197,7 @@ export default function EarningsPage() {
             <button
               type="button"
               onClick={downloadCsv}
-              className="text-sm px-3 py-1.5 rounded-md border border-[var(--border)] text-[var(--text-secondary)]"
+              className="fg-button fg-button--secondary fg-button--sm border border-[var(--border)] text-[var(--text-secondary)]"
             >
               Download CSV
             </button>
@@ -253,7 +253,7 @@ export default function EarningsPage() {
                         <button
                           type="button"
                           onClick={() => void downloadRemittance(o.id, o.reference)}
-                          className="text-xs px-2 py-1 rounded-md border border-[var(--border)] text-[var(--text-secondary)]"
+                          className="fg-button fg-button--quiet fg-button--sm border border-[var(--border)] text-[var(--text-secondary)]"
                           title="Download the remittance advice for your bank records"
                         >
                           PDF
@@ -282,10 +282,10 @@ export default function EarningsPage() {
 
 function Kpi({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="rounded-lg border border-[var(--border)] p-3">
-      <p className="text-xs text-[var(--text-tertiary)]">{label}</p>
+    <div className="fg-m-card rounded-lg border border-[var(--border)] p-3">
+      <p className="fg-m-label text-xs text-[var(--text-tertiary)]">{label}</p>
       <p
-        className="text-lg font-semibold mt-0.5"
+        className="fg-m-amount text-lg font-semibold mt-0.5"
         style={{ color: accent ? 'var(--red)' : 'var(--text-primary)' }}
       >
         {value}

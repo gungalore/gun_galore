@@ -731,6 +731,8 @@ const MANUAL_ADDRESS_FIELDS: {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto w-full max-w-md px-4 py-8">{children}</main>
+    <main className="fg-task mx-auto w-full max-w-md px-4 py-8">
+      <div className="fg-task-card">{children}</div>
+    </main>
   );
 }

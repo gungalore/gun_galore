@@ -751,7 +751,7 @@ export function PostComposer({
   if (open && notice) {
     return (
       <div
-        className="gg-tile rounded-[8px] p-4"
+        className="fg-composer fg-composer--notice gg-tile rounded-[8px] p-4"
         style={{
           background: 'var(--bg-card)',
           border: '0.5px solid var(--border)',
@@ -767,7 +767,7 @@ export function PostComposer({
               setNotice(null);
               setOpen(false);
             }}
-            className="gg-press px-4 py-2 rounded-[6px] text-[13px]"
+            className="gg-press fg-button fg-button--quiet px-4 py-2 rounded-[6px] text-[13px]"
             style={{
               background: 'var(--bg-card)',
               border: '0.5px solid var(--border)',
@@ -794,7 +794,7 @@ export function PostComposer({
 
   return (
     <div
-      className="gg-tile rounded-[8px] p-4"
+      className="fg-composer gg-tile rounded-[8px] p-4"
       style={{
         background: 'var(--bg-card)',
         border: '0.5px solid var(--border)',
@@ -924,7 +924,7 @@ export function PostComposer({
           onClick={() => setDetailsOpen((v) => !v)}
           disabled={busy}
           aria-expanded={detailsOpen}
-          className="gg-press px-3 py-1.5 rounded-[6px] text-[12px]"
+          className="gg-press fg-chip fg-composer-details px-3 py-1.5 rounded-[6px] text-[12px]"
           style={{
             background: 'var(--bg-inset)',
             border: '1px solid var(--border-visible)',
@@ -1121,7 +1121,7 @@ export function PostComposer({
           type="button"
           onClick={() => setOpen(false)}
           disabled={busy}
-          className="gg-press px-4 py-2 rounded-[6px] text-[13px]"
+          className="gg-press fg-button fg-button--quiet px-4 py-2 rounded-[6px] text-[13px]"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px solid var(--border)',
@@ -1134,7 +1134,7 @@ export function PostComposer({
           type="button"
           onClick={submit}
           disabled={!canPost}
-          className="gg-press px-4 py-2 rounded-[6px] text-[13px] font-medium"
+          className="gg-press fg-button fg-composer-post px-4 py-2 rounded-[6px] text-[13px] font-medium"
           style={{
             background: 'var(--action-primary-bg)',
             color: '#fff',

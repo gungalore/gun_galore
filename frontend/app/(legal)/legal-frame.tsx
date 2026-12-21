@@ -10,10 +10,11 @@ interface Props {
 export function LegalDocHeader({ title, lastUpdated }: Props) {
   return (
     <>
-      <h1 style={{ fontSize: 28, fontWeight: 500, marginBottom: 8 }}>
+      <h1 className="fg-page-title" style={{ marginBottom: 8 }}>
         {title}
       </h1>
       <p
+        className="fg-legal-updated"
         style={{
           color: 'var(--text-tertiary)',
           fontSize: 13,

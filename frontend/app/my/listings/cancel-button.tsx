@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -89,7 +89,7 @@ export default function CancelButton({ listingId }: { listingId: string }) {
     return (
       <button
         onClick={openConfirm}
-        className="px-2.5 py-1 rounded text-xs"
+        className="fg-button fg-button--danger fg-button--sm"
         style={{ background: 'transparent', color: 'var(--danger-edge)', border: '1.5px solid var(--danger-edge)' }}
       >
         Cancel
@@ -196,13 +196,7 @@ export default function CancelButton({ listingId }: { listingId: string }) {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="flex-1 py-2 rounded text-sm"
-              style={{
-                background: 'var(--bg-inset)',
-                color: 'var(--text-secondary)',
-                border: '1px solid var(--border-visible)',
-                cursor: 'pointer',
-              }}
+              className="fg-button fg-button--secondary fg-button--sm flex-1 py-2 rounded text-sm"
             >
               {loadingSummary ? 'Close' : 'Got it'}
             </button>
@@ -212,7 +206,7 @@ export default function CancelButton({ listingId }: { listingId: string }) {
                 type="button"
                 onClick={() => setOpen(false)}
                 disabled={busy}
-                className="flex-1 py-2 rounded text-sm"
+                className="fg-button fg-button--secondary fg-button--sm flex-1 py-2 rounded text-sm"
                 style={{
                   background: 'var(--bg-inset)',
                   color: 'var(--text-secondary)',
@@ -226,7 +220,7 @@ export default function CancelButton({ listingId }: { listingId: string }) {
                 type="button"
                 onClick={handleCancel}
                 disabled={busy}
-                className="flex-1 py-2 rounded text-sm font-medium"
+                className="fg-button fg-button--danger-solid fg-button--sm flex-1 py-2 rounded text-sm font-medium"
                 style={{
                   background: busy ? 'var(--bg-inset)' : 'var(--danger-fill)',
                   color: busy ? 'var(--text-tertiary)' : 'var(--danger-ink)',

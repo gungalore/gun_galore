@@ -194,7 +194,7 @@ function ActionRequiredCard({
   if (items.length === 0) {
     return (
       <div
-        className="rounded-[10px] px-4 py-3 mb-6 flex items-center gap-3"
+        className="fg-m-card rounded-[10px] px-4 py-3 mb-6 flex items-center gap-3"
         style={{
           background: 'var(--bg-card)',
           border: '0.5px solid var(--border)',
@@ -221,7 +221,7 @@ function ActionRequiredCard({
         </p>
         <Link
           href="/notifications"
-          className="text-xs ml-auto"
+          className="fg-m-link text-xs ml-auto"
           style={{ color: 'var(--text-tertiary)', textDecoration: 'none' }}
         >
           View notifications →
@@ -233,7 +233,7 @@ function ActionRequiredCard({
   return (
     <section
       aria-labelledby="action-required-title"
-      className="rounded-[10px] overflow-hidden mb-6"
+      className="fg-m-card rounded-[10px] overflow-hidden mb-6"
       style={{
         background: 'var(--bg-card)',
         border: '0.5px solid var(--red)',
@@ -258,7 +258,7 @@ function ActionRequiredCard({
         />
         <h2
           id="action-required-title"
-          className="text-sm"
+          className="fg-m-card-title text-sm"
           style={{ margin: 0, fontWeight: 600, color: 'var(--text-primary)' }}
         >
           Action required
@@ -271,7 +271,7 @@ function ActionRequiredCard({
         </span>
         <Link
           href="/notifications"
-          className="text-xs ml-auto"
+          className="fg-m-link text-xs ml-auto"
           style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}
         >
           View all{total > items.length ? ` (${total})` : ''} →
@@ -283,7 +283,7 @@ function ActionRequiredCard({
           <Link
             key={item.id}
             href={item.url ?? '/notifications'}
-            className="flex items-center gap-3"
+            className="fg-m-rowlink flex items-center gap-3"
             style={{
               padding: '11px 16px',
               textDecoration: 'none',
@@ -413,10 +413,10 @@ export default async function AccountPage() {
 
   return (
     <>
-      <main className="max-w-[var(--content-max)] mx-auto px-4 py-8">
+      <main className="fg-member max-w-[var(--content-max)] mx-auto px-4 py-8">
         {/* Identity header card */}
         <div
-          className="rounded-[10px] p-5 mb-6 flex items-center gap-4 flex-wrap"
+          className="fg-m-card rounded-[10px] p-5 mb-6 flex items-center gap-4 flex-wrap"
           style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
         >
           <div
@@ -442,6 +442,12 @@ export default async function AccountPage() {
             )}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
+            {/* The username is NOT the page title any more (the global h1
+                masthead was removed) — it is the identity line, so it stays
+                small. The eyebrow carries the editorial voice instead. */}
+            <p className="fg-eyebrow" style={{ marginBottom: 4 }}>
+              Account
+            </p>
             <h1 className="text-lg" style={{ color: 'var(--text-primary)', fontWeight: 500, margin: 0 }}>
               {username}
             </h1>
@@ -451,7 +457,7 @@ export default async function AccountPage() {
                   outage (that reads as a broken account, not a broken fetch). */}
               {!identityUnknown && (
                 <span
-                  className="text-xs px-2 py-0.5 rounded-[4px]"
+                  className="fg-m-pill"
                   style={{
                     color: kyc.colour,
                     background: 'var(--bg-inset)',
@@ -487,7 +493,7 @@ export default async function AccountPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <Link
               href="/profile"
-              className="text-sm px-3 py-2 rounded-[6px]"
+              className="fg-button fg-button--secondary fg-button--sm"
               style={{
                 color: 'var(--text-secondary)',
                 background: 'var(--bg-inset)',
@@ -499,7 +505,7 @@ export default async function AccountPage() {
             </Link>
             <Link
               href="/profile/edit"
-              className="text-sm px-3 py-2 rounded-[6px]"
+              className="fg-button fg-button--sm"
               style={{
                 color: '#fff',
                 background: 'var(--action-primary-bg)',
@@ -555,11 +561,11 @@ export default async function AccountPage() {
               {ACCOUNT_GROUPS.map((group) => (
                 <div
                   key={group.title}
-                  className="gg-tile rounded-[10px] overflow-hidden"
+                  className="fg-m-card gg-tile rounded-[10px] overflow-hidden"
                   style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
                 >
                   <p
-                    className="text-xs uppercase"
+                    className="fg-m-card-title text-xs uppercase"
                     style={{
                       color: 'var(--text-tertiary)',
                       letterSpacing: '0.06em',
@@ -576,7 +582,7 @@ export default async function AccountPage() {
                       <Link
                         key={item.href}
                         href={item.href}
-                        className="flex items-center gap-3"
+                        className="fg-m-rowlink flex items-center gap-3"
                         style={{
                           padding: '11px 16px',
                           fontSize: 14,
@@ -631,7 +637,7 @@ export default async function AccountPage() {
                   card grid with no card around it. Verified on the live site
                   before this wrapper existed. */}
               <div
-                className="gg-tile rounded-[10px] overflow-hidden"
+                className="fg-m-card gg-tile rounded-[10px] overflow-hidden"
                 style={{
                   background: 'var(--bg-card)',
                   border: '0.5px solid var(--border)',
@@ -646,7 +652,7 @@ export default async function AccountPage() {
                 }}
               >
                 <p
-                  className="text-xs uppercase"
+                  className="fg-m-card-title text-xs uppercase"
                   style={{
                     color: 'var(--text-tertiary)',
                     letterSpacing: '0.06em',

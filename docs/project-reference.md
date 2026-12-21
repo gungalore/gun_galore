@@ -1576,6 +1576,45 @@ The canonical token source is **`frontend/app/globals.css`**, which carries the
 rationale inline. The old dark theme and the "Claude Design handoff mockup" are
 both retired.
 
+**Field Guide skin (updated 2026-12-21).** `frontend/app/field-guide.css` is
+imported after `globals.css` and selected by `data-design="field-guide"` on
+`<html>`. It carries the visual language learned from the create-listing flow
+into the customer-facing site. Scope excludes `.admin-os` (admin has its own
+CSS), `.sell-flow` (the reference flow keeps its scoped styles) and the vendored
+scanner. The palette stays the canonical `globals.css` token set; Field Guide
+only adds shape, density and hierarchy tokens:
+
+- Radii: feature sheets 30px (`--fg-radius-feature`), comfortable cards 30px
+  (`--fg-radius-card`), panels 24px (`--fg-radius-panel`), compact cards 20px
+  (`--fg-radius-compact`), controls/fields 15px (`--fg-radius-control`), thumbs
+  12px (`--fg-radius-thumb`). 999px is for genuine chips/badges, not cards.
+- **Editorial type is opt-in.** A bare `<h1>` is often a username, wizard step
+  or receipt title; never force every customer `h1` into a masthead. Apply
+  `.fg-page-title` to true landing/editorial page titles and
+  `.fg-page-title.fg-page-title--compact` to account, checkout, auth and task
+  titles. Use `.fg-section-title` for card/section headings. These classes use
+  `!important` only to beat old inline page-title styles. Bare `h1`/`h2` keep
+  their semantic heading level and component scale.
+- Shared primitives: `.fg-card` (+ `.fg-card--compact`), `.fg-panel`,
+  `.fg-button` (+ `--secondary`, `--quiet`), `.fg-choice` (with
+  `aria-checked='true'` / `aria-selected='true'` selected state), `.fg-chip`,
+  `.fg-prose`, `.fg-eyebrow`, `.fg-lead`, `.fg-accent`. New or migrated UI
+  should use these, not copy the 1,600 lines of `sell-flow.css`.
+- The old blanket `.gg-tile` override is a **temporary compatibility layer**;
+  it must not be the reason new components look rounded. Migrate components to
+  explicit Field Guide card classes and remove the catch-all once done.
+- Work is split by surface sheet imported after `field-guide.css`:
+  `field-guide-chrome.css`, `-discovery.css`, `-commerce.css`, `-member.css`,
+  `-armory.css`, `-community.css`, `-auth.css`. Keep rules prefix-scoped and
+  token-driven; route-specific CSS (`sell-flow.css`, `listing-detail.css`) is
+  only for composition that truly belongs to that route. Dark-mode overrides
+  go through the existing `data-theme='dark'` tokens.
+- Animation/help media brief: any code-rendered instructional animation must
+  follow `docs/design/animations/ANIMATION-BRIEF-TEMPLATE.md` (source map,
+  real-UI capture, golden-frame verification and hand-back report).
+  Rollout status and authenticated-screenshot caveats:
+  `docs/design/FIELD-GUIDE-ROLLOUT.md`.
+
 - **A first visit opens LIGHT** (operator, 2026-12-07). With no `gg-theme`
   stored, the pre-paint script in `app/layout.tsx` and `lib/use-theme.ts`
   resolve `light` — NOT the OS theme. `System` remains an explicit option the

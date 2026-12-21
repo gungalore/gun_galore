@@ -131,9 +131,9 @@ const CHECKLISTS: { title: string; points: string[] }[] = [
 
 export default function ConditionGuidePage() {
   return (
-    <main className="max-w-[760px] mx-auto px-4 py-10">
+    <main className="fg-help fg-condition-page max-w-[760px] mx-auto px-4 py-10">
       <h1
-        className="text-3xl"
+        className="fg-page-title"
         style={{
           color: 'var(--text-primary)',
           fontWeight: 500,
@@ -143,7 +143,7 @@ export default function ConditionGuidePage() {
         Condition guide
       </h1>
       <p
-        className="text-sm mt-2"
+        className="fg-help-intro text-sm mt-2"
         style={{ color: 'var(--text-tertiary)', lineHeight: 1.6 }}
       >
         Buyers here are buying sight-unseen, so a condition grade is a promise.
@@ -153,12 +153,12 @@ export default function ConditionGuidePage() {
         <strong>Good</strong> that arrives and disappoints.
       </p>
 
-      <div className="mt-8 flex flex-col gap-4">
+      <div className="fg-grade-list mt-8 flex flex-col gap-4">
         {GRADES.map((g) => (
           <section
             key={g.code}
             id={g.code.toLowerCase()}
-            className="rounded-[10px] p-5"
+            className="fg-card fg-grade-card rounded-[10px] p-5"
             style={{
               background: 'var(--bg-card)',
               border: '0.5px solid var(--border)',
@@ -178,7 +178,7 @@ export default function ConditionGuidePage() {
             </p>
 
             <p
-              className="text-xs mt-4 mb-1"
+              className="fg-kicker text-xs mt-4 mb-1"
               style={{
                 color: 'var(--text-tertiary)',
                 fontWeight: 600,
@@ -214,7 +214,7 @@ export default function ConditionGuidePage() {
       </div>
 
       <h2
-        className="text-xl mt-10"
+        className="fg-section-title text-xl mt-10"
         style={{ color: 'var(--text-primary)', fontWeight: 600 }}
       >
         Check these before you grade
@@ -223,11 +223,11 @@ export default function ConditionGuidePage() {
         Two minutes here saves a dispute later.
       </p>
 
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="fg-checklist mt-4 flex flex-col gap-3">
         {CHECKLISTS.map((c) => (
           <section
             key={c.title}
-            className="rounded-[10px] p-5"
+            className="fg-check-card rounded-[10px] p-5"
             style={{
               background: 'var(--bg-inset)',
               border: '0.5px solid var(--border)',
@@ -272,7 +272,7 @@ export default function ConditionGuidePage() {
       </p>
 
       <div
-        className="rounded-[10px] p-5 mt-6"
+        className="fg-callout rounded-[10px] p-5 mt-6"
         style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
       >
         <h2

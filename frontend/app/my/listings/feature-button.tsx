@@ -77,7 +77,11 @@ export default function FeatureButton({ listingId }: { listingId: string }) {
           ? 'Remove from the community feed'
           : 'Promote this listing in the community feed'
       }
-      className="text-xs px-2 py-1 rounded-[6px]"
+      className={
+        on
+          ? 'fg-button fg-button--sm'
+          : 'fg-button fg-button--quiet fg-button--sm'
+      }
       style={{
         background: on ? 'var(--action-primary-bg)' : 'var(--bg-inset)',
         color: on ? '#fff' : 'var(--red)',

@@ -70,9 +70,9 @@ interface KycStatus {
 const POLL_MS = 5000;
 
 const card: React.CSSProperties = {
-  background: 'var(--bg-card)',
-  border: '0.5px solid var(--border)',
-  borderRadius: 8,
+  background: 'var(--fg-paper)',
+  border: '1.5px solid var(--border)',
+  borderRadius: 20,
 };
 const field: React.CSSProperties = {
   width: '100%',
@@ -85,12 +85,15 @@ const field: React.CSSProperties = {
 };
 const primary: React.CSSProperties = {
   width: '100%',
-  padding: '11px 14px',
-  borderRadius: 6,
+  padding: '12px 16px',
+  borderRadius: 15,
   background: 'var(--action-primary-bg)',
-  color: '#fff',
+  color: 'var(--action-primary-ink)',
   border: 'none',
   fontSize: 15,
+  fontWeight: 600,
+  minHeight: 44,
+  cursor: 'pointer',
 };
 
 export default function KycVerifyPage() {
@@ -311,7 +314,7 @@ export default function KycVerifyPage() {
   // fetched or shown on this branch.
   if (returned && !actionToken && isLoaded && !isSignedIn) {
     return (
-      <main className="mx-auto w-full max-w-lg px-4 py-8">
+      <main className="fg-task mx-auto w-full max-w-lg px-4 py-8">
         <h1
           className="text-xl mb-1"
           style={{ color: 'var(--text-primary)', fontWeight: 500 }}
@@ -343,7 +346,7 @@ export default function KycVerifyPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-lg px-4 py-8">
+    <main className="fg-task mx-auto w-full max-w-lg px-4 py-8">
       <h1 className="text-xl mb-1" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
         Verify your identity
       </h1>

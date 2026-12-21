@@ -169,7 +169,7 @@ export default function TrackerDetailPage() {
 
   if (missing) {
     return (
-      <main className="mx-auto w-full max-w-[760px] px-4 pb-10 pt-5">
+      <main className="fg-armory fg-armory--tracking mx-auto w-full max-w-[760px] px-4 pb-10 pt-5">
         <h1 className="m-0 font-[family-name:var(--font-head)] text-[24px] font-medium leading-[1.15] tracking-[-0.01em] text-[var(--text-primary)]">
           Application Tracker
         </h1>
@@ -188,7 +188,7 @@ export default function TrackerDetailPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[760px] px-4 pb-10 pt-5">
+    <main className="fg-armory fg-armory--tracking mx-auto w-full max-w-[760px] px-4 pb-10 pt-5">
       <Link
         href="/licence-centre/tracking"
         className="text-[12.5px] text-[var(--text-tertiary)] underline"

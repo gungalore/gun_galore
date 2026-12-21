@@ -91,6 +91,7 @@ export default function NotificationsPage() {
 
   return (
     <main
+      className="fg-member"
       style={{
         maxWidth: 760,
         margin: '0 auto',
@@ -110,6 +111,7 @@ export default function NotificationsPage() {
         }}
       >
         <h1
+          className="fg-page-title fg-page-title--compact"
           style={{
             fontSize: 22,
             fontWeight: 500,
@@ -123,6 +125,7 @@ export default function NotificationsPage() {
         <button
           type="button"
           onClick={() => setShowResolved((v) => !v)}
+          className="fg-button fg-button--secondary fg-button--sm"
           style={{
             background: 'transparent',
             color: showResolved ? 'var(--text-primary)' : 'var(--text-tertiary)',

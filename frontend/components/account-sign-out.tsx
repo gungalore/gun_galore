@@ -40,7 +40,7 @@ export function AccountSignOut() {
           setBusy(false);
         }
       }}
-      className="text-sm shrink-0"
+      className="fg-m-link text-sm shrink-0"
       style={{
         color: 'var(--red)',
         background: 'transparent',

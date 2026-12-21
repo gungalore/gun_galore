@@ -22,12 +22,7 @@
 export function BrowseUnavailable({ scopeName }: { scopeName?: string }) {
   return (
     <div
-      className="mt-8 rounded-[8px] p-8 text-center"
-      style={{
-        background: 'var(--bg-card)',
-        border: '0.5px solid var(--border)',
-        color: 'var(--text-secondary)',
-      }}
+      className="mt-8 fg-card fg-card--compact fg-empty"
       // Tells crawlers and screen readers this is a failure notice rather
       // than page content. A crawler that honours it will not treat the
       // absence of listings here as a fact about the catalogue.
@@ -39,7 +34,7 @@ export function BrowseUnavailable({ scopeName }: { scopeName?: string }) {
         {scopeName ? ` the ${scopeName} listings` : ' these listings'} just
         now. This is a problem on our side, not an empty shelf.
       </p>
-      <p className="mt-2 text-xs" style={{ color: 'var(--text-tertiary)' }}>
+      <p className="fg-empty-note">
         Refresh the page to try again.
       </p>
     </div>

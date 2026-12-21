@@ -137,7 +137,7 @@ export function FollowsSheet({
         aria-label={title}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-sm max-h-[70vh] flex flex-col rounded-t-2xl sm:rounded-2xl outline-none"
+        className="fg-sheet w-full sm:max-w-sm max-h-[70vh] flex flex-col rounded-t-2xl sm:rounded-2xl outline-none"
         style={{
           background: 'var(--bg-card)',
           border: '0.5px solid var(--border)',

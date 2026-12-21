@@ -403,7 +403,7 @@ export default function IntakeStartPage() {
 
   if (error && !data) {
     return (
-      <main className="mx-auto w-full max-w-[720px] px-4 py-8">
+      <main className="fg-armory fg-armory--start mx-auto w-full max-w-[720px] px-4 py-8">
         <p className="text-[13.5px] text-[var(--red)]">{error}</p>
       </main>
     );
@@ -411,7 +411,7 @@ export default function IntakeStartPage() {
 
   if (!data) {
     return (
-      <main className="mx-auto w-full max-w-[720px] px-4 py-8">
+      <main className="fg-armory fg-armory--start mx-auto w-full max-w-[720px] px-4 py-8">
         <p className="text-[13.5px] text-[var(--text-tertiary)]">Loading…</p>
       </main>
     );
@@ -434,7 +434,7 @@ export default function IntakeStartPage() {
     const primaryButton =
       'mt-3 inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 text-[13.5px] font-medium text-white disabled:opacity-50';
     return (
-      <main className="mx-auto w-full max-w-[680px] px-4 pb-12 pt-5">
+      <main className="fg-armory fg-armory--start mx-auto w-full max-w-[680px] px-4 pb-12 pt-5">
         {/* The beta popup, once per application. This is the first screen a
             new motivation opens on; the sheet shows it too if they arrive
             there first, and the per-id key stops it appearing twice. */}
@@ -482,7 +482,7 @@ export default function IntakeStartPage() {
 
             <div className="mt-5 space-y-4">
               <section
-                className="rounded-xl border p-4"
+                className="armory-choice rounded-xl border p-4"
                 style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
               >
                 <h2 className="m-0 font-[family-name:var(--font-head)] text-[18px] font-medium leading-[1.25] text-[var(--text-primary)]">
@@ -505,7 +505,7 @@ export default function IntakeStartPage() {
               </section>
 
               <section
-                className="rounded-xl border p-4"
+                className="armory-choice rounded-xl border p-4"
                 style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
               >
                 <h2 className="m-0 font-[family-name:var(--font-head)] text-[18px] font-medium leading-[1.25] text-[var(--text-primary)]">
@@ -530,7 +530,7 @@ export default function IntakeStartPage() {
 
             {profile && known > 0 ? (
               <div
-                className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3"
+                className="armory-choice mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3"
                 style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
               >
                 <div>
@@ -578,7 +578,7 @@ export default function IntakeStartPage() {
                 the licence-centre theme.
               */}
               <section
-                className="rounded-xl border p-4 transition-colors duration-150 hover:border-[color:var(--red)] focus-within:border-[color:var(--red)] hover:bg-[color:var(--red-wash)]"
+                className="armory-choice rounded-xl border p-4 transition-colors duration-150 hover:border-[color:var(--red)] focus-within:border-[color:var(--red)] hover:bg-[color:var(--red-wash)]"
                 style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
               >
                 <h2 className="m-0 font-[family-name:var(--font-head)] text-[18px] font-medium leading-[1.25] text-[var(--text-primary)]">
@@ -603,7 +603,7 @@ export default function IntakeStartPage() {
               </section>
 
               <section
-                className="rounded-xl border p-4 transition-colors duration-150 hover:border-[color:var(--red)] focus-within:border-[color:var(--red)] hover:bg-[color:var(--red-wash)]"
+                className="armory-choice rounded-xl border p-4 transition-colors duration-150 hover:border-[color:var(--red)] focus-within:border-[color:var(--red)] hover:bg-[color:var(--red-wash)]"
                 style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
               >
                 <h2 className="m-0 font-[family-name:var(--font-head)] text-[18px] font-medium leading-[1.25] text-[var(--text-primary)]">
@@ -649,7 +649,7 @@ export default function IntakeStartPage() {
    * the interview reaches them, so this screen only starts it.
    */
   return (
-    <main className="mx-auto w-full max-w-[720px] px-4 py-10">
+    <main className="fg-armory fg-armory--start mx-auto w-full max-w-[720px] px-4 py-10">
       <BetaNotice motivationId={id} />
       <p className="text-[12px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
         {data.licenceTypeLabel} — {data.referenceNumber}
@@ -689,4 +689,3 @@ export default function IntakeStartPage() {
     </main>
   );
 }
-

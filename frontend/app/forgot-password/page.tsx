@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -45,69 +45,60 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main
-      className="flex min-h-screen flex-col items-center justify-center gap-6 px-4"
-      style={{ background: 'var(--bg-deep)' }}
-    >
-      <Link href="/" aria-label="ALL Outdoor">
-        <Logo height={44} priority />
-      </Link>
+    <main className="fg-auth">
+      <div className="fg-auth-shell">
+        <Link href="/" aria-label="ALL Outdoor" className="fg-auth-brand">
+          <Logo height={44} priority />
+        </Link>
 
-      {sent ? (
-        <div className="w-full max-w-sm text-center">
-          <p className="text-sm mb-2" style={{ color: 'var(--text-primary)' }}>
-            Check your email.
-          </p>
-          <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
-            If that address has an account, a reset link is on its way. It works
-            once and expires in an hour.
-          </p>
-          <Link
-            href="/sign-in"
-            className="text-xs"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            Back to sign in
-          </Link>
+        <div className="fg-auth-card">
+          {sent ? (
+            <div className="fg-auth-center">
+              <h1 className="fg-page-title fg-page-title--compact">
+                Check your email.
+              </h1>
+              <p className="fg-auth-lead">
+                If that address has an account, a reset link is on its way. It
+                works once and expires in an hour.
+              </p>
+              <Link href="/sign-in" className="fg-auth-link">
+                Back to sign in
+              </Link>
+            </div>
+          ) : (
+            <form onSubmit={submit} className="fg-auth-form">
+              <h1 className="fg-page-title fg-page-title--compact">
+                Reset your password
+              </h1>
+              <label>
+                Email address
+                <input
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  style={{ ...field, marginTop: 4 }}
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={busy}
+                className="fg-button w-full"
+              >
+                {busy ? 'Sending…' : 'Send reset link'}
+              </button>
+              <Link
+                href="/sign-in"
+                className="fg-auth-link"
+                style={{ alignSelf: 'center' }}
+              >
+                Back to sign in
+              </Link>
+            </form>
+          )}
         </div>
-      ) : (
-        <form onSubmit={submit} className="w-full max-w-sm flex flex-col gap-3">
-          <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
-            Reset your password
-          </p>
-          <label className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Email address
-            <input
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              style={{ ...field, marginTop: 4 }}
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full py-2.5 rounded-[6px] text-sm"
-            style={{
-              background: 'var(--action-primary-bg)',
-              color: '#fff',
-              border: 'none',
-              opacity: busy ? 0.6 : 1,
-            }}
-          >
-            {busy ? 'Sending…' : 'Send reset link'}
-          </button>
-          <Link
-            href="/sign-in"
-            className="text-xs text-center"
-            style={{ color: 'var(--text-tertiary)' }}
-          >
-            Back to sign in
-          </Link>
-        </form>
-      )}
+      </div>
     </main>
   );
 }

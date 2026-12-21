@@ -22,6 +22,14 @@ import { WishlistProvider } from '@/lib/use-wishlist';
 import { BugReportProvider } from '@/components/bug-report/bug-report-context';
 import { WelcomeBanner } from '@/components/welcome-banner';
 import './globals.css';
+import './field-guide.css';
+import './field-guide-chrome.css';
+import './field-guide-discovery.css';
+import './field-guide-commerce.css';
+import './field-guide-member.css';
+import './field-guide-armory.css';
+import './field-guide-community.css';
+import './field-guide-auth.css';
 
 // Inline script that runs BEFORE first paint and:
 //   1. Sets `data-standalone="true"` on <html> whenever the page is
@@ -255,6 +263,7 @@ export default function RootLayout({
       <html
         lang="en-ZA"
         className={`${fontDisplay.variable} ${fontBody.variable}`}
+        data-design="field-guide"
         suppressHydrationWarning
       >
         <head>

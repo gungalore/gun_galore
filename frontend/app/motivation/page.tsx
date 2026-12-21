@@ -61,7 +61,7 @@ export default function MotivationPage() {
         Licence applications
       </p>
       <h1
-        className="mt-2 max-w-[720px] text-2xl font-medium sm:text-3xl"
+        className="fg-page-title mt-2 max-w-[720px]"
         style={{ color: 'var(--text-primary)' }}
       >
         Prepare the supporting motivation for your SAPS licence application.

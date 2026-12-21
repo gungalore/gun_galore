@@ -74,14 +74,14 @@ function StatCard({
 }) {
   return (
     <div
-      className="rounded-[8px] p-5"
+      className="fg-m-card rounded-[8px] p-5"
       style={{
         background: 'var(--bg-card)',
         border: '0.5px solid var(--border)',
       }}
     >
       <p
-        className="text-xs uppercase mb-2"
+        className="fg-m-label text-xs uppercase mb-2"
         style={{
           color: 'var(--text-tertiary)',
           letterSpacing: '0.08em',
@@ -97,7 +97,7 @@ function StatCard({
         )}
       </p>
       <p
-        className="text-2xl"
+        className="fg-m-amount text-2xl"
         style={{ color: 'var(--text-primary)', fontWeight: 500 }}
       >
         {value}
@@ -210,7 +210,7 @@ export default async function ProfilePage() {
 
   return (
     <main
-      className="relative max-w-[1100px] mx-auto px-4 py-8"
+      className="fg-member relative max-w-[1100px] mx-auto px-4 py-8"
     >
       {/* House standard scenery — wrenches, matches /profile/edit so
           the identity pages feel like one suite. */}
@@ -223,7 +223,7 @@ export default async function ProfilePage() {
           avatar + name carry explicit opacity:1 to immunise them
           against any inherited fade from parent transitions. */}
       <header
-        className="rounded-[8px] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-7 mb-6"
+        className="fg-m-card rounded-[8px] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-7 mb-6"
         style={{
           // The position/zIndex below outlived the reason they were added.
           // They existed to stop this page's fixed background layers painting
@@ -276,7 +276,7 @@ export default async function ProfilePage() {
 
         <div className="flex-1 min-w-0">
           <p
-            className="text-xs uppercase mb-1"
+            className="fg-m-label text-xs uppercase mb-1"
             style={{
               color: TIER_COLOR[tier],
               letterSpacing: '0.12em',
@@ -286,7 +286,7 @@ export default async function ProfilePage() {
             {TIER_LABEL[tier]}
           </p>
           <h1
-            className="text-2xl sm:text-3xl mb-1"
+            className="fg-page-title fg-page-title--compact text-2xl sm:text-3xl mb-1"
             style={{
               color: 'var(--text-primary)',
               fontWeight: 500,
@@ -307,7 +307,7 @@ export default async function ProfilePage() {
           </p>
           <div className="flex flex-wrap gap-2 mt-3">
             <span
-              className="text-xs px-2.5 py-1 rounded-full"
+              className="fg-m-pill"
               style={{
                 background: `color-mix(in srgb, ${kyc.colour} 13%, transparent)`,
                 color: kyc.colour,
@@ -318,7 +318,7 @@ export default async function ProfilePage() {
               {kyc.label}
             </span>
             <span
-              className="text-xs px-2.5 py-1 rounded-full"
+              className="fg-m-pill"
               style={{
                 background: `${TIER_COLOR[tier]}22`,
                 color: TIER_COLOR[tier],
@@ -341,7 +341,7 @@ export default async function ProfilePage() {
               says so rather than making them beg by email. */}
           {me?.kycStatus === 'REJECTED' && (
             <div
-              className="mt-3 rounded-[6px] px-3 py-2.5 text-xs"
+              className="fg-m-note mt-3 rounded-[6px] px-3 py-2.5 text-xs"
               style={{
                 background: 'var(--red-wash)',
                 border: '0.5px solid var(--red)',
@@ -390,7 +390,7 @@ export default async function ProfilePage() {
                   </ul>
                   <Link
                     href="/kyc/verify?returnTo=/profile"
-                    className="inline-block px-3 py-1.5 rounded-[6px]"
+                    className="fg-button fg-button--sm"
                     style={{
                       background: 'var(--action-primary-bg)',
                       color: '#fff',
@@ -476,7 +476,7 @@ export default async function ProfilePage() {
         <div className="flex flex-col gap-2 self-stretch sm:self-center w-full sm:w-auto">
           <Link
             href="/profile/edit"
-            className="text-sm px-4 py-2 rounded-[6px] text-center"
+            className="fg-button w-full text-center"
             style={{
               background: 'var(--action-primary-bg)',
               color: '#fff',
@@ -492,7 +492,7 @@ export default async function ProfilePage() {
               The seller is prompted via SMS + email + in-app banner. */}
           <Link
             href="/dashboard"
-            className="text-sm px-4 py-2 rounded-[6px] text-center"
+            className="fg-button fg-button--secondary w-full text-center"
             style={{
               background: 'transparent',
               color: 'var(--text-secondary)',
@@ -586,14 +586,14 @@ export default async function ProfilePage() {
       <div data-reveal className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
         {/* Recent ratings */}
         <section
-          className="rounded-[8px] p-5"
+          className="fg-m-card rounded-[8px] p-5"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px solid var(--border)',
           }}
         >
           <h2
-            className="text-base mb-4"
+            className="fg-m-card-title text-base mb-4"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
             Recent reviews
@@ -654,14 +654,14 @@ export default async function ProfilePage() {
         {/* Account info + quick actions */}
         <aside className="space-y-4">
           <section
-            className="rounded-[8px] p-5"
+            className="fg-m-card rounded-[8px] p-5"
             style={{
               background: 'var(--bg-card)',
               border: '0.5px solid var(--border)',
             }}
           >
             <h2
-              className="text-base mb-4"
+              className="fg-m-card-title text-base mb-4"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
               Account
@@ -669,7 +669,7 @@ export default async function ProfilePage() {
             <dl className="space-y-3 text-sm">
               <div>
                 <dt
-                  className="text-xs mb-0.5"
+                  className="fg-m-label text-xs mb-0.5"
                   style={{ color: 'var(--text-tertiary)' }}
                 >
                   Email
@@ -714,14 +714,14 @@ export default async function ProfilePage() {
           </section>
 
           <section
-            className="rounded-[8px] p-5"
+            className="fg-m-card rounded-[8px] p-5"
             style={{
               background: 'var(--bg-card)',
               border: '0.5px solid var(--border)',
             }}
           >
             <h2
-              className="text-base mb-3"
+              className="fg-m-card-title text-base mb-3"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
               Quick links
@@ -741,7 +741,7 @@ export default async function ProfilePage() {
                 <li key={href}>
                   <Link
                     href={href}
-                    className="text-sm block py-1"
+                    className="fg-m-rowlink text-sm block py-1"
                     style={{
                       color: 'var(--text-secondary)',
                       textDecoration: 'none',

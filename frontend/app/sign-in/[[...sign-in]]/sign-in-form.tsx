@@ -112,17 +112,16 @@ export function SignInForm() {
 
   if (unverified) {
     return (
-      <div className="w-full max-w-sm text-center">
-        <p className="text-sm mb-3" style={{ color: 'var(--text-primary)' }}>
+      <div className="fg-auth-center">
+        <p className="fg-step-title">
           Verify your email address to finish signing in.
         </p>
-        <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
+        <p className="fg-auth-lead">
           We sent a code to {unverified}.
         </p>
         <Link
           href={`/verify-email?email=${encodeURIComponent(unverified)}`}
-          className="inline-block px-4 py-2 rounded-[6px] text-sm"
-          style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
+          className="fg-button"
         >
           Enter the code
         </Link>
@@ -131,8 +130,8 @@ export function SignInForm() {
   }
 
   return (
-    <form onSubmit={submit} className="w-full max-w-sm flex flex-col gap-3">
-      <label className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+    <form onSubmit={submit} className="fg-auth-form">
+      <label>
         Email, username or phone number
         <input
           type="text"
@@ -144,7 +143,7 @@ export function SignInForm() {
         />
       </label>
 
-      <label className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+      <label>
         Password
         <input
           type="password"
@@ -157,7 +156,7 @@ export function SignInForm() {
       </label>
 
       {error && (
-        <p className="text-xs" style={{ color: 'var(--red)' }} role="alert">
+        <p className="fg-auth-error" role="alert">
           {error}
         </p>
       )}
@@ -165,29 +164,21 @@ export function SignInForm() {
       <button
         type="submit"
         disabled={busy}
-        className="w-full py-2.5 rounded-[6px] text-sm"
-        style={{
-          background: 'var(--action-primary-bg)',
-          color: '#fff',
-          border: 'none',
-          opacity: busy ? 0.6 : 1,
-        }}
+        className="fg-button w-full"
       >
         {busy ? 'Signing in…' : 'Sign in'}
       </button>
 
-      <div className="flex items-center justify-between pt-1">
+      <div className="fg-auth-links">
         <Link
           href="/forgot-password"
-          className="text-xs"
-          style={{ color: 'var(--text-tertiary)' }}
+          className="fg-auth-link"
         >
           Forgot password?
         </Link>
         <Link
           href={signUpHref}
-          className="text-xs"
-          style={{ color: 'var(--text-secondary)' }}
+          className="fg-auth-link"
         >
           Create an account
         </Link>

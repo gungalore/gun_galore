@@ -1,4 +1,4 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 
 /**
  * Friendly error screen for the four expected failure modes when a
@@ -12,15 +12,7 @@
 export function ActionTokenError({ status }: { status: number }) {
   const copy = pickCopy(status);
   return (
-    <div
-      style={{
-        background: 'var(--bg-card)',
-        border: '0.5px solid var(--border)',
-        borderRadius: 12,
-        padding: 24,
-        textAlign: 'center',
-      }}
-    >
+    <div className="fg-auth-card fg-auth-card--center">
       <p
         style={{
           fontSize: 18,
@@ -43,18 +35,8 @@ export function ActionTokenError({ status }: { status: number }) {
       </p>
       <Link
         href="/sign-in"
-        style={{
-          display: 'inline-block',
-          background: 'var(--action-primary-bg)',
-          color: '#fff',
-          textDecoration: 'none',
-          padding: '12px 24px',
-          borderRadius: 8,
-          fontWeight: 500,
-          fontSize: 14,
-          minHeight: 44,
-          minWidth: 200,
-        }}
+        className="fg-button"
+        style={{ minWidth: 200 }}
       >
         Sign in to ALL Outdoor
       </Link>

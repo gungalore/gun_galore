@@ -152,7 +152,7 @@ export default function LicenceProfilePage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[760px] px-4 pb-16 pt-5">
+    <main className="fg-armory fg-armory--profile mx-auto w-full max-w-[760px] px-4 pb-16 pt-5">
       <p className="text-[12px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
         Licence Centre
       </p>

@@ -1,4 +1,4 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import { Logo } from '@/components/brand/Logo';
 
 // Catches every unmatched route. Brand-styled, dark theme, no Clerk
@@ -10,85 +10,26 @@ export const metadata = {
 
 export default function NotFound() {
   return (
-    <main
-      style={{
-        minHeight: 'calc(100vh - var(--nav-h))',
-        background: 'var(--bg-deep)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-      }}
-    >
-      <div style={{ maxWidth: 480, textAlign: 'center' }}>
-        <Logo height={40} priority className="mx-auto mb-8 block" />
-        <p
-          style={{
-            fontSize: 11,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            color: 'var(--red)',
-            fontWeight: 600,
-            marginBottom: 8,
-          }}
-        >
+    <main className="fg-auth">
+      <div className="fg-auth-card fg-auth-card--center fg-state-card">
+        <Logo height={40} priority className="fg-state-brand" />
+        <p className="fg-eyebrow">
           404 — Page not found
         </p>
-        <h1
-          style={{
-            fontSize: 24,
-            color: 'var(--text-primary)',
-            fontWeight: 500,
-            marginBottom: 12,
-            letterSpacing: '-0.01em',
-          }}
-        >
+        <h1 className="fg-page-title fg-page-title--compact">
           That page doesn&apos;t exist
         </h1>
-        <p
-          style={{
-            fontSize: 14,
-            color: 'var(--text-secondary)',
-            lineHeight: 1.6,
-            marginBottom: 28,
-          }}
-        >
+        <p className="fg-state-body">
           The URL might be mistyped, or the listing might have sold.
           Try one of these:
         </p>
-        <div
-          style={{
-            display: 'flex',
-            gap: 8,
-            justifyContent: 'center',
-            flexWrap: 'wrap',
-          }}
-        >
-          <Link
-            href="/"
-            style={{
-              background: 'var(--action-primary-bg)',
-              color: '#fff',
-              padding: '10px 20px',
-              borderRadius: 6,
-              fontSize: 13,
-              fontWeight: 500,
-              textDecoration: 'none',
-            }}
-          >
+        <div className="fg-state-actions">
+          <Link href="/" className="fg-button">
             Browse the store
           </Link>
           <Link
             href="/?listingType=AUCTION"
-            style={{
-              background: 'var(--bg-card)',
-              color: 'var(--text-secondary)',
-              padding: '10px 20px',
-              borderRadius: 6,
-              fontSize: 13,
-              border: '0.5px solid var(--border)',
-              textDecoration: 'none',
-            }}
+            className="fg-button fg-button--quiet"
           >
             Auctions
           </Link>

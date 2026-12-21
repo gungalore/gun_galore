@@ -34,16 +34,7 @@ export function NotificationsTabs({
   activeCount: ActiveCount;
 }) {
   return (
-    <nav
-      aria-label="Notification categories"
-      style={{
-        display: 'flex',
-        gap: 6,
-        borderBottom: '0.5px solid var(--border)',
-        marginBottom: 12,
-        overflowX: 'auto',
-      }}
-    >
+    <nav aria-label="Notification categories" className="fg-m-tabbar">
       {TABS.map((tab) => {
         const isActive = current === tab.key;
         const count =
@@ -60,40 +51,15 @@ export function NotificationsTabs({
             // Android/iOS back gesture cycling Buyer -> Seller -> Account
             // instead of leaving Notifications for the page that opened it.
             replace
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '10px 14px',
-              fontSize: 14,
-              fontWeight: isActive ? 600 : 500,
-              color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-              borderBottom: isActive
-                ? '2px solid var(--red)'
-                : '2px solid transparent',
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-              transition: 'color 120ms',
-            }}
+            aria-current={isActive ? 'page' : undefined}
+            data-active={isActive ? 'true' : undefined}
+            className="fg-chip"
           >
             {tab.label}
             {count > 0 && (
               <span
                 aria-label={`${count} unresolved`}
-                style={{
-                  minWidth: 18,
-                  height: 18,
-                  padding: '0 6px',
-                  borderRadius: 9,
-                  background: 'var(--action-primary-bg)',
-                  color: '#fff',
-                  fontSize: 10.5,
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  lineHeight: 1,
-                }}
+                className="fg-m-count"
               >
                 {count > 99 ? '99+' : count}
               </span>

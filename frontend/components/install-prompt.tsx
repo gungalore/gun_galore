@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -532,10 +532,9 @@ function InstallPromptBody() {
               width: '100%',
               maxWidth: 380,
               background: 'var(--bg-card)',
-              border: '0.5px solid var(--border)',
-              borderRadius: 16,
-              boxShadow:
-                '0 24px 60px rgba(0,0,0,0.55), 0 0 22px var(--red-line)',
+              border: '1.5px solid var(--border)',
+              borderRadius: 'var(--fg-radius-compact)',
+              boxShadow: 'none',
               padding: '24px 22px 18px',
               display: 'flex',
               flexDirection: 'column',
@@ -587,9 +586,10 @@ function InstallPromptBody() {
             >
               <p
                 style={{
-                  fontSize: 17,
+                  fontFamily: 'var(--font-head)',
+                  fontSize: 19,
                   fontWeight: 700,
-                  letterSpacing: '-0.2px',
+                  letterSpacing: '-0.02em',
                   color: 'var(--text-primary)',
                   margin: 0,
                 }}
@@ -663,10 +663,10 @@ function InstallPromptBody() {
               style={{
                 width: '100%',
                 background: 'var(--action-primary-bg)',
-                color: '#fff',
-                border: 'none',
+                color: 'var(--action-primary-ink)',
+                border: '1.5px solid var(--action-primary-bg)',
                 padding: '12px 14px',
-                borderRadius: 10,
+                borderRadius: 'var(--fg-radius-control)',
                 fontSize: 14.5,
                 fontWeight: 700,
                 cursor: busy ? 'wait' : 'pointer',
@@ -1003,9 +1003,9 @@ function InstallHelpModal({
           maxWidth: 420,
           width: '100%',
           padding: 16,
-          borderRadius: 14,
+          borderRadius: 'var(--fg-radius-compact)',
           background: 'var(--bg-card)',
-          border: '0.5px solid var(--border)',
+          border: '1.5px solid var(--border)',
           color: 'var(--text-primary)',
           display: 'flex',
           flexDirection: 'column',
@@ -1040,9 +1040,9 @@ function InstallHelpModal({
                   flex: 1,
                   background: 'var(--action-primary-bg)',
                   color: '#fff',
-                  border: 'none',
+                  border: '1.5px solid var(--action-primary-bg)',
                   padding: '11px 14px',
-                  borderRadius: 8,
+                  borderRadius: 'var(--fg-radius-control)',
                   fontSize: 14,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -1058,9 +1058,9 @@ function InstallHelpModal({
                   flex: '0 0 auto',
                   background: 'transparent',
                   color: 'var(--text-secondary)',
-                  border: '1px solid var(--border-visible)',
+                  border: '1.5px solid var(--border-visible)',
                   padding: '11px 14px',
-                  borderRadius: 8,
+                  borderRadius: 'var(--fg-radius-control)',
                   fontSize: 14,
                   fontWeight: 600,
                   cursor: 'pointer',

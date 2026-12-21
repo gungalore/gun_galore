@@ -1,0 +1,878 @@
+/* Field Guide — buyer discovery, seller storefronts and listing edit.
+   Page-specific composition only; shared tokens/primitives live in
+   field-guide.css. Never restyle .admin-os or .sell-flow. */
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Listing edit — compact seller workflow (app/listings/[id]/edit/page.tsx)
+
+   The sell flow's language at task density: one warm paper sheet with a 1.5px
+   edge and the compact 20px radius, display-font section labels, Field Guide
+   field sheets and one clear primary action. Everything is scoped to
+   .listing-edit / .le-*; the submit/cancel buttons use .fg-button from
+   field-guide.css. Sizes follow the existing 640px single-column layout so
+   the phone form keeps its rhythm.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.le-head {
+  margin: 2px 0 22px;
+}
+
+.le-head .fg-eyebrow {
+  margin-bottom: 9px;
+}
+
+/* Loading: the spinner gets a paper sheet instead of a bare page. */
+.le-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 20px;
+}
+
+/* Locked listing state — same card, calm copy, one way back. */
+.le-locked {
+  padding: 30px 28px;
+}
+
+.le-locked .fg-eyebrow {
+  margin-bottom: 10px;
+}
+
+.le-locked-copy {
+  margin: 16px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.le-locked-back {
+  margin-top: 24px;
+  text-decoration: none;
+}
+
+/* ── Notices and failure banners ────────────────────────────────────────── */
+
+.le-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1.5px solid color-mix(in srgb, var(--warning) 55%, transparent);
+  border-radius: var(--fg-radius-control);
+  background: var(--warning-wash);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.le-notice strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.le-notice-mark {
+  flex: none;
+  color: var(--warning);
+  line-height: 1.5;
+}
+
+.le-banner {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1.5px solid transparent;
+  border-radius: var(--fg-radius-control);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.le-banner strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.le-banner--error {
+  border-color: color-mix(in srgb, var(--red) 45%, transparent);
+  background: var(--red-wash);
+  color: var(--text-primary);
+}
+
+.le-banner--warning {
+  border-color: color-mix(in srgb, var(--warning) 50%, transparent);
+  background: var(--warning-wash);
+  color: var(--text-secondary);
+}
+
+/* ── The form sheet ─────────────────────────────────────────────────────── */
+
+.le-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px 24px 24px;
+}
+
+.le-section-title {
+  font-size: clamp(1.3rem, 2.2vw, 1.55rem) !important;
+}
+
+/* Every section after the first opens on a divider rule, so the one long
+   edit form reads as Details → Specifications → Photos → Video without
+   becoming four separate pages of chrome. */
+.le-section-title:not(.le-section-title--first) {
+  margin-top: 2px !important;
+  padding-top: 22px;
+  border-top: 1.5px solid var(--border-divider);
+}
+
+.le-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.le-label {
+  display: block;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* The resting/hover/focus fill, border and radius for text inputs already
+   come from the shared Field Guide field rules in field-guide.css. This only
+   adds the larger touch height and type size the sell flow uses. */
+.listing-edit .le-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  outline: none;
+}
+
+.listing-edit .le-textarea {
+  min-height: 132px;
+  resize: vertical;
+}
+
+/* A file input is excluded from the shared field rules, so it carries its
+   own sheet treatment. */
+.listing-edit .le-input.le-file {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-control);
+  background: var(--fg-paper);
+  cursor: pointer;
+}
+
+.listing-edit .le-input.le-file:hover {
+  background: var(--fg-paper-hover);
+}
+
+.listing-edit .le-input:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .listing-edit .le-input.le-file:hover {
+    border-color: var(--text-secondary);
+  }
+}
+
+/* Read-only derived figure (auction opening bid). Not an input: it must not
+   look focusable or selectable, but it keeps the field-sheet geometry. */
+.listing-edit .le-readonly {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--fg-radius-control);
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  font-weight: 600;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+.le-specs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.le-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 11px 14px;
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-control);
+  background: var(--fg-paper);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .le-check:hover {
+    border-color: var(--text-secondary);
+    background: var(--fg-paper-hover);
+  }
+}
+
+.le-check input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--red);
+}
+
+.le-check:focus-within {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+.le-required {
+  margin-left: 4px;
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* ── Hints, queued files and per-item failures ──────────────────────────── */
+
+.le-note,
+.le-hint {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.le-note--warn {
+  color: var(--warning);
+}
+
+.le-note--error {
+  color: var(--red);
+}
+
+.le-queued {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.le-file-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.le-filename {
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-inset);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.le-fail {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid color-mix(in srgb, var(--red) 45%, transparent);
+  border-radius: var(--fg-radius-control);
+  background: var(--red-wash);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.le-fail-title {
+  margin: 0;
+  color: var(--red);
+  font-weight: 600;
+}
+
+.le-fail-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.le-fail-note {
+  margin: 6px 0 0;
+}
+
+/* ── Current photos ─────────────────────────────────────────────────────── */
+
+.le-photos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.le-photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.le-photo {
+  position: relative;
+  width: 84px;
+  height: 84px;
+}
+
+.le-photo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: var(--fg-radius-thumb);
+  background: var(--bg-inset);
+  object-fit: cover;
+}
+
+.le-photo-remove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--bg-card);
+  border-radius: 50%;
+  background: var(--action-primary-bg);
+  color: var(--action-primary-ink);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .le-photo-remove:hover {
+    background: var(--action-primary-hover);
+  }
+}
+
+.le-photo-remove:active {
+  transform: scale(0.94);
+}
+
+.le-photo-remove:focus-visible,
+.le-undo:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+.le-undo {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--red);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .le-undo:hover {
+    color: var(--red-hover);
+  }
+}
+
+/* ── Actions ────────────────────────────────────────────────────────────── */
+
+.le-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 22px;
+  border-top: 1.5px solid var(--border-divider);
+}
+
+.le-save {
+  flex: 1;
+  min-height: 48px;
+}
+
+.le-cancel {
+  flex: none;
+  min-height: 48px;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .le-form {
+    gap: 16px;
+    padding: 20px 16px 18px;
+  }
+
+  .le-locked {
+    padding: 24px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .le-check,
+  .le-photo-remove {
+    transition: none;
+  }
+
+  .le-photo-remove:active {
+    transform: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Buyer discovery — category, brand, brands, home results + seller storefront
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Breadcrumb, result meta and empty states ───────────────────────────── */
+
+.fg-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 16px;
+  color: var(--text-tertiary);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.fg-crumb a {
+  border-radius: 4px;
+  color: var(--text-tertiary);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-crumb a:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+.fg-crumb-current {
+  color: var(--text-secondary);
+}
+
+.fg-result-meta {
+  margin: 10px 0 0;
+  color: var(--text-tertiary);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.fg-meta-xs {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* The calm paper empty state: same sheet as the cards around it, centred copy
+   and one clear action. Used on category, brand, brands, home results and the
+   BrowseUnavailable failure notice (never the "empty catalogue" claim). */
+.fg-empty {
+  padding: 36px 24px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.fg-empty-title {
+  margin: 0 0 8px;
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.fg-empty-copy {
+  margin: 0 0 18px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.fg-empty-note {
+  margin: 8px 0 0;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.fg-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.fg-empty > .fg-button {
+  margin-top: 18px;
+}
+
+@media (max-width: 480px) {
+  .fg-empty {
+    padding: 28px 16px;
+  }
+}
+
+/* ── Subcategory drill-down chips ───────────────────────────────────────── */
+
+a.fg-chip,
+button.fg-chip {
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.fg-chip:hover,
+  button.fg-chip:hover {
+    border-color: var(--text-secondary);
+    background: var(--fg-paper-hover);
+    color: var(--text-primary);
+  }
+}
+
+.fg-chip:focus-visible,
+.fg-filter-clear:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+.fg-drill-chip {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* ── Brand index tiles ──────────────────────────────────────────────────── */
+
+.fg-brand-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
+}
+
+.fg-brand-tile-name {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-head);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fg-brand-tile-count {
+  flex: none;
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-brand-tile:hover {
+    border-color: var(--border-visible);
+    background: var(--bg-card-hover);
+  }
+}
+
+.fg-brand-tile:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+/* ── Recently-sold comps strip (category pages) ─────────────────────────── */
+
+.fg-sold-comps {
+  padding: 18px 20px;
+}
+
+.fg-sold-comps-title {
+  font-size: 17px !important;
+}
+
+.fg-sold-comps-body {
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.fg-sold-comps-body strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.fg-sold-comps-note {
+  margin: 10px 0 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* ── Pagination (components/pagination.tsx) ─────────────────────────────── */
+
+.fg-page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-control);
+  background: var(--fg-paper);
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+.fg-page-link--num {
+  padding: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-page-link:hover {
+    border-color: var(--text-secondary);
+    background: var(--fg-paper-hover);
+    color: var(--text-primary);
+  }
+}
+
+.fg-page-link[aria-current='page'] {
+  border-color: var(--action-primary-bg);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-page-link[aria-current='page']:hover {
+    border-color: var(--action-primary-bg);
+    background: var(--action-primary-bg);
+    color: var(--action-primary-ink);
+  }
+}
+
+.fg-page-link:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+.fg-pagination-gap {
+  padding: 0 4px;
+  color: var(--text-tertiary);
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* ── Filter bar (components/filter-bar.tsx) ───────────────────────────────
+   Used on the home results and the seller storefront. The controls inherit the
+   Field Guide field sheet/border/radius from field-guide.css; these rules only
+   set the compact bar sizing and skin the triggers, chips and mobile sheet. */
+
+.fg-filterbar select {
+  min-height: 40px;
+  padding: 7px 10px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.fg-filterbar input[type='number'] {
+  min-height: 40px;
+  padding: 7px 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.fg-filter-trigger {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.fg-filter-chip {
+  max-width: 100%;
+  color: var(--text-primary);
+}
+
+.fg-filter-clear {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-filter-clear:hover {
+    color: var(--red-hover);
+  }
+}
+
+.fg-filter-sheet {
+  border-top: 1.5px solid var(--border);
+  border-radius: 24px 24px 0 0;
+  background: var(--bg-card);
+}
+
+@media (max-width: 480px) {
+  .fg-filterbar select {
+    padding: 7px 8px;
+  }
+}
+
+/* ── Seller storefront (app/sellers/[id]/page.tsx) ─────────────────────── */
+
+.sf-profile {
+  padding: 24px;
+}
+
+.sf-name {
+  font-size: 20px !important;
+  line-height: 1.2 !important;
+}
+
+.sf-count {
+  margin: 0 0 12px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.sf-reviews {
+  padding: 20px;
+}
+
+.sf-reviews-title {
+  margin-bottom: 14px !important;
+  font-size: 18px !important;
+}
+
+.sf-reviews-note {
+  margin: -4px 0 12px;
+}
+
+.sf-reviews-empty {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.sf-review-divider {
+  border-top: 1px solid var(--border-divider);
+}
+
+.sf-response {
+  border-left: 2px solid var(--border-visible);
+}
+
+@media (max-width: 480px) {
+  .sf-profile {
+    padding: 18px 16px;
+  }
+
+  .sf-reviews {
+    padding: 18px 16px;
+  }
+}
+
+/* ── Home results ───────────────────────────────────────────────────────── */
+
+.fg-home-section-title {
+  margin: 0;
+  font-size: 20px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-crumb a,
+  .fg-brand-tile,
+  .fg-page-link,
+  a.fg-chip,
+  button.fg-chip {
+    transition: none;
+  }
+}

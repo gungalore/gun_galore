@@ -92,7 +92,7 @@ export function StartPageChoice() {
   return (
     <div
       id="start-page"
-      className="rounded-[10px] p-5 mb-6"
+      className="fg-m-card rounded-[10px] p-5 mb-6"
       style={{
         background: 'var(--bg-card)',
         border: '0.5px solid var(--border)',
@@ -100,14 +100,7 @@ export function StartPageChoice() {
     >
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div style={{ minWidth: 0 }}>
-          <p
-            style={{
-              margin: 0,
-              fontSize: 14,
-              fontWeight: 600,
-              color: 'var(--text-primary)',
-            }}
-          >
+          <p className="fg-m-card-title" style={{ margin: 0 }}>
             Default landing page
           </p>
           <p
@@ -119,18 +112,10 @@ export function StartPageChoice() {
         </div>
 
         <div
+          className="fg-m-segment"
           role="radiogroup"
           aria-label="Default landing page"
-          style={{
-            display: 'inline-flex',
-            flexWrap: 'wrap',
-            padding: 3,
-            gap: 3,
-            borderRadius: 'var(--r-sm)',
-            background: 'var(--bg-inset)',
-            border: '0.5px solid var(--border)',
-            opacity: saving ? 0.6 : 1,
-          }}
+          style={{ opacity: saving ? 0.6 : 1 }}
         >
           {OPTIONS.map((option) => {
             const isSelected = selected === option.value;
@@ -142,21 +127,7 @@ export function StartPageChoice() {
                 aria-checked={isSelected}
                 disabled={saving}
                 onClick={() => void choose(option.value)}
-                className="gg-press"
-                style={{
-                  minHeight: 34,
-                  padding: '0 12px',
-                  borderRadius: 'var(--r-sm)',
-                  border: 'none',
-                  cursor: saving ? 'progress' : 'pointer',
-                  fontSize: 13,
-                  fontWeight: isSelected ? 600 : 500,
-                  fontFamily: 'inherit',
-                  background: isSelected ? 'var(--bg-card)' : 'transparent',
-                  color: isSelected
-                    ? 'var(--text-primary)'
-                    : 'var(--text-secondary)',
-                }}
+                className="fg-m-segment-option gg-press"
               >
                 {option.label}
               </button>

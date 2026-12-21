@@ -313,18 +313,11 @@ export default async function HomePage({
           {browseFailed && (
             /* API failure on the landing page — without this the "Latest
                listings" grid silently vanishes and a live site reads dead. */
-            <div
-              className="mt-10 rounded-[8px] py-8 px-6 text-center"
-              style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-            >
-              <p className="text-sm mb-3" style={{ color: 'var(--text-tertiary)' }}>
+            <div className="mt-10 fg-card fg-card--compact fg-empty">
+              <p className="fg-empty-copy">
                 We couldn&apos;t load the latest listings right now.
               </p>
-              <a
-                href="/"
-                className="inline-block text-sm px-4 py-2 rounded-[6px]"
-                style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)', border: '0.5px solid var(--border)' }}
-              >
+              <a href="/" className="fg-button fg-button--quiet">
                 Try again
               </a>
             </div>
@@ -335,18 +328,7 @@ export default async function HomePage({
                would waste a third of the space the change reclaimed. */
             <div className="mt-0 sm:mt-10">
               <div className="mb-3 sm:mb-5">
-                <h2
-                  className="m-0"
-                  style={{
-                    color: 'var(--text-primary)',
-                    // Boards set section headings in the display face at
-                    // 700/20px — this was rendering in the body font at 500.
-                    fontFamily: 'var(--font-display)',
-                    fontWeight: 700,
-                    fontSize: 20,
-                    letterSpacing: '-0.01em',
-                  }}
-                >
+                <h2 className="fg-section-title fg-home-section-title">
                   Latest listings
                 </h2>
               </div>
@@ -370,12 +352,7 @@ export default async function HomePage({
               <Link
                 href={pageHref(currentPage + 1)}
                 rel="next"
-                className="inline-flex min-h-[44px] items-center rounded-[var(--r-sm)] border px-5 text-[13.5px] font-medium"
-                style={{
-                  borderColor: 'var(--border)',
-                  background: 'var(--bg-card)',
-                  color: 'var(--text-primary)',
-                }}
+                className="fg-button fg-button--quiet"
               >
                 Load more listings →
               </Link>
@@ -430,24 +407,14 @@ export default async function HomePage({
           className="flex items-end justify-between mb-5 gap-4 flex-wrap"
         >
           <div>
-            <h1
-              className="text-2xl sm:text-3xl"
-              style={{
-                color: 'var(--text-primary)',
-                fontWeight: 500,
-                letterSpacing: '-0.01em',
-              }}
-            >
+            <h1 className="fg-page-title fg-page-title--compact m-0">
               {/* Search results lead with the QUERY so the user sees what
                   they searched (the box is also seeded via FilterBar). */}
               {params.q
                 ? `Results for “${params.q}”`
                 : surface.title}
             </h1>
-            <p
-              className="text-sm mt-1"
-              style={{ color: 'var(--text-tertiary)' }}
-            >
+            <p className="fg-result-meta">
               {params.q
                 ? `${params.listingType ? `In ${surface.title.toLowerCase()} · ` : ''}${browse.total.toLocaleString('en-ZA')} result${browse.total !== 1 ? 's' : ''}`
                 : `${surface.subtitle} · ${browse.total.toLocaleString('en-ZA')} item${browse.total !== 1 ? 's' : ''}`}
@@ -492,21 +459,11 @@ export default async function HomePage({
         {browseFailed ? (
           /* API failure — NOT an empty marketplace. Offer a retry (same
              URL) instead of the "nothing listed yet" nudge. */
-          <div
-            data-reveal
-            className="rounded-[8px] py-12 px-6 text-center mt-4"
-            style={{
-              background: 'var(--bg-card)',
-              border: '0.5px solid var(--border)',
-            }}
-          >
-            <p
-              className="text-base mb-2"
-              style={{ color: 'var(--text-primary)', fontWeight: 500 }}
-            >
+          <div data-reveal className="fg-card fg-card--compact fg-empty mt-4">
+            <p className="fg-empty-title">
               We couldn&apos;t load listings right now
             </p>
-            <p className="text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
+            <p className="fg-empty-note">
               Something hiccuped on our side — your search and filters are
               safe, just try again.
             </p>
@@ -519,25 +476,14 @@ export default async function HomePage({
                 const s = next.toString();
                 return s ? `/?${s}` : '/';
               })()}
-              className="inline-block text-sm px-5 py-2.5 rounded-[6px]"
-              style={{ background: 'var(--action-primary-bg)', color: '#fff', fontWeight: 500 }}
+              className="fg-button"
             >
               Try again
             </a>
           </div>
         ) : browse.listings.length === 0 ? (
-          <div
-            data-reveal
-            className="rounded-[8px] py-12 px-6 text-center mt-4"
-            style={{
-              background: 'var(--bg-card)',
-              border: '0.5px dashed var(--border)',
-            }}
-          >
-            <p
-              className="text-base mb-2"
-              style={{ color: 'var(--text-primary)', fontWeight: 500 }}
-            >
+          <div data-reveal className="fg-card fg-card--compact fg-empty mt-4">
+            <p className="fg-empty-title">
               {/* Lead with the thing that came up empty. A searcher who
                   sees "Nothing matches live listings yet" can't tell
                   whether the term or the whole site is the problem. */}
@@ -547,10 +493,7 @@ export default async function HomePage({
                   ? `No results for “${params.q}”${params.listingType ? ` in ${surface.title}` : ''}`
                   : `Nothing matches ${surface.title.toLowerCase()} yet`}
             </p>
-            <p
-              className="text-sm mb-5"
-              style={{ color: 'var(--text-tertiary)' }}
-            >
+            <p className="fg-empty-note">
               {/* Every branch below must describe an action the buttons
                   underneath actually offer — the old copy told a
                   search-only visitor to "clear some filters" while
@@ -568,20 +511,14 @@ export default async function HomePage({
                         // this copy shows to signed-out visitors and crawlers.
                         'Nothing listed here yet — got good gear sitting in the garage? Yours could be the first.'}
             </p>
-            <div className="flex gap-2 justify-center flex-wrap">
+            <div className="fg-empty-actions flex justify-center flex-wrap">
               {stalePage && (
                 /* A bookmarked / stale ?page=N whose items have all sold
                    is a hard dead end otherwise: the results exist, the
                    user just can't see them from here. */
                 <a
                   href={pageHref(1)}
-                  className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
-                  style={{
-                    background: 'var(--action-primary-bg)',
-                    color: '#fff',
-                    fontWeight: 500,
-                    textDecoration: 'none',
-                  }}
+                  className="fg-button"
                 >
                   Back to page 1 →
                 </a>
@@ -602,13 +539,7 @@ export default async function HomePage({
                     const qs = next.toString();
                     return qs ? `/?${qs}` : '/';
                   })()}
-                  className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
-                  style={{
-                    background: 'var(--action-primary-bg)',
-                    color: '#fff',
-                    fontWeight: 500,
-                    textDecoration: 'none',
-                  }}
+                  className="fg-button"
                 >
                   Clear filters →
                 </a>
@@ -629,13 +560,7 @@ export default async function HomePage({
                     const qs = next.toString();
                     return qs ? `/?${qs}` : '/';
                   })()}
-                  className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
-                  style={{
-                    background: 'var(--action-primary-bg)',
-                    color: '#fff',
-                    fontWeight: 500,
-                    textDecoration: 'none',
-                  }}
+                  className="fg-button"
                 >
                   Clear search →
                 </a>
@@ -654,13 +579,7 @@ export default async function HomePage({
               </a>
               <a
                 href="/"
-                className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
-                style={{
-                  background: 'var(--bg-inset)',
-                  color: 'var(--text-secondary)',
-                  border: '0.5px solid var(--border)',
-                  textDecoration: 'none',
-                }}
+                className="fg-button fg-button--quiet"
               >
                 Browse everything
               </a>

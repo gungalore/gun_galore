@@ -151,7 +151,7 @@ export function ProfileClient({ username }: { username: string }) {
   return (
     <div className="flex flex-col gap-5">
       <div
-        className="gg-tile rounded-[8px] p-5 flex items-center gap-4"
+        className="fg-community-tile gg-tile rounded-[8px] p-5 flex items-center gap-4"
         style={{
           background: 'var(--bg-card)',
           border: '0.5px solid var(--border)',

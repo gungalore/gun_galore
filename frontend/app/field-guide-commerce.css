@@ -1,0 +1,337 @@
+/* Field Guide — cart, checkout, orders and transactions.
+   Compact workflow/reading density. Shared tokens/primitives live in
+   field-guide.css. Never restyle .admin-os or .sell-flow. */
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   The money path is a TASK, not a landing page. These pages keep their
+   existing layout and every calculation, rail lock and provider field; this
+   layer only applies the Field Guide voice:
+
+     • warm-paper sheets with a 1.5px edge and the compact 20px radius
+     • display-face section headings and the compact page title on true h1s
+     • filled secondary / quiet buttons beside one clear primary
+     • selected delivery and payment choices that look like choices
+     • calm, readable summary rows and status callouts
+
+   Scope is the page root classes added in the owned pages:
+     .gg-fg-cart      /cart
+     .gg-fg-checkout  /checkout/[listingId]
+     .gg-fg-offer     /checkout/offer/[offerId]
+     .gg-fg-resume    /checkout/resume/[transactionId]
+     .gg-fg-complete  /checkout/complete
+     .gg-fg-order     /orders/[id]
+     .gg-fg-txn       /transactions/[id] (and its local panels)
+   Shared checkout components (CheckoutSummary, CheckoutCta,
+   PaymentMethodSection, CartDeliveryPicker, DeliveryOptionsPicker) are NOT
+   edited here — they are reached through these roots, which is why a few
+   rules match their utility classes (`rounded-[8px]`, inline accent styles).
+   Those matches are deliberately confined to the roots; nothing outside the
+   money path is touched.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-resume, .gg-fg-complete, .gg-fg-order, .gg-fg-txn) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-resume, .gg-fg-complete, .gg-fg-order, .gg-fg-txn) :where(h2, h3) {
+  font-family: var(--font-head);
+  letter-spacing: -0.015em;
+}
+
+/* Back links read as chrome, not as body copy. */
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-resume, .gg-fg-complete, .gg-fg-order, .gg-fg-txn) .gg-fg-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary) !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-order, .gg-fg-txn) .gg-fg-back:hover {
+  color: var(--red) !important;
+}
+
+/* The one-line lead under a compact page title. */
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-order, .gg-fg-txn) .gg-fg-lead {
+  max-width: 72ch;
+  color: var(--text-secondary) !important;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Small field/section labels above a control ("Delivery date & time"). */
+:is(.gg-fg-checkout, .gg-fg-offer) .gg-fg-label {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-resume, .gg-fg-complete, .gg-fg-order, .gg-fg-txn) .fg-button {
+  text-decoration: none;
+  white-space: nowrap;
+  font-family: var(--font-head);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Compact secondary actions inside a banner or beside a field. */
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-resume, .gg-fg-complete, .gg-fg-order, .gg-fg-txn) .fg-button.gg-fg-sm {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-resume, .gg-fg-complete, .gg-fg-order, .gg-fg-txn) .fg-button:disabled {
+  cursor: not-allowed;
+}
+
+/* The one big pay button on the cart / offer forms. */
+:is(.gg-fg-cart, .gg-fg-offer) .gg-fg-cart-cta,
+:is(.gg-fg-offer) .gg-fg-offer-cta {
+  min-height: 50px;
+  font-size: 15px;
+}
+
+/* The two small per-line text actions in the cart ("Save for later" /
+   "Remove"): quiet outline instead of a 4px-radius browser chip. */
+.gg-fg-cart .gg-fg-mini {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  border: 1.5px solid var(--border-visible) !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gg-fg-cart .gg-fg-mini:hover:not(:disabled) {
+    background: var(--bg-inset) !important;
+    color: var(--text-primary) !important;
+  }
+}
+
+/* ── Cards, banners and rows ─────────────────────────────────────────────── */
+
+/* The Field Guide sheet. Inline 8px radii and 0.5px hairlines from the legacy
+   pages become the compact 20px sheet with a 1.5px warm edge. This is the
+   scoped override layer: only these roots, and only the radius/edge — a card
+   that carries a state colour (red wash, warning amber) keeps its own inline
+   border colour and background. */
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-order, .gg-fg-txn, .gg-fg-complete, .gg-fg-resume) .rounded-\[8px\] {
+  border-radius: var(--fg-radius-compact) !important;
+  border-width: 1.5px !important;
+}
+
+:is(.gg-fg-txn, .gg-fg-order) .rounded-lg {
+  border-radius: var(--fg-radius-compact) !important;
+  border-width: 1.5px !important;
+}
+
+/* State banners. Backgrounds stay the semantic tokens (never a decorative
+   tint); only the shape and the edge are Field Guide. */
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-order, .gg-fg-txn) .gg-fg-banner {
+  border: 1.5px solid var(--border);
+  border-radius: var(--fg-radius-compact);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-order, .gg-fg-txn) .gg-fg-banner--quiet {
+  background: var(--bg-inset);
+  border-color: var(--border);
+}
+
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-order, .gg-fg-txn) .gg-fg-banner--accent {
+  background: var(--bg-card);
+  border-color: var(--action-option-edge);
+}
+
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-order, .gg-fg-txn) .gg-fg-banner--selected {
+  background: var(--action-option-selected-bg);
+  border-color: var(--action-option-selected-edge);
+  color: var(--text-primary);
+}
+
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-order, .gg-fg-txn) .gg-fg-banner--danger {
+  background: var(--red-wash) !important;
+  border-color: var(--red) !important;
+  color: var(--text-secondary);
+}
+
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-order, .gg-fg-txn) .gg-fg-banner--warning {
+  border-color: var(--warning) !important;
+}
+
+/* The reservation countdown on single-item checkout. */
+.gg-fg-checkout .gg-fg-hold {
+  border-radius: var(--fg-radius-control);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cart seller groups: the group header keeps its inset band, and the item rows
+   get a hairline from the shared tokens rather than a browser default. */
+.gg-fg-cart .gg-fg-cart-group > div:first-child {
+  background: color-mix(in srgb, var(--bg-inset) 82%, var(--bg-card));
+}
+
+/* The order-summary / total blocks: tabular figures and a clear total line. */
+:is(.gg-fg-cart, .gg-fg-order, .gg-fg-offer) .fg-card,
+.gg-fg-checkout .gg-fg-summary .rounded-\[8px\] {
+  color: var(--text-primary);
+}
+
+/* ── Shared delivery / payment choices ───────────────────────────────────── */
+
+/* DeliveryMethodCards — the local component carries .fg-choice directly; these
+   two rules only finish the parts its inline styles cannot know about. */
+:is(.gg-fg-checkout, .gg-fg-offer) .gg-fg-method {
+  font: inherit;
+  cursor: pointer;
+}
+
+:is(.gg-fg-checkout, .gg-fg-offer) .gg-fg-method .gg-fg-method-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: inherit;
+}
+
+.gg-fg-choice-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: var(--action-option-selected-edge);
+  color: var(--action-option-selected-bg);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Shared PaymentMethodSection / CartDeliveryPicker cards reached through the
+   roots: a selected option uses the shared selected tokens, so just square the
+   control-type buttons to the Field Guide radius. */
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer) button[style*="action-primary-bg"],
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer) a[style*="action-primary-bg"],
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer) button[style*="border-visible"],
+:is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer) button[style*="bg-inset"] {
+  border-radius: var(--fg-radius-control) !important;
+}
+
+/* The shared CheckoutCta (primary "Secure Pay") and the mobile sticky bars. */
+:is(.gg-fg-cart, .gg-fg-checkout) .gg-fg-mobilebar {
+  background: var(--bg-card) !important;
+  border-top: 1.5px solid var(--border) !important;
+}
+
+.gg-fg-checkout .gg-fg-summary .w-full.py-3,
+.gg-fg-checkout .gg-fg-mobilebar .w-full,
+.gg-fg-cart .gg-fg-cart-cta,
+.gg-fg-offer .gg-fg-offer-cta {
+  border-radius: var(--fg-radius-control) !important;
+  font-family: var(--font-head);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Shared CheckoutProgress: calm rail, not louder than the review. */
+.gg-fg-checkout nav[aria-label='Checkout progress'] {
+  margin-bottom: 22px;
+}
+
+/* Trust bullets and summary card body copy sit on the paper sheet. */
+:is(.gg-fg-cart, .gg-fg-checkout) .fg-card li,
+.gg-fg-checkout .gg-fg-summary li {
+  line-height: 1.5;
+}
+
+/* ── Empty / state screens ───────────────────────────────────────────────── */
+
+.gg-fg-cart--empty .gg-fg-empty-copy {
+  max-width: 46ch;
+  margin-left: auto;
+  margin-right: auto;
+  color: var(--text-secondary) !important;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* The result screens (payment complete / resume) centre their copy. The
+   status glyphs keep their semantic fills; only their ring gets the house
+   edge. */
+:is(.gg-fg-complete, .gg-fg-resume) > div[class*='rounded-full'] {
+  box-shadow: 0 0 0 1.5px var(--border);
+}
+
+/* ── Transaction detail ──────────────────────────────────────────────────── */
+
+/* The transaction page is the largest inline-styled surface in the money path.
+   The scoped sheet/edge rule above gives its cards the Field Guide shape; the
+   status chips and the summary totals get tabular figures. */
+.gg-fg-txn {
+  font-variant-numeric: tabular-nums;
+}
+
+.gg-fg-txn .rounded-\[6px\] {
+  border-radius: var(--fg-radius-thumb);
+}
+
+/* Primary actions rendered by the local panels (resume, accept, dispatch,
+   confirm, rate) were inline-styled: give them the Field Guide control
+   radius and display face without touching their logic or colours. */
+.gg-fg-txn button[style*="action-primary-bg"],
+.gg-fg-txn a[style*="action-primary-bg"] {
+  border-radius: var(--fg-radius-control) !important;
+  font-family: var(--font-head);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.gg-fg-txn button[style*="border-visible"],
+.gg-fg-txn button[class*='rounded-md'],
+.gg-fg-txn button[class*='rounded-[6px]'] {
+  border-radius: var(--fg-radius-control) !important;
+}
+
+/* Local panels that use `rounded-lg` cards (buyer cancel, private arrange,
+   message thread) already get the radius from the rule above; their inner
+   controls stay as they are. */
+
+/* The timeline: each entry reads as a step, not as loose text. */
+.gg-fg-txn ol > li {
+  border-radius: var(--fg-radius-thumb);
+}
+
+/* ── Motion ──────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.gg-fg-cart, .gg-fg-checkout, .gg-fg-offer, .gg-fg-resume, .gg-fg-complete, .gg-fg-order, .gg-fg-txn) * {
+    scroll-behavior: auto !important;
+  }
+
+  .gg-fg-cart .gg-fg-mini {
+    transition: none;
+  }
+}

@@ -63,14 +63,7 @@ function ReplyBadge({
   sellerReply: ListingFaqSellerReply | null;
 }) {
   return (
-    <div
-      data-listing-faq-reply="true"
-      className="rounded-[6px] px-3 py-2"
-      style={{
-        background: 'var(--bg-inset)',
-        border: '0.5px solid var(--border)',
-      }}
-    >
+    <div data-listing-faq-reply="true" className="ld-inset px-3 py-2">
       {sellerReply ? (
         <>
           <p
@@ -82,7 +75,7 @@ function ReplyBadge({
           {sellerReply.sampleSize >= MIN_REPLY_SAMPLES && (
             <p
               className="text-[11px] mt-0.5"
-              style={{ color: 'var(--text-tertiary)' }}
+              style={{ color: 'var(--text-secondary)' }}
             >
               Based on this seller&apos;s recent replies.
             </p>
@@ -137,36 +130,22 @@ export function ListingFaq({
     <section
       id="item-faq"
       aria-labelledby="item-faq-heading"
-      className="rounded-[6px] text-sm"
-      style={{
-        background: 'var(--bg-card)',
-        border: '0.5px solid var(--border)',
-      }}
+      className="ld-card text-sm"
     >
       <details ref={detailsRef} className="group">
-        <summary
-          className="flex cursor-pointer items-center justify-between gap-3 px-3 py-3"
-          style={{ listStylePosition: 'inside' }}
-        >
+        <summary className="ld-summary">
           <span className="min-w-0">
-            <h2
-              id="item-faq-heading"
-              className="m-0 text-sm"
-              style={{ color: 'var(--text-primary)', fontWeight: 500 }}
-            >
+            <h2 id="item-faq-heading" className="ld-disclosure-title">
               FAQ about item
             </h2>
-            <span
-              className="mt-0.5 block text-xs"
-              style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
-            >
+            <span className="ld-disclosure-caption">
               {answeredLabel} — answers this seller has given to other buyers.
             </span>
           </span>
           <svg
             aria-hidden
-            width="14"
-            height="14"
+            width="16"
+            height="16"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -174,19 +153,14 @@ export function ListingFaq({
             strokeLinecap="round"
             strokeLinejoin="round"
             className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-            style={{ color: 'var(--text-tertiary)' }}
+            style={{ color: 'var(--text-secondary)' }}
           >
             <path d="m6 9 6 6 6-6" />
           </svg>
         </summary>
 
-        <div
-          className="px-3 pb-3"
-          style={{ borderTop: '0.5px solid var(--border-divider)' }}
-        >
-          <div className="pt-3">
-            <ReplyBadge sellerReply={sellerReply} />
-          </div>
+        <div className="ld-disclosure-body">
+          <ReplyBadge sellerReply={sellerReply} />
 
           {entries.length === 0 ? (
             // REQUIRED empty state, never hidden: a buyer who opens this

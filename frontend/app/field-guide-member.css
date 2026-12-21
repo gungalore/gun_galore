@@ -1,0 +1,445 @@
+/* Field Guide — member hub, seller operations and Armory workflows.
+   Compact workflow density. Shared tokens/primitives live in
+   field-guide.css. Never restyle .admin-os or .sell-flow.
+
+   ⚠️ WHY THE !important LAYER. These routes predate the Field Guide and still
+   set most cards/links/pills with INLINE styles. An inline style beats a plain
+   class rule, so the member classes below restate only the properties the old
+   inline styles got wrong (border width, radius, fill, control height). Every
+   rule is scoped to `.fg-member` — the class on these pages' root <main> — so
+   nothing here can leak into another wave's routes. When a page is rewritten
+   to plain .fg-* primitives, its member override can be deleted. */
+
+/* ── Page rhythm ─────────────────────────────────────────────────────── */
+
+.fg-member .fg-page-title {
+  margin: 0;
+}
+
+.fg-member .fg-lead {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Subtitle under a compact page title (legacy inline font-size kept). */
+.fg-member .fg-m-sub {
+  margin: 6px 0 0;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Header row: title block left, actions right, wrapping on phones. */
+.fg-member .fg-m-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.fg-member .fg-m-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Cards: compact paper sheets (20px) ────────────────────────────────
+   30px is the shared .fg-card default and is reserved for the page-level
+   empty/error state panels below (.fg-m-state). */
+
+.fg-member .fg-m-card {
+  border-style: solid !important;
+  border-width: 1.5px !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--bg-card) !important;
+}
+
+/* The account tiles keep their .gg-tile hook (which the Wave 0 sheet rounds
+   to 30px). Member density is the 20px compact sheet. */
+.fg-member .gg-tile {
+  border-width: 1.5px !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background-color: var(--bg-card) !important;
+}
+
+/* Card / section titles in the Field Guide display voice. */
+.fg-member .fg-m-card-title {
+  margin: 0;
+  color: var(--text-primary) !important;
+  font-family: var(--font-head) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.2 !important;
+  text-transform: none !important;
+}
+
+/* A quiet uppercase eyebrow on a card or above a page title. */
+.fg-member .fg-eyebrow {
+  margin: 0 0 6px;
+  color: var(--red);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+/* Small neutral label ("Outcome", "Payout", dates). */
+.fg-member .fg-m-label {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────────
+   The legacy links carry their own inline padding/background/height, so the
+   member density (40px / 34px small) is stated with !important. Variants
+   come after the base rule so they win the background/border. */
+
+.fg-member .fg-button {
+  min-height: 40px !important;
+  padding: 0 16px !important;
+  border: 1.5px solid transparent !important;
+  border-radius: var(--fg-radius-control) !important;
+  background: var(--action-primary-bg) !important;
+  color: var(--action-primary-ink) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.005em !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+
+.fg-member .fg-button:hover {
+  background: var(--action-primary-hover) !important;
+}
+
+.fg-member .fg-button--secondary {
+  background: var(--field-bg) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-visible) !important;
+}
+
+.fg-member .fg-button--secondary:hover {
+  background: var(--field-bg-hover) !important;
+  border-color: var(--text-secondary) !important;
+}
+
+.fg-member .fg-button--quiet {
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-visible) !important;
+}
+
+.fg-member .fg-button--quiet:hover {
+  background: var(--bg-inset) !important;
+}
+
+.fg-member .fg-button--danger {
+  background: transparent !important;
+  color: var(--red) !important;
+  border-color: color-mix(in srgb, var(--red) 60%, transparent) !important;
+}
+
+.fg-member .fg-button--danger:hover {
+  background: color-mix(in srgb, var(--red) 8%, transparent) !important;
+  border-color: var(--red) !important;
+}
+
+.fg-member .fg-button--danger-solid {
+  background: var(--danger-fill) !important;
+  color: var(--danger-ink) !important;
+  border-color: transparent !important;
+}
+
+.fg-member .fg-button--sm {
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  font-size: 12.5px !important;
+}
+
+.fg-member .fg-button:disabled,
+.fg-member .fg-button[aria-disabled='true'] {
+  cursor: not-allowed !important;
+  opacity: 0.55 !important;
+}
+
+/* Inline quiet action ("View all →", "Log out"). */
+.fg-member .fg-m-link {
+  color: var(--red);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.fg-member .fg-m-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.fg-member .fg-m-link:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ── Clickable rows / navigation rows ────────────────────────────────── */
+
+.fg-member .fg-m-row {
+  border: 1.5px solid var(--border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--bg-card) !important;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-member .fg-m-row:hover {
+    background: var(--fg-paper-hover) !important;
+    border-color: var(--border-hover) !important;
+  }
+}
+
+.fg-member .fg-m-row:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+/* A link row INSIDE a card (account destination, action-required item). */
+.fg-member .fg-m-rowlink {
+  border-radius: var(--fg-radius-thumb);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-member .fg-m-rowlink:hover {
+    background: var(--fg-paper-hover);
+  }
+}
+
+.fg-member .fg-m-rowlink:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: -2px;
+}
+
+/* ── Status pills ────────────────────────────────────────────────────────
+   The tone arrives as the inline `color`; the pill derives its wash and edge
+   from currentColor so every status keeps its own hue in both themes. */
+
+.fg-member .fg-m-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 34%, transparent) !important;
+  background: color-mix(in srgb, currentColor 9%, transparent) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* Nested inset row inside a compact card (settings address). Keeps the
+   legacy inset fill; only the edge and radius are normalised. */
+.fg-member .fg-m-inset {
+  border-width: 1.5px !important;
+  border-radius: var(--fg-radius-thumb) !important;
+}
+
+/* Small solid count/state badge (e.g. "Default" on an address). */
+.fg-member .fg-m-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+}
+
+/* Long inline notice chip (offer response deadline). Unlike a status pill it
+   may wrap, so it keeps its sentence on a small rounded strip. */
+.fg-member .fg-m-chip {
+  border-width: 1.5px !important;
+  border-radius: 999px !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  line-height: 1.35 !important;
+}
+
+/* ── Empty / loading / error states: the page-level 30px sheet ─────────── */
+
+.fg-member .fg-m-state {
+  border: 1.5px dashed var(--border) !important;
+  border-radius: var(--fg-radius-card) !important;
+  background: color-mix(in srgb, var(--bg-card) 94%, var(--bg)) !important;
+}
+
+.fg-member .fg-m-state--error {
+  border-style: solid !important;
+  border-color: var(--red) !important;
+}
+
+.fg-member .fg-m-state--quiet {
+  border-style: solid !important;
+}
+
+.fg-member .fg-m-state-title {
+  margin: 0 0 8px;
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.fg-member .fg-m-state-body {
+  max-width: 48ch;
+  margin: 0 auto 18px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.fg-member .fg-m-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Inline status note (save success / error / info) on the form pages. */
+.fg-member .fg-m-note {
+  border-width: 1.5px !important;
+  border-radius: var(--fg-radius-thumb) !important;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* ── Amounts / data rows ─────────────────────────────────────────────── */
+
+.fg-member .fg-m-amount {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.fg-member .fg-m-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Segmented preference control (Theme / Default landing page) ──────── */
+
+.fg-member .fg-m-segment {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-control);
+  background: var(--fg-paper);
+}
+
+.fg-member .fg-m-segment-option {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--fg-radius-control) - 4px);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+.fg-member .fg-m-segment-option:hover:not([aria-checked='true']):not(:disabled) {
+  color: var(--text-primary);
+}
+
+.fg-member .fg-m-segment-option[aria-checked='true'] {
+  border-color: var(--action-option-selected-edge);
+  background: var(--action-option-selected-bg);
+  color: var(--action-option-selected-ink);
+}
+
+.fg-member .fg-m-segment-option:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+.fg-member .fg-m-segment-option:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* ── Notifications tab strip (fg-chip pills) ─────────────────────────── */
+
+.fg-member .fg-m-tabbar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.fg-member .fg-m-tabbar .fg-chip {
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.fg-member .fg-m-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--action-primary-bg);
+  color: var(--action-primary-ink);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ── Forms (profile edit / settings) ────────────────────────────────────
+   The global field-guide.css already re-skins inputs, selects and textareas.
+   Inline field labels in these forms get the same calm hierarchy. */
+
+.fg-member form label {
+  color: var(--text-secondary);
+}
+
+/* ── Reduced motion ──────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-member .fg-button,
+  .fg-member .fg-m-row,
+  .fg-member .fg-m-rowlink,
+  .fg-member .fg-m-segment-option {
+    transition: none !important;
+  }
+}

@@ -600,7 +600,7 @@ function DocumentCentre() {
 
   if (gate === 'closed') {
     return (
-      <main className="mx-auto max-w-[var(--content-max)] px-4 py-10">
+      <main className="fg-armory fg-armory--documents mx-auto max-w-[var(--content-max)] px-4 py-10">
         <Breadcrumbs trail={LICENCE_CENTRE_TRAIL} className="mb-6" />
         <h1 className="text-2xl font-semibold">Document Centre</h1>
         <p className="mt-3 text-[var(--text-secondary)]">
@@ -616,7 +616,7 @@ function DocumentCentre() {
   // sitting there intact, and they have no reason to come back.
   if (gate === 'unreachable') {
     return (
-      <main className="mx-auto max-w-[var(--content-max)] px-4 py-10">
+      <main className="fg-armory fg-armory--documents mx-auto max-w-[var(--content-max)] px-4 py-10">
         <Breadcrumbs trail={LICENCE_CENTRE_TRAIL} className="mb-6" />
         <h1 className="text-2xl font-semibold">Document Centre</h1>
         <p className="mt-3 text-[var(--text-secondary)]">
@@ -686,7 +686,7 @@ function DocumentCentre() {
   );
 
   return (
-    <main className="mx-auto max-w-[var(--content-max)] px-4 py-8">
+    <main className="fg-armory fg-armory--documents mx-auto max-w-[var(--content-max)] px-4 py-8">
       <Breadcrumbs trail={LICENCE_CENTRE_TRAIL} className="mb-6" />
       <h1 className="text-2xl font-semibold">Document Centre</h1>
       <p className="mt-2 text-[var(--text-secondary)]">
@@ -853,13 +853,14 @@ function DocumentCentre() {
               searches the reading as well, so a calibre or a licence number
               finds the row. */}
           <div className="mt-3 flex flex-col gap-2 md:flex-row md:items-center">
-            <label className="flex min-h-[44px] flex-1 items-center gap-2 rounded-[6px] border border-[var(--field-border)] bg-[var(--field-bg)] px-3">
+            <label className="dc-search flex min-h-[44px] flex-1 items-center gap-2 rounded-[6px] border border-[var(--field-border)] bg-[var(--field-bg)] px-3">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-tertiary)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3.5-3.5" />
               </svg>
               <input
                 type="search"
+                data-field-flat
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by name, number or calibre"
@@ -887,7 +888,7 @@ function DocumentCentre() {
           </div>
 
           {loadFailed ? (
-            <div className="mt-4 rounded-[8px] border border-[var(--border)] p-4 text-sm">
+            <div className="armory-state armory-state--error mt-4 rounded-[8px] border border-[var(--border)] p-4 text-sm">
               <p>We could not load your documents just now.</p>
               <button
                 type="button"
@@ -898,13 +899,13 @@ function DocumentCentre() {
               </button>
             </div>
           ) : rows === null ? (
-            <p className="mt-4 text-sm text-[var(--text-tertiary-on-card)]">
+            <p className="armory-state mt-4 text-sm text-[var(--text-tertiary-on-card)]">
               Loading…
             </p>
           ) : (
             <div className="mt-4">
               {rows.length === 0 && (
-                <p className="text-sm text-[var(--text-tertiary-on-card)]">
+                <p className="armory-state armory-state--empty text-sm text-[var(--text-tertiary-on-card)]">
                   Nothing here yet. Each section below says what belongs in it.
                 </p>
               )}
@@ -980,7 +981,11 @@ function DocumentCentre() {
 
             </div>
           )}
-          {error && <p className="mt-3 text-sm text-[var(--red)]">{error}</p>}
+          {error && (
+            <p className="armory-state armory-state--error mt-3 text-sm text-[var(--red)]">
+              {error}
+            </p>
+          )}
         </section>
 
         {/* ── the selected document ───────────────────────────── */}
@@ -989,7 +994,7 @@ function DocumentCentre() {
           aria-label="Document details"
           className="mt-6 min-w-0 lg:mt-0 lg:sticky lg:top-4"
         >
-          <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
+          <h2 className="armory-kicker mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
             Details
           </h2>
           {batchOpen ? (
@@ -1108,7 +1113,7 @@ function DocumentCentre() {
 
       <Link
         href="/licence-centre/applications"
-        className="mt-8 flex min-h-[44px] items-center justify-between gap-3 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 text-[14px] font-medium text-[var(--text-primary)] no-underline"
+        className="armory-link-card mt-8 flex min-h-[44px] items-center justify-between gap-3 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 text-[14px] font-medium text-[var(--text-primary)] no-underline"
       >
         Your licence applications
         <span aria-hidden="true" className="text-[var(--red)]">
@@ -1995,7 +2000,7 @@ function Chip({
       type="button"
       aria-pressed={on}
       onClick={onToggle}
-      className="min-h-[44px] rounded-[6px] px-3 text-[12.5px] font-medium"
+      className="armory-chip min-h-[44px] rounded-[6px] px-3 text-[12.5px] font-medium"
       style={{
         color: warn ? 'var(--warning)' : 'var(--text-secondary)',
         background: on

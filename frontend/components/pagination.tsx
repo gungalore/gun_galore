@@ -29,40 +29,23 @@ export function Pagination({
     prev = p;
   }
 
-  const base: React.CSSProperties = {
-    border: '0.5px solid var(--border)',
-    color: 'var(--text-secondary)',
-    background: 'var(--bg-inset)',
-  };
-  const active: React.CSSProperties = {
-    border: '0.5px solid var(--red)',
-    color: '#fff',
-    background: 'var(--action-primary-bg)',
-  };
-
   return (
     <nav
       aria-label="Pagination"
-      className="flex justify-center items-center gap-1.5 mt-10 flex-wrap"
+      className="fg-pagination flex justify-center items-center gap-1.5 mt-10 flex-wrap"
     >
       {currentPage > 1 && (
         <Link
           href={hrefFor(currentPage - 1)}
           rel="prev"
-          className="px-3 py-2 rounded-[6px] text-sm"
-          style={base}
+          className="fg-page-link"
         >
           ← Prev
         </Link>
       )}
       {items.map((it, i) =>
         it === 'gap' ? (
-          <span
-            key={`gap-${i}`}
-            className="px-2 text-sm"
-            style={{ color: 'var(--text-tertiary)' }}
-            aria-hidden
-          >
+          <span key={`gap-${i}`} className="fg-pagination-gap" aria-hidden>
             …
           </span>
         ) : (
@@ -70,8 +53,7 @@ export function Pagination({
             key={it}
             href={hrefFor(it)}
             aria-current={it === currentPage ? 'page' : undefined}
-            className="min-w-[36px] text-center px-3 py-2 rounded-[6px] text-sm"
-            style={it === currentPage ? active : base}
+            className="fg-page-link fg-page-link--num"
           >
             {it}
           </Link>
@@ -81,8 +63,7 @@ export function Pagination({
         <Link
           href={hrefFor(currentPage + 1)}
           rel="next"
-          className="px-3 py-2 rounded-[6px] text-sm"
-          style={base}
+          className="fg-page-link"
         >
           Next →
         </Link>

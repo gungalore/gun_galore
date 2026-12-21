@@ -125,7 +125,7 @@ export function ProfileAvatarMenu({
           alignItems: 'center',
           gap: 7,
           padding: '4px 6px',
-          borderRadius: 8,
+          borderRadius: 12,
           cursor: 'pointer',
         }}
       >
@@ -252,10 +252,10 @@ export function ProfileAvatarMenu({
             style={{
               position: 'relative',
               background: 'var(--bg-card)',
-              border: '0.5px solid var(--border)',
-              borderRadius: 14,
+              border: '1.5px solid var(--border)',
+              borderRadius: 'var(--fg-radius-compact)',
               padding: '13px 14px',
-              boxShadow: 'var(--shadow-md)',
+              boxShadow: 'none',
               color: 'var(--text-primary)',
             }}
           >
@@ -268,8 +268,8 @@ export function ProfileAvatarMenu({
                 width: 10,
                 height: 10,
                 background: 'var(--bg-card)',
-                borderTop: '0.5px solid var(--border)',
-                borderLeft: '0.5px solid var(--border)',
+                borderTop: '1.5px solid var(--border)',
+                borderLeft: '1.5px solid var(--border)',
                 transform: 'rotate(45deg)',
               }}
             />

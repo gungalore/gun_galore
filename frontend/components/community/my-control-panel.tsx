@@ -100,12 +100,12 @@ export function MyControlPanel() {
   const stat = (value: number | undefined, label: string) => (
     <div className="flex flex-col items-center">
       <span
-        className="text-[16px] font-medium"
+        className="fg-stat-number text-[16px] font-medium"
         style={{ color: 'var(--text-primary)' }}
       >
         {value ?? '—'}
       </span>
-      <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+      <span className="fg-stat-label text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
         {label}
       </span>
     </div>
@@ -123,12 +123,12 @@ export function MyControlPanel() {
       aria-label={`View ${label.toLowerCase()}`}
     >
       <span
-        className="text-[16px] font-medium"
+        className="fg-stat-number text-[16px] font-medium"
         style={{ color: 'var(--text-primary)' }}
       >
         {value ?? '—'}
       </span>
-      <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+      <span className="fg-stat-label text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
         {label}
       </span>
     </button>
@@ -140,7 +140,7 @@ export function MyControlPanel() {
     <>
       <section
         aria-label="My menu"
-        className="gg-tile rounded-lg p-4 flex flex-col gap-4"
+        className="fg-community-panel gg-tile rounded-lg p-4 flex flex-col gap-4"
         style={{
           background: 'var(--bg-card)',
           border: '0.5px solid var(--border)',
@@ -150,7 +150,7 @@ export function MyControlPanel() {
         <button
           type="button"
           onClick={() => setComposerOpen(true)}
-          className="gg-press w-full rounded-pill py-2.5 text-[13px] font-medium"
+          className="gg-press fg-button fg-community-create w-full rounded-pill py-2.5 text-[13px] font-medium"
           style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none' }}
         >
           Create Post
@@ -259,12 +259,12 @@ export function MyControlPanel() {
             aria-modal="true"
             aria-label="Create post"
             onClick={() => setComposerOpen(false)}
-            className="fixed inset-0 z-[1000] flex items-start justify-center p-4 overflow-y-auto"
+            className="fg-composer-overlay fixed inset-0 z-[1000] flex items-start justify-center p-4 overflow-y-auto"
             style={{ background: 'rgba(0,0,0,0.55)' }}
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xl my-8"
+              className="fg-composer-modal w-full max-w-xl my-8"
             >
               <PostComposer
                 open

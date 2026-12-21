@@ -1,4 +1,4 @@
-﻿import { serverAuth as auth } from '../../../lib/auth-server';
+import { serverAuth as auth } from '../../../lib/auth-server';
 import { redirect } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -48,7 +48,7 @@ function PayDeadline({ payByAt }: { payByAt: string }) {
     // sweep lands, and telling them it's dead would stop them paying.
     return (
       <p
-        className="text-xs mb-2 px-2 py-1 rounded"
+        className="fg-m-chip text-xs mb-2 px-2 py-1 rounded"
         style={{
           background: 'var(--red-wash)',
           border: '0.5px solid var(--red)',
@@ -80,7 +80,7 @@ function PayDeadline({ payByAt }: { payByAt: string }) {
   const left = hours >= 1 ? `${hours}h ${minutes}m` : `${minutes}m`;
   return (
     <p
-      className="text-xs mb-2 px-2 py-1 rounded"
+      className="fg-m-chip text-xs mb-2 px-2 py-1 rounded"
       style={{
         background: tone.bg,
         border: `0.5px solid ${tone.border}`,
@@ -176,11 +176,11 @@ export default async function MyBidsPage() {
   const payByAt = new Map<string, string | null>(payByEntries);
 
   return (
-    <main className="max-w-[760px] mx-auto px-4 py-8">
+    <main className="fg-member max-w-[760px] mx-auto px-4 py-8">
       <PageReveal variant="slide-up">
       <h1
         data-reveal
-        className="text-xl font-medium mb-6"
+        className="fg-page-title fg-page-title--compact mb-6"
         style={{ color: 'var(--text-primary)' }}
       >
         My Bids
@@ -189,20 +189,20 @@ export default async function MyBidsPage() {
       {bids.length === 0 && (
         <div
           data-reveal
-          className="rounded-[8px] py-12 px-6 text-center"
+          className="fg-m-state rounded-[8px] py-12 px-6 text-center"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px dashed var(--border)',
           }}
         >
           <p
-            className="text-base mb-2"
+            className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
             No bids yet
           </p>
           <p
-            className="text-sm mb-5"
+            className="fg-m-state-body text-sm mb-5"
             style={{ color: 'var(--text-tertiary)' }}
           >
             Bid on a live auction to score gear at competitive prices.
@@ -210,7 +210,7 @@ export default async function MyBidsPage() {
           <div className="flex gap-2 justify-center flex-wrap">
             <Link
               href="/?listingType=AUCTION"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button"
               style={{
                 background: 'var(--action-primary-bg)',
                 color: '#fff',
@@ -276,7 +276,7 @@ function Section({
   return (
     <section className="mb-8">
       <h2
-        className="text-xs uppercase mb-3"
+        className="fg-m-card-title text-xs uppercase mb-3"
         style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}
       >
         {title}
@@ -344,7 +344,7 @@ function BidCard({
 
   return (
     <div
-      className="rounded-[8px] p-4"
+      className="fg-m-card rounded-[8px] p-4"
       style={{
         background: 'var(--bg-card)',
         border: '0.5px solid var(--border)',
@@ -352,7 +352,7 @@ function BidCard({
     >
       <div className="flex items-center justify-between mb-3">
         <span
-          className="text-[10px] uppercase px-2 py-0.5 rounded-full"
+          className="fg-m-pill"
           style={{
             background: isActive
               ? 'var(--success-wash)'
@@ -367,7 +367,7 @@ function BidCard({
         >
           {isActive ? 'Active' : 'Closed'}
         </span>
-        <span className="text-xs" style={{ color: statusColor }}>
+        <span className="fg-m-pill" style={{ color: statusColor }}>
           {statusLabel}
         </span>
       </div>
@@ -407,7 +407,7 @@ function BidCard({
               style={{ color: 'var(--text-tertiary)' }}
             >
               Current bid:{' '}
-              <span style={{ color: 'var(--text-primary)' }}>
+              <span className="fg-m-amount" style={{ color: 'var(--text-primary)' }}>
                 {row.currentBid !== null
                   ? formatPrice(row.currentBid)
                   : '—'}
@@ -418,7 +418,7 @@ function BidCard({
               style={{ color: 'var(--text-tertiary)' }}
             >
               Your max:{' '}
-              <span style={{ color: 'var(--text-primary)' }}>
+              <span className="fg-m-amount" style={{ color: 'var(--text-primary)' }}>
                 {formatPrice(row.myMaxAmount)}
               </span>
             </span>
@@ -444,7 +444,7 @@ function BidCard({
         >
           <Link
             href={`/listings/${row.listingId}`}
-            className="block w-full py-2.5 rounded-[6px] text-sm text-center"
+            className="fg-button w-full"
             style={{
               background: 'var(--action-primary-bg)',
               color: '#fff',
@@ -467,7 +467,7 @@ function BidCard({
           {payByAt && <PayDeadline payByAt={payByAt} />}
           <a
             href={`/checkout/${row.listingId}`}
-            className="block w-full py-2.5 rounded-[6px] text-sm text-center"
+            className="fg-button w-full"
             style={{
               background: 'var(--action-primary-bg)',
               color: '#fff',
@@ -486,7 +486,7 @@ function BidCard({
         >
           <Link
             href="/transactions"
-            className="block w-full py-2.5 rounded-[6px] text-sm text-center"
+            className="fg-button fg-button--secondary w-full"
             style={{
               background: 'var(--bg-inset)',
               color: 'var(--text-secondary)',

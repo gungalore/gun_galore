@@ -62,10 +62,10 @@ export function DeliveryMethodCards({
 }) {
   return (
     <div>
-      <p className="text-sm mb-3" style={{ color: 'var(--text-secondary)' }}>
+      <p className="gg-fg-label text-sm mb-3">
         {isFirearm ? 'Transfer method' : 'Delivery method'}
       </p>
-      <div style={{ display: 'grid', gap: 8 }}>
+      <div style={{ display: 'grid', gap: 10 }}>
         {methods.map((m) => {
           const label = deliveryLabel(m) as DeliveryLabel;
           const dealerLine = (() => {
@@ -96,19 +96,21 @@ export function DeliveryMethodCards({
               type="button"
               onClick={() => onSelect(m)}
               aria-pressed={active}
-              className="flex gap-3 items-start text-left rounded-[8px] p-3"
-              style={{
-                background: active ? 'var(--red-wash)' : 'var(--bg-card)',
-                border: `${active ? '1.5px' : '0.5px'} solid ${active ? 'var(--red)' : 'var(--border)'}`,
-                cursor: 'pointer',
-              }}
+              data-selected={active ? 'true' : undefined}
+              className="fg-choice gg-fg-method flex w-full gap-3 items-start p-3"
+              style={{ cursor: 'pointer' }}
             >
               <span style={{ flexShrink: 0, color: active ? 'var(--red)' : 'var(--text-tertiary)' }}>
                 {ICONS[label]}
               </span>
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span className="block text-sm" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                <span className="gg-fg-method-title block text-sm" style={{ fontWeight: 600 }}>
                   {label}
+                  {active && (
+                    <span className="gg-fg-choice-check" aria-hidden="true">
+                      ✓
+                    </span>
+                  )}
                 </span>
                 <span className="block text-xs" style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
                   {subtitle}

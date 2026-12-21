@@ -146,7 +146,7 @@ export function PostCard({
 
   return (
     <article
-      className="gg-tile gg-tile-lift rounded-lg"
+      className="gg-tile gg-tile-lift rounded-lg fg-post-card"
       style={{
         background: 'var(--bg-card)',
         border: '0.5px solid var(--border)',
@@ -193,14 +193,14 @@ export function PostCard({
             </span>
             <VerificationBadges verification={post.author.verification} />
             <span
-              className="text-[12px] px-1.5 py-0.5 rounded"
+              className="fg-post-chip text-[12px] px-1.5 py-0.5 rounded"
               style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
             >
               {postTypeLabel(post.type)}
             </span>
             {post.topic && (
               <span
-                className="text-[12px] px-1.5 py-0.5 rounded"
+                className="fg-post-chip text-[12px] px-1.5 py-0.5 rounded"
                 style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
               >
                 {postTypeLabel(post.topic)}
@@ -208,7 +208,7 @@ export function PostCard({
             )}
             {post.isOfficial && (
               <span
-                className="text-[10px] font-medium px-1.5 py-0.5 rounded"
+                className="fg-post-chip fg-post-chip--official text-[10px] font-medium px-1.5 py-0.5 rounded"
                 style={{ background: 'var(--red-wash)', color: 'var(--red)' }}
               >
                 Official
@@ -228,7 +228,7 @@ export function PostCard({
             type="button"
             aria-label="Post options"
             onClick={() => setMenuOpen((v) => !v)}
-            className="gg-press px-2 py-1 rounded"
+            className="gg-press fg-icon-button px-2 py-1 rounded"
             style={{
               background: 'transparent',
               color: 'var(--text-primary)',
@@ -240,7 +240,7 @@ export function PostCard({
           </button>
           {menuOpen && (
             <div
-              className="absolute right-0 mt-1 rounded-[6px] py-1 z-10 text-left"
+              className="fg-post-menu absolute right-0 mt-1 rounded-[6px] py-1 z-10 text-left"
               style={{
                 background: 'var(--bg-card)',
                 border: '0.5px solid var(--border)',
@@ -412,7 +412,7 @@ export function PostCard({
       <div className="px-4 pt-3">
         {post.title && (
           <h2
-            className="text-[16px] font-medium mb-1"
+            className="fg-post-title text-[16px] font-medium mb-1"
             style={{ color: 'var(--text-primary)' }}
           >
             {post.title}
@@ -521,7 +521,7 @@ export function PostCard({
         </div>
       )}
 
-      <footer className="flex items-center gap-1 px-2 py-2 mt-1 flex-wrap">
+      <footer className="fg-post-actions flex items-center gap-1 px-2 py-2 mt-1 flex-wrap">
         <button
           type="button"
           onClick={() => (signedIn ? onToggleLike(post) : undefined)}

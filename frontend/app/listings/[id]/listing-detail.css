@@ -1,0 +1,372 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Listing detail — Field Guide polish (this route only).
+
+   The create-listing flow (sell-flow.css) is the reference: warm paper cards
+   with a 1.5px border, generous curves, a display-font title and calm captions,
+   and a selected choice that carries an accent edge AND a check. The buy column
+   is ~383px wide, so the radii/padding here are the compact reading of that
+   language, not the 30px sell cards. Everything is scoped to the listing page
+   by `.ld-*` names on the pinned surfaces; no global selectors are widened.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+.gg-listing-main {
+  --ld-radius-card: var(--fg-radius-compact);
+  --ld-radius-thumb: var(--fg-radius-thumb);
+  --ld-radius-control: var(--fg-radius-control);
+}
+
+/* ── Cards and type ─────────────────────────────────────────────────────── */
+
+.ld-card {
+  border: 1.5px solid var(--border);
+  border-radius: var(--ld-radius-card);
+  background: var(--bg-card);
+}
+
+/* The sell flow's display voice, sized for a narrow buy column. */
+.ld-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+.ld-card-heading {
+  margin: 0 0 12px;
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+.ld-caption {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.ld-inline-link {
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ld-inline-link:hover {
+    color: var(--text-primary);
+  }
+}
+
+/* ── Delivery & handover — the anchor ───────────────────────────────────── */
+
+.ld-delivery {
+  padding: 18px 18px 16px;
+}
+
+.ld-delivery-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ld-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Compact sibling of the sell-flow shipping/mode cards: filled paper, the
+   clearer interactive edge, and one-radius-per-state so nothing shifts. */
+.ld-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--ld-radius-control);
+  background: var(--field-bg);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard),
+    transform var(--dur-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ld-choice:hover:not([aria-checked='true']) {
+    border-color: var(--text-secondary);
+    background: var(--field-bg-hover);
+  }
+}
+
+/* Selected = the option tokens the Field Guide uses for checked choices, plus
+   the sell flow's soft accent ring. Deliberately not the primary-action fill:
+   the one primary CTA on this card is Buy on Marketplace. */
+.ld-choice[aria-checked='true'] {
+  border-color: var(--action-option-selected-edge);
+  background: var(--action-option-selected-bg);
+  color: var(--action-option-selected-ink);
+  box-shadow: 0 0 0 3px var(--red-wash);
+}
+
+.ld-choice-label {
+  min-width: 0;
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+}
+
+.ld-choice-check {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--border-visible);
+  border-radius: 50%;
+  color: transparent;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+.ld-choice[aria-checked='true'] .ld-choice-check {
+  border-color: var(--action-option-selected-edge);
+  background: var(--action-option-selected-edge);
+  color: var(--action-option-selected-bg);
+}
+
+.ld-delivery-note {
+  margin: 12px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+/* ── Gallery ────────────────────────────────────────────────────────────── */
+
+.ld-gallery-hero {
+  border: 1.5px solid var(--border);
+  border-radius: var(--ld-radius-card);
+  background: var(--bg-inset);
+  overflow: hidden;
+}
+
+.ld-gallery-trigger {
+  padding: 0;
+  cursor: zoom-in;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ld-gallery-trigger:hover {
+    border-color: var(--border-visible);
+  }
+}
+
+.ld-thumb-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 3px 4px;
+  justify-content: center;
+}
+
+.ld-thumb {
+  padding: 0;
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--ld-radius-thumb);
+  background: var(--bg-inset);
+  cursor: pointer;
+  opacity: 1;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard),
+    transform var(--dur-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ld-thumb:hover {
+    border-color: var(--text-secondary);
+  }
+}
+
+/* Same selected language as the delivery choices, so "current photo" reads
+   the same as "chosen option" across the page. */
+.ld-thumb[aria-current='true'] {
+  border-color: var(--action-option-selected-edge);
+  box-shadow: 0 0 0 2px var(--red-wash);
+}
+
+/* ── Reading cards (description, specifications) ────────────────────────── */
+
+.ld-reading-card {
+  padding: 20px;
+}
+
+/* ── Disclosure cards (Ask the Seller, FAQ) ─────────────────────────────── */
+
+.ld-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: calc(var(--ld-radius-card) - 1.5px);
+  cursor: pointer;
+  list-style-position: inside;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ld-summary:hover {
+    background: var(--bg-card-hover);
+  }
+}
+
+.ld-disclosure-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+}
+
+.ld-disclosure-caption {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.ld-disclosure-body {
+  margin: 0 18px;
+  padding: 14px 0 18px;
+  border-top: 1px solid var(--border-divider);
+}
+
+.ld-inset {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-inset);
+}
+
+/* ── Seller card ────────────────────────────────────────────────────────── */
+
+.ld-seller-card {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 14px 16px;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ld-seller-card:hover {
+    border-color: var(--border-visible);
+    background: var(--bg-card-hover);
+  }
+}
+
+.ld-seller-name {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.ld-meta {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.ld-tier {
+  display: inline-block;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-inset);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* ── Quiet secondary action ("Sign in to make an offer") ────────────────── */
+
+/* Used only when the offer prompt sits beside a primary CTA. Filled like the
+   sell-flow field sheets rather than transparent, so it reads as a real button
+   without competing with the primary's solid fill. */
+.ld-signin {
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--ld-radius-control);
+  background: var(--field-bg);
+  color: var(--text-primary);
+  font-weight: 600;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ld-signin:hover {
+    background: var(--field-bg-hover);
+    border-color: var(--text-secondary);
+  }
+}
+
+/* ── Reduced motion ─────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-choice,
+  .ld-choice-check,
+  .ld-thumb,
+  .ld-summary,
+  .ld-seller-card,
+  .ld-inline-link,
+  .ld-signin {
+    transition: none;
+  }
+}

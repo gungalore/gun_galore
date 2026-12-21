@@ -1,0 +1,481 @@
+/* Field Guide — shared site chrome.
+   Scoped by the prefixes documented in each section; consumer of the tokens
+   and primitives in field-guide.css. Never restyle .admin-os or .sell-flow.
+
+   Wave 1 owns the site-wide frame: top nav + drawer, shell header, bottom tab
+   bar and its sheets, listing cards, the footer, and the small overlays
+   (install help, profile menu, category flyout, get-the-app CTA). Every value
+   below comes from the existing globals/Field Guide tokens — no new palette.
+
+   Geometry follows the Wave 0 hierarchy: 12px thumbs, 15px controls, 20px
+   compact cards. Header controls keep their existing 36–44px hit areas and
+   only gain radius/edge/ink; nothing here changes layout or z-index. */
+
+/* ── Site nav (components/nav.tsx) ──────────────────────────────────────── */
+
+.fg-nav {
+  background: var(--bg-deep);
+  border-bottom: 1.5px solid var(--border);
+}
+
+/* Categories + search fused control. The attached LiveSearch strips its own
+   chrome, so this wrapper is the only painted edge. */
+.fg-nav-search {
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-control);
+  background: var(--fg-paper);
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
+}
+
+.fg-nav-search:focus-within {
+  border-color: var(--action-option-edge);
+  background: var(--fg-paper-focus);
+}
+
+/* Compact icon buttons in the top row (mobile search, hamburger, drawer
+   close). 44px hit area stays in the component; this is the skin only. */
+.fg-icon-btn {
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-thumb);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  line-height: 0;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-icon-btn:hover {
+    border-color: var(--text-secondary);
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+  }
+}
+
+.fg-icon-btn[aria-expanded='true'] {
+  border-color: var(--action-option-selected-edge);
+  background: var(--action-option-selected-bg);
+  color: var(--action-option-selected-ink);
+}
+
+/* Quiet "Sign in" chip beside the one primary Sell CTA. */
+.fg-nav-signin {
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-thumb);
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-nav-signin:hover {
+    border-color: var(--text-secondary);
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+  }
+}
+
+/* The one primary action: compact 12px corners, not a huge pill. The two
+   renders differ in size (mobile 44px / desktop 38px), so the shared skin
+   leaves the box alone and only owns the fill + press/hover colour. */
+.fg-nav-sell {
+  border-radius: var(--fg-radius-thumb);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-ink);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-nav-sell:hover {
+    background: var(--action-primary-hover);
+  }
+}
+
+.fg-nav-sell:active {
+  background: var(--action-primary-hover);
+}
+
+/* ── Mobile drawer (components/nav.tsx) ─────────────────────────────────── */
+
+.fg-drawer {
+  background: var(--bg-deep);
+  border-left: 1.5px solid var(--border);
+}
+
+.fg-drawer-head {
+  border-bottom: 1px solid var(--border-divider);
+}
+
+.fg-drawer-section {
+  border-top: 1px solid var(--border-divider);
+}
+
+.fg-drawer-eyebrow {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.fg-drawer-link {
+  border-radius: var(--fg-radius-thumb);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-drawer-link:hover {
+    background: var(--bg-card-hover);
+  }
+}
+
+.fg-drawer-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  border: 1.5px solid var(--action-primary-bg);
+  border-radius: var(--fg-radius-control);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-ink);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-drawer-action:hover {
+    background: var(--action-primary-hover);
+    border-color: var(--action-primary-hover);
+  }
+}
+
+/* ── Shell header (components/shell/shell-header.tsx) ───────────────────── */
+
+/* Root/Push rows keep their 54px height and the safe-area content-box trick.
+   The search row gets the warmer paper fill so it reads as a sheet under the
+   header; its 1px bottom rule stays so the header height never shifts. */
+.fg-shell-search-row {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+/* The standalone search input in the shell row paints its own 6px corner
+   (LiveSearch, shared with other surfaces, so it is overridden here rather
+   than restyled at source). Match the category button beside it. */
+.fg-shell-search-row input[type='search'] {
+  border-radius: var(--fg-radius-thumb) !important;
+  border: 1.5px solid var(--border-visible) !important;
+  background: var(--fg-paper) !important;
+}
+
+.fg-shell-search-row input[type='search']:focus {
+  border-color: var(--action-option-edge) !important;
+  background: var(--fg-paper-focus) !important;
+}
+
+.fg-shell-cat-btn {
+  border-radius: var(--fg-radius-thumb);
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-visible);
+  color: var(--text-secondary);
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-shell-cat-btn:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+  }
+}
+
+/* ── Footer (components/site-footer.tsx) ────────────────────────────────── */
+
+.fg-footer {
+  margin-top: 64px;
+  padding: 40px 16px 28px;
+  border-top: 1.5px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.fg-footer-brand {
+  margin: 0 0 8px;
+  color: var(--red);
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.fg-footer-heading {
+  margin: 0 0 10px;
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.fg-footer-link {
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+
+.fg-footer-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fg-footer-link:focus-visible,
+.fg-footer-disclosure a:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Get-the-app CTA (components/get-the-app-cta.tsx) — quiet secondary, same
+   sheet language as the listing's secondary actions. */
+.fg-app-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-control);
+  background: var(--field-bg);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-app-cta:hover {
+    background: var(--field-bg-hover);
+    border-color: var(--text-secondary);
+  }
+}
+
+/* ── Listing card (components/listing-card.tsx) ─────────────────────────── */
+
+/* Wave 0's `.gg-tile` sheet already owns bg/border/hover; the listing grid is
+   the compact tier, so only its radius steps down from the feature 30px. */
+.gg-tile.fg-listing-card {
+  border-radius: var(--fg-radius-compact) !important;
+}
+
+/* Mode pill: a small outline chip beside the display-font price. */
+.fg-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--border-visible);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-mode-pill:hover {
+    border-color: var(--text-secondary);
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+  }
+}
+
+.fg-mode-pill:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+/* Loading / empty placeholders that sit in the same grid as a real card. */
+.fg-listing-skeleton {
+  border-radius: var(--fg-radius-compact) !important;
+  border: 1.5px solid var(--border);
+  background: var(--bg-card);
+}
+
+/* ── Bottom tab bar + sheets (components/bottom-tab-bar.tsx) ────────────── */
+
+/* The bar itself keeps its 62px row, safe-area padding, z-index and fixed /
+   standalone behaviour (all in globals.css). Only the skin is softened. */
+[data-shell-tabs].fg-tabbar {
+  border-top: 1.5px solid var(--border);
+  background: var(--bg-card);
+}
+
+.fg-sheet {
+  border-top: 1px solid var(--border);
+  border-top-left-radius: var(--fg-radius-panel);
+  border-top-right-radius: var(--fg-radius-panel);
+  background: var(--bg-card);
+}
+
+.fg-sheet-title {
+  margin: 0;
+  padding: 4px 20px 10px;
+  color: var(--text-secondary);
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+/* Rows in the More sheet. The row keeps its inline padding/ink; only the
+   hover fill is new, so a sheet of links reads as a list of controls. */
+.fg-sheet .fg-sheet-link {
+  border-radius: 0;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-sheet .fg-sheet-link:hover {
+    background: var(--bg-card-hover);
+  }
+}
+
+/* ── Category flyout (components/category-menu.tsx) ─────────────────────── */
+
+.fg-menu-panel {
+  border: 1.5px solid var(--border);
+  border-radius: var(--fg-radius-compact);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.fg-menu-status {
+  border: 1.5px solid var(--border);
+  border-radius: var(--fg-radius-control);
+  background: var(--bg-card);
+}
+
+.fg-cat-root {
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-cat-root:hover {
+    background: var(--bg-card-hover);
+  }
+}
+
+.fg-menu-retry {
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-thumb);
+  background: var(--field-bg);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-menu-retry:hover {
+    background: var(--field-bg-hover);
+    border-color: var(--text-secondary);
+  }
+}
+
+/* ── Profile avatar menu (components/profile-avatar-menu.tsx) ───────────── */
+
+.fg-avatar-btn {
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-thumb);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-avatar-btn:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gg-nav-account:hover {
+    background: var(--bg-card-hover);
+  }
+}
+
+.fg-profile-panel {
+  border: 1.5px solid var(--border);
+  border-radius: var(--fg-radius-compact);
+  background: var(--bg-card);
+  box-shadow: none;
+}
+
+/* ── Reduced motion ─────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-nav-search,
+  .fg-icon-btn,
+  .fg-nav-signin,
+  .fg-nav-sell,
+  .fg-drawer-link,
+  .fg-drawer-action,
+  .fg-shell-cat-btn,
+  .fg-footer-link,
+  .fg-app-cta,
+  .fg-mode-pill,
+  .fg-menu-retry,
+  .fg-avatar-btn,
+  .fg-sheet .fg-sheet-tile {
+    transition: none;
+  }
+}

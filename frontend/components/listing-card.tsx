@@ -41,24 +41,7 @@ function ModePill({
     <Link
       href={href}
       aria-label={`${label}: ${title}`}
-      className="gg-press"
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        height: 26,
-        padding: '0 10px',
-        borderRadius: 999,
-        border: '1px solid var(--border)',
-        background: 'var(--bg-inset)',
-        color: 'var(--text-primary)',
-        fontFamily: 'var(--font-head)',
-        fontWeight: 700,
-        fontSize: 11,
-        letterSpacing: '0.01em',
-        textDecoration: 'none',
-        whiteSpace: 'nowrap',
-      }}
+      className="fg-mode-pill gg-press"
     >
       {label}
     </Link>
@@ -107,19 +90,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
     // links and the price-pill is an explicit sibling link. An anchor wrapping
     // anchors is invalid HTML and a screen-reader trap.
     <div
-      className="gg-tile gg-tile-lift rounded-[6px] overflow-hidden flex flex-col h-full"
-      style={{
-        background: 'var(--bg-card)',
-        border: '0.5px solid var(--border)',
-      }}
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border-hover)';
-        (e.currentTarget as HTMLDivElement).style.background = 'var(--bg-card-hover)';
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border)';
-        (e.currentTarget as HTMLDivElement).style.background = 'var(--bg-card)';
-      }}
+      className="gg-tile gg-tile-lift fg-listing-card overflow-hidden flex flex-col h-full"
     >
       <Link
         href={`/listings/${listing.id}`}

@@ -659,14 +659,14 @@ export default function PackPage() {
 
   if (error && !sheet) {
     return (
-      <main className="px-4 py-10 text-[14px] text-[var(--text-secondary)]">
+      <main className="fg-armory fg-armory--pack px-4 py-10 text-[14px] text-[var(--text-secondary)]">
         {error}
       </main>
     );
   }
   if (!sheet || status === null) {
     return (
-      <main className="px-4 py-10 text-[14px] text-[var(--text-tertiary)]">
+      <main className="fg-armory fg-armory--pack px-4 py-10 text-[14px] text-[var(--text-tertiary)]">
         Loading your pack…
       </main>
     );
@@ -678,7 +678,7 @@ export default function PackPage() {
   const missingCount = sheet.missing.length + missingDocuments;
 
   return (
-    <main className="mx-auto w-full max-w-[760px] px-4 pb-10 pt-5">
+    <main className="fg-armory fg-armory--pack mx-auto w-full max-w-[760px] px-4 pb-10 pt-5">
       {/*
         ⚠️ A BACK TO THE ANSWERS, NOT `router.back()`. Somebody who arrives on
         this page from a notification has no history, and "edit your answers"

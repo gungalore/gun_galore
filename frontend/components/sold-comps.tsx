@@ -28,50 +28,29 @@ export function SoldCompsStrip({
   const rangeIsFlat = comps.low === comps.high;
 
   return (
-    <section
-      className="mt-6 rounded-[8px] p-4"
-      style={{
-        background: 'var(--bg-card)',
-        border: '0.5px solid var(--border)',
-      }}
-    >
+    <section className="mt-6 fg-card fg-card--compact fg-sold-comps">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
-        <h2
-          className="text-sm"
-          style={{ color: 'var(--text-primary)', fontWeight: 600 }}
-        >
-          Recently sold
-        </h2>
-        <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+        <h2 className="fg-section-title fg-sold-comps-title">Recently sold</h2>
+        <span className="fg-meta-xs">
           Based on {comps.count.toLocaleString('en-ZA')} recent sale
           {comps.count !== 1 ? 's' : ''}
         </span>
       </div>
-      <p className="text-sm mt-1.5" style={{ color: 'var(--text-secondary)' }}>
+      <p className="fg-sold-comps-body">
         Similar {scopeName.toLowerCase()} items{' '}
         {rangeIsFlat ? (
           <>
             sold for around{' '}
-            <strong style={{ color: 'var(--text-primary)' }}>
-              {rand(comps.median)}
-            </strong>
-            .
+            <strong>{rand(comps.median)}</strong>.
           </>
         ) : (
           <>
-            sold for{' '}
-            <strong style={{ color: 'var(--text-primary)' }}>
-              {rand(comps.low)}–{rand(comps.high)}
-            </strong>
-            , typically around{' '}
-            <strong style={{ color: 'var(--text-primary)' }}>
-              {rand(comps.median)}
-            </strong>
-            .
+            sold for <strong>{rand(comps.low)}–{rand(comps.high)}</strong>
+            , typically around <strong>{rand(comps.median)}</strong>.
           </>
         )}
       </p>
-      <p className="text-xs mt-3" style={{ color: 'var(--text-tertiary)' }}>
+      <p className="fg-sold-comps-note">
         A guide only — actual prices vary with condition, age and demand.
       </p>
     </section>

@@ -26,16 +26,7 @@ export function SiteFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer
-      style={{
-        marginTop: 64,
-        padding: '32px 16px 24px',
-        borderTop: '0.5px solid var(--border)',
-        background: 'var(--bg-card)',
-        color: 'var(--text-secondary)',
-        fontSize: 13,
-      }}
-    >
+    <footer className="fg-footer">
       <div
         style={{
           maxWidth: 'var(--page-max)',
@@ -50,18 +41,7 @@ export function SiteFooter() {
       >
         {/* Company / brand block */}
         <div>
-          <p
-            style={{
-              color: 'var(--red)',
-              fontWeight: 600,
-              fontSize: 12,
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              marginBottom: 8,
-            }}
-          >
-            ALL Outdoor
-          </p>
+          <p className="fg-footer-brand">ALL Outdoor</p>
           <p style={{ color: 'var(--text-tertiary-on-card)', lineHeight: 1.6, margin: 0 }}>
             South Africa&apos;s online store for new and secondhand
             outdoor gear. Every item checked · couriered and tracked to
@@ -99,62 +79,38 @@ export function SiteFooter() {
 
         {/* Shop links */}
         <div>
-          <p
-            style={{
-              color: 'var(--text-primary)',
-              fontWeight: 500,
-              marginBottom: 8,
-            }}
-          >
-            Shop
-          </p>
+          <p className="fg-footer-heading">Shop</p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, lineHeight: 1.9 }}>
-            <li><Link href="/?listingType=BUY_NOW" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Marketplace</Link></li>
-            <li><Link href="/?listingType=AUCTION" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Auctions</Link></li>
-            <li><Link href="/listings/new" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Sell</Link></li>
-            <li><Link href="/faq" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Help &amp; FAQ</Link></li>
+            <li><Link href="/?listingType=BUY_NOW" className="fg-footer-link">Marketplace</Link></li>
+            <li><Link href="/?listingType=AUCTION" className="fg-footer-link">Auctions</Link></li>
+            <li><Link href="/listings/new" className="fg-footer-link">Sell</Link></li>
+            <li><Link href="/faq" className="fg-footer-link">Help &amp; FAQ</Link></li>
           </ul>
         </div>
 
         {/* Legal links */}
         <div>
-          <p
-            style={{
-              color: 'var(--text-primary)',
-              fontWeight: 500,
-              marginBottom: 8,
-            }}
-          >
-            Legal
-          </p>
+          <p className="fg-footer-heading">Legal</p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, lineHeight: 1.9 }}>
-            <li><Link href="/terms" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Terms of Service</Link></li>
-            <li><Link href="/privacy" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Privacy Policy</Link></li>
-            <li><Link href="/acceptable-use" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Acceptable Use</Link></li>
-            <li><Link href="/refund-policy" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Refund &amp; Disputes</Link></li>
-            <li><Link href="/aml-policy" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>AML Policy</Link></li>
-            <li><Link href="/cookies" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Cookie Policy</Link></li>
-            <li><Link href="/paia" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>PAIA Manual</Link></li>
-            <li><Link href="/legal" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>All legal &amp; ECT § 43</Link></li>
+            <li><Link href="/terms" className="fg-footer-link">Terms of Service</Link></li>
+            <li><Link href="/privacy" className="fg-footer-link">Privacy Policy</Link></li>
+            <li><Link href="/acceptable-use" className="fg-footer-link">Acceptable Use</Link></li>
+            <li><Link href="/refund-policy" className="fg-footer-link">Refund &amp; Disputes</Link></li>
+            <li><Link href="/aml-policy" className="fg-footer-link">AML Policy</Link></li>
+            <li><Link href="/cookies" className="fg-footer-link">Cookie Policy</Link></li>
+            <li><Link href="/paia" className="fg-footer-link">PAIA Manual</Link></li>
+            <li><Link href="/legal" className="fg-footer-link">All legal &amp; ECT § 43</Link></li>
           </ul>
         </div>
 
         {/* Support */}
         <div>
-          <p
-            style={{
-              color: 'var(--text-primary)',
-              fontWeight: 500,
-              marginBottom: 8,
-            }}
-          >
-            Support
-          </p>
+          <p className="fg-footer-heading">Support</p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, lineHeight: 1.9 }}>
             <li>
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}
-                style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}
+                className="fg-footer-link"
               >
                 {SUPPORT_EMAIL}
               </a>
@@ -162,7 +118,7 @@ export function SiteFooter() {
             <li>
               <Link
                 href="/report-a-bug"
-                style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}
+                className="fg-footer-link"
               >
                 Report a bug
               </Link>
@@ -175,40 +131,24 @@ export function SiteFooter() {
 
         {/* Company */}
         <div>
-          <p
-            style={{
-              color: 'var(--text-primary)',
-              fontWeight: 500,
-              marginBottom: 8,
-            }}
-          >
-            Company
-          </p>
+          <p className="fg-footer-heading">Company</p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, lineHeight: 1.9 }}>
-            <li><Link href="/contact" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Contact</Link></li>
-            <li><Link href="/complaints" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Complaints</Link></li>
-            <li><Link href="/fees" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Fees</Link></li>
+            <li><Link href="/contact" className="fg-footer-link">Contact</Link></li>
+            <li><Link href="/complaints" className="fg-footer-link">Complaints</Link></li>
+            <li><Link href="/fees" className="fg-footer-link">Fees</Link></li>
           </ul>
         </div>
 
         {/* Account links (UX-1f) — the common buyer tasks, one click from any
             page. Routes match lib/account-menu.tsx (single source of truth). */}
         <div>
-          <p
-            style={{
-              color: 'var(--text-primary)',
-              fontWeight: 500,
-              marginBottom: 8,
-            }}
-          >
-            Account
-          </p>
+          <p className="fg-footer-heading">Account</p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, lineHeight: 1.9 }}>
-            <li><Link href="/my/orders" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>My orders</Link></li>
-            <li><Link href="/wishlist" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Wishlist</Link></li>
-            <li><Link href="/saved-searches" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Saved searches</Link></li>
-            <li><Link href="/support" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Support</Link></li>
-            <li><Link href="/faq" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>FAQ</Link></li>
+            <li><Link href="/my/orders" className="fg-footer-link">My orders</Link></li>
+            <li><Link href="/wishlist" className="fg-footer-link">Wishlist</Link></li>
+            <li><Link href="/saved-searches" className="fg-footer-link">Saved searches</Link></li>
+            <li><Link href="/support" className="fg-footer-link">Support</Link></li>
+            <li><Link href="/faq" className="fg-footer-link">FAQ</Link></li>
           </ul>
         </div>
       </div>
@@ -224,7 +164,7 @@ export function SiteFooter() {
           alignItems: 'center',
           justifyContent: 'flex-end',
           paddingTop: 20,
-          borderTop: '0.5px solid var(--border)',
+          borderTop: '1px solid var(--border-divider)',
           marginBottom: 20,
         }}
       >
@@ -248,11 +188,12 @@ export function SiteFooter() {
           Compact form here; full version with VAT, director, etc. on
           /legal. */}
       <div
+        className="fg-footer-disclosure"
         style={{
           maxWidth: 'var(--page-max)',
           margin: '0 auto',
           paddingTop: 16,
-          borderTop: '0.5px solid var(--border)',
+          borderTop: '1px solid var(--border-divider)',
           color: 'var(--text-tertiary-on-card)',
           fontSize: 11,
           lineHeight: 1.7,

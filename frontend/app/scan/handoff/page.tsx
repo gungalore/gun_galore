@@ -367,7 +367,7 @@ export default function ScanHandoffPage() {
               {sent > 0 && (
                 <button
                   type="button"
-                  style={{ ...btn, background: 'transparent', border: '1px solid rgba(255,255,255,0.3)' }}
+                  style={{ ...btn, background: 'transparent', color: 'var(--text-secondary)', border: '1.5px solid var(--border-visible)' }}
                   onClick={() => void finish()}
                 >
                   I am finished
@@ -391,18 +391,19 @@ function Shell({ children }: { children: React.ReactNode }) {
       // nothing at all about whether it had worked. One region around the whole
       // shell, because exactly one of these screens is on at a time.
       aria-live="polite"
-      style={{
-        minHeight: '100dvh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 12,
-        padding: '24px 20px max(24px, env(safe-area-inset-bottom))',
-        textAlign: 'center',
-      }}
+      className="fg-auth fg-task"
     >
-      {children}
+      <div
+        className="fg-auth-card fg-auth-card--center fg-state-card"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 12,
+        }}
+      >
+        {children}
+      </div>
     </main>
   );
 }

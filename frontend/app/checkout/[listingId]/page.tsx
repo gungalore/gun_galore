@@ -160,22 +160,22 @@ export default async function CheckoutPage({
     from === 'cart' && !actionToken ? 'Back to cart' : 'Back to listing';
 
   return (
-    <main className="max-w-[var(--content-max)] mx-auto px-4 py-6">
+    <main className="gg-fg-checkout max-w-[var(--content-max)] mx-auto px-4 py-6">
       <Link
         href={backHref}
-        className="text-sm inline-block mb-4"
+        className="gg-fg-back text-sm inline-block mb-4"
         style={{ color: 'var(--text-tertiary)' }}
       >
         ← {backLabel}
       </Link>
 
       <h1
-        className="text-xl font-medium mb-1"
+        className="fg-page-title fg-page-title--compact mb-2"
         style={{ color: 'var(--text-primary)' }}
       >
         Checkout
       </h1>
-      <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
+      <p className="gg-fg-lead text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
         Review how your item arrives, then pay securely.
       </p>
 

@@ -155,6 +155,7 @@ export function NotificationsList({
     // signed-out pattern.
     return (
       <div
+        className="fg-m-state"
         style={{
           padding: '40px 16px',
           textAlign: 'center',
@@ -166,6 +167,7 @@ export function NotificationsList({
         <SignInButton mode="modal">
           <button
             type="button"
+            className="fg-button fg-button--sm"
             style={{
               marginTop: 14,
               padding: '10px 20px',
@@ -188,6 +190,7 @@ export function NotificationsList({
   if (items.length === 0) {
     return (
       <div
+        className="fg-m-state"
         style={{
           padding: '40px 16px',
           textAlign: 'center',
@@ -195,9 +198,11 @@ export function NotificationsList({
           fontSize: 14,
         }}
       >
-        {showResolved
-          ? 'No resolved alerts.'
-          : `No active ${category.toLowerCase()} alerts. You're all caught up.`}
+        <p className="fg-m-state-body" style={{ margin: 0 }}>
+          {showResolved
+            ? 'No resolved alerts.'
+            : `No active ${category.toLowerCase()} alerts. You're all caught up.`}
+        </p>
       </div>
     );
   }
@@ -219,6 +224,7 @@ export function NotificationsList({
             type="button"
             onClick={handleLoadMore}
             disabled={loadingMore}
+            className="fg-button fg-button--secondary fg-button--sm"
             style={{
               padding: '8px 18px',
               borderRadius: 8,

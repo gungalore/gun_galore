@@ -38,7 +38,7 @@ export default function DocumentSection({
   const shown = open && !emptied;
 
   return (
-    <section className="gg-tile mt-2 overflow-hidden rounded-[8px] border border-[var(--border)] bg-[var(--bg-card)]">
+    <section className="dc-section gg-tile mt-2 overflow-hidden rounded-[8px] border border-[var(--border)] bg-[var(--bg-card)]">
       <h3>
         <button
           type="button"
@@ -63,10 +63,10 @@ export default function DocumentSection({
             <path d="m9 5 7 7-7 7" />
           </svg>
           <span className="min-w-0">
-            <span className="block text-[14.5px] font-medium text-[var(--text-primary)]">
+            <span className="dc-section-title block text-[14.5px] font-medium text-[var(--text-primary)]">
               {section.title}
             </span>
-            <span className="mt-0.5 block truncate text-[12px] text-[var(--text-tertiary-on-card)]">
+            <span className="dc-section-summary mt-0.5 block truncate text-[12px] text-[var(--text-tertiary-on-card)]">
               {summary}
             </span>
           </span>

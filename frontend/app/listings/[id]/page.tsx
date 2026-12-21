@@ -57,6 +57,7 @@ import { UrgencyChip } from '@/components/urgency-chip';
 import { SellerRating } from '@/components/seller-rating';
 import { ListingDescription } from '@/components/listing-description';
 import { Breadcrumbs, type Crumb } from '@/components/breadcrumbs';
+import './listing-detail.css';
 
 function straightLineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const toRad = (degrees: number) => (degrees * Math.PI) / 180;
@@ -575,22 +576,8 @@ export default async function ListingDetailPage({
               legal/shipping block. Reduces vertical scroll on mobile.
               Make/Model/Calibre are NOT rendered to buyers per spec — the
               fields live on Listing for search/filtering only. */}
-          <div
-            className="rounded-[6px] p-3 mb-4 text-sm"
-            style={{
-              background: 'var(--bg-card)',
-              border: '0.5px solid var(--border)',
-            }}
-          >
-            <p
-              className="text-xs uppercase mb-2"
-              style={{
-                color: 'var(--text-tertiary)',
-                letterSpacing: '0.05em',
-              }}
-            >
-              Description
-            </p>
+          <div className="ld-card ld-reading-card mb-4 text-sm">
+            <p className="ld-card-heading">Description</p>
             <ListingDescription text={listing.description} />
           </div>
 
@@ -599,22 +586,8 @@ export default async function ListingDetailPage({
               rendered when at least one attribute has a value; the rows are
               already ordered by the definition order (leaf-first). */}
           {specRows.length > 0 || licenceExpiryLabel ? (
-            <div
-              className="rounded-[6px] p-3 mb-4 text-sm"
-              style={{
-                background: 'var(--bg-card)',
-                border: '0.5px solid var(--border)',
-              }}
-            >
-              <p
-                className="text-xs uppercase mb-2"
-                style={{
-                  color: 'var(--text-tertiary)',
-                  letterSpacing: '0.05em',
-                }}
-              >
-                Specifications
-              </p>
+            <div className="ld-card ld-reading-card mb-4 text-sm">
+              <p className="ld-card-heading">Specifications</p>
               <dl className="grid grid-cols-1 gap-y-1.5">
                 {specRows.map((row) => (
                   <div
@@ -657,7 +630,7 @@ export default async function ListingDetailPage({
             controls off the top of the screen. */}
         <div className="gg-twopane-side">
           <h1
-            className="text-xl mb-3 leading-snug"
+            className="fg-page-title mb-3"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
             {listing.title}
@@ -1217,8 +1190,7 @@ export default async function ListingDetailPage({
           </SellerVerificationRing>
           <Link
             href={`/sellers/${sellerUserId}`}
-            className="block flex-1 min-w-0 rounded-[6px] p-3 text-sm"
-            style={{ background: 'var(--bg-card)', border: '1px solid var(--border-visible)', textDecoration: 'none' }}
+            className="ld-card ld-seller-card text-sm"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -1226,7 +1198,7 @@ export default async function ListingDetailPage({
                     username, never their real name. firstName/lastName
                     are still in the payload for internal flows (KYC,
                     order chips) but the listing surface is username-only. */}
-                <p style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                <p className="ld-seller-name">
                   {listing.seller.username ?? 'Anonymous seller'}
                   {/* Phase E1 — GG+ pill + verified-expert badge. The
                       badge tooltip surfaces the public rationale the
@@ -1242,20 +1214,13 @@ export default async function ListingDetailPage({
                     size="md"
                   />
                 </p>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+                <p className="ld-meta">
                   {listing.seller.totalSales} sale
                   {listing.seller.totalSales !== 1 ? 's' : ''}
                 </p>
               </div>
-              <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-                <span
-                  className="text-xs px-2 py-0.5 rounded-[3px]"
-                  style={{
-                    background: 'var(--bg-inset)',
-                    color: 'var(--text-tertiary)',
-                    border: '0.5px solid var(--border)',
-                  }}
-                >
+              <span style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                <span className="ld-tier">
                   {TIER_LABELS[listing.seller.sellerTier]}
                 </span>
                 <HelpTip title="Seller tier" side="left">

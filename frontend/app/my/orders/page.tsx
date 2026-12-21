@@ -49,10 +49,11 @@ export default async function MyOrdersPage() {
   const needsPaymentCount = orders.filter(orderListNeedsPayment).length;
 
   return (
-    <main className="max-w-[var(--content-max)] mx-auto px-4 py-6">
+    <main className="fg-member max-w-[var(--content-max)] mx-auto px-4 py-6">
       <PageReveal variant="slide-up">
         <div data-reveal className="mb-6">
           <h1
+            className="fg-page-title fg-page-title--compact"
             style={{
               color: 'var(--text-primary)',
               fontFamily: 'var(--font-display)',
@@ -63,7 +64,7 @@ export default async function MyOrdersPage() {
             My Orders
           </h1>
           {orders.length > 0 && (
-            <p className="text-sm mt-1" style={{ color: 'var(--text-tertiary)' }}>
+            <p className="fg-m-sub text-sm mt-1" style={{ color: 'var(--text-tertiary)' }}>
               {orders.length} order{orders.length === 1 ? '' : 's'}
               {needsPaymentCount > 0
                 ? ` · ${needsPaymentCount} awaiting payment`
@@ -75,26 +76,26 @@ export default async function MyOrdersPage() {
         {orders.length === 0 ? (
           <div
             data-reveal
-            className="rounded-[8px] py-12 px-6 text-center"
+            className="fg-m-state rounded-[8px] py-12 px-6 text-center"
             style={{
               background: 'var(--bg-card)',
               border: '0.5px dashed var(--border)',
             }}
           >
             <p
-              className="text-base mb-2"
+              className="fg-m-state-title text-base mb-2"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
               No orders yet
             </p>
-            <p className="text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
+            <p className="fg-m-state-body text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
               When you buy something on ALL Outdoor, your order — one payment,
               however many sellers — will show up here with shipping updates
               and dispatch details.
             </p>
             <Link
               href="/"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button"
               style={{
                 background: 'var(--action-primary-bg)',
                 color: '#fff',
@@ -122,7 +123,7 @@ export default async function MyOrdersPage() {
                 <Link
                   key={order.id}
                   href={href}
-                  className="block rounded-[8px] p-4 transition-colors"
+                  className="fg-m-row block rounded-[8px] p-4 transition-colors"
                   style={{
                     background: 'var(--bg-card)',
                     border: '0.5px solid var(--border)',
@@ -181,7 +182,7 @@ export default async function MyOrdersPage() {
                     </div>
                     <div className="text-right shrink-0">
                       <p
-                        className="font-medium text-sm m-0"
+                        className="fg-m-amount font-medium text-sm m-0"
                         style={{
                           color: 'var(--text-primary)',
                           fontVariantNumeric: 'tabular-nums',
@@ -190,7 +191,7 @@ export default async function MyOrdersPage() {
                         {formatPrice(orderListTotalCents(order))}
                       </p>
                       <span
-                        className="text-xs px-2 py-0.5 rounded-full"
+                        className="fg-m-pill"
                         title={status.hint}
                         style={{
                           color,
@@ -206,7 +207,11 @@ export default async function MyOrdersPage() {
                     style={{ borderTop: '0.5px solid var(--border)' }}
                   >
                     <span
-                      className="text-xs px-3 py-1.5 rounded-[6px]"
+                      className={
+                        needsPayment
+                          ? 'fg-button fg-button--sm'
+                          : 'fg-button fg-button--secondary fg-button--sm'
+                      }
                       style={
                         needsPayment
                           ? {

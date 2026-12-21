@@ -81,17 +81,17 @@ export default async function MyComplaintsPage() {
   const complaints: MyComplaint[] = failed ? [] : await res.json();
 
   return (
-    <main className="max-w-[760px] mx-auto px-4 py-8">
+    <main className="fg-member max-w-[760px] mx-auto px-4 py-8">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
         <h1
-          className="text-xl font-medium"
+          className="fg-page-title fg-page-title--compact"
           style={{ color: 'var(--text-primary)' }}
         >
           My complaints
         </h1>
         <Link
           href="/complaints/new"
-          className="py-2 px-4 rounded-[6px] text-sm"
+          className="fg-button fg-button--sm"
           style={{
             background: 'var(--action-primary-bg)',
             color: '#fff',
@@ -102,7 +102,7 @@ export default async function MyComplaintsPage() {
           Lodge a complaint
         </Link>
       </div>
-      <p className="text-sm mb-6" style={{ color: 'var(--text-tertiary)', lineHeight: 1.55 }}>
+      <p className="fg-m-sub text-sm mb-6" style={{ color: 'var(--text-tertiary)', lineHeight: 1.55 }}>
         Every complaint gets a case reference (CO…). We aim to acknowledge
         within 2 business days and resolve within 14 —{' '}
         <Link href="/complaints" style={{ color: 'var(--red)' }}>
@@ -113,10 +113,10 @@ export default async function MyComplaintsPage() {
 
       {failed ? (
         <div
-          className="rounded-[8px] p-5 text-sm"
+          className="fg-m-state fg-m-state--error rounded-[8px] p-5 text-sm"
           style={{ background: 'var(--red-wash)', border: '0.5px solid var(--red)' }}
         >
-          <p style={{ color: 'var(--red)', fontWeight: 600, marginBottom: 4 }}>
+          <p className="fg-m-card-title" style={{ color: 'var(--red)', fontWeight: 600, marginBottom: 4 }}>
             Could not load your complaints
           </p>
           <p style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>
@@ -126,19 +126,19 @@ export default async function MyComplaintsPage() {
         </div>
       ) : complaints.length === 0 ? (
         <div
-          className="rounded-[8px] py-12 px-6 text-center"
+          className="fg-m-state rounded-[8px] py-12 px-6 text-center"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px dashed var(--border)',
           }}
         >
           <p
-            className="text-base mb-2"
+            className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
             No complaints lodged
           </p>
-          <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
+          <p className="fg-m-state-body text-sm" style={{ color: 'var(--text-tertiary)' }}>
             If something goes wrong with an order, use the complaint form —
             you&apos;ll get a case reference you can track here.
           </p>
@@ -161,7 +161,7 @@ function ComplaintCard({ complaint }: { complaint: MyComplaint }) {
 
   return (
     <li
-      className="rounded-[8px] p-4"
+      className="fg-m-card rounded-[8px] p-4"
       style={{
         background: 'var(--bg-card)',
         border: '0.5px solid var(--border)',
@@ -180,7 +180,7 @@ function ComplaintCard({ complaint }: { complaint: MyComplaint }) {
           </p>
         </div>
         <span
-          className="text-[10px] uppercase px-2 py-0.5 rounded-full whitespace-nowrap"
+          className="fg-m-pill whitespace-nowrap"
           style={{
             background: tone.background,
             color: tone.color,
@@ -225,7 +225,7 @@ function ComplaintCard({ complaint }: { complaint: MyComplaint }) {
           style={{ borderTop: '0.5px solid var(--border)' }}
         >
           <p
-            className="text-xs uppercase mb-1"
+            className="fg-m-label text-xs uppercase mb-1"
             style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}
           >
             Outcome

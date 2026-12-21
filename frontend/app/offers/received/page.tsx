@@ -33,9 +33,9 @@ export default async function ReceivedOffersPage() {
   const other = offers.filter((o) => o.status !== 'PENDING');
 
   return (
-    <main className="max-w-[760px] mx-auto px-4 py-8">
+    <main className="fg-member max-w-[760px] mx-auto px-4 py-8">
       <PageReveal variant="slide-up">
-      <h1 data-reveal className="text-xl font-medium mb-6" style={{ color: 'var(--text-primary)' }}>
+      <h1 data-reveal className="fg-page-title fg-page-title--compact mb-6" style={{ color: 'var(--text-primary)' }}>
         Received Offers
       </h1>
 
@@ -46,19 +46,19 @@ export default async function ReceivedOffersPage() {
            Shot listings, so the copy names the cause and the two next steps. */
         <div
           data-reveal
-          className="rounded-[8px] py-12 px-6 text-center"
+          className="fg-m-state rounded-[8px] py-12 px-6 text-center"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px dashed var(--border)',
           }}
         >
           <p
-            className="text-base mb-2"
+            className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
             No offers yet
           </p>
-          <p className="text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
+          <p className="fg-m-state-body text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
             {/* ⚠️ THERE IS NO "Take a Shot pricing" TO PICK ANY MORE. This
                 told sellers to choose a listing type that was removed on
                 2026-08-27 — Take a Shot is now a switch on every Marketplace and
@@ -71,7 +71,7 @@ export default async function ReceivedOffersPage() {
           <div className="flex gap-2 justify-center flex-wrap">
             <Link
               href="/listings/new"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button"
               style={{
                 background: 'var(--action-primary-bg)',
                 color: '#fff',
@@ -83,7 +83,7 @@ export default async function ReceivedOffersPage() {
             </Link>
             <Link
               href="/my/listings"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button fg-button--secondary"
               style={{
                 background: 'var(--bg-inset)',
                 color: 'var(--text-secondary)',
@@ -99,7 +99,7 @@ export default async function ReceivedOffersPage() {
 
       {pending.length > 0 && (
         <section data-reveal className="mb-8">
-          <h2 className="text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
+          <h2 className="fg-m-card-title text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
             Awaiting your response
           </h2>
           <div className="space-y-3">
@@ -110,7 +110,7 @@ export default async function ReceivedOffersPage() {
 
       {other.length > 0 && (
         <section data-reveal>
-          <h2 className="text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
+          <h2 className="fg-m-card-title text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
             History
           </h2>
           <div className="space-y-3">
@@ -130,7 +130,7 @@ function ResponseDeadline({ expiresAt }: { expiresAt: string }) {
   if (ms <= 0) {
     return (
       <p
-        className="text-xs mb-3 px-2 py-1 rounded inline-block"
+        className="fg-m-chip text-xs mb-3 px-2 py-1 rounded inline-block"
         style={{
           background: 'var(--red-wash)',
           border: '0.5px solid var(--red)',
@@ -153,7 +153,7 @@ function ResponseDeadline({ expiresAt }: { expiresAt: string }) {
   const left = hours >= 1 ? `${hours}h ${minutes}m` : `${minutes}m`;
   return (
     <p
-      className="text-xs mb-3 px-2 py-1 rounded inline-block"
+      className="fg-m-chip text-xs mb-3 px-2 py-1 rounded inline-block"
       style={{
         background: tone.bg,
         border: `0.5px solid ${tone.border}`,
@@ -183,7 +183,7 @@ function ReceivedOfferCard({ offer }: { offer: Offer }) {
 
   return (
     <div
-      className="rounded-[8px] p-4"
+      className="fg-m-card rounded-[8px] p-4"
       style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
     >
       <div className="flex items-start justify-between gap-3 mb-2">
@@ -199,13 +199,13 @@ function ReceivedOfferCard({ offer }: { offer: Offer }) {
             from {buyerName} · {offer.buyer?.totalSales ?? 0} sale{(offer.buyer?.totalSales ?? 0) !== 1 ? 's' : ''}
           </p>
         </div>
-        <span className="text-xs shrink-0" style={{ color: st.color }}>{st.label}</span>
+        <span className="fg-m-pill shrink-0" style={{ color: st.color }}>{st.label}</span>
       </div>
 
       <div className="flex gap-4 text-sm mb-3">
         <div>
           <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Offer</p>
-          <p style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+          <p className="fg-m-amount" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
             <OfferPriceLine unitAmount={offer.offerAmount} quantity={offer.quantity} />
           </p>
         </div>

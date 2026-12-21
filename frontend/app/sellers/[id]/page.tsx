@@ -153,11 +153,7 @@ export default async function SellerProfilePage({
       <BrowseRailShell>
       <PageReveal variant="scale-in">
       {/* Profile header */}
-      <div
-        data-reveal
-        className="rounded-[10px] p-6 mb-6"
-        style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-      >
+      <div data-reveal className="fg-card fg-card--compact sf-profile mb-6">
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-4">
             {/* Seller avatar — click to enlarge (site-wide lightbox). */}
@@ -171,10 +167,7 @@ export default async function SellerProfilePage({
                 + tooltip with admin-supplied rationale). Username
                 only — platform policy forbids real names on public
                 surfaces. */}
-            <p
-              className="text-xl font-medium flex items-center flex-wrap"
-              style={{ color: 'var(--text-primary)' }}
-            >
+            <p className="fg-section-title sf-name flex items-center flex-wrap">
               {profile.username ?? 'Anonymous seller'}
               <UserBadgesWithTooltip
                 subscriptionTier={profile.subscriptionTier}
@@ -217,7 +210,7 @@ export default async function SellerProfilePage({
       <div data-reveal className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
         {/* Active listings — filtered + paginated (UX-6) */}
         <div>
-          <p className="text-xs uppercase tracking-wider mb-3" style={{ color: 'var(--text-tertiary)' }}>
+          <p className="sf-count">
             {browse.total} active listing{browse.total !== 1 ? 's' : ''}
           </p>
           <div className="mb-4">
@@ -241,9 +234,9 @@ export default async function SellerProfilePage({
             />
           </div>
           {browse.listings.length === 0 ? (
-            <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
+            <div className="fg-empty fg-card fg-card--compact">
               No listings match these filters.
-            </p>
+            </div>
           ) : (
             <>
               <DistanceProvider
@@ -267,22 +260,19 @@ export default async function SellerProfilePage({
         </div>
 
         {/* Reviews */}
-        <div
-          className="rounded-[8px] p-5"
-          style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-        >
-          <p className="text-xs uppercase tracking-wider mb-4" style={{ color: 'var(--text-tertiary)' }}>
+        <div className="fg-card fg-card--compact sf-reviews">
+          <h2 className="fg-section-title sf-reviews-title">
             Reviews ({totalRatings})
-          </p>
+          </h2>
           {/* The list is capped by the API; say so rather than implying it is all. */}
           {showingMostRecent ? (
-            <p className="text-[11px] mb-3" style={{ color: 'var(--text-tertiary)' }}>
+            <p className="fg-meta-xs sf-reviews-note">
               Showing the most recent reviews
             </p>
           ) : null}
 
           {ratings.length === 0 ? (
-            <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
+            <p className="sf-reviews-empty">
               No reviews yet.
             </p>
           ) : (
@@ -306,10 +296,7 @@ export default async function SellerProfilePage({
                     </p>
                   )}
                   {r.sellerResponse && (
-                    <div
-                      className="mt-2 pl-3 py-1.5"
-                      style={{ borderLeft: '2px solid var(--border)' }}
-                    >
+                    <div className="mt-2 pl-3 py-1.5 sf-response">
                       <p className="text-[11px] mb-0.5" style={{ color: 'var(--text-tertiary)' }}>
                         Seller&apos;s response
                       </p>
@@ -318,7 +305,7 @@ export default async function SellerProfilePage({
                       </p>
                     </div>
                   )}
-                  <div className="mt-3" style={{ borderTop: '0.5px solid var(--border-divider)' }} />
+                  <div className="mt-3 sf-review-divider" />
                 </div>
               ))}
             </div>

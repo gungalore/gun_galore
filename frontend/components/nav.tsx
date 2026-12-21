@@ -192,13 +192,7 @@ export function Nav() {
 
   return (
     <>
-      <nav
-        className="sticky top-0 z-50"
-        style={{
-          background: 'var(--bg-deep)',
-          borderBottom: '0.5px solid var(--border)',
-        }}
-      >
+      <nav className="fg-nav sticky top-0 z-50">
         <div className="max-w-[var(--page-max)] mx-auto px-4 h-[var(--nav-h)] flex items-center gap-3 sm:gap-6">
           {/* ⚠️ EMBLEM ONLY (operator, 2026-11-23). The wordmark lockup was
               259px wide at the old 44px height and it was eating the space the
@@ -224,12 +218,7 @@ export function Nav() {
               available width; the cap drops to 520px to leave room for the
               two-way switch. Mobile keeps search in the shell header. */}
           <div
-            className="hidden md:flex flex-1 max-w-[520px] items-stretch"
-            style={{
-              border: '0.5px solid var(--field-border)',
-              borderRadius: 6,
-              background: 'var(--field-bg)',
-            }}
+            className="fg-nav-search hidden md:flex flex-1 max-w-[520px] items-stretch"
           >
             <CategoryMenu variant="search" />
             <LiveSearch
@@ -260,17 +249,11 @@ export function Nav() {
             <button
               type="button"
               onClick={() => setSearchOpen((o) => !o)}
-              className="md:hidden inline-flex items-center justify-center"
+              className="fg-icon-btn md:hidden inline-flex items-center justify-center"
               style={{
                 width: 36,
                 height: 44,
                 flexShrink: 0,
-                borderRadius: 6,
-                background: 'var(--bg-inset)',
-                border: '1px solid var(--border-visible)',
-                color: 'var(--text-secondary)',
-                cursor: 'pointer',
-                lineHeight: 0,
               }}
               aria-label={searchOpen ? 'Close search' : 'Search'}
               aria-expanded={searchOpen}
@@ -356,11 +339,7 @@ export function Nav() {
                 ) : (
                   <SignInButton mode="modal">
                     <button
-                      className="text-sm px-3 py-1.5 rounded-[6px]"
-                      style={{
-                        color: 'var(--text-secondary)',
-                        border: '1px solid var(--border-visible)',
-                      }}
+                      className="fg-nav-signin text-sm px-3 py-1.5"
                     >
                       Sign in
                     </button>
@@ -385,10 +364,8 @@ export function Nav() {
                   rather than shrinking a primary CTA under that floor. */}
               <Link
                 href="/listings/new"
-                className="md:hidden text-sm px-3 rounded-[6px] transition-colors inline-flex items-center justify-center"
+                className="fg-nav-sell md:hidden text-sm px-3 inline-flex items-center justify-center"
                 style={{
-                  background: 'var(--action-primary-bg)',
-                  color: '#fff',
                   fontWeight: 500,
                   minHeight: 44,
                 }}
@@ -397,10 +374,8 @@ export function Nav() {
               </Link>
               <Link
                 href="/listings/new"
-                className="hidden md:inline-flex items-center justify-center rounded-[6px] transition-colors"
+                className="fg-nav-sell hidden md:inline-flex items-center justify-center"
                 style={{
-                  background: 'var(--action-primary-bg)',
-                  color: '#fff',
                   fontFamily: 'var(--font-display)',
                   fontWeight: 700,
                   fontSize: 13.5,
@@ -417,10 +392,8 @@ export function Nav() {
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                className="md:hidden p-2 rounded-[6px] inline-flex items-center justify-center"
+                className="fg-icon-btn md:hidden p-2 inline-flex items-center justify-center"
                 style={{
-                  color: 'var(--text-secondary)',
-                  border: '1px solid var(--border-visible)',
                   // 44x44 minimum — see CartButton. This is the only way into
                   // navigation on a phone, so it is the last control that
                   // should be fiddly to hit.
@@ -511,12 +484,9 @@ export function Nav() {
 
           {/* Slide-in panel */}
           <div
-            className="md:hidden fixed top-0 right-0 bottom-0 z-[70] overflow-y-auto"
+            className="fg-drawer md:hidden fixed top-0 right-0 bottom-0 z-[70] overflow-y-auto"
             style={{
               width: 'min(86vw, 360px)',
-              background: 'var(--bg-deep)',
-              borderLeft: '0.5px solid var(--border)',
-              boxShadow: '-8px 0 32px rgba(0,0,0,0.6)',
             }}
             role="dialog"
             aria-modal="true"
@@ -524,15 +494,13 @@ export function Nav() {
           >
             {/* Drawer header — logo on left, close button on right */}
             <div
-              className="flex items-center justify-between px-4 h-14"
-              style={{ borderBottom: '0.5px solid var(--border)' }}
+              className="fg-drawer-head flex items-center justify-between px-4 h-14"
             >
               <Logo variant="emblem" height={34} />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="p-2 rounded-[6px]"
-                style={{ color: 'var(--text-secondary)' }}
+                className="fg-icon-btn p-2 inline-flex items-center justify-center"
                 aria-label="Close menu"
               >
                 <svg
@@ -560,7 +528,7 @@ export function Nav() {
             </div>
 
             {/* Search */}
-            <div className="px-4 py-4" style={{ borderBottom: '0.5px solid var(--border)' }}>
+            <div className="px-4 py-4" style={{ borderBottom: '1px solid var(--border-divider)' }}>
               <LiveSearch
                   onNavigate={() => setMobileOpen(false)}
               />
@@ -568,12 +536,7 @@ export function Nav() {
 
             {/* Shop section */}
             <div className="px-4 py-4">
-              <p
-                className="text-xs uppercase mb-2"
-                style={{ color: 'var(--text-tertiary)', letterSpacing: '0.08em' }}
-              >
-                Shop
-              </p>
+              <p className="fg-drawer-eyebrow">Shop</p>
               <nav className="flex flex-col gap-1">
                 {SHOP_LINKS.map((link) => (
                   <Link
@@ -583,12 +546,7 @@ export function Nav() {
                     // variants of "/" (?listingType=…), so usePathname() never
                     // changes and the route-change effect below can't fire.
                     onClick={() => setMobileOpen(false)}
-                    className="px-3 py-3 rounded-[6px] text-base"
-                    style={{
-                      color: 'var(--text-primary)',
-                      textDecoration: 'none',
-                      background: 'transparent',
-                    }}
+                    className="fg-drawer-link px-3 py-3 text-base"
                   >
                     {link.label}
                   </Link>
@@ -603,26 +561,13 @@ export function Nav() {
                 / in the standalone app. */}
             {showInstall && (
               <div
-                className="px-4 py-4"
-                style={{ borderTop: '0.5px solid var(--border)' }}
+                className="fg-drawer-section px-4 py-4"
               >
-                <p
-                  className="text-xs uppercase mb-2"
-                  style={{ color: 'var(--text-tertiary)', letterSpacing: '0.08em' }}
-                >
-                  Get the app
-                </p>
+                <p className="fg-drawer-eyebrow">Get the app</p>
                 <button
                   type="button"
                   onClick={handleInstall}
-                  className="w-full px-3 py-3 rounded-[6px] text-base flex items-center gap-2"
-                  style={{
-                    color: '#fff',
-                    background: 'var(--action-primary-bg)',
-                    border: 'none',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                  }}
+                  className="fg-drawer-action text-base"
                 >
                   <svg
                     width="18"
@@ -643,7 +588,7 @@ export function Nav() {
                 </button>
                 <p
                   className="text-xs mt-2"
-                  style={{ color: 'var(--text-tertiary)', lineHeight: 1.4 }}
+                  style={{ color: 'var(--text-secondary)', lineHeight: 1.4 }}
                 >
                   Home-screen icon, faster launches, works offline.
                 </p>
@@ -651,10 +596,7 @@ export function Nav() {
             )}
 
             {/* Account section — what's shown depends on sign-in state */}
-            <div
-              className="px-4 py-4"
-              style={{ borderTop: '0.5px solid var(--border)' }}
-            >
+            <div className="fg-drawer-section px-4 py-4">
               {isSignedIn ? (
                 <>
                   <Link
@@ -735,14 +677,7 @@ export function Nav() {
                   <button
                     type="button"
                     onClick={() => setMobileOpen(false)}
-                    className="w-full px-3 py-3 rounded-[6px] text-base"
-                    style={{
-                      background: 'var(--action-primary-bg)',
-                      color: '#fff',
-                      border: 'none',
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                    }}
+                    className="fg-drawer-action text-base"
                   >
                     Sign in
                   </button>

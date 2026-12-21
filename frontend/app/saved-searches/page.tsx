@@ -99,14 +99,14 @@ export default function SavedSearchesPage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-6">
+    <main className="fg-member mx-auto max-w-2xl px-4 py-6">
       <h1
-        className="text-xl mb-1"
+        className="fg-page-title fg-page-title--compact mb-1"
         style={{ color: 'var(--text-primary)', fontWeight: 600 }}
       >
         Saved searches
       </h1>
-      <p className="text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
+      <p className="fg-m-sub text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
         We&rsquo;ll alert you the moment a new listing matches — so you never
         miss the gear you&rsquo;re hunting for.
       </p>
@@ -117,18 +117,18 @@ export default function SavedSearchesPage() {
         </p>
       ) : !isSignedIn ? (
         <div
-          className="rounded-[8px] py-10 px-6 text-center"
+          className="fg-m-state rounded-[8px] py-10 px-6 text-center"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px dashed var(--border)',
           }}
         >
-          <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)' }}>
+          <p className="fg-m-state-body text-sm mb-4" style={{ color: 'var(--text-secondary)' }}>
             Sign in to save searches and get new-listing alerts.
           </p>
           <Link
             href="/sign-in"
-            className="inline-block rounded-[6px] px-4 py-2 text-sm"
+            className="fg-button"
             style={{ background: 'var(--action-primary-bg)', color: '#fff', fontWeight: 500 }}
           >
             Sign in
@@ -136,22 +136,22 @@ export default function SavedSearchesPage() {
         </div>
       ) : rows.length === 0 ? (
         <div
-          className="rounded-[8px] py-10 px-6 text-center"
+          className="fg-m-state rounded-[8px] py-10 px-6 text-center"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px dashed var(--border)',
           }}
         >
-          <p className="text-sm mb-2" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+          <p className="fg-m-state-title text-sm mb-2" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
             No saved searches yet
           </p>
-          <p className="text-sm mb-4" style={{ color: 'var(--text-tertiary)' }}>
+          <p className="fg-m-state-body text-sm mb-4" style={{ color: 'var(--text-tertiary)' }}>
             Filter the marketplace to what you&rsquo;re after, then tap
             &ldquo;Alert me on new matches&rdquo;.
           </p>
           <Link
             href="/"
-            className="inline-block rounded-[6px] px-4 py-2 text-sm"
+            className="fg-button fg-button--secondary"
             style={{
               background: 'var(--bg-inset)',
               border: '0.5px solid var(--border)',
@@ -167,7 +167,7 @@ export default function SavedSearchesPage() {
           {rows.map((s) => (
             <li
               key={s.id}
-              className="rounded-[8px] p-4 flex items-start justify-between gap-3"
+              className="fg-m-card rounded-[8px] p-4 flex items-start justify-between gap-3"
               style={{
                 background: 'var(--bg-card)',
                 border: '0.5px solid var(--border)',
@@ -193,7 +193,7 @@ export default function SavedSearchesPage() {
                   type="button"
                   onClick={() => toggle(s)}
                   disabled={busy === s.id}
-                  className="text-[12px] rounded-[6px] px-2.5 py-1"
+                  className="fg-button fg-button--quiet fg-button--sm"
                   style={{
                     background: 'transparent',
                     border: '1px solid var(--border-visible)',
@@ -207,7 +207,7 @@ export default function SavedSearchesPage() {
                   onClick={() => remove(s)}
                   disabled={busy === s.id}
                   aria-label="Delete saved search"
-                  className="text-[12px] rounded-[6px] px-2.5 py-1"
+                  className="fg-button fg-button--danger fg-button--sm"
                   style={{
                     background: 'transparent',
                     border: '0.5px solid var(--border)',

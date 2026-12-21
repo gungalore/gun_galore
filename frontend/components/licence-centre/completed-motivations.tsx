@@ -30,7 +30,7 @@ export default function CompletedMotivations({
 
   return (
     <section className="mt-8">
-      <p className="m-0 mb-2 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
+      <p className="armory-kicker m-0 mb-2 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
         Completed motivations · {rows.length}
       </p>
       <ul className="m-0 list-none p-0">

@@ -10,24 +10,6 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL ??
   'http://localhost:3001/api';
 
-const field: React.CSSProperties = {
-  width: '100%',
-  boxSizing: 'border-box',
-  padding: '10px 12px',
-  borderRadius: 6,
-  border: '0.5px solid var(--border)',
-  background: 'var(--field-bg)',
-  color: 'var(--text-primary)',
-  fontSize: 15,
-};
-
-const codeField: React.CSSProperties = {
-  ...field,
-  fontSize: 20,
-  letterSpacing: '0.35em',
-  textAlign: 'center',
-};
-
 interface Me {
   email: string;
   emailVerifiedAt: string | null;
@@ -166,7 +148,7 @@ export function VerifyPhoneForm() {
 
   if (loading) {
     return (
-      <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+      <p className="fg-auth-loading">
         Loading your account…
       </p>
     );
@@ -174,14 +156,14 @@ export function VerifyPhoneForm() {
 
   if (me?.phoneVerified) {
     return (
-      <div className="space-y-3">
-        <h1 className="text-xl" style={{ color: 'var(--text-primary)' }}>
+      <div>
+        <h1 className="fg-page-title fg-page-title--compact">
           Your phone number is verified
         </h1>
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+        <p className="fg-auth-lead">
           {me.phone} is confirmed. Nothing else to do.
         </p>
-        <Link href={next} className="text-sm" style={{ color: 'var(--red)' }}>
+        <Link href={next} className="fg-button">
           Continue
         </Link>
       </div>
@@ -189,29 +171,19 @@ export function VerifyPhoneForm() {
   }
 
   return (
-    <div className="space-y-4">
+    <div>
       <div>
-        <h1 className="text-xl" style={{ color: 'var(--text-primary)' }}>
+        <h1 className="fg-page-title fg-page-title--compact">
           Verify your phone number
         </h1>
-        <p
-          className="text-sm mt-1"
-          style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
-        >
+        <p className="fg-auth-lead">
           We use your number for delivery updates and, when you sell, for your
           payout. It is never shown to other members.
         </p>
       </div>
 
       {me && !me.emailVerifiedAt && (
-        <p
-          className="text-xs rounded-[6px] p-3"
-          style={{
-            background: 'var(--bg-inset)',
-            border: '0.5px solid var(--border)',
-            color: 'var(--text-secondary)',
-          }}
-        >
+        <p className="fg-auth-notice" style={{ marginBottom: 16 }}>
           Your email address is still unverified.{' '}
           <Link
             href={`/verify-email?email=${encodeURIComponent(me.email)}`}
@@ -224,11 +196,8 @@ export function VerifyPhoneForm() {
       )}
 
       {stage === 'phone' ? (
-        <form onSubmit={requestCode} className="space-y-3">
-          <label
-            className="text-xs uppercase"
-            style={{ color: 'var(--text-tertiary)', letterSpacing: '0.08em' }}
-          >
+        <form onSubmit={requestCode} className="fg-auth-form">
+          <label>
             Mobile number
           </label>
           <input
@@ -239,40 +208,32 @@ export function VerifyPhoneForm() {
             placeholder="082 123 4567"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            style={field}
           />
-          <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+          <p className="fg-auth-muted">
             South African numbers can be typed as 082 123 4567 — we add the
             country code.
           </p>
           {error && (
-            <p className="text-xs" style={{ color: 'var(--red)' }}>
+            <p className="fg-auth-error" role="alert">
               {error}
             </p>
           )}
           {note && (
-            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            <p className="fg-auth-notice">
               {note}
             </p>
           )}
           <button
             type="submit"
             disabled={busy || phone.trim().length < 9}
-            className="w-full rounded-[6px] px-4 py-2 text-sm"
-            style={{
-              background: busy ? 'var(--bg-card)' : 'var(--action-primary-bg)',
-              color: busy ? 'var(--text-tertiary)' : '#fff',
-              border: 'none',
-              cursor: busy ? 'not-allowed' : 'pointer',
-              fontWeight: 500,
-            }}
+            className="fg-button w-full"
           >
             {busy ? 'Sending…' : 'Send code'}
           </button>
         </form>
       ) : (
-        <form onSubmit={verify} className="space-y-3">
-          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+        <form onSubmit={verify} className="fg-auth-form">
+          <p className="fg-auth-lead" style={{ marginBottom: 0 }}>
             Enter the 6-digit code sent to {phone.trim()}
           </p>
           <input
@@ -282,29 +243,22 @@ export function VerifyPhoneForm() {
             required
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-            style={codeField}
+            className="fg-otp-input"
           />
           {error && (
-            <p className="text-xs" style={{ color: 'var(--red)' }}>
+            <p className="fg-auth-error" role="alert">
               {error}
             </p>
           )}
           {note && (
-            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            <p className="fg-auth-notice">
               {note}
             </p>
           )}
           <button
             type="submit"
             disabled={busy || code.length < 4}
-            className="w-full rounded-[6px] px-4 py-2 text-sm"
-            style={{
-              background: busy ? 'var(--bg-card)' : 'var(--action-primary-bg)',
-              color: busy ? 'var(--text-tertiary)' : '#fff',
-              border: 'none',
-              cursor: busy ? 'not-allowed' : 'pointer',
-              fontWeight: 500,
-            }}
+            className="fg-button w-full"
           >
             {busy ? 'Verifying…' : 'Verify number'}
           </button>
@@ -316,14 +270,8 @@ export function VerifyPhoneForm() {
               setError(null);
               setNote(null);
             }}
-            className="text-xs"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-tertiary)',
-              cursor: 'pointer',
-              textDecoration: 'underline',
-            }}
+            className="fg-linkbtn"
+            style={{ alignSelf: 'center' }}
           >
             Use a different number
           </button>

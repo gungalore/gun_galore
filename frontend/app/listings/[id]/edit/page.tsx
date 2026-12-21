@@ -12,17 +12,6 @@ import { VideoDecisionModal } from '@/components/media/video-decision-modal';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  background: 'var(--field-bg)',
-  border: '0.5px solid var(--border)',
-  color: 'var(--text-primary)',
-  borderRadius: '6px',
-  padding: '8px 12px',
-  fontSize: '14px',
-  outline: 'none',
-};
-
 // Pull a human reason out of a failed photo request. Nest sends
 // { message: string | string[] } on 4xx/5xx, but a 413 is usually killed by
 // the reverse proxy and comes back as HTML — so we special-case the size
@@ -47,12 +36,12 @@ async function failureReason(res: Response): Promise<string> {
   return `error ${res.status}`;
 }
 
+// Field Guide form field: a small caption above a paper-sheet control. Styling
+// lives in app/field-guide-discovery.css under .listing-edit.
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div>
-      <label className="block text-sm mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-        {label}
-      </label>
+    <div className="le-field">
+      <label className="le-label">{label}</label>
       {children}
     </div>
   );
@@ -685,8 +674,10 @@ export default function EditListingPage() {
 
   if (!isLoaded || loading) {
     return (
-      <main className="max-w-[640px] mx-auto px-4 py-8">
-        <div className="w-6 h-6 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: 'var(--red)', borderTopColor: 'transparent' }} />
+      <main className="listing-edit max-w-[640px] mx-auto px-4 py-8">
+        <div className="le-loading fg-card fg-card--compact" aria-busy="true">
+          <div className="w-6 h-6 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: 'var(--red)', borderTopColor: 'transparent' }} />
+        </div>
       </main>
     );
   }
@@ -706,37 +697,16 @@ export default function EditListingPage() {
           ? "There's an offer in negotiation. Once you change the item, the offer would no longer be on what the buyer agreed to. Reject the offer (or wait for it to expire), then edit."
           : (editLock.reason ?? 'This listing is locked.');
     return (
-      <main className="max-w-[640px] mx-auto px-4 py-12">
-        <h1
-          className="text-xl mb-3"
-          style={{ color: 'var(--text-primary)', fontWeight: 500 }}
-        >
-          Listing locked
-        </h1>
-        <p
-          className="text-sm mb-4"
-          style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
-        >
-          {editLock.reason}
-        </p>
-        <p
-          className="text-sm mb-6"
-          style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
-        >
-          {detail}
-        </p>
-        <a
-          href={`/listings/${listing.id}`}
-          className="inline-block px-4 py-2 rounded-[6px] text-sm"
-          style={{
-            background: 'var(--action-primary-bg)',
-            color: '#fff',
-            textDecoration: 'none',
-            fontWeight: 500,
-          }}
-        >
-          Back to listing
-        </a>
+      <main className="listing-edit max-w-[640px] mx-auto px-4 py-12">
+        <div className="le-locked fg-card fg-card--compact">
+          <p className="fg-eyebrow">Seller tools</p>
+          <h1 className="fg-page-title fg-page-title--compact">Listing locked</h1>
+          <p className="le-locked-copy">{editLock.reason}</p>
+          <p className="le-locked-copy">{detail}</p>
+          <a href={`/listings/${listing.id}`} className="fg-button le-locked-back">
+            Back to listing
+          </a>
+        </div>
       </main>
     );
   }
@@ -793,25 +763,19 @@ export default function EditListingPage() {
   }
 
   return (
-    <main className="max-w-[640px] mx-auto px-4 py-8">
-      <h1 className="text-xl mb-2" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-        Edit listing
-      </h1>
+    <main className="listing-edit max-w-[640px] mx-auto px-4 py-8">
+      <header className="le-head">
+        <p className="fg-eyebrow">Seller tools</p>
+        <h1 className="fg-page-title fg-page-title--compact">Edit listing</h1>
+      </header>
 
       {/* Re-audit callout — saving any change re-runs Claude
           moderation, which can push the listing back into
           PENDING_REVIEW briefly. Set expectations up front so a
           seller doesn't panic when their ACTIVE listing disappears
           from search for an hour. */}
-      <div
-        className="mb-5 px-3 py-2 rounded-[6px] text-xs flex items-center gap-2"
-        style={{
-          background: 'var(--warning-wash)',
-          border: '0.5px solid var(--warning)',
-          color: 'var(--text-secondary)',
-        }}
-      >
-        <span style={{ color: 'var(--warning)' }}>⚠</span>
+      <div className="le-notice">
+        <span className="le-notice-mark" aria-hidden>⚠</span>
         <span>
           Saving any change re-runs automated moderation. Your listing
           may briefly return to <strong>Pending review</strong> while
@@ -820,7 +784,7 @@ export default function EditListingPage() {
       </div>
 
       {error && (
-        <div className="mb-4 px-4 py-3 rounded-[6px] text-sm" style={{ background: 'var(--red-wash)', border: '0.5px solid var(--red)', color: 'var(--red)' }}>
+        <div role="alert" className="le-banner le-banner--error">
           {error}
         </div>
       )}
@@ -831,17 +795,8 @@ export default function EditListingPage() {
           re-editing details that are safely stored. Amber, and it explains
           why they weren't redirected to their listing. */}
       {photoTrouble.length > 0 && (
-        <div
-          role="status"
-          className="mb-4 px-4 py-3 rounded-[6px] text-sm"
-          style={{
-            background: 'var(--warning-wash)',
-            border: '0.5px solid var(--warning)',
-            color: 'var(--text-secondary)',
-            lineHeight: 1.55,
-          }}
-        >
-          <strong style={{ color: 'var(--text-primary)' }}>
+        <div role="status" className="le-banner le-banner--warning">
+          <strong>
             Your listing details were saved
           </strong>{' '}
           — but {photoTrouble.join(' and ')}. See the notes below, then press{' '}
@@ -849,118 +804,17 @@ export default function EditListingPage() {
         </div>
       )}
 
-      {/* Existing images — each removable with an X button. Removals
-          are queued and committed on Save so the seller can undo
-          (refresh the page) until they hit Save. */}
-      {listing.images.length > 0 && (
-        <div className="mb-5">
-          <p className="text-sm mb-2" style={{ color: 'var(--text-secondary)' }}>
-            Current photos · click × to remove
-          </p>
-          <div className="flex gap-2 flex-wrap">
-            {listing.images
-              .filter((img) => !removedImageIds.has(img.id))
-              .map((img) => (
-                <div key={img.id} style={{ position: 'relative' }}>
-                  <img src={img.url} alt="" className="w-20 h-20 rounded-[4px] object-cover" />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setRemovedImageIds((s) => {
-                        const next = new Set(s);
-                        next.add(img.id);
-                        return next;
-                      })
-                    }
-                    aria-label="Remove this photo"
-                    style={{
-                      position: 'absolute',
-                      top: -6,
-                      right: -6,
-                      width: 20,
-                      height: 20,
-                      borderRadius: '50%',
-                      background: 'var(--action-primary-bg)',
-                      color: '#fff',
-                      border: '0.5px solid var(--bg)',
-                      fontSize: 12,
-                      lineHeight: '18px',
-                      cursor: 'pointer',
-                      padding: 0,
-                    }}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-          </div>
-          {removedImageIds.size > 0 && (
-            <p className="text-xs mt-2" style={{ color: 'var(--text-tertiary)' }}>
-              {removedImageIds.size} photo{removedImageIds.size === 1 ? '' : 's'} marked for delete on save.{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  // Un-queueing everything also retires last attempt's delete
-                  // failures — nothing is marked for delete any more, so the
-                  // "still marked for delete" note would be stale.
-                  setRemovedImageIds(new Set());
-                  setDeleteFailures([]);
-                }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--red)',
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                  padding: 0,
-                  font: 'inherit',
-                }}
-              >
-                Undo
-              </button>
-            </p>
-          )}
+      <form onSubmit={handleSubmit} className="le-form fg-card fg-card--compact">
+        <h2 className="fg-section-title le-section-title le-section-title--first">
+          Listing details
+        </h2>
 
-          {/* Per-photo delete failures. These stay queued (they're still in
-              removedImageIds), so the seller's next Save retries them —
-              silently dropping them used to leave the photo live on a
-              listing the seller believed they had cleaned up. */}
-          {deleteFailures.length > 0 && (
-            <div
-              className="mt-2 px-3 py-2 rounded-[6px] text-xs"
-              style={{
-                background: 'var(--red-wash)',
-                border: '0.5px solid var(--red)',
-                color: 'var(--text-secondary)',
-                lineHeight: 1.5,
-              }}
-            >
-              <p style={{ color: 'var(--red)' }}>
-                Still on the listing — the delete didn&apos;t go through:
-              </p>
-              <ul className="mt-1" style={{ listStyle: 'disc', paddingLeft: 16 }}>
-                {deleteFailures.map((f) => (
-                  <li key={f.label}>
-                    {f.label} — {f.reason}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-1">
-                They&apos;re still marked for delete. Save again to retry, or
-                Undo above to keep them.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-4">
         <Field label="Title">
-          <input type="text" required minLength={5} maxLength={200} value={form.title} onChange={(e) => set('title', e.target.value)} style={inputStyle} />
+          <input type="text" required minLength={5} maxLength={200} value={form.title} onChange={(e) => set('title', e.target.value)} className="le-input" />
         </Field>
 
         <Field label="Description">
-          <textarea required minLength={10} maxLength={5000} rows={5} value={form.description} onChange={(e) => set('description', e.target.value)} style={{ ...inputStyle, resize: 'vertical' }} />
+          <textarea required minLength={10} maxLength={5000} rows={5} value={form.description} onChange={(e) => set('description', e.target.value)} className="le-input le-textarea" />
         </Field>
 
         <div className="grid grid-cols-2 gap-4">
@@ -973,7 +827,7 @@ export default function EditListingPage() {
               publishing, so the field is read-only and nothing is PATCHed. */}
           {listing.listingType === 'BUY_NOW' && (
             <Field label="Price (R)">
-              <input type="number" required min={1} step="0.01" value={form.price} onChange={(e) => set('price', e.target.value)} style={inputStyle} />
+              <input type="number" required min={1} step="0.01" value={form.price} onChange={(e) => set('price', e.target.value)} className="le-input" />
             </Field>
           )}
           {listing.listingType === 'AUCTION' && (
@@ -988,24 +842,12 @@ export default function EditListingPage() {
                   still focusable and selectable, which made a derived figure
                   look editable. */}
               <div
+                className="le-input le-readonly"
                 aria-label={`Opening bid ${auctionOpeningBidLabel}, fixed after publishing`}
-                style={{
-                  ...inputStyle,
-                  background: 'var(--bg-inset)',
-                  color: 'var(--text-primary)',
-                  fontWeight: 600,
-                  cursor: 'default',
-                  userSelect: 'none',
-                  WebkitUserSelect: 'none',
-                  pointerEvents: 'none',
-                }}
               >
                 {auctionOpeningBidLabel}
               </div>
-              <p
-                className="text-xs mt-1.5"
-                style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
-              >
+              <p className="le-note">
                 {auctionOpeningBidIsDerived
                   ? 'Set automatically 30% below your reserve. It cannot be edited after publishing.'
                   : auctionHasReserve
@@ -1015,7 +857,7 @@ export default function EditListingPage() {
             </Field>
           )}
           <Field label="Condition">
-            <select value={form.condition} onChange={(e) => set('condition', e.target.value)} style={inputStyle}>
+            <select value={form.condition} onChange={(e) => set('condition', e.target.value)} className="le-input">
               {Object.entries(CONDITION_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>{v}</option>
               ))}
@@ -1032,7 +874,7 @@ export default function EditListingPage() {
             body is just a comment is `{}`, which is not a ReactNode.) */}
 
         <Field label="Province">
-          <select value={form.province} onChange={(e) => set('province', e.target.value)} style={inputStyle}>
+          <select value={form.province} onChange={(e) => set('province', e.target.value)} className="le-input">
             {Object.entries(PROVINCE_LABELS).map(([k, v]) => (
               <option key={k} value={k}>{v}</option>
             ))}
@@ -1043,14 +885,14 @@ export default function EditListingPage() {
           <>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Make">
-                <input type="text" value={form.make} onChange={(e) => set('make', e.target.value)} style={inputStyle} placeholder="e.g. Glock" />
+                <input type="text" value={form.make} onChange={(e) => set('make', e.target.value)} className="le-input" placeholder="e.g. Glock" />
               </Field>
               <Field label="Model">
-                <input type="text" value={form.model} onChange={(e) => set('model', e.target.value)} style={inputStyle} placeholder="e.g. 17 Gen 5" />
+                <input type="text" value={form.model} onChange={(e) => set('model', e.target.value)} className="le-input" placeholder="e.g. 17 Gen 5" />
               </Field>
             </div>
             <Field label="Calibre">
-              <input type="text" value={form.calibre} onChange={(e) => set('calibre', e.target.value)} style={inputStyle} placeholder="e.g. 9mm" />
+              <input type="text" value={form.calibre} onChange={(e) => set('calibre', e.target.value)} className="le-input" placeholder="e.g. 9mm" />
             </Field>
             <Field label="Planned dealer-stock location (required)">
               <div className="space-y-2">
@@ -1059,7 +901,7 @@ export default function EditListingPage() {
                   maxLength={120}
                   value={form.plannedDealerName}
                   onChange={(e) => set('plannedDealerName', e.target.value)}
-                  style={inputStyle}
+                  className="le-input"
                   placeholder="Dealer name — e.g. Pretoria Arms"
                   aria-label="Dealer name"
                 />
@@ -1100,7 +942,7 @@ export default function EditListingPage() {
                 <select
                   value={form.plannedDealerProvince}
                   onChange={(e) => set('plannedDealerProvince', e.target.value)}
-                  style={inputStyle}
+                  className="le-input"
                   aria-label="Dealer province"
                 >
                   <option value="">Select province…</option>
@@ -1125,7 +967,7 @@ export default function EditListingPage() {
                   maxLength={120}
                   value={form.plannedDealerArea}
                   onChange={(e) => set('plannedDealerArea', e.target.value)}
-                  style={inputStyle}
+                  className="le-input"
                   placeholder="Area / town — e.g. Centurion"
                   aria-label="Dealer area or town"
                 />
@@ -1134,7 +976,7 @@ export default function EditListingPage() {
                   maxLength={40}
                   value={form.plannedDealerPhone}
                   onChange={(e) => set('plannedDealerPhone', e.target.value)}
-                  style={inputStyle}
+                  className="le-input"
                   placeholder="Dealer phone (optional)"
                   aria-label="Dealer phone"
                 />
@@ -1143,15 +985,12 @@ export default function EditListingPage() {
                   maxLength={200}
                   value={form.plannedDealerEmail}
                   onChange={(e) => set('plannedDealerEmail', e.target.value)}
-                  style={inputStyle}
+                  className="le-input"
                   placeholder="Dealer email — used to send the stock form"
                   aria-label="Dealer email"
                 />
               </div>
-              <p
-                className="text-xs mt-1"
-                style={{ color: 'var(--text-tertiary)', lineHeight: 1.4 }}
-              >
+              <p className="le-note">
                 Required for firearms — search the gunshop, or use the manual
                 details. Buyers see the address and area; phone and email stay
                 private and are only used to verify the dealer.
@@ -1166,10 +1005,7 @@ export default function EditListingPage() {
             The note below says so out loud, because there is no field to edit
             and a seller needs to know why (cancel + relist is the path). */}
         {listing.listingType === 'AUCTION' && (
-          <p
-            className="text-xs mb-4"
-            style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
-          >
+          <p className="le-note">
             Auction length, reserve and opening bid are fixed after publishing.
             {auctionOpeningBidIsDerived
               ? ' The opening bid is set automatically 30% below your reserve.'
@@ -1189,11 +1025,11 @@ export default function EditListingPage() {
               step="0.01"
               value={form.autoAcceptThreshold}
               onChange={(e) => set('autoAcceptThreshold', e.target.value)}
-              style={inputStyle}
+              className="le-input"
               placeholder="Leave blank to review every offer manually"
             />
             {form.autoAcceptThreshold.trim() && (
-              <p className="text-xs mt-1" style={{ color: 'var(--warning)' }}>
+              <p className="le-note le-note--warn">
                 ⚠ Offers at or above R{form.autoAcceptThreshold} will be auto-accepted with no further review.
               </p>
             )}
@@ -1207,11 +1043,11 @@ export default function EditListingPage() {
               step="0.01"
               value={form.autoDeclineThreshold}
               onChange={(e) => set('autoDeclineThreshold', e.target.value)}
-              style={inputStyle}
+              className="le-input"
               placeholder="Leave blank to see every offer"
             />
             {form.autoDeclineThreshold.trim() && (
-              <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
+              <p className="le-note">
                 Offers at or below R{form.autoDeclineThreshold} are declined instantly — you won&apos;t be notified.
               </p>
             )}
@@ -1219,7 +1055,7 @@ export default function EditListingPage() {
               form.autoAcceptThreshold.trim() &&
               parseFloat(form.autoDeclineThreshold) >=
                 parseFloat(form.autoAcceptThreshold) && (
-                <p className="text-xs mt-1" style={{ color: 'var(--red)' }}>
+                <p className="le-note le-note--error">
                   Must be below the auto-accept threshold (R{form.autoAcceptThreshold}).
                 </p>
               )}
@@ -1230,31 +1066,22 @@ export default function EditListingPage() {
         {/* Specifications (P4.2) — per-category attributes, pre-filled from
             the listing. Only shown when the category has attribute defs. */}
         {attrDefs.length > 0 && (
-          <div
-            className="rounded-[6px] p-3 space-y-3"
-            style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-          >
-            <p className="text-xs uppercase" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
-              Specifications
-            </p>
+          <>
+            <h2 className="fg-section-title le-section-title">Specifications</h2>
+            <div className="le-specs">
             {attrDefs.map((def) =>
               def.type === 'BOOLEAN' ? (
-                <label
-                  key={def.id}
-                  className="flex items-center gap-2 cursor-pointer text-sm"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
+                <label key={def.id} className="le-check">
                   <input
                     type="checkbox"
                     checked={attrValues[def.key] === true}
                     onChange={(e) =>
                       setAttrValues((prev) => ({ ...prev, [def.key]: e.target.checked }))
                     }
-                    style={{ accentColor: 'var(--red)' }}
                   />
                   <span>
                     {def.label}
-                    {def.required && <span style={{ color: 'var(--red)', marginLeft: 4 }}>*</span>}
+                    {def.required && <span className="le-required">*</span>}
                   </span>
                 </label>
               ) : (
@@ -1268,7 +1095,7 @@ export default function EditListingPage() {
                       onChange={(e) =>
                         setAttrValues((prev) => ({ ...prev, [def.key]: e.target.value }))
                       }
-                      style={inputStyle}
+                      className="le-input"
                     >
                       <option value="">Select…</option>
                       {def.options.map((opt) => (
@@ -1290,11 +1117,88 @@ export default function EditListingPage() {
                             : e.target.value;
                         setAttrValues((prev) => ({ ...prev, [def.key]: v }));
                       }}
-                      style={inputStyle}
+                      className="le-input"
                     />
                   )}
                 </Field>
               ),
+            )}
+            </div>
+          </>
+        )}
+
+        {/* Existing images — each removable with an X button. Removals
+            are queued and committed on Save so the seller can undo
+            (refresh the page) until they hit Save. */}
+        <h2 className="fg-section-title le-section-title">Photos</h2>
+        {listing.images.length > 0 && (
+          <div className="le-photos">
+            <p className="le-hint">
+              Current photos · click × to remove
+            </p>
+            <div className="le-photo-row">
+              {listing.images
+                .filter((img) => !removedImageIds.has(img.id))
+                .map((img) => (
+                  <div key={img.id} className="le-photo">
+                    <img src={img.url} alt="" className="le-photo-img" />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRemovedImageIds((s) => {
+                          const next = new Set(s);
+                          next.add(img.id);
+                          return next;
+                        })
+                      }
+                      aria-label="Remove this photo"
+                      className="le-photo-remove"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+            </div>
+            {removedImageIds.size > 0 && (
+              <p className="le-hint">
+                {removedImageIds.size} photo{removedImageIds.size === 1 ? '' : 's'} marked for delete on save.{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Un-queueing everything also retires last attempt's delete
+                    // failures — nothing is marked for delete any more, so the
+                    // "still marked for delete" note would be stale.
+                    setRemovedImageIds(new Set());
+                    setDeleteFailures([]);
+                  }}
+                  className="le-undo"
+                >
+                  Undo
+                </button>
+              </p>
+            )}
+
+            {/* Per-photo delete failures. These stay queued (they're still in
+                removedImageIds), so the seller's next Save retries them —
+                silently dropping them used to leave the photo live on a
+                listing the seller believed they had cleaned up. */}
+            {deleteFailures.length > 0 && (
+              <div className="le-fail">
+                <p className="le-fail-title">
+                  Still on the listing — the delete didn&apos;t go through:
+                </p>
+                <ul className="le-fail-list">
+                  {deleteFailures.map((f) => (
+                    <li key={f.label}>
+                      {f.label} — {f.reason}
+                    </li>
+                  ))}
+                </ul>
+                <p className="le-fail-note">
+                  They&apos;re still marked for delete. Save again to retry, or
+                  Undo above to keep them.
+                </p>
+              </div>
             )}
           </div>
         )}
@@ -1310,20 +1214,16 @@ export default function EditListingPage() {
               setNewImages(Array.from(e.target.files ?? []));
               setUploadFailures([]);
             }}
-            style={{ ...inputStyle, padding: '6px 12px', cursor: 'pointer' }}
+            className="le-input le-file"
           />
           {newImages.length > 0 && (
-            <div className="mt-1">
-              <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+            <div className="le-queued">
+              <p className="le-hint">
                 {newImages.length} new file{newImages.length !== 1 ? 's' : ''} to upload
               </p>
-              <div className="flex flex-wrap gap-2 mt-1">
+              <div className="le-file-row">
                 {newImages.map((file, index) => (
-                  <span
-                    key={`${file.name}-${index}`}
-                    className="text-xs"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
+                  <span key={`${file.name}-${index}`} className="le-filename">
                     {file.name}
                   </span>
                 ))}
@@ -1336,26 +1236,18 @@ export default function EditListingPage() {
               can fix the offending photo or just press Save to retry —
               nothing gets uploaded twice. */}
           {uploadFailures.length > 0 && (
-            <div
-              className="mt-2 px-3 py-2 rounded-[6px] text-xs"
-              style={{
-                background: 'var(--red-wash)',
-                border: '0.5px solid var(--red)',
-                color: 'var(--text-secondary)',
-                lineHeight: 1.5,
-              }}
-            >
-              <p style={{ color: 'var(--red)' }}>
+            <div className="le-fail">
+              <p className="le-fail-title">
                 These photos weren&apos;t added:
               </p>
-              <ul className="mt-1" style={{ listStyle: 'disc', paddingLeft: 16 }}>
+              <ul className="le-fail-list">
                 {uploadFailures.map((f, i) => (
                   <li key={`${f.name}-${i}`}>
                     {f.name} — {f.reason}
                   </li>
                 ))}
               </ul>
-              <p className="mt-1">
+              <p className="le-fail-note">
                 They&apos;re still queued. Save again to retry, or pick
                 different files (JPEG, PNG or WebP, up to 8 MB each).
               </p>
@@ -1363,6 +1255,7 @@ export default function EditListingPage() {
           )}
         </Field>
 
+        <h2 className="fg-section-title le-section-title">Listing video</h2>
         <Field label="Listing video (optional)">
           <VideoDropzone
             file={newVideo}
@@ -1389,42 +1282,40 @@ export default function EditListingPage() {
             onRemoveExisting={() => setRemoveExistingVideo(true)}
           />
           {videoChecking && (
-            <p className="text-xs mt-2" style={{ color: 'var(--text-tertiary)' }}>
+            <p className="le-note">
               Checking the video...
             </p>
           )}
           {videoReviewRequested && (
-            <p className="text-xs mt-2" style={{ color: 'var(--warning)' }}>
+            <p className="le-note le-note--warn">
               This video will be sent for admin review and will appear once approved
               (up to 24 hours).
             </p>
           )}
           {listing.video?.status === 'PENDING_REVIEW' && (
-            <p className="text-xs mt-2" style={{ color: 'var(--warning)' }}>
+            <p className="le-note le-note--warn">
               The current video is under review and is hidden from buyers until
               approved.
             </p>
           )}
           {removeExistingVideo && (
-            <p className="text-xs mt-2" style={{ color: 'var(--text-tertiary)' }}>
+            <p className="le-note">
               The current video will be removed when you save.
             </p>
           )}
         </Field>
 
-        <div className="flex gap-3 pt-2">
+        <div className="le-actions">
           <button
             type="submit"
             disabled={submitting}
-            className="flex-1 py-3 rounded-[6px] text-sm font-medium"
-            style={{ background: submitting ? 'var(--bg-inset)' : 'var(--action-primary-bg)', color: submitting ? 'var(--text-tertiary)' : '#fff' }}
+            className="fg-button le-save"
           >
             {submitting ? 'Saving…' : 'Save changes'}
           </button>
           <a
             href={`/listings/${id}`}
-            className="px-4 py-3 rounded-[6px] text-sm"
-            style={{ border: '0.5px solid var(--border)', color: 'var(--text-secondary)', textDecoration: 'none' }}
+            className="fg-button fg-button--quiet le-cancel"
           >
             Cancel
           </a>

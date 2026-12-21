@@ -251,10 +251,8 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
         <div
           role="status"
           aria-live="polite"
-          className="absolute left-0 mt-2 rounded-[8px] z-50"
+          className="fg-menu-status absolute left-0 mt-2 z-50"
           style={{
-            background: 'var(--bg-card)',
-            border: '0.5px solid var(--border)',
             padding: '14px 16px',
             minWidth: 240,
           }}
@@ -270,16 +268,8 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
               <button
                 type="button"
                 onClick={() => ensureLoaded()}
-                className="rounded-[6px]"
-                style={{
-                  background: 'transparent',
-                  color: 'var(--text-secondary)',
-                  border: '1px solid var(--border-visible)',
-                  cursor: 'pointer',
-                  font: 'inherit',
-                  fontSize: 13,
-                  padding: '6px 12px',
-                }}
+                className="fg-menu-retry"
+                style={{ padding: '6px 12px' }}
               >
                 Try again
               </button>
@@ -301,10 +291,8 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
           role="menu"
           aria-label="Shop by category"
           onKeyDown={onRootsKey}
-          className="absolute left-0 mt-2 rounded-[8px] z-50 overflow-hidden"
+          className="fg-menu-panel absolute left-0 mt-2 z-50"
           style={{
-            background: 'var(--bg-card)',
-            border: '0.5px solid var(--border)',
             display: 'grid',
             gridTemplateColumns: '220px 260px',
             // Cap the single grid row at 72vh. Without this the row auto-sizes to
@@ -317,7 +305,7 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
           }}
         >
           {/* Left column — root categories */}
-          <div className="gg-menu-scroll" style={{ borderRight: '0.5px solid var(--border)', overflowY: 'auto', minHeight: 0, padding: '6px 0' }}>
+          <div className="gg-menu-scroll" style={{ borderRight: '1px solid var(--border-divider)', overflowY: 'auto', minHeight: 0, padding: '6px 0' }}>
             {roots.map((r) => {
               const active = activeRootObj?.id === r.id;
               return (
@@ -329,18 +317,24 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
                   onMouseEnter={() => setActiveRoot(r.id)}
                   onFocus={() => setActiveRoot(r.id)}
                   onClick={() => setOpen(false)}
-                  className="flex items-center justify-between"
+                  className="fg-cat-root flex items-center justify-between"
                   style={{
                     padding: '8px 14px',
                     fontSize: 13,
                     textDecoration: 'none',
-                    color: active ? '#fff' : 'var(--text-secondary)',
-                    background: active ? 'var(--red-wash)' : 'transparent',
-                    borderLeft: active ? '2px solid var(--red)' : '2px solid transparent',
+                    color: active
+                      ? 'var(--action-option-selected-ink)'
+                      : 'var(--text-secondary)',
+                    background: active
+                      ? 'var(--action-option-selected-bg)'
+                      : undefined,
+                    borderLeft: active
+                      ? '2px solid var(--action-option-selected-edge)'
+                      : '2px solid transparent',
                   }}
                 >
                   <span>{r.name}</span>
-                  <span style={{ color: 'var(--text-tertiary)', fontSize: 11 }}>{r.count}</span>
+                  <span style={{ color: 'var(--text-secondary)', fontSize: 11 }}>{r.count}</span>
                 </Link>
               );
             })}
@@ -363,7 +357,7 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
                     }}
                   >
                     <span>{c.name}</span>
-                    <span style={{ color: 'var(--text-tertiary)', fontSize: 11 }}>{c.count}</span>
+                    <span style={{ color: 'var(--text-secondary)', fontSize: 11 }}>{c.count}</span>
                   </Link>
                 ))}
                 <Link
@@ -374,9 +368,9 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
                     padding: '8px 16px',
                     marginTop: 4,
                     fontSize: 12,
-                    color: 'var(--red)',
+                    color: 'var(--link)',
                     textDecoration: 'none',
-                    borderTop: children.length ? '0.5px solid var(--border)' : undefined,
+                    borderTop: children.length ? '1px solid var(--border-divider)' : undefined,
                   }}
                 >
                   View all in {activeRootObj.name} →

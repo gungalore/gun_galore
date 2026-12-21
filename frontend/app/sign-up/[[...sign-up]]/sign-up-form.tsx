@@ -455,7 +455,7 @@ export default function SignUpForm() {
   }
 
   return (
-    <div className="w-full max-w-[480px]">
+    <div className="fg-auth-shell">
       {/* Logo / brand — centred wordmark, 5:1 aspect locked. */}
       <div className="flex justify-center mb-6">
         <Link href="/" aria-label="ALL Outdoor">
@@ -466,20 +466,11 @@ export default function SignUpForm() {
       <StepRail steps={signupSteps(1)} current={1} className="mb-6" />
 
       {/* Card */}
-      <div
-        className="rounded-[8px] p-6 sm:p-8"
-        style={{
-          background: 'var(--bg-card)',
-          border: '0.5px solid var(--border)',
-        }}
-      >
-        <h1
-          className="text-xl mb-1"
-          style={{ color: 'var(--text-primary)', fontWeight: 500 }}
-        >
+      <div className="fg-auth-card">
+        <h1 className="fg-page-title fg-page-title--compact">
           Create your account
         </h1>
-        <p className="text-sm mb-6" style={{ color: 'var(--text-tertiary)' }}>
+        <p className="fg-auth-lead">
           Choose a username, then verify your email and cell number. No
           banking or ID details needed to sign up.
         </p>
@@ -491,20 +482,14 @@ export default function SignUpForm() {
             role="alert"
             aria-live="assertive"
             tabIndex={-1}
-            className="mb-4 px-3 py-2 rounded-[6px] text-xs"
-            style={{
-              background: 'var(--red-wash)',
-              border: '0.5px solid var(--red)',
-              color: 'var(--red)',
-              outline: 'none',
-            }}
+            className="fg-auth-error mb-4"
           >
             {formError}
           </div>
         )}
 
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="fg-auth-form">
           {/* Username with live availability check */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
@@ -747,14 +732,7 @@ export default function SignUpForm() {
               <button
                 type="submit"
                 disabled={!canSubmit}
-                className="w-full py-3 rounded-[6px] text-sm font-medium transition-opacity"
-                style={{
-                  background: 'var(--action-primary-bg)',
-                  color: '#fff',
-                  border: 'none',
-                  cursor: canSubmit ? 'pointer' : 'not-allowed',
-                  opacity: canSubmit ? 1 : 0.5,
-                }}
+                className="fg-button w-full"
               >
                 {submitting ? 'Creating account…' : 'Create account'}
               </button>
@@ -903,7 +881,7 @@ function PhoneVerifyStep({
   }
 
   return (
-    <div className="w-full max-w-[480px]">
+    <div className="fg-auth-shell">
       <div className="flex justify-center mb-6">
         <Link href="/" aria-label="ALL Outdoor">
           <Logo height={48} priority />
@@ -912,17 +890,11 @@ function PhoneVerifyStep({
 
       <StepRail steps={signupSteps(3)} current={3} className="mb-6" />
 
-      <div
-        className="rounded-[8px] p-6 sm:p-8"
-        style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-      >
-        <h1
-          className="text-xl mb-1"
-          style={{ color: 'var(--text-primary)', fontWeight: 500 }}
-        >
+      <div className="fg-auth-card">
+        <h1 className="fg-page-title fg-page-title--compact">
           Verify your cell number
         </h1>
-        <p className="text-sm mb-6" style={{ color: 'var(--text-tertiary)' }}>
+        <p className="fg-auth-lead">
           We use this number for delivery and dispute SMS. Verify it now so
           nothing about a future sale is missed.
         </p>
@@ -931,12 +903,7 @@ function PhoneVerifyStep({
           <div
             role="alert"
             aria-live="assertive"
-            className="mb-4 px-3 py-2 rounded-[6px] text-xs"
-            style={{
-              background: 'var(--red-wash)',
-              border: '0.5px solid var(--red)',
-              color: 'var(--red)',
-            }}
+            className="fg-auth-error mb-4"
           >
             {error}
           </div>
@@ -945,19 +912,14 @@ function PhoneVerifyStep({
           <div
             role="status"
             aria-live="polite"
-            className="mb-4 px-3 py-2 rounded-[6px] text-xs"
-            style={{
-              background: 'var(--success-wash)',
-              border: '0.5px solid var(--success-wash)',
-              color: 'var(--success)',
-            }}
+            className="fg-auth-notice mb-4"
           >
             {notice}
           </div>
         )}
 
         {changing ? (
-          <form onSubmit={handleChangeNumber} className="space-y-4">
+          <form onSubmit={handleChangeNumber} className="fg-auth-form">
             <Field
               label="Cell number"
               required
@@ -998,18 +960,7 @@ function PhoneVerifyStep({
               <button
                 type="submit"
                 disabled={busy || draft.trim().length === 0}
-                className="px-5 py-2.5 rounded-[6px] text-sm"
-                style={{
-                  background: 'var(--action-primary-bg)',
-                  color: '#fff',
-                  border: 'none',
-                  fontWeight: 500,
-                  cursor:
-                    busy || draft.trim().length === 0
-                      ? 'not-allowed'
-                      : 'pointer',
-                  opacity: busy || draft.trim().length === 0 ? 0.5 : 1,
-                }}
+                className="fg-button"
               >
                 {busy ? 'Sending…' : 'Send code'}
               </button>
@@ -1021,20 +972,14 @@ function PhoneVerifyStep({
                   setError('');
                   setNotice('');
                 }}
-                className="px-4 py-2 rounded-[6px] text-sm"
-                style={{
-                  background: 'transparent',
-                  color: 'var(--text-secondary)',
-                  border: '0.5px solid var(--border)',
-                  cursor: 'pointer',
-                }}
+                className="fg-button fg-button--quiet"
               >
                 Cancel
               </button>
             </div>
           </form>
         ) : (
-          <form onSubmit={handleVerify} className="space-y-4">
+          <form onSubmit={handleVerify} className="fg-auth-form">
             <Field
               label="Verification code"
               required
@@ -1067,15 +1012,7 @@ function PhoneVerifyStep({
             <button
               type="submit"
               disabled={code.length !== 6 || busy}
-              className="w-full py-3 rounded-[6px] text-sm font-medium"
-              style={{
-                background: 'var(--action-primary-bg)',
-                color: '#fff',
-                border: 'none',
-                cursor:
-                  code.length === 6 && !busy ? 'pointer' : 'not-allowed',
-                opacity: code.length === 6 && !busy ? 1 : 0.5,
-              }}
+              className="fg-button w-full"
             >
               {busy ? 'Verifying…' : 'Verify and continue'}
             </button>
@@ -1085,18 +1022,7 @@ function PhoneVerifyStep({
                 type="button"
                 onClick={() => void sendCode(phone)}
                 disabled={cooldown > 0 || busy}
-                className="text-xs"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color:
-                    cooldown > 0 || busy
-                      ? 'var(--text-tertiary)'
-                      : 'var(--red)',
-                  cursor:
-                    cooldown > 0 || busy ? 'not-allowed' : 'pointer',
-                  padding: 0,
-                }}
+                className="fg-linkbtn text-xs"
               >
                 {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
               </button>
@@ -1109,15 +1035,7 @@ function PhoneVerifyStep({
                   setNotice('');
                 }}
                 disabled={busy}
-                className="text-xs"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--text-tertiary)',
-                  cursor: busy ? 'not-allowed' : 'pointer',
-                  padding: 0,
-                  textDecoration: 'underline',
-                }}
+                className="fg-linkbtn text-xs"
               >
                 Wrong number?
               </button>
@@ -1156,7 +1074,7 @@ function VerifyStep({
 }) {
   const codeId = useId();
   return (
-    <div className="w-full max-w-[480px]">
+    <div className="fg-auth-shell">
       {/* Same lockup as the first sign-up step above — this one was a
           hand-rolled text wordmark and got missed in the rebrand sweep, so
           every new user saw "Gun·Galore" at the moment they typed their
@@ -1176,29 +1094,18 @@ function VerifyStep({
         className="mb-6"
       />
 
-      <div
-        className="rounded-[8px] p-6 sm:p-8"
-        style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-      >
-        <h1 className="text-xl mb-1" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+      <div className="fg-auth-card">
+        <h1 className="fg-page-title fg-page-title--compact">
           Check your email
         </h1>
-        <p className="text-sm mb-6" style={{ color: 'var(--text-tertiary)' }}>
+        <p className="fg-auth-lead">
           We sent a 6-digit code to{' '}
-          <span style={{ color: 'var(--text-primary)' }}>{email}</span>. Enter it below to finish
+          <strong>{email}</strong>. Enter it below to finish
           creating your account.{' '}
           <button
             type="button"
             onClick={onStartOver}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--red)',
-              cursor: 'pointer',
-              padding: 0,
-              textDecoration: 'underline',
-              fontSize: 'inherit',
-            }}
+            className="fg-linkbtn"
           >
             Wrong email? Start over
           </button>
@@ -1208,12 +1115,7 @@ function VerifyStep({
           <div
             role="alert"
             aria-live="assertive"
-            className="mb-4 px-3 py-2 rounded-[6px] text-xs"
-            style={{
-              background: 'var(--red-wash)',
-              border: '0.5px solid var(--red)',
-              color: 'var(--red)',
-            }}
+            className="fg-auth-error mb-4"
           >
             {error}
           </div>
@@ -1222,18 +1124,13 @@ function VerifyStep({
           <div
             role="status"
             aria-live="polite"
-            className="mb-4 px-3 py-2 rounded-[6px] text-xs"
-            style={{
-              background: 'var(--success-wash)',
-              border: '0.5px solid var(--success-wash)',
-              color: 'var(--success)',
-            }}
+            className="fg-auth-notice mb-4"
           >
             {notice}
           </div>
         )}
 
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form onSubmit={onSubmit} className="fg-auth-form">
           <Field label="Verification code" required htmlFor={codeId}>
             <input
               id={codeId}
@@ -1261,14 +1158,7 @@ function VerifyStep({
           <button
             type="submit"
             disabled={code.length !== 6 || verifying}
-            className="w-full py-3 rounded-[6px] text-sm font-medium"
-            style={{
-              background: 'var(--action-primary-bg)',
-              color: '#fff',
-              border: 'none',
-              cursor: code.length === 6 && !verifying ? 'pointer' : 'not-allowed',
-              opacity: code.length === 6 && !verifying ? 1 : 0.5,
-            }}
+            className="fg-button w-full"
           >
             {verifying ? 'Verifying…' : 'Verify and continue'}
           </button>
@@ -1280,13 +1170,7 @@ function VerifyStep({
             type="button"
             onClick={onResend}
             disabled={resendCooldown > 0}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: resendCooldown > 0 ? 'var(--text-tertiary)' : 'var(--red)',
-              cursor: resendCooldown > 0 ? 'not-allowed' : 'pointer',
-              padding: 0,
-            }}
+            className="fg-linkbtn"
           >
             {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend'}
           </button>

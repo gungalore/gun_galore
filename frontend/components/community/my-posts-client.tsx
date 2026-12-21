@@ -204,7 +204,7 @@ export function MyPostsClient() {
     <div className="flex flex-col gap-4">
       {summary && (
         <div
-          className="grid grid-cols-4 rounded-[8px] p-3 text-center"
+          className="fg-community-tile grid grid-cols-4 rounded-[8px] p-3 text-center"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px solid var(--border)',
@@ -267,7 +267,7 @@ export function MyPostsClient() {
           return (
             <li
               key={post.id}
-              className="gg-tile rounded-[8px] p-3 flex gap-3"
+              className="fg-community-tile gg-tile rounded-[8px] p-3 flex gap-3"
               style={{
                 background: 'var(--bg-card)',
                 border: '0.5px solid var(--border)',
@@ -388,7 +388,7 @@ export function MyPostsClient() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-[8px] p-4 flex flex-col gap-3"
+            className="fg-community-tile w-full max-w-lg rounded-[8px] p-4 flex flex-col gap-3"
             style={{
               background: 'var(--bg-card)',
               border: '0.5px solid var(--border)',

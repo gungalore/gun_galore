@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../lib/auth';
@@ -41,8 +41,9 @@ const EMPTY: AddrForm = {
 
 const card: React.CSSProperties = {
   background: 'var(--bg-card)',
-  border: '0.5px solid var(--border)',
-  borderRadius: 10,
+  // Field Guide compact sheet: 1.5px warm edge, 20px radius (member wave).
+  border: '1.5px solid var(--border)',
+  borderRadius: 20,
 };
 const input: React.CSSProperties = {
   background: 'var(--field-bg)',
@@ -347,17 +348,17 @@ export default function SettingsPage() {
   );
 
   return (
-    <main className="max-w-[640px] mx-auto px-4 py-8">
+    <main className="fg-member max-w-[640px] mx-auto px-4 py-8">
       <h1
-        className="text-2xl"
+        className="fg-page-title fg-page-title--compact text-2xl"
         style={{ color: 'var(--text-primary)', fontWeight: 500 }}
       >
         Account settings
       </h1>
-      <p className="text-sm mt-1 mb-6" style={{ color: 'var(--text-tertiary)' }}>
+      <p className="fg-m-sub text-sm mt-1 mb-6" style={{ color: 'var(--text-tertiary)' }}>
         Manage how we reach you and your saved delivery addresses.{' '}
-        <Link href="/profile/edit" style={{ color: 'var(--red)' }}>
-          Edit profile â†’
+        <Link href="/profile/edit" className="fg-m-link" style={{ color: 'var(--red)' }}>
+          Edit profile →
         </Link>
       </p>
 
@@ -376,7 +377,7 @@ export default function SettingsPage() {
           {/* â”€â”€â”€ Notification preferences â”€â”€â”€ */}
           <section style={card} className="p-4 mb-6">
             <h2
-              className="text-base mb-1"
+              className="fg-m-card-title text-base mb-1"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
               Notifications
@@ -493,7 +494,7 @@ export default function SettingsPage() {
 
           {/* â”€â”€â”€ Default parcel size (Phase 6 P6.3) â”€â”€â”€ */}
           <section style={card} className="p-4 mb-6">
-            <h2 className="text-base mb-1" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+            <h2 className="fg-m-card-title text-base mb-1" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
               Default parcel size
             </h2>
             <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
@@ -553,7 +554,7 @@ export default function SettingsPage() {
                 type="button"
                 onClick={saveShippingDefaults}
                 disabled={busy}
-                className="text-sm px-3 py-1.5 rounded-md"
+                className="fg-button fg-button--sm"
                 // House red, not --accent: that variable is defined nowhere in
                 // the dark theme, so the fallback made this the only blue
                 // primary button in the app. Same for the success green below,
@@ -582,7 +583,7 @@ export default function SettingsPage() {
           */}
           <section style={card} className="p-4 mb-6">
             <h2
-              className="text-base mb-1"
+              className="fg-m-card-title text-base mb-1"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
               Security
@@ -603,7 +604,7 @@ export default function SettingsPage() {
               </div>
               <a
                 href="/profile/edit#password"
-                className="text-sm px-3 py-1.5 rounded-[6px] whitespace-nowrap"
+                className="fg-button fg-button--secondary fg-button--sm whitespace-nowrap"
                 style={{
                   background: 'var(--bg-inset)',
                   color: 'var(--text-secondary)',
@@ -622,7 +623,7 @@ export default function SettingsPage() {
           <section style={card} className="p-4">
             <div className="flex items-center justify-between mb-3">
               <h2
-                className="text-base"
+                className="fg-m-card-title text-base"
                 style={{ color: 'var(--text-primary)', fontWeight: 500 }}
               >
                 Saved addresses
@@ -631,7 +632,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => setForm({ ...EMPTY })}
-                  className="text-sm px-3 py-1.5 rounded-[6px]"
+                  className="fg-button fg-button--sm"
                   style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', cursor: 'pointer' }}
                 >
                   + Add
@@ -654,7 +655,7 @@ export default function SettingsPage() {
                 return (
                   <div
                     key={a.id}
-                    className="p-3 rounded-[8px] flex items-start justify-between gap-3"
+                    className="fg-m-inset p-3 rounded-[8px] flex items-start justify-between gap-3"
                     style={{ background: 'var(--bg-inset)', border: '0.5px solid var(--border)' }}
                   >
                     <div className="min-w-0">
@@ -662,7 +663,7 @@ export default function SettingsPage() {
                         {a.label || a.street}
                         {a.isDefault && (
                           <span
-                            className="ml-2 text-xs px-1.5 py-0.5 rounded"
+                            className="fg-m-badge ml-2 text-xs px-1.5 py-0.5 rounded"
                             style={{ background: 'var(--success)', color: '#fff' }}
                           >
                             Default
@@ -814,7 +815,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => setForm(null)}
                     disabled={busy}
-                    className="flex-1 py-2 rounded-[6px] text-sm"
+                    className="fg-button fg-button--secondary fg-button--sm flex-1 py-2 rounded-[6px] text-sm"
                     style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)', border: '0.5px solid var(--border)', cursor: 'pointer' }}
                   >
                     Cancel
@@ -823,7 +824,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={submitAddress}
                     disabled={busy || !form.street || !form.city || !form.postalCode || !form.province}
-                    className="flex-1 py-2 rounded-[6px] text-sm font-medium"
+                    className="fg-button fg-button--sm flex-1 py-2 rounded-[6px] text-sm font-medium"
                     style={{
                       background:
                         busy || !form.street || !form.city || !form.postalCode || !form.province

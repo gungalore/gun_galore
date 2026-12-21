@@ -338,13 +338,12 @@ function PushHeader({ pathname }: { pathname: string }) {
 function SearchRow() {
   return (
     <div
+      className="fg-shell-search-row"
       style={{
         display: 'flex',
         alignItems: 'center',
         gap: 10,
         padding: '10px 16px',
-        background: 'var(--bg-card)',
-        borderBottom: '1px solid var(--border)',
         flexShrink: 0,
       }}
     >
@@ -363,7 +362,7 @@ function SearchRow() {
         onClick={() => {
           window.dispatchEvent(new Event('gg:open-shop-sheet'));
         }}
-        className="gg-press"
+        className="fg-shell-cat-btn gg-press"
         style={{
           width: 44,
           height: 44,
@@ -371,11 +370,6 @@ function SearchRow() {
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          borderRadius: 6,
-          background: 'var(--bg-inset)',
-          border: '1px solid var(--border-visible)',
-          color: 'var(--text-secondary)',
-          cursor: 'pointer',
         }}
       >
         <svg

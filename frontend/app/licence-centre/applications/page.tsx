@@ -94,7 +94,7 @@ export default function ApplicationsPage() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-[760px] px-4 pb-10 pt-5">
+    <main className="fg-armory fg-armory--applications mx-auto w-full max-w-[760px] px-4 pb-10 pt-5">
       <h1 className="m-0 font-[family-name:var(--font-head)] text-[24px] font-medium leading-[1.15] tracking-[-0.01em] text-[var(--text-primary)]">
         Licence applications
       </h1>
@@ -146,7 +146,7 @@ export default function ApplicationsPage() {
             .filter(([, list]) => list.length > 0)
             .map(([label, list]) => (
               <section key={label} className="mt-5">
-                <p className="m-0 mb-2 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
+                <p className="armory-kicker m-0 mb-2 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
                   {label}
                 </p>
                 <ul className="m-0 list-none p-0">
@@ -165,7 +165,7 @@ export default function ApplicationsPage() {
       ) : null}
 
       <section className="mt-6">
-        <p className="m-0 mb-2 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
+        <p className="armory-kicker m-0 mb-2 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
           {rows?.length ? 'Start another' : 'What are you applying for?'}
         </p>
         <ul className="m-0 list-none p-0">

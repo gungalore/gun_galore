@@ -837,7 +837,7 @@ export default function IntakeInterviewPage() {
 
   if (error && !data) {
     return (
-      <main className="mx-auto w-full max-w-[720px] px-4 py-8">
+      <main className="fg-armory fg-armory--interview mx-auto w-full max-w-[720px] px-4 py-8">
         <p className="text-[13.5px] text-[var(--red)]">{error}</p>
       </main>
     );
@@ -845,7 +845,7 @@ export default function IntakeInterviewPage() {
 
   if (!data) {
     return (
-      <main className="mx-auto w-full max-w-[720px] px-4 py-8">
+      <main className="fg-armory fg-armory--interview mx-auto w-full max-w-[720px] px-4 py-8">
         <p className="text-[13.5px] text-[var(--text-tertiary)]">Loading…</p>
       </main>
     );
@@ -927,7 +927,7 @@ export default function IntakeInterviewPage() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-[720px] px-4 pb-32 pt-5">
+    <main className="fg-armory fg-armory--interview mx-auto w-full max-w-[720px] px-4 pb-32 pt-5">
       <p className="text-[12px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
         {data.licenceTypeLabel} · guided interview
       </p>

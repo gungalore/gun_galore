@@ -1,0 +1,415 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   ALL Outdoor Field Guide — the site-wide skin learned from /listings/new.
+
+   This is a layer on top of globals.css, not a second palette. The sell flow
+   already uses the same warm canvas, League Spartan and rust accent; this file
+   applies its editorial hierarchy and softer form treatment to the rest of the
+   customer-facing site. Admin (`.admin-os`) is deliberately not restyled.
+
+   Rules live here instead of being copied out of the 1,600-line sell-flow.css:
+   that file is scoped, full of page-specific hacks and stays the reference for
+   the create-listing flow. Shared values below are safe to use from new
+   components (`.fg-eyebrow`, `.fg-card`, `.fg-lead`).
+   ──────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --fg-radius-feature: 30px;
+  --fg-radius-card: 30px;
+  --fg-radius-panel: 24px;
+  --fg-radius-compact: 20px;
+  --fg-radius-control: 15px;
+  --fg-radius-thumb: 12px;
+  --fg-border: 1.5px solid var(--border);
+  --fg-paper: #fcfaf7;
+  --fg-paper-hover: #f8f2e8;
+  --fg-paper-focus: #fffdf9;
+  --fg-rust: #92400e;
+}
+
+html[data-theme='dark'] {
+  --fg-paper: var(--bg-inset);
+  --fg-paper-hover: #262320;
+  --fg-paper-focus: #2b2825;
+  --fg-rust: #6fa8ff;
+}
+
+/* ── Typographic voice ─────────────────────────────────────────────────────
+   Editorial scale is opt-in. A generic h1 can be a username, a wizard step,
+   a receipt title or a modal heading; forcing every h1 into a 3.9rem
+   masthead made those contexts wrong. Base headings keep their own scale and
+   weight, while explicit .fg-page-title / .fg-section-title opt into the
+   Field Guide voice (with !important only there, because legacy page titles
+   still carry inline font-size/weight). */
+
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) h1,
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) h2 {
+  font-family: var(--font-head);
+  text-wrap: balance;
+}
+
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) h3 {
+  letter-spacing: -0.015em;
+}
+
+/* True landing/editorial page title. */
+.fg-page-title {
+  color: var(--text-primary);
+  font-family: var(--font-head) !important;
+  font-size: clamp(2.15rem, 4.2vw, 3.9rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.045em !important;
+  line-height: 0.98 !important;
+  text-wrap: balance;
+}
+
+/* Account, checkout, licence-centre and other task-oriented pages. */
+.fg-page-title--compact {
+  font-size: clamp(1.8rem, 2.8vw, 2.65rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.035em !important;
+  line-height: 1.02 !important;
+}
+
+/* Card/section headings inside migrated editorial pages. */
+.fg-section-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-head) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.15 !important;
+}
+
+/* Reusable editorial header primitives. The create-listing flow keeps its
+   existing sell-step-* classes; these are their site-wide counterparts for
+   the shared page headers added as pages migrate. */
+.fg-eyebrow {
+  margin: 0 0 10px;
+  color: var(--red);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.fg-lead {
+  max-width: 70ch;
+  margin: 14px 0 0;
+  color: var(--text-secondary);
+  font-size: clamp(1rem, 1.35vw, 1.22rem);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.5;
+}
+
+.fg-accent {
+  color: var(--red);
+}
+
+/* ── Paper, cards and section rhythm ─────────────────────────────────────── */
+
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) {
+  accent-color: var(--red);
+}
+
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) ::selection {
+  background: color-mix(in srgb, var(--red) 22%, transparent);
+  color: var(--text-primary);
+}
+
+/* The site already uses `.gg-tile` for raised content. The Field Guide's
+   reference card is a crisp inset sheet with a visible warm edge, not a
+   floating shadow. Keep transforms off: listing cards should not pop over
+   their neighbours. */
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) .gg-tile {
+  border: var(--fg-border);
+  border-radius: var(--fg-radius-card);
+  background-color: var(--bg-card);
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) .gg-tile-lift:hover,
+  html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) .gg-tile-lift:focus-within {
+    box-shadow: none;
+    transform: none;
+    border-color: var(--border-hover);
+    background-color: var(--bg-card-hover);
+  }
+}
+
+/* Generic reusable panel for shared components; same calm sheet as the sell
+   form without its sell-flow-only selectors. */
+.fg-card {
+  border: var(--fg-border);
+  border-radius: var(--fg-radius-card);
+  background: var(--bg-card);
+}
+
+.fg-card--compact {
+  border-radius: var(--fg-radius-compact);
+}
+
+.fg-panel {
+  border: var(--fg-border);
+  border-radius: var(--fg-radius-panel);
+  background: color-mix(in srgb, var(--bg-card) 88%, var(--bg));
+}
+
+.fg-prose {
+  max-width: 70ch;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.fg-prose h2,
+.fg-prose h3 {
+  color: var(--text-primary);
+}
+
+.fg-prose a {
+  color: var(--red);
+  text-underline-offset: 2px;
+}
+
+.fg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-visible);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.fg-chip[aria-pressed='true'],
+.fg-chip[aria-current='true'],
+.fg-chip[data-active='true'] {
+  border-color: var(--action-option-selected-edge);
+  background: var(--action-option-selected-bg);
+  color: var(--action-option-selected-ink);
+}
+
+.fg-choice {
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-control);
+  background: var(--fg-paper);
+  color: var(--text-primary);
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+.fg-choice[aria-checked='true'],
+.fg-choice[aria-selected='true'],
+.fg-choice[data-selected='true'] {
+  border-color: var(--action-option-selected-edge);
+  background-color: var(--action-option-selected-bg);
+  color: var(--action-option-selected-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fg-choice:hover:not([aria-checked='true']):not([aria-selected='true']):not([data-selected='true']):not(:disabled) {
+    border-color: var(--text-secondary);
+    background-color: var(--fg-paper-hover);
+  }
+
+  .fg-chip:hover {
+    background-color: var(--bg-card-hover);
+    color: var(--text-primary);
+  }
+}
+
+.fg-choice:focus-visible,
+.fg-chip:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) hr {
+  border-color: var(--border-divider);
+}
+
+/* Quiet member-tool buttons follow the same sheet language. In dark mode the
+   old transparent fill left the 10.5px caption at only 3.97:1 on the page and
+   made the rail look detached from the Field Guide cards. */
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) .gg-member-tool {
+  border-radius: var(--fg-radius-control);
+}
+
+html[data-design='field-guide'][data-theme='dark'] body:not(:has(.admin-os)):not(:has(.sell-flow)) .gg-member-tool {
+  background: var(--bg-card);
+  border-color: var(--border-visible);
+}
+
+html[data-design='field-guide'][data-theme='dark'] body:not(:has(.admin-os)):not(:has(.sell-flow)) .gg-member-tool-desc {
+  color: var(--text-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'][data-theme='dark'] body:not(:has(.admin-os)):not(:has(.sell-flow)) .gg-member-tool:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--red);
+  }
+}
+
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Controls ─────────────────────────────────────────────────────────────
+   The sell form's fields are light sheets with a clear warm outline. Keep the
+   outline (the contrast guarantee) rather than merely making the fill pale.
+   The exclusions mirror the base field rules in globals.css. */
+
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='color'],
+    [type='file'],
+    [type='submit'],
+    [type='button'],
+    [type='reset'],
+    [type='image'],
+    [type='hidden'],
+    [data-field-flat]
+  ):not([aria-invalid='true']),
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) textarea:not([aria-invalid='true']):not([data-field-flat]),
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) select:not([aria-invalid='true']):not([data-field-flat]) {
+  border: 1px solid var(--border-visible) !important;
+  border-radius: var(--fg-radius-control) !important;
+  background-color: var(--fg-paper) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [type='color'],
+      [type='file'],
+      [type='submit'],
+      [type='button'],
+      [type='reset'],
+      [type='image'],
+      [type='hidden'],
+      [data-field-flat]
+    ):hover:not(:focus):not(:disabled):not([readonly]),
+  html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) textarea:not([data-field-flat]):hover:not(:focus):not(:disabled):not([readonly]),
+  html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) select:not([data-field-flat]):hover:not(:focus):not(:disabled):not([readonly]) {
+    background-color: var(--fg-paper-hover) !important;
+  }
+}
+
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='color'],
+    [type='file'],
+    [type='submit'],
+    [type='button'],
+    [type='reset'],
+    [type='image'],
+    [type='hidden'],
+    [data-field-flat]
+  ):focus,
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) textarea:not([data-field-flat]):focus,
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) select:not([data-field-flat]):focus {
+  background-color: var(--fg-paper-focus) !important;
+}
+
+/* Field Guide actions: one clear primary, a filled secondary, and a quiet
+   outline. Legacy pages can keep their own controls until migrated. */
+.fg-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: none;
+  border-radius: var(--fg-radius-control);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.fg-button:hover {
+  background: var(--action-primary-hover);
+}
+
+.fg-button:active {
+  transform: scale(0.97);
+}
+
+.fg-button:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+.fg-button--quiet {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-visible);
+}
+
+.fg-button--quiet:hover {
+  background: var(--bg-inset);
+}
+
+.fg-button--secondary {
+  background: var(--field-bg);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-visible);
+}
+
+.fg-button--secondary:hover {
+  background: var(--field-bg-hover);
+  border-color: var(--text-secondary);
+}
+
+.fg-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Selected choice cards across the site echo the sell flow's mode/delivery
+   cards: an accent edge and a clear check, never colour alone. */
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) [role='radio'][aria-checked='true'],
+html[data-design='field-guide'] body:not(:has(.admin-os)):not(:has(.sell-flow)) [role='option'][aria-selected='true'] {
+  border-color: var(--action-option-selected-edge);
+  background-color: var(--action-option-selected-bg);
+}
+
+/* ── Dark theme ───────────────────────────────────────────────────────────
+   The existing dark palette is already warm charcoal + blue accent. Keep its
+   measured contrast values; only soften the same sheets/corners. */
+
+html[data-design='field-guide'][data-theme='dark'] body:not(:has(.admin-os)):not(:has(.sell-flow)) .gg-tile {
+  border-color: var(--border);
+  background-color: var(--bg-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-button,
+  .fg-choice {
+    transition: none;
+  }
+}

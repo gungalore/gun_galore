@@ -47,20 +47,8 @@ export function GetTheAppCta() {
     <button
       type="button"
       onClick={handleClick}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 8,
-        fontSize: 13,
-        fontWeight: 500,
-        color: 'var(--text-primary)',
-        background: 'var(--bg-inset)',
-        border: '1px solid var(--border-visible)',
-        borderRadius: 6,
-        padding: '8px 14px',
-        cursor: 'pointer',
-        marginRight: 'auto',
-      }}
+      className="fg-app-cta"
+      style={{ marginRight: 'auto' }}
     >
       <span aria-hidden>📲</span>
       Get the app

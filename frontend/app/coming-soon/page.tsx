@@ -1,4 +1,4 @@
-﻿import { av } from '@/lib/asset-version';
+import { Logo } from '@/components/brand/Logo';
 import { SUPPORT_EMAIL } from '@/lib/brand';
 /**
  * Coming-soon gate page.
@@ -28,67 +28,23 @@ export const metadata = {
 
 export default function ComingSoonPage() {
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '2rem 1.5rem',
-        background: '#0f0f0f',
-        color: '#ffffff',
-        fontFamily:
-          "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif",
-        textAlign: 'center',
-      }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/brand/emblem-light-transparent.svg"
-        alt="ALL Outdoor"
-        style={{ width: 96, height: 96, marginBottom: '2rem' }}
-      />
-      <h1
-        style={{
-          fontSize: 'clamp(2rem, 7vw, 3.5rem)',
-          fontWeight: 700,
-          letterSpacing: '-0.02em',
-          marginBottom: '1rem',
-        }}
-      >
+    <main className="fg-auth">
+      <div className="fg-auth-card fg-auth-card--center fg-state-card">
+        <Logo variant="emblem" height={88} priority className="fg-state-brand" />
+        <h1 className="fg-page-title fg-page-title--compact">
         Coming Soon
-      </h1>
-      <p
-        style={{
-          fontSize: '1.0625rem',
-          color: 'rgba(255,255,255,0.7)',
-          maxWidth: '36ch',
-          lineHeight: 1.6,
-          marginBottom: '2.5rem',
-        }}
-      >
-        South Africa&apos;s marketplace for buying and selling outdoor
-        gear is almost ready.
-      </p>
-      <div
-        style={{
-          paddingTop: '2rem',
-          borderTop: '0.5px solid rgba(255,255,255,0.15)',
-          width: 'min(100%, 24rem)',
-        }}
-      >
-        <p
-          style={{
-            fontSize: '0.8125rem',
-            color: 'rgba(255,255,255,0.45)',
-            lineHeight: 1.5,
-          }}
-        >
-          ALL Outdoor (Pty) Ltd
-          <br />
-          {SUPPORT_EMAIL}
+        </h1>
+        <p className="fg-state-body">
+          South Africa&apos;s marketplace for buying and selling outdoor
+          gear is almost ready.
         </p>
+        <div className="fg-state-foot">
+          <p className="fg-state-small">
+            ALL Outdoor (Pty) Ltd
+            <br />
+            {SUPPORT_EMAIL}
+          </p>
+        </div>
       </div>
     </main>
   );

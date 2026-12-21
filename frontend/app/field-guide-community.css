@@ -1,0 +1,916 @@
+/* Field Guide — community, messages, help and public content.
+   Shared tokens/primitives live in field-guide.css. Never restyle
+   .admin-os or .sell-flow.
+
+   This file is a CSS layer over the existing community markup. Most of that
+   markup carries inline styles from before the Field Guide, so the scoped
+   hooks below (added to the owned components) override only what the Field
+   Guide changes: the sheet edge, the corner, the heading voice and the
+   hover/focus/disabled states. Layout, media, polls, menus and their
+   z-index/overflow behaviour are deliberately untouched. */
+
+/* ── Post cards ───────────────────────────────────────────────────────────
+   A feed post is a compact sheet (20px), never a landing-page feature.
+   `!important` is only here to beat the pre-Field-Guide inline edge/fill. */
+
+html[data-design='field-guide'] .fg-post-card {
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--bg-card) !important;
+  box-shadow: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-post-card:hover,
+  html[data-design='field-guide'] .fg-post-card:focus-within {
+    border-color: var(--border-hover) !important;
+  }
+}
+
+html[data-design='field-guide'] .fg-post-card header {
+  gap: 12px;
+}
+
+/* Calm status chips: pill-shaped, token fill, no accent competition. */
+html[data-design='field-guide'] .fg-post-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 9px !important;
+  border: 1px solid var(--border);
+  border-radius: 999px !important;
+  background: var(--bg-inset) !important;
+  color: var(--text-secondary) !important;
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+html[data-design='field-guide'] .fg-post-chip--official {
+  border-color: color-mix(in srgb, var(--red) 28%, transparent);
+  background: var(--red-wash) !important;
+  color: var(--red) !important;
+}
+
+/* The post's own title takes the display voice; body copy keeps its own
+   comfortable measure. */
+html[data-design='field-guide'] .fg-post-title {
+  font-family: var(--font-head) !important;
+  font-size: clamp(1.05rem, 1.5vw, 1.2rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.2 !important;
+}
+
+html[data-design='field-guide'] .fg-post-card > div > p {
+  line-height: 1.65;
+}
+
+/* The ⋯ trigger and its menu. The menu keeps its absolute positioning,
+   `.z-10` and the card's raised z-index while open — this only restyles the
+   sheet it paints on, never its stacking or clipping. */
+html[data-design='field-guide'] .fg-icon-button {
+  min-width: 34px;
+  min-height: 34px;
+  border: 1.5px solid var(--border-visible) !important;
+  border-radius: 10px !important;
+  background: var(--fg-paper) !important;
+  color: var(--text-secondary) !important;
+  line-height: 1;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-icon-button:hover {
+    border-color: var(--border-hover) !important;
+    background: var(--fg-paper-hover) !important;
+    color: var(--text-primary) !important;
+  }
+}
+
+html[data-design='field-guide'] .fg-icon-button:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+html[data-design='field-guide'] .fg-post-menu {
+  padding: 6px !important;
+  border: var(--fg-border) !important;
+  border-radius: 12px !important;
+  background: var(--bg-card) !important;
+  box-shadow: var(--elev-2) !important;
+}
+
+html[data-design='field-guide'] .fg-post-menu > button {
+  border-radius: 8px;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-post-menu > button:hover {
+    background: var(--fg-paper-hover);
+  }
+}
+
+html[data-design='field-guide'] .fg-post-menu > button:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: -2px;
+}
+
+/* Action bar: one quiet rule separates the post from its controls, and the
+   controls become calm pills instead of floating text. */
+html[data-design='field-guide'] .fg-post-actions {
+  margin-top: 12px;
+  padding: 8px 10px 10px !important;
+  border-top: 1px solid var(--border-divider);
+}
+
+html[data-design='field-guide'] .fg-post-actions button {
+  border-radius: 999px;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-post-actions button:not(:disabled):hover {
+    background: var(--fg-paper-hover);
+  }
+}
+
+html[data-design='field-guide'] .fg-post-actions button:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+html[data-design='field-guide'] .fg-post-actions button:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+/* ── Feed: search, refresh/sort, states ─────────────────────────────────── */
+
+html[data-design='field-guide'] .fg-note {
+  padding: 16px 18px !important;
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--fg-paper) !important;
+}
+
+html[data-design='field-guide'] .fg-feed-search {
+  margin-top: 2px;
+}
+
+html[data-design='field-guide'] .fg-feed-toolbar {
+  gap: 12px;
+  margin-top: 6px;
+}
+
+html[data-design='field-guide'] .fg-feed-refresh {
+  min-height: 38px;
+  border: 1.5px solid var(--border-visible) !important;
+  border-radius: 999px !important;
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  font-size: 12.5px;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-feed-refresh:not(:disabled):hover {
+    border-color: var(--border-hover) !important;
+    background: var(--fg-paper-hover) !important;
+  }
+}
+
+html[data-design='field-guide'] .fg-feed-refresh:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+html[data-design='field-guide'] .fg-feed-chips .chip {
+  border-width: 1.5px;
+}
+
+html[data-design='field-guide'] .fg-feed-state {
+  margin: 0;
+  padding: 18px 16px;
+  font-size: 13.5px;
+}
+
+html[data-design='field-guide'] .fg-feed-empty {
+  padding: 34px 20px !important;
+  border: 1.5px dashed var(--border-visible);
+  border-radius: var(--fg-radius-compact);
+  background: var(--fg-paper);
+  color: var(--text-secondary) !important;
+}
+
+html[data-design='field-guide'] .fg-feed-state--error {
+  border: 1px solid color-mix(in srgb, var(--red) 32%, transparent);
+  border-radius: var(--fg-radius-compact);
+  background: var(--red-wash);
+  color: var(--red) !important;
+}
+
+html[data-design='field-guide'] .fg-load-more {
+  min-height: 42px;
+  padding: 0 22px !important;
+  border: 1.5px solid var(--border-visible) !important;
+  border-radius: var(--fg-radius-control) !important;
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-load-more:not(:disabled):hover {
+    border-color: var(--border-hover) !important;
+    background: var(--bg-inset) !important;
+  }
+}
+
+/* ── The member's "My" panel ─────────────────────────────────────────────── */
+
+html[data-design='field-guide'] .fg-community-panel {
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--bg-card) !important;
+  box-shadow: none !important;
+}
+
+html[data-design='field-guide'] .fg-community-panel .fg-community-create {
+  min-height: 44px;
+  border: none !important;
+  border-radius: var(--fg-radius-control) !important;
+  background: var(--action-primary-bg) !important;
+  color: var(--action-primary-ink) !important;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-community-panel .fg-community-create:hover {
+    background: var(--action-primary-hover) !important;
+  }
+}
+
+html[data-design='field-guide'] .fg-community-panel .fg-community-create:active {
+  transform: scale(0.98);
+}
+
+html[data-design='field-guide'] .fg-community-panel .fg-community-create:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+html[data-design='field-guide'] .fg-stat-number {
+  font-family: var(--font-head);
+  font-size: 1.08rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-design='field-guide'] .fg-stat-label {
+  color: var(--text-secondary) !important;
+  letter-spacing: 0.01em;
+}
+
+html[data-design='field-guide'] .fg-community-panel .gg-press {
+  border-radius: 8px;
+}
+
+/* ── The composer ────────────────────────────────────────────────────────── */
+
+html[data-design='field-guide'] .fg-composer {
+  padding: 20px !important;
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-panel) !important;
+  background: var(--bg-card) !important;
+  box-shadow: none !important;
+}
+
+html[data-design='field-guide'] .fg-composer .fg-composer-details {
+  min-height: 36px;
+  padding: 0 14px !important;
+  border: 1.5px solid var(--border-visible) !important;
+  border-radius: var(--fg-radius-control) !important;
+  background: var(--fg-paper) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-composer .fg-composer-details:hover {
+    border-color: var(--border-hover) !important;
+    background: var(--fg-paper-hover) !important;
+  }
+}
+
+html[data-design='field-guide'] .fg-composer .fg-button {
+  min-height: 42px;
+  padding: 0 18px;
+  gap: 8px;
+  border-radius: var(--fg-radius-control) !important;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+html[data-design='field-guide'] .fg-composer .fg-button:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+html[data-design='field-guide'] .fg-composer .fg-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+html[data-design='field-guide'] .fg-composer .fg-button--quiet {
+  border: 1.5px solid var(--border-visible) !important;
+  background: transparent !important;
+  color: var(--text-primary) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-composer .fg-button--quiet:not(:disabled):hover {
+    background: var(--bg-inset) !important;
+  }
+}
+
+html[data-design='field-guide'] .fg-composer .fg-composer-post {
+  background: var(--action-primary-bg) !important;
+  color: var(--action-primary-ink) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-composer .fg-composer-post:not(:disabled):hover {
+    background: var(--action-primary-hover) !important;
+  }
+}
+
+html[data-design='field-guide'] .fg-composer .fg-button:disabled {
+  cursor: not-allowed;
+}
+
+html[data-design='field-guide'] .fg-composer--notice > p {
+  font-family: var(--font-head);
+  font-size: 1.05rem !important;
+  letter-spacing: -0.015em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-design='field-guide'] .fg-post-card *,
+  html[data-design='field-guide'] .fg-post-menu *,
+  html[data-design='field-guide'] .fg-feed-refresh,
+  html[data-design='field-guide'] .fg-community-panel .fg-community-create,
+  html[data-design='field-guide'] .fg-composer .fg-button {
+    transition: none !important;
+  }
+}
+
+/* ── Messages inbox ───────────────────────────────────────────────────────
+   The inbox card is the shared SellerQuestionsCard (dashboard), so it is
+   reached through the /messages wrapper rather than edited in place. */
+
+html[data-design='field-guide'] .fg-messages-page #inquiries > div[data-reveal] {
+  padding: clamp(18px, 2.4vw, 26px) !important;
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--bg-card) !important;
+  box-shadow: none !important;
+}
+
+html[data-design='field-guide'] .fg-messages-page #inquiries ol > li {
+  border-radius: 14px !important;
+  border: 1px solid var(--border) !important;
+  padding: 12px 14px !important;
+  transition: border-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-messages-page #inquiries ol > li:hover {
+    border-color: var(--border-hover) !important;
+  }
+}
+
+/* ── Help and public guides ──────────────────────────────────────────────── */
+
+html[data-design='field-guide'] .fg-help {
+  padding-top: clamp(2.25rem, 5vw, 3.5rem) !important;
+  padding-bottom: clamp(3rem, 6vw, 4.5rem) !important;
+}
+
+html[data-design='field-guide'] .fg-help-intro {
+  max-width: 68ch;
+  margin-top: 14px !important;
+  color: var(--text-secondary) !important;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+html[data-design='field-guide'] .fg-help-intro a {
+  color: var(--red);
+  text-underline-offset: 2px;
+}
+
+html[data-design='field-guide'] .fg-body-copy {
+  max-width: 70ch;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+/* Editorial kickers ("Best for", "How it works", "What it means"). */
+html[data-design='field-guide'] .fg-kicker {
+  color: var(--red) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.15em !important;
+  line-height: 1.3;
+}
+
+html[data-design='field-guide'] .fg-selling-card,
+html[data-design='field-guide'] .fg-grade-card {
+  padding: clamp(18px, 2.4vw, 26px) !important;
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--bg-card) !important;
+  box-shadow: none !important;
+}
+
+html[data-design='field-guide'] .fg-selling-card h2,
+html[data-design='field-guide'] .fg-grade-card h2 {
+  color: var(--text-primary);
+  font-family: var(--font-head) !important;
+  font-size: clamp(1.18rem, 2vw, 1.42rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.022em !important;
+  line-height: 1.15 !important;
+}
+
+html[data-design='field-guide'] .fg-selling-card li,
+html[data-design='field-guide'] .fg-grade-card li,
+html[data-design='field-guide'] .fg-check-card li {
+  line-height: 1.6;
+}
+
+html[data-design='field-guide'] .fg-check-card {
+  padding: clamp(16px, 2vw, 22px) !important;
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--bg-inset) !important;
+  box-shadow: none !important;
+}
+
+html[data-design='field-guide'] .fg-check-card h3 {
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 1.02rem !important;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+/* Shared callout: a quiet inset sheet for the "regulated category" and
+   "if the item does not match its grade" notes. */
+html[data-design='field-guide'] .fg-callout {
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--fg-paper) !important;
+  box-shadow: none !important;
+}
+
+html[data-design='field-guide'] .fg-callout h2 {
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: clamp(1.05rem, 1.8vw, 1.25rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.018em;
+  line-height: 1.2;
+}
+
+html[data-design='field-guide'] .fg-callout p {
+  line-height: 1.65;
+}
+
+/* CTA row on the selling guide: one filled primary, one quiet outline. */
+html[data-design='field-guide'] .fg-cta-row .fg-button {
+  min-height: 44px;
+  padding: 0 20px !important;
+  border-radius: var(--fg-radius-control) !important;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+html[data-design='field-guide'] .fg-cta-row .fg-button--quiet {
+  border: 1.5px solid var(--border-visible) !important;
+  border-radius: var(--fg-radius-control) !important;
+  background: transparent !important;
+  color: var(--text-primary) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-cta-row .fg-button--quiet:hover {
+    border-color: var(--border-hover) !important;
+    background: var(--bg-inset) !important;
+  }
+}
+
+/* FAQ accordions: Field Guide sheets with a calm open/closed affordance. */
+html[data-design='field-guide'] .fg-faq-list {
+  gap: 12px;
+}
+
+html[data-design='field-guide'] .fg-faq-item {
+  padding: 0 !important;
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--bg-card) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+html[data-design='field-guide'] .fg-faq-item[open] {
+  background: var(--fg-paper) !important;
+  border-color: var(--border-visible) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-faq-item:hover {
+    border-color: var(--border-hover) !important;
+  }
+}
+
+html[data-design='field-guide'] .fg-faq-q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 1.02rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.015em !important;
+  line-height: 1.3 !important;
+  list-style: none;
+  cursor: pointer;
+}
+
+html[data-design='field-guide'] .fg-faq-q::-webkit-details-marker {
+  display: none;
+}
+
+html[data-design='field-guide'] .fg-faq-q::after {
+  content: '+';
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border-visible);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+html[data-design='field-guide'] .fg-faq-item[open] .fg-faq-q::after {
+  content: '−';
+  background: var(--action-option-selected-bg);
+  border-color: var(--action-option-selected-edge);
+  color: var(--action-option-selected-ink);
+}
+
+html[data-design='field-guide'] .fg-faq-q:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: -3px;
+  border-radius: 18px;
+}
+
+html[data-design='field-guide'] .fg-faq-a {
+  max-width: 68ch;
+  margin: 0 !important;
+  padding: 0 18px 18px;
+  color: var(--text-secondary) !important;
+  font-size: 0.94rem;
+  line-height: 1.68;
+}
+
+html[data-design='field-guide'] .fg-fineprint {
+  max-width: 70ch;
+  line-height: 1.65;
+}
+
+html[data-design='field-guide'] .fg-fineprint a {
+  text-underline-offset: 2px;
+}
+
+/* ── Support, report-a-bug and ticket views ──────────────────────────────── */
+
+html[data-design='field-guide'] .fg-support {
+  padding-top: clamp(1.75rem, 4vw, 2.75rem) !important;
+  padding-bottom: clamp(2.5rem, 5vw, 4rem) !important;
+}
+
+html[data-design='field-guide'] .fg-support .fg-panel {
+  padding: clamp(16px, 2vw, 22px) !important;
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-panel) !important;
+  background: var(--fg-paper) !important;
+  box-shadow: none !important;
+}
+
+html[data-design='field-guide'] .fg-support .fg-reply {
+  padding: 14px 16px !important;
+  border: var(--fg-border) !important;
+  border-radius: 16px !important;
+  background: var(--bg-inset) !important;
+}
+
+html[data-design='field-guide'] .fg-support .fg-reply--admin {
+  background: var(--fg-paper) !important;
+  border-color: color-mix(in srgb, var(--red) 42%, var(--border)) !important;
+}
+
+html[data-design='field-guide'] .fg-support .fg-ticket-list {
+  gap: 10px;
+}
+
+html[data-design='field-guide'] .fg-support .fg-ticket-row {
+  padding: 14px 16px !important;
+  border: var(--fg-border) !important;
+  border-radius: 16px !important;
+  background: var(--bg-card) !important;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-support .fg-ticket-row:hover {
+    border-color: var(--border-hover) !important;
+    background: var(--fg-paper-hover) !important;
+  }
+}
+
+html[data-design='field-guide'] .fg-support .fg-ticket-row:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+html[data-design='field-guide'] .fg-support .fg-status-chip {
+  padding: 3px 10px !important;
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+html[data-design='field-guide'] .fg-support .fg-button {
+  border-radius: var(--fg-radius-control) !important;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+html[data-design='field-guide'] .fg-support .fg-button--quiet {
+  border: 1.5px solid var(--border-visible) !important;
+  background: transparent !important;
+  color: var(--text-primary) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-design='field-guide'] .fg-support .fg-button--quiet:hover {
+    border-color: var(--border-hover) !important;
+    background: var(--bg-inset) !important;
+  }
+}
+
+/* ── Legal documents ──────────────────────────────────────────────────────
+   The legal layout wraps every article in `main > a + article.prose`; the
+   members' layout inserts a notice between the back link and its article,
+   so this does not leak into the members' regulated-items annex. These
+   documents are all shared legal route groups under (legal). */
+
+html[data-design='field-guide'] main > a + article.prose {
+  max-width: 70ch;
+  color: var(--text-primary);
+  font-size: 1.015rem;
+  line-height: 1.72;
+}
+
+html[data-design='field-guide'] main > a + article.prose h2 {
+  margin-top: 2.2em;
+  margin-bottom: 0.6em;
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: clamp(1.3rem, 2.2vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+html[data-design='field-guide'] main > a + article.prose h3 {
+  margin-top: 1.8em;
+  margin-bottom: 0.5em;
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+html[data-design='field-guide'] main > a + article.prose h4 {
+  margin-top: 1.4em;
+  color: var(--text-primary);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+html[data-design='field-guide'] main > a + article.prose p,
+html[data-design='field-guide'] main > a + article.prose li {
+  max-width: 70ch;
+  color: var(--text-secondary);
+}
+
+html[data-design='field-guide'] main > a + article.prose strong {
+  color: var(--text-primary);
+}
+
+html[data-design='field-guide'] main > a + article.prose a {
+  color: var(--red);
+  text-underline-offset: 2px;
+}
+
+html[data-design='field-guide'] main > a + article.prose a:hover {
+  text-decoration-thickness: 2px;
+}
+
+html[data-design='field-guide'] main > a + article.prose ul,
+html[data-design='field-guide'] main > a + article.prose ol {
+  padding-left: 1.3em;
+}
+
+html[data-design='field-guide'] main > a + article.prose li + li {
+  margin-top: 0.35em;
+}
+
+html[data-design='field-guide'] main > a + article.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+}
+
+html[data-design='field-guide'] main > a + article.prose th {
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-align: left;
+  border-bottom: 1.5px solid var(--border-visible);
+}
+
+html[data-design='field-guide'] main > a + article.prose td,
+html[data-design='field-guide'] main > a + article.prose th {
+  padding: 9px 12px;
+}
+
+html[data-design='field-guide'] main > a + article.prose td {
+  border-bottom: 1px solid var(--border-divider);
+}
+
+html[data-design='field-guide'] main > a + article.prose blockquote {
+  margin: 1.4em 0;
+  padding: 14px 18px;
+  border: var(--fg-border);
+  border-left: 3px solid var(--red);
+  border-radius: var(--fg-radius-compact);
+  background: var(--fg-paper);
+  color: var(--text-secondary);
+}
+
+html[data-design='field-guide'] .fg-legal-updated {
+  color: var(--text-tertiary);
+  font-size: 0.8rem;
+  letter-spacing: 0.01em;
+}
+
+html[data-design='field-guide'] .fg-legal-updated + h2 {
+  margin-top: 1.4em;
+}
+
+/* ── Post modal, likers and follows sheets ───────────────────────────────── */
+
+html[data-design='field-guide'] .fg-sheet {
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-panel) !important;
+  background: var(--bg-card) !important;
+  box-shadow: var(--elev-2) !important;
+}
+
+html[data-design='field-guide'] .fg-sheet > header {
+  padding: 14px 18px !important;
+  border-bottom-color: var(--border-divider) !important;
+}
+
+html[data-design='field-guide'] .fg-sheet > div:first-child {
+  border-bottom-color: var(--border-divider) !important;
+}
+
+html[data-design='field-guide'] .fg-sheet h2 {
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+html[data-design='field-guide'] .fg-sheet > div:first-child > span {
+  font-family: var(--font-head);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Other community sheets (profile header, my-posts rows, the comment panel,
+   the edit dialog): same compact edge/corner as a feed post. */
+html[data-design='field-guide'] .fg-community-tile {
+  border: var(--fg-border) !important;
+  border-radius: var(--fg-radius-compact) !important;
+  background: var(--bg-card) !important;
+  box-shadow: none !important;
+}
+
+/* ── Feed preferences (/community/settings) ──────────────────────────────── */
+
+html[data-design='field-guide'] .fg-prefs {
+  gap: 16px;
+}
+
+html[data-design='field-guide'] .fg-prefs > section {
+  padding: clamp(16px, 2vw, 22px);
+  border: var(--fg-border);
+  border-radius: var(--fg-radius-compact);
+  background: var(--bg-card);
+}
+
+html[data-design='field-guide'] .fg-prefs h2 {
+  margin-bottom: 8px !important;
+  color: var(--text-primary);
+  font-family: var(--font-head) !important;
+  font-size: clamp(1.05rem, 1.8vw, 1.2rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.2 !important;
+}
+
+html[data-design='field-guide'] .fg-prefs > section > p {
+  max-width: 68ch;
+  color: var(--text-secondary) !important;
+  font-size: 0.86rem !important;
+  line-height: 1.6;
+}
+
+html[data-design='field-guide'] .fg-prefs button {
+  font-weight: 600;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+html[data-design='field-guide'] .fg-prefs button:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}

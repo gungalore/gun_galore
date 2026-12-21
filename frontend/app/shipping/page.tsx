@@ -1,4 +1,4 @@
-﻿// /shipping — the account "Shipping" module. One place for a user's
+// /shipping — the account "Shipping" module. One place for a user's
 // incoming (bought) + outgoing (sold) shipments: courier status + tracking,
 // and firearm hand-off (dealer-transfer dealer details / private-arrangement
 // contact). Server component — fetches with the user's token like /account.
@@ -100,7 +100,7 @@ export default async function ShippingPage() {
 
   return (
     <>
-      <main className="max-w-[860px] mx-auto px-4 py-8">
+      <main className="fg-task max-w-[860px] mx-auto px-4 py-8">
         <h1 className="text-2xl mb-1" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
           Shipping
         </h1>

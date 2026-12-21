@@ -248,9 +248,9 @@ function CheckoutCompleteInner() {
           >
             ✓
           </div>
-          <p className="text-base font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
+          <h1 className="fg-page-title fg-page-title--compact mb-2" style={{ color: 'var(--text-primary)' }}>
             Payment successful
-          </p>
+          </h1>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
             Redirecting to your order…
           </p>
@@ -269,9 +269,9 @@ function CheckoutCompleteInner() {
               told us the payment isn't confirmed *yet*. The headline now
               matches that uncertainty, and the button below lets the buyer
               re-ask instead of leaving them on a terminal screen. */}
-          <p className="text-base font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
+          <h1 className="fg-page-title fg-page-title--compact mb-2" style={{ color: 'var(--text-primary)' }}>
             Payment not confirmed
-          </p>
+          </h1>
           <p className="text-sm mb-5" style={{ color: 'var(--text-secondary)' }}>
             Your payment isn&apos;t confirmed yet, so your order isn&apos;t
             complete. If you cancelled, you can start the checkout again from
@@ -283,26 +283,13 @@ function CheckoutCompleteInner() {
               onClick={recheck}
               disabled={rechecking || !target}
               aria-busy={rechecking}
-              className="px-5 py-2.5 rounded-[6px] text-sm"
-              style={{
-                background: rechecking ? 'var(--bg-inset)' : 'var(--action-primary-bg)',
-                color: rechecking ? 'var(--text-tertiary)' : '#fff',
-                border: 'none',
-                fontWeight: 500,
-                cursor: rechecking ? 'not-allowed' : 'pointer',
-              }}
+              className="fg-button"
             >
               {rechecking ? 'Checking…' : 'Check again'}
             </button>
             <button
               onClick={() => router.replace(viewHref)}
-              className="px-5 py-2.5 rounded-[6px] text-sm"
-              style={{
-                background: 'var(--bg-inset)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--border-visible)',
-                cursor: 'pointer',
-              }}
+              className="fg-button fg-button--quiet"
             >
               {viewLabel}
             </button>
@@ -328,9 +315,9 @@ function CheckoutCompleteInner() {
           >
             !
           </div>
-          <p className="text-base font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
+          <h1 className="fg-page-title fg-page-title--compact mb-2" style={{ color: 'var(--text-primary)' }}>
             We couldn&apos;t confirm your payment
-          </p>
+          </h1>
           <p className="text-sm mb-5" style={{ color: 'var(--text-secondary)' }}>
             We weren&apos;t able to verify the result. Check your order page
             in a minute to see its status — if it hasn&apos;t updated, contact
@@ -339,8 +326,7 @@ function CheckoutCompleteInner() {
           </p>
           <button
             onClick={() => router.replace(viewHref)}
-            className="px-5 py-2.5 rounded-[6px] text-sm"
-            style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', cursor: 'pointer' }}
+            className="fg-button"
           >
             {viewLabel}
           </button>
@@ -352,7 +338,7 @@ function CheckoutCompleteInner() {
 
 export default function CheckoutCompletePage() {
   return (
-    <main className="max-w-[400px] mx-auto px-4 py-20 text-center">
+    <main className="gg-fg-complete max-w-[400px] mx-auto px-4 py-20 text-center">
       {/* Step 2 of 2. The gateway's hosted payment page sits BETWEEN these two
           steps and is not ours to render — so the progress rail never invents
           a local payment step. */}

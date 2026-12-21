@@ -258,8 +258,8 @@ export default async function TransactionPage({
     : 'My sales';
 
   return (
-    <main className="max-w-[var(--page-max)] mx-auto px-4 py-6">
-      <Link href={backHref} className="text-sm inline-block mb-6" style={{ color: 'var(--text-tertiary)' }}>
+    <main className="gg-fg-txn max-w-[var(--page-max)] mx-auto px-4 py-6">
+      <Link href={backHref} className="gg-fg-back text-sm inline-block mb-6" style={{ color: 'var(--text-tertiary)' }}>
          {backLabel}
       </Link>
 
@@ -307,7 +307,7 @@ export default async function TransactionPage({
             <p className="text-xs mb-1" style={{ color: 'var(--text-tertiary)' }}>
               Order #{tx.id.slice(-8).toUpperCase()}
             </p>
-            <h1 className="text-xl font-medium" style={{ color: 'var(--text-primary)' }}>
+            <h1 className="fg-page-title fg-page-title--compact" style={{ color: 'var(--text-primary)' }}>
               {listing.title}
             </h1>
           </div>

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect } from 'react';
 import Link from 'next/link';
@@ -26,100 +26,39 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <main
-      style={{
-        minHeight: 'calc(100vh - var(--nav-h))',
-        background: 'var(--bg-deep)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-      }}
-    >
-      <div style={{ maxWidth: 480, textAlign: 'center' }}>
-        <Logo height={40} priority className="mx-auto mb-8 block" />
-        <p
-          style={{
-            fontSize: 11,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            color: 'var(--red)',
-            fontWeight: 600,
-            marginBottom: 8,
-          }}
-        >
+    <main className="fg-auth">
+      <div className="fg-auth-card fg-auth-card--center fg-state-card">
+        <Logo height={40} priority className="fg-state-brand" />
+        <p className="fg-eyebrow">
           Something broke
         </p>
-        <h1
-          style={{
-            fontSize: 22,
-            color: 'var(--text-primary)',
-            fontWeight: 500,
-            marginBottom: 12,
-            letterSpacing: '-0.01em',
-          }}
-        >
+        <h1 className="fg-page-title fg-page-title--compact">
           We hit an unexpected error
         </h1>
-        <p
-          style={{
-            fontSize: 14,
-            color: 'var(--text-secondary)',
-            lineHeight: 1.6,
-            marginBottom: 24,
-          }}
-        >
+        <p className="fg-state-body">
           Something on our side went wrong. Try the action again — if
           it keeps failing, head back to the homepage and let us know
           via support.
         </p>
         {error.digest && (
           <p
-            style={{
-              fontSize: 11,
-              color: 'var(--text-tertiary)',
-              fontFamily: 'monospace',
-              marginBottom: 24,
-            }}
+            className="fg-state-small"
+            style={{ fontFamily: 'monospace' }}
           >
             Error ID: {error.digest}
           </p>
         )}
-        <div
-          style={{
-            display: 'flex',
-            gap: 8,
-            justifyContent: 'center',
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className="fg-state-actions">
           <button
             type="button"
             onClick={() => reset()}
-            style={{
-              background: 'var(--action-primary-bg)',
-              color: '#fff',
-              padding: '10px 20px',
-              borderRadius: 6,
-              fontSize: 13,
-              fontWeight: 500,
-              border: 'none',
-              cursor: 'pointer',
-            }}
+            className="fg-button"
           >
             Try again
           </button>
           <Link
             href="/"
-            style={{
-              background: 'var(--bg-card)',
-              color: 'var(--text-secondary)',
-              padding: '10px 20px',
-              borderRadius: 6,
-              fontSize: 13,
-              border: '0.5px solid var(--border)',
-              textDecoration: 'none',
-            }}
+            className="fg-button fg-button--quiet"
           >
             Back home
           </Link>
