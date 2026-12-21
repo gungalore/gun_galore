@@ -5,7 +5,54 @@ pick up. **Rules do not live here — they live in `AGENTS.md` and
 `docs/project-reference.md`.** This file is state, and it is meant to be
 overwritten.
 
-Last updated: **2026-12-19**.
+Last updated: **2026-12-21**.
+
+## 2026-12-21 - DEPLOYED 2757b48b: FIELD GUIDE ROLLOUT + HOW-TO ANIMATION TEMPLATE
+
+- **Deployed frontend-only release `2757b48bf9ddb5d9a465e7c4ad0f5113b3af03f7`** to
+  `alloutdoor` on `feat/takealot-ux-parity` (commit + push complete). Rollback
+  point: `alloutdoor-20261221-132322.dump` (43,081,935 bytes). Backend and
+  Warden were deliberately not rebuilt/reloaded because the diff is frontend and
+  docs only; backend remained online throughout. PM2 shows
+  `alloutdoor-backend`, `alloutdoor-frontend`, `warden` all online. Local
+  backend `/api/health` 200 x2 and local frontend 200 x2; public `/`, `/faq`
+  and `/sign-in` returned 200 with the Field Guide markers; public `/` 200 twice,
+  `/gate` 308 -> `/` twice, robots/sitemap 200 twice.
+- **What shipped:** the customer-facing Field Guide rollout on the clean
+  `feat/takealot-ux-parity` commit, including opt-in `.fg-page-title` /
+  compact task-title rules (replacing the overreaching global `h1 !important`),
+  shared tokens/primitives, surface sheets for chrome, discovery, commerce,
+  member, Armory, community and auth; refreshed nav/footer/PWA chrome, listing
+  cards, listing detail/edit, account/profile and member lists, community feed
+  and help pages, auth/coming-soon/offline, and the Order/Transaction reading
+  screens. Admin, `/listings/new` sell-flow, Bench internals and vendored scanner
+  remain excluded.
+- **New docs:** `docs/design/animations/ANIMATION-BRIEF-TEMPLATE.md` (reusable
+  code-rendered how-to animation brief with real-UI/source-map/golden-frame rules)
+  and `docs/design/FIELD-GUIDE-ROLLOUT.md` (surface map, route coverage,
+  verification record and known gaps). Both linked from `docs/INDEX.md`; project
+  reference updated.
+- **Verified on clean release before commit:** frontend `npx tsc --noEmit` clean;
+  full Vitest **244 files / 2,598 passed, 1 skipped**; foreground
+  `npm run build` passed incl. theme-sync + fee-sync and 81 static pages; the
+  deployed commit was pushed by `deploy.sh` and the box HEAD matched.
+- **Important branch-port caveat:** the original `C:\dev\gun-galore` worktree
+  still has the large unrelated WIP (category pricing, multi-seller Peach PA/
+  Zoho, offer basket, onboarding etc.) plus the local full Field Guide work.
+  Only independently safe theme files were ported to the clean release branch.
+  The release deliberately does **not** carry cart-page/checkout-form theme
+  edits or related local WIP; `/cart`, the checkout forms and offer-checkout
+  page remain on the branch's pre-existing pricing/offer-basket implementation.
+  FAQ/how-selling received theme class hooks only, not the local category-rate
+  copy. Do not bulk-copy the main worktree into production later.
+- **Deploy-script note:** invoke `infra/deploy/deploy.sh` via Git for Windows
+  Bash (`C:\Program Files\Git\bin\bash.exe`), not WSL `bash`; WSL git sees
+  Windows CRLF checkout as dirty files and stopped at the preflight before
+  touching production. The successful deploy used Git Bash.
+- **Still recommended before next deploy:** authenticated visual QA for account/
+  checkout/Armory/token pages (tests + typecheck passed; those states were not
+  captured signed-in), and a dedicated follow-up for the cart/checkout-form theme
+  once the unrelated pricing/offer-basket WIP is reconciled.
 
 ## 2026-12-19 - DEPLOYED 905e2109: ONBOARDING EMAILS, WHATSAPP SHARE, BRAND PACK
 
