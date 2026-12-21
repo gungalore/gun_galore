@@ -7,6 +7,49 @@ overwritten.
 
 Last updated: **2026-12-21**.
 
+## 2026-12-21 - DEPLOYED ccaca24b: PWA SINGLE-BUTTON MENU, CONTINUITY, OFFLINE SHELF
+
+- **Deployed full release `ccaca24beb9fdb6261cc0a67c67aaf5cae3ae57b`** to
+  `alloutdoor` on `feat/takealot-ux-parity` (commit + push complete). This was
+  a FULL deploy because the activity allowlist touched backend code; Prisma
+  migrate reported **no pending migrations**, backend + frontend rebuilt and
+  Warden reloaded. Rollback point: `alloutdoor-20261221-162032.dump`
+  (43,086,016 bytes). PM2 shows backend, frontend and warden online. Backend
+  and frontend health each returned 200 twice after deploy. Public `/` 200,
+  `/gate` 308 -> `/`, robots/sitemap 200. Public manifest returns orientation
+  `any` and six shortcuts (Browse, Sell, Auctions, My Orders, Messages, Saved);
+  public `/` and `/offline` contain the new PWA markup.
+- **What shipped:** installed-PWA-only single bottom **Menu** launcher replacing
+  the five-tab row, accessible rolled-up menu (destination tiles, shortcuts,
+  account row, report/suggest), quieter standalone ROOT/PUSH headers, shared
+  alert-badge provider, PWA app-first home dashboard + safe last-route and
+  pane-scroll continuity; contextual push-permission trigger instead of
+  first-launch popup; manifest extra shortcuts + `orientation: any`; browser
+  Get-the-app rail/Account discovery plus two allowlisted install tracking
+  surfaces; opt-in public-listing IndexedDB offline shelf with listing Save/
+  Remove and `/offline` shelf UI (read-only offline, no mutations), SW offline
+  precache bumped to `offline-v2`. Browser mobile five-tab bar, admin, sell-flow
+  and vendored scanner remain unchanged.
+- **Clean release gate before commit:** backend `npx tsc --noEmit` clean and
+  full Jest **480 suites / 6,970 tests passed** (after `npm ci` and
+  `npx prisma generate` in the release clone); frontend `npx tsc --noEmit`
+  clean and full Vitest **252 files / 2,722 tests passed, 1 skipped**;
+  foreground frontend `npm run build` passed (theme-sync + fee-sync, TS, 81
+  static pages) and backend `npm run build` passed. Commit ccaca24b (42 files).
+- **Porting discipline:** the original `C:\dev\gun-galore` worktree still holds
+  unrelated WIP (local category pricing, multi-seller/offer-basket work, full
+  local Field Guide incl cart/checkout forms). Only the PWA implementation was
+  copied to the clean release branch. The unrelated `categorySlug` WIP prop in
+  the listing page was explicitly removed again after copying. Do not bulk-copy
+  main into production.
+- **Still manual/real-device QA:** signed-in menu/account rows and live counts,
+  real offline save → close → reopen cycle, disabled open-links while offline,
+  actual iOS/Android install + safe-area/home-screen badge/back behaviour, push
+  prompt after a successful intent event. Automated coverage: frontend unit +
+  DOM tests, backend controller allowlist spec, SSR smoke, Chrome standalone
+  emulation at 390/320/1440 light/dark. No automated notification action
+  buttons added (payload has no reliable semantic kind).
+
 ## 2026-12-21 - DEPLOYED 2757b48b: FIELD GUIDE ROLLOUT + HOW-TO ANIMATION TEMPLATE
 
 - **Deployed frontend-only release `2757b48bf9ddb5d9a465e7c4ad0f5113b3af03f7`** to

@@ -103,9 +103,9 @@ and is hidden by `pwa-shell.css` only under `data-standalone="true"`.
 
 ## Verification notes
 
-- Automated (2026-12-21): frontend `npx tsc --noEmit` clean; full Vitest
-  **255 files / 2,742 tests passed, 1 skipped**; backend `npx tsc --noEmit`
-  clean and full Jest **483 suites / 7,025 tests passed**; foreground
+- Automated on the deployed branch (2026-12-21): frontend `npx tsc --noEmit`
+  clean; full Vitest **252 files / 2,722 tests passed, 1 skipped**; backend
+  `npx tsc --noEmit` clean and full Jest **480 suites / 6,970 tests passed**; foreground
   `npm run build` passed (theme-sync/fee-sync, TypeScript, 81 static pages).
   Coverage includes route-safety, shell-route eligibility, alert-badge sharing, push
   intent gate, manifest shortcuts, offline snapshot validation/versioning and
