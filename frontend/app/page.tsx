@@ -15,6 +15,8 @@ import { SellerPromoBand } from '@/components/seller-promo-band';
 import { CrossSellRow } from '@/components/cross-sell-row';
 import { Pagination } from '@/components/pagination';
 import { CatalogLiveRefresh } from '@/components/catalog-live-refresh';
+import { PwaHomeDashboard } from '@/components/pwa/pwa-home-dashboard';
+import './pwa-home.css';
 
 interface SearchParams {
   q?: string;
@@ -272,6 +274,8 @@ export default async function HomePage({
           "why ALL Outdoor" proof lives inside <Hero /> — no separate banner. */}
       {showHero ? (
         <>
+              <PwaHomeDashboard />
+              <div className="pwa-browser-hero">
               <Hero />
 
               {/* The seller statement lives in <Hero /> on desktop. The hero is
@@ -282,6 +286,7 @@ export default async function HomePage({
                   visitor commits to a surface, a search, a category or a sort,
                   and a seller pitch has no place over those results. */}
               <SellerPromoBand />
+              </div>
 
               {/* ⚠️ THE SHOP-MODE TILES USED TO RENDER HERE, AND THEY NO
                   LONGER DO. They are the site-wide fork now — mounted once in

@@ -590,7 +590,8 @@ export function Nav() {
                   className="text-xs mt-2"
                   style={{ color: 'var(--text-secondary)', lineHeight: 1.4 }}
                 >
-                  Home-screen icon, faster launches, works offline.
+                  Home-screen icon, faster launches, and a reconnect screen when
+                  you&apos;re offline.
                 </p>
               </div>
             )}

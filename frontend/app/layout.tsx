@@ -30,6 +30,7 @@ import './field-guide-member.css';
 import './field-guide-armory.css';
 import './field-guide-community.css';
 import './field-guide-auth.css';
+import './pwa-shell.css';
 
 // Inline script that runs BEFORE first paint and:
 //   1. Sets `data-standalone="true"` on <html> whenever the page is

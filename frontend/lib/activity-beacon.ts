@@ -36,7 +36,17 @@ export type InstallPlatform =
   | 'unknown';
 
 /** Which of our surfaces fired the event. Also mirrored + allowlisted. */
-export type InstallSurface = 'popup' | 'bar' | 'help' | 'nav' | 'footer';
+export type InstallSurface =
+  | 'popup'
+  | 'bar'
+  | 'help'
+  | 'nav'
+  | 'footer'
+  // Phase 3 install discovery: the member-tools rail under the top nav and
+  // the compact row on /account. Kept in step with the backend allowlist in
+  // backend/src/activity/activity.controller.ts.
+  | 'tools_rail'
+  | 'account';
 
 interface BeaconEvent {
   eventType:

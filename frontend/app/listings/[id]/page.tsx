@@ -50,6 +50,7 @@ import { VerificationBadges } from '@/components/verification-badges';
 // own copy of the bands and the R10 floor; `scripts/fee-sync.cjs` fails the
 // build if that module and backend/src/payments/fee.calculator.ts disagree.
 import { ShareListingButton } from '@/components/share-listing-button';
+import { OfflineSaveButton } from '@/components/pwa/offline-save-button';
 import { ReportButton } from '@/components/report-button';
 import { LiveListingStats } from '@/components/live-listing-stats';
 import { CrossSellRow } from '@/components/cross-sell-row';
@@ -512,6 +513,24 @@ export default async function ListingDetailPage({
         <Breadcrumbs trail={breadcrumbTrail} />
         <div className="flex shrink-0 gap-2">
           <WishlistButton listingId={listing.id} variant="inline" />
+          {/* Installed-PWA only (renders null in a browser tab, after
+              hydration — no SSR markup). It carries only the public summary
+              already shown on this page; see lib/pwa-offline-shelf.ts. */}
+          <OfflineSaveButton
+            listingId={listing.id}
+            title={listing.title}
+            priceCents={
+              listing.listingType === 'AUCTION'
+                ? (listing.currentBid ?? listing.price ?? null)
+                : (listing.price ?? null)
+            }
+            condition={CONDITION_LABELS[listing.condition] ?? null}
+            imageUrl={
+              listing.images?.find((i) => i.isPrimary)?.url ??
+              listing.images?.[0]?.url ??
+              null
+            }
+          />
           <ShareListingButton
             title={listing.title}
             text={`Check out this listing on ALL Outdoor: ${listing.title}`}

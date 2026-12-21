@@ -32,7 +32,12 @@ const manifest: MetadataRoute.Manifest & {
   start_url: '/',
   scope: '/',
   display: 'standalone',
-  orientation: 'portrait',
+  // ⚠️ 'any', NOT 'portrait' (PWA redesign Phase 3). The installed app is used
+  // on tablets and in landscape as well — a storefront catalogue, a wide
+  // checkout and the two-pane desktop workspace all work sideways, and Chrome
+  // on Android honours this lock, so 'portrait' trapped tablet users in a
+  // rotated phone layout. 'any' lets the OS rotate normally.
+  orientation: 'any',
   // ⚠️ TWO APP-FEEL MEMBERS THAT WERE MISSING, and both are one line each.
   //
   // `launch_handler` — without it, every launch from the home-screen icon
@@ -89,6 +94,30 @@ const manifest: MetadataRoute.Manifest & {
       short_name: 'Auctions',
       description: 'Browse open auctions',
       url: '/?listingType=AUCTION',
+      icons: [{ src: av('/icon-192.png'), sizes: '192x192', type: 'image/png' }],
+    },
+    // The three screens a returning member reaches for most often. Each uses
+    // the same versioned icon as the rows above (av() is what keeps a replaced
+    // icon from being served stale by the CDN).
+    {
+      name: 'My orders',
+      short_name: 'Orders',
+      description: 'Track your orders and deliveries',
+      url: '/my/orders',
+      icons: [{ src: av('/icon-192.png'), sizes: '192x192', type: 'image/png' }],
+    },
+    {
+      name: 'Messages',
+      short_name: 'Messages',
+      description: 'Your buyer and seller conversations',
+      url: '/messages',
+      icons: [{ src: av('/icon-192.png'), sizes: '192x192', type: 'image/png' }],
+    },
+    {
+      name: 'Saved items',
+      short_name: 'Saved',
+      description: 'Your saved listings',
+      url: '/wishlist',
       icons: [{ src: av('/icon-192.png'), sizes: '192x192', type: 'image/png' }],
     },
   ],

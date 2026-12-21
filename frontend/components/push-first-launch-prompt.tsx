@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // PushFirstLaunchPrompt — friendly card asking for push permission
 // the first time a signed-in user opens the installed PWA.
@@ -8,6 +8,20 @@
 // discover the opt-in banner on /notifications themselves, which most
 // won't.
 //
+// ⚠️ CONTEXTUAL, NOT FIRST-LAUNCH (PWA redesign Phase 3). This used to open
+// 600ms after the installed app launched — a permission sheet over the landing
+// page before the member had done anything. It now opens only after a
+// MEANINGFUL MOMENT and only while the push state is known:
+//
+//   /checkout/complete · /orders/<id> · /listings/<id>/result ·
+//   /offers/received · /my/sales · a conversation opened in /messages
+//
+// and never on the landing page or mid-form. The rule lives in
+// lib/push-intent.ts (pushIntentForPath + shouldShowPushPrompt) so it is
+// unit-tested; this component reads the pathname, listens for the explicit
+// `gg:push-intent` event that a page can dispatch via requestPushIntent(), and
+// applies the eligibility checks below.
+//
 // Conditions to render (all must be true):
 //   - Installed PWA (standalone mode) OR the app was just installed in this
 //     tab — browser-tab users otherwise get the less-aggressive
@@ -16,22 +30,35 @@
 //   - Push is supported in this browser
 //   - Backend has VAPID configured
 //   - User isn't already subscribed
+//   - Permission has not been denied
 //   - User hasn't dismissed within the snooze window (30 days)
-//   - The state probe has finished (avoid flashing the prompt
-//     during the initial fetch)
+//   - The state probe has finished (avoid flashing the prompt during the
+//     initial fetch)
+//   - A confirmed page or a `gg:push-intent` event has fired on this page
 //
 // Surfacing:
 //   - Bottom-sheet card (matches the rest of the PWA chrome), 600ms
 //     entrance delay so the page settles first (no in-your-face).
+//   - It is taken down the moment the member leaves the confirmed page: the
+//     card must never follow them onto a landing page or into a form.
 //
 // Snooze: "Not now" sets a 30-day localStorage flag. "Enable" calls
 // push.enable() — if granted, the prompt hides; if denied, the
 // prompt hides AND we never ask again on this device (browser-level
 // denial is sticky anyway).
+//
+// Anyone who wants to turn alerts on explicitly later can still do it on
+// /notifications and /account (the existing opt-in banner / toggle row).
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { useUser } from '../lib/auth';
 import { usePush } from '@/lib/use-push';
+import {
+  PUSH_INTENT_EVENT,
+  pushIntentForPath,
+  shouldShowPushPrompt,
+} from '@/lib/push-intent';
 
 const DISMISS_KEY = 'gg-push-firstlaunch-dismissed-until';
 const ASKED_KEY = 'gg-push-firstlaunch-asked';
@@ -65,10 +92,14 @@ function markDismissed(forever = false) {
 export function PushFirstLaunchPrompt() {
   const { isSignedIn, isLoaded } = useUser();
   const push = usePush();
+  const pathname = usePathname() ?? '/';
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [justInstalled, setJustInstalled] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
+  // An explicit intent (a message thread opened, a menu's alerts entry) is for
+  // the page it happened on — leaving the page clears it.
+  const [eventIntent, setEventIntent] = useState(false);
 
   // `appinstalled` fires in the tab that installed the app, where
   // display-mode is still browser, so without this the member installs and
@@ -85,20 +116,46 @@ export function PushFirstLaunchPrompt() {
     };
   }, []);
 
-  // Decide whether to show, with a 600 ms entrance delay so the
-  // homepage hero/cards land first. Re-runs when sign-in / push
-  // state changes.
+  // Explicit intents: a message thread opened (requestPushIntent('message') in
+  // SellerQuestionsCard), or any future surface that asks for the same card.
   useEffect(() => {
-    if (!isLoaded) return;
-    if (!isSignedIn) return;
-    if (!push.ready) return;
-    if (!push.supported) return;
-    if (!push.vapidReady) return;
-    if (!push.standalone && !justInstalled) return; // browser-tab users → /notifications banner only
-    if (push.enabled) return;
-    if (push.permission === 'denied') return;
-    if (isDismissed()) {
-      setDismissed(true);
+    const onIntent = () => setEventIntent(true);
+    window.addEventListener(PUSH_INTENT_EVENT, onIntent);
+    return () => window.removeEventListener(PUSH_INTENT_EVENT, onIntent);
+  }, []);
+
+  // Navigating away retires an explicit intent; it belonged to the page it
+  // happened on. The confirmed routes keep their intent from the pathname.
+  useEffect(() => {
+    setEventIntent(false);
+  }, [pathname]);
+
+  // Decide whether to show — only at a meaningful moment, after the push state
+  // probe has settled, with a 600 ms entrance delay so the page lands first.
+  // The full gate is pure and pinned in lib/push-intent.spec.ts.
+  const routeIntent = pushIntentForPath(pathname);
+  const hasIntent = routeIntent !== null || eventIntent;
+  useEffect(() => {
+    const show = shouldShowPushPrompt({
+      isLoaded,
+      isSignedIn,
+      ready: push.ready,
+      supported: push.supported,
+      vapidReady: push.vapidReady,
+      standalone: push.standalone,
+      justInstalled,
+      enabled: push.enabled,
+      permission: push.permission,
+      dismissed: dismissed || isDismissed(),
+      hasIntent,
+    });
+    // Take the card down the moment the moment passes (navigation off the
+    // confirmed page, an enabled subscription): it must not follow the member
+    // onto a landing page or into a form. A sticky snooze/denial hides it for
+    // good below.
+    if (!show) {
+      setVisible(false);
+      if (!dismissed && isDismissed() && isLoaded && isSignedIn) setDismissed(true);
       return;
     }
     const t = window.setTimeout(() => setVisible(true), 600);
@@ -113,6 +170,9 @@ export function PushFirstLaunchPrompt() {
     justInstalled,
     push.enabled,
     push.permission,
+    hasIntent,
+    pathname,
+    dismissed,
   ]);
 
   if (dismissed || !visible) return null;
@@ -143,6 +203,7 @@ export function PushFirstLaunchPrompt() {
   function onSnooze() {
     markDismissed(false);
     setVisible(false);
+    setDismissed(true);
   }
 
   return (

@@ -1,0 +1,521 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Installed-PWA shell — Phase 1 (single-button navigation).
+
+   Standalone only. Everything that changes browser chrome is gated on
+   `html[data-standalone='true']` (set pre-paint by app/layout.tsx), so browser
+   mobile keeps the five-tab BottomTabBar and browser desktop keeps its nav.
+   Uses the existing globals/Field Guide tokens; no new palette.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/* The five-tab row is replaced by the single Menu launcher in standalone.
+   The component stays mounted (same server HTML in every mode, and the
+   browser keeps it) — this is the only thing that hides it. */
+html[data-standalone='true'] [data-shell-tabs] {
+  display: none !important;
+}
+
+/* Standalone header trim: mode switch / wishlist / cart / theme / category
+   button are marked with this attribute in shell-header.tsx. Category
+   browsing and cart live in the menu; checkout keeps its own back button. */
+html[data-standalone='true'] [data-standalone-hide] {
+  display: none !important;
+}
+
+/* Report / suggest are inside the PWA menu — the floating FAB would be a
+   second, overlapping entry point on the launcher. Browser keeps it. */
+html[data-standalone='true'] .gg-bug-fab {
+  display: none !important;
+}
+
+/* The browser quick-tools rail ("Member tools" / Create a motivation) is
+   another full-width band; in standalone the single Menu button is the one
+   navigation surface. Armory and motivation tools remain reachable from
+   Account, and the menu's BROWSE tiles keep the core destinations one tap away. */
+html[data-standalone='true'] [data-shop-mode-bar] {
+  display: none !important;
+}
+
+/* ── The launcher dock ───────────────────────────────────────────────────
+   In-flow flex sibling of the scrolling pane (not an overlay, not fixed).
+   The old tab bar's safe-area padding lives here now; the pane is padded 0
+   while the dock is present so no empty gap is left under the content. */
+
+.pwa-menu-dock {
+  display: none;
+}
+
+/* Height of the launcher dock without the safe-area inset: 1px top border +
+   10px top pad + 56px button + 10px bottom pad. Page-level fixed bottom bars
+   that predate the launcher add the clamped inset themselves. */
+html[data-standalone='true'] {
+  --pwa-dock-h: 77px;
+}
+
+/* The listing-detail sticky buy bar is `position:fixed; bottom:0` (its own
+   route stylesheet, tuned for a standalone shell with NO bottom chrome). With
+   the launcher now present it would sit on top of it (z 58 vs 45), leaving the
+   menu unreachable on a listing page. Lift the bar above the dock and let the
+   dock own the home-indicator inset; the bar's own content/padding is
+   untouched otherwise. Scoped to standalone so browser mobile is unchanged. */
+html[data-standalone='true'] body:has([data-pwa-menu-dock]) [data-listing-buy-bar] {
+  bottom: calc(var(--pwa-dock-h) + min(env(safe-area-inset-bottom, 0px), 34px));
+  padding-bottom: 10px;
+}
+
+html[data-standalone='true'] .pwa-menu-dock {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding-top: 10px;
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  /* Same clamp as the old tab bar: Chrome for iOS can report an inflated
+     bottom inset; 34px is the iPhone home-indicator height and the cap. */
+  padding-bottom: calc(10px + min(env(safe-area-inset-bottom, 0px), 34px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  background: var(--bg);
+  border-top: 1px solid var(--border-divider);
+  position: relative;
+  z-index: 45;
+}
+
+/* The pane already reserves the home-indicator inset on standalone routes
+   without [data-shell-tabs]; the dock owns that space whenever it is shown. */
+html[data-standalone='true'] body:has([data-pwa-menu-dock]) .gg-shell-pane {
+  padding-bottom: 0;
+}
+
+.pwa-menu-launcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 184px;
+  height: 56px;
+  padding: 0 26px;
+  border: 1.5px solid var(--border-visible);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.pwa-menu-launcher:active {
+  background: var(--bg-card-hover);
+}
+
+.pwa-menu-launcher:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+}
+
+/* ── The bottom sheet ─────────────────────────────────────────────────── */
+
+.pwa-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  animation: pwa-menu-fade 180ms ease-out;
+}
+
+.pwa-menu-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 16px
+    calc(18px + min(env(safe-area-inset-bottom, 0px), 34px));
+  border: 1.5px solid var(--border);
+  border-bottom: none;
+  border-top-left-radius: var(--fg-radius-panel);
+  border-top-right-radius: var(--fg-radius-panel);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  animation: pwa-menu-up 240ms var(--ease-out);
+  outline: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pwa-menu-handle {
+  display: block;
+  width: 100%;
+  padding: 8px 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pwa-menu-handle > span {
+  display: block;
+  width: 44px;
+  height: 4px;
+  margin: 0 auto;
+  border-radius: 2px;
+  background: var(--border-hover);
+}
+
+.pwa-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 10px;
+}
+
+.pwa-menu-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.pwa-menu-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1.5px solid var(--border-visible);
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+/* ── Account row ──────────────────────────────────────────────────────── */
+
+.pwa-menu-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--fg-radius-control);
+  background: var(--bg);
+  color: var(--text-primary);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+.pwa-menu-signin {
+  font: inherit;
+}
+
+.pwa-menu-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border-visible);
+}
+
+.pwa-menu-avatar--initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pwa-menu-account-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pwa-menu-account-name {
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pwa-menu-account-sub {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pwa-menu-account-chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-secondary);
+}
+
+/* ── Section labels + destination tiles ───────────────────────────────── */
+
+.pwa-menu-section-label {
+  margin: 18px 2px 8px;
+  color: var(--text-secondary);
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.pwa-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pwa-menu-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-control);
+  background: var(--fg-paper);
+  color: var(--text-primary);
+  font-family: var(--font-head);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.pwa-menu-tile-icon {
+  display: inline-flex;
+  flex: none;
+  color: inherit;
+}
+
+.pwa-menu-tile-label {
+  min-width: 0;
+  text-wrap: balance;
+}
+
+/* Selected / current destination = Field Guide option tokens (never colour
+   alone: the edge changes too, and aria-current carries it for AT). */
+.pwa-menu-tile[aria-current='page'],
+.pwa-menu-shortcut[aria-current='page'] {
+  border-color: var(--action-option-selected-edge);
+  background: var(--action-option-selected-bg);
+  color: var(--action-option-selected-ink);
+}
+
+.pwa-menu-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: auto;
+  border-radius: 9px;
+  background: var(--text-primary);
+  color: var(--bg-deep);
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ── Compact shortcuts ────────────────────────────────────────────────── */
+
+.pwa-menu-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pwa-menu-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border-visible);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+.pwa-menu-shortcut .pwa-menu-badge {
+  margin-left: 0;
+  min-width: 17px;
+  height: 17px;
+  font-size: 10px;
+}
+
+.pwa-menu-shortcut[aria-current='page'] .pwa-menu-badge {
+  background: var(--action-option-selected-ink);
+  color: var(--action-option-selected-bg);
+}
+
+/* ── Utilities ────────────────────────────────────────────────────────── */
+
+.pwa-menu-utilities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-divider);
+}
+
+.pwa-menu-utility {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+
+.pwa-menu-utility-dot {
+  color: var(--text-tertiary-on-card);
+  font-size: 12px;
+}
+
+/* ── Hover (real pointers only — the PWA can be a desktop window too) ─── */
+
+@media (hover: hover) and (pointer: fine) {
+  .pwa-menu-launcher:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--text-secondary);
+  }
+
+  .pwa-menu-close:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+  }
+
+  .pwa-menu-account:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-visible);
+  }
+
+  .pwa-menu-tile:hover:not([aria-current='page']) {
+    background: var(--bg-card-hover);
+    border-color: var(--text-secondary);
+  }
+
+  .pwa-menu-shortcut:hover:not([aria-current='page']) {
+    background: var(--bg-card-hover);
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+  }
+
+  .pwa-menu-utility:hover {
+    color: var(--text-primary);
+  }
+}
+
+/* Focus-visible for the new controls (global floor covers buttons/links; the
+   dialog panel itself is programmatically focused, so no ring on open). */
+.pwa-menu-sheet a:focus-visible,
+.pwa-menu-sheet button:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+/* ── Motion ───────────────────────────────────────────────────────────── */
+
+@keyframes pwa-menu-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pwa-menu-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-menu-backdrop,
+  .pwa-menu-sheet {
+    animation: none;
+  }
+
+  .pwa-menu-launcher,
+  .pwa-menu-close,
+  .pwa-menu-account,
+  .pwa-menu-tile,
+  .pwa-menu-shortcut,
+  .pwa-menu-utility {
+    transition: none;
+  }
+}

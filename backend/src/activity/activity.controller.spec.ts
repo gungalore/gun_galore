@@ -77,6 +77,22 @@ describe('the install labels', () => {
     });
   });
 
+  it('accepts the Phase 3 install-discovery surfaces', () => {
+    // The member-tools rail and the /account row are new places a member can
+    // start an install; the allowlist has to know them or the funnel loses the
+    // click (the ingest silently drops an unknown surface).
+    for (const surface of ['tools_rail', 'account']) {
+      const { controller, record } = build();
+      controller.ingest(undefined, {
+        events: [{ eventType: 'install_clicked', platform: 'desktop', surface }],
+      });
+      expect(record.mock.calls[0][0].metadata).toEqual({
+        platform: 'desktop',
+        surface,
+      });
+    }
+  });
+
   it('DROPS anything else, rather than storing it', () => {
     // Without the allowlist this column is a free-text write for anyone who
     // can reach the endpoint, which is everyone.

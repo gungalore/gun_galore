@@ -16,6 +16,7 @@ import { trackMemberToolClick } from '@/lib/analytics';
 import { isFinePrintRoute } from '@/lib/fine-print-routes';
 import { isTabRoute } from '@/lib/shell-routes';
 import { MotivationCreatorLink } from './motivation-creator-link';
+import { InstallToolsRailButton } from './install-discovery';
 
 /**
  * The quiet member-tools rail under the top nav — mounted once in
@@ -259,6 +260,11 @@ export function ShopModeBar() {
             </button>
           )}
             <MotivationCreatorLink placement="tools_rail" />
+            {/* Install discovery (Phase 3): a quiet entry on desktop/tablet for
+                the browser visitor who is not in the installed app. It hides
+                itself when installed/standalone and is `hidden` below md, so a
+                phone keeps its single bottom install strip. */}
+            <InstallToolsRailButton />
           </div>
         </div>
       </nav>

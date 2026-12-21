@@ -267,7 +267,11 @@ const serwist = new Serwist({
   // Bump it when the offline page's markup changes materially.
   precacheEntries: [
     ...(self.__SW_MANIFEST ?? []),
-    { url: '/offline', revision: 'offline-v1' },
+    // Phase 4 (offline shelf): the /offline document gained the saved-shelf
+    // section, so its precached markup changed — bump so installed apps
+    // re-fetch the document with the new client chunk instead of keeping the
+    // old offline page. No caching strategy or private route changed.
+    { url: '/offline', revision: 'offline-v2' },
   ],
   // Controlled "prompt-to-update" — deliberately NOT auto-activating.
   // With skipWaiting/clientsClaim TRUE, a freshly deployed SW seizes an

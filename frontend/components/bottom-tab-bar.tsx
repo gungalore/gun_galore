@@ -36,10 +36,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SignInButton, useUser, useClerk, useAuth } from '../lib/auth';
-import { useStandalone } from '@/lib/use-standalone';
+import { SignInButton, useUser, useClerk } from '../lib/auth';
 import { useCart } from '@/lib/cart-store';
 import { useWishlist } from '@/lib/use-wishlist';
+import { useAlertsBadge } from '@/components/shell/alerts-badge';
 import { useViewerFetch } from '@/lib/use-viewer-fetch';
 import { isTabRoute } from '@/lib/shell-routes';
 import { PushToggleRow } from '@/components/push-opt-in-banner';
@@ -307,15 +307,19 @@ function IconChevronRight() {
 }
 
 export function BottomTabBar() {
-  const isStandalone = useStandalone();
   const pathname = usePathname();
   const { isSignedIn, user } = useUser();
-  const { getToken } = useAuth();
   const { signOut } = useClerk();
 
   const [shopOpen, setShopOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [alertsCount, setAlertsCount] = useState<number>(0);
+  // Shared with the installed-PWA menu launcher via AlertsBadgeProvider in
+  // AppShell: ONE 15s active-count poll + app-icon badge mirror for both
+  // surfaces. This bar used to own the polling effect; it is now a consumer
+  // like the PWA menu, so the count cannot disagree and two bars never poll
+  // twice. Behaviour (visibility/focus/gg:alerts-changed re-sync) is
+  // unchanged — see components/shell/alerts-badge.tsx.
+  const alertsCount = useAlertsBadge();
   // Saved-count badge for the Saved tab — same store the old top-bar
   // wishlist button read, so the number cannot disagree between surfaces.
   const wishlist = useWishlist();
@@ -446,78 +450,6 @@ export function BottomTabBar() {
       document.body.style.overflow = '';
     };
   }, [shopOpen, moreOpen]);
-
-  // Active-count poll for the bell badge. Cheap COUNT query on the
-  // server. Resilient: silently no-ops if the endpoint isn't deployed
-  // yet (Drop 1 ships the UI before the backend; badge stays at 0
-  // until the migration + controller land). Also refreshes when the
-  // user navigates (covers the case where they just took an action).
-  useEffect(() => {
-    // ⚠️ WAS `!isStandalone || !isSignedIn`. The bar renders on mobile web
-    // now, so gating the poll on standalone would have shipped a badge that is
-    // always zero — visible, and permanently wrong — to every phone visitor.
-    if (!isSignedIn) {
-      setAlertsCount(0);
-      return;
-    }
-    let cancelled = false;
-    async function poll() {
-      try {
-        const token = await getToken();
-        if (!token) return;
-        const r = await fetch(`${API_URL}/notifications/me/active-count`, {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: 'no-store',
-        });
-        if (!r.ok) return; // endpoint not deployed yet → silent no-op
-        const data = (await r.json()) as { total?: number };
-        if (!cancelled) {
-          const n = data.total ?? 0;
-          setAlertsCount(n);
-          // Mirror onto the home-screen APP ICON (iOS 16.4+ installed PWAs
-          // + desktop Chromium support the Badging API) — the native-app
-          // cue users expect. Best-effort; unsupported platforms no-op.
-          try {
-            const nav = navigator as Navigator & {
-              setAppBadge?: (c?: number) => Promise<void>;
-              clearAppBadge?: () => Promise<void>;
-            };
-            if (n > 0) void nav.setAppBadge?.(n);
-            else void nav.clearAppBadge?.();
-          } catch {
-            /* Badging API unsupported — ignore */
-          }
-        }
-      } catch {
-        // Network blip — keep last known count.
-      }
-    }
-    poll();
-    const t = setInterval(poll, 15_000);
-    // Mobile OSes suspend timers while the PWA is backgrounded — without
-    // these, a user reopening the installed app sees a STALE badge until
-    // the next tick. Re-poll the moment the app becomes visible/focused.
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') poll();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('focus', onVisible);
-    // Dismissing a notification elsewhere in the app must drop the badge NOW,
-    // not up to 15s later — a badge still showing "3" after the user cleared
-    // the last item reads as broken. notifications-list fires this event on
-    // both the optimistic dismiss and its rollback, so the count re-syncs
-    // either way. Repolling (rather than decrementing locally) keeps this the
-    // single source of truth, and re-syncs the app-icon badge for free.
-    const onAlertsChanged = () => void poll();
-    window.addEventListener('gg:alerts-changed', onAlertsChanged);
-    return () => {
-      cancelled = true;
-      clearInterval(t);
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('focus', onVisible);
-      window.removeEventListener('gg:alerts-changed', onAlertsChanged);
-    };
-  }, [isStandalone, isSignedIn, getToken, pathname]);
 
   // ⚠️ A ROUTE ALLOWLIST, NOT A DISPLAY-MODE CHECK. This used to read
   // `if (!isStandalone) return null`, which had two faults at once. It hid the

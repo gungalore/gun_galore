@@ -21,6 +21,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { BottomTabBar } from '@/components/bottom-tab-bar';
+import { PwaMenuNav } from '@/components/pwa/pwa-menu-nav';
+import { PwaContinuity } from '@/components/pwa/pwa-continuity';
+import { AlertsBadgeProvider } from '@/components/shell/alerts-badge';
 import { ShopModeBar } from '@/components/shop-mode-tiles';
 import { ShellHeader } from '@/components/shell/shell-header';
 import { ShellScrollProvider } from '@/components/shell/shell-scroll';
@@ -76,6 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ShellScrollProvider paneRef={paneRef}>
       <ShellStepProvider>
+        <AlertsBadgeProvider>
         <div className="gg-shell">
         {/* No Suspense boundary here, on purpose — see the note in
             shell-header.tsx. The header reads no search params, so it must not
@@ -117,7 +121,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <BottomTabBar />
+        {/* Phase 1 installed-PWA navigation: one centred Menu launcher
+            replaces the five-tab row in standalone (the row is hidden by
+            app/pwa-shell.css there; this component is display:none outside
+            standalone, so browser chrome is unchanged). Route eligibility is
+            the allowlist in lib/shell-routes.ts — focused flows get neither
+            the launcher nor the tab bar. It must stay a FLEX SIBLING of the
+            scrolling pane (not fixed) so the locked shell accounts for it. */}
+        <PwaMenuNav />
         </div>
+        {/* PWA last-route + pane scroll restoration. Needs the ShellScroll
+            context above; renders nothing. */}
+        <PwaContinuity />
+        </AlertsBadgeProvider>
       </ShellStepProvider>
     </ShellScrollProvider>
   );

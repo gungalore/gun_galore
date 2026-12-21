@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../lib/auth';
+import { requestPushIntent } from '../../lib/push-intent';
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -152,6 +153,10 @@ export function SellerQuestionsCard({
       setAttachVideo(null);
       setErr(null);
       void loadThread(id);
+      // Opening a real conversation — not merely landing on the inbox — is the
+      // meaningful messages moment that lets the contextual push prompt ask
+      // (Phase 3). A thin event, like a click: no notification state here.
+      requestPushIntent('message');
     },
     [loadThread],
   );

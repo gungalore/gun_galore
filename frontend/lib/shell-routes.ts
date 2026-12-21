@@ -52,6 +52,94 @@ export function isTabRoute(pathname: string | null): boolean {
   return TAB_PREFIXES.some((p) => pathname.startsWith(p));
 }
 
+/**
+ * Installed-PWA menu launcher eligibility (Phase 1, single-button PWA nav).
+ *
+ * The launcher replaces the five-tab bar in standalone and opens the full PWA
+ * menu. It is an ALLOWLIST of normal destinations — an unknown route gets no
+ * launcher (fail closed), never a stray pill over a focused flow.
+ *
+ * Deliberately NOT here: /checkout* (money path), /listings/new and
+ * /listings/<id>/edit (sell/edit wizards), /transactions*, /kyc, /scan,
+ * /a /v /consent /witness /dealer-portal token tasks, /licence-centre forms,
+ * /admin, the chromeless routes. `hasShell` already removes admin, sign-in /
+ * sign-up, offline, dealer-verification and the chromeless list.
+ */
+const PWA_MENU_EXACT = new Set([
+  // Main destinations + the launcher's own tiles / shortcuts.
+  '/',
+  '/community',
+  '/community/me',
+  '/community/settings',
+  '/messages',
+  '/wishlist',
+  '/cart',
+  '/account',
+  '/notifications',
+  '/saved-searches',
+  '/my/orders',
+  '/my/listings',
+  '/my/listings/archive',
+  '/my/sales',
+  '/my/offers',
+  '/my/bids',
+  '/my/earnings',
+  '/dashboard',
+  '/settings',
+  '/profile',
+  '/brands',
+  '/support',
+  '/faq',
+  '/shipping',
+  '/value',
+  '/documents',
+  '/bench',
+  '/motivations',
+  '/offers/received',
+  // The three licence-centre landing screens are destinations; the wizard /
+  // application / pack / interview sub-routes are focused flows and stay out.
+  '/licence-centre',
+  '/licence-centre/applications',
+  '/licence-centre/tracking',
+]);
+
+/** Normal browsing subtrees. Focused flows are excluded above / by name. */
+const PWA_MENU_PREFIXES = [
+  '/category/',
+  '/orders/',
+  '/brand/',
+  '/sellers/',
+  '/community/p/',
+  '/community/u/',
+];
+
+/**
+ * A listing's own page is a normal PWA destination; the sell wizard
+ * (`/listings/new`) and the edit/result children (`/listings/<id>/edit`,
+ * `/listings/<id>/result`) are focused flows. This mirrors the regex
+ * `/^\/listings\/[^/]+$/` with the reserved "new" segment removed, so any
+ * deeper path fails closed instead of being caught by a blanket prefix.
+ */
+function isListingDetailPath(pathname: string): boolean {
+  if (!pathname.startsWith('/listings/')) return false;
+  const rest = pathname.slice('/listings/'.length);
+  return rest.length > 0 && !rest.includes('/') && rest !== 'new';
+}
+
+/**
+ * True when the installed-PWA menu launcher should show on this route.
+ * Unknown routes return false (fail closed). Browser mode ignores this:
+ * the launcher's dock is display:none outside standalone and the existing
+ * five-tab BottomTabBar is untouched there.
+ */
+export function isPwaMenuRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  if (!hasShell(pathname)) return false;
+  if (PWA_MENU_EXACT.has(pathname)) return true;
+  if (PWA_MENU_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true;
+  return isListingDetailPath(pathname);
+}
+
 /** True when this route gets the mobile shell chrome at all. */
 export function hasShell(pathname: string | null): boolean {
   if (!pathname) return false;

@@ -69,6 +69,10 @@ export class ActivityController {
     'help',
     'nav',
     'footer',
+    // Install discovery (PWA redesign Phase 3): the member-tools rail and
+    // /account. Kept in step with InstallSurface in frontend/lib/activity-beacon.ts.
+    'tools_rail',
+    'account',
   ]);
 
   // Product areas the admin "time spent on what" board reports. A closed set

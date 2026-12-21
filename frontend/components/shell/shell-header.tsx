@@ -201,6 +201,7 @@ function RootHeader() {
           reappears) it still clears the right-hand icons because the heart is
           dropped below 401px. The desktop nav keeps the two-way pill. */}
       <div
+        data-standalone-hide
         style={{
           position: 'absolute',
           left: '50%',
@@ -212,7 +213,10 @@ function RootHeader() {
         <ViewModeToggle size="sm" showCommunity />
       </div>
 
-      <span style={{ display: 'flex', alignItems: 'center' }}>
+      {/* Standalone hides the whole icon cluster: the PWA menu now owns cart,
+          wishlist, account and category browsing, so ROOT is emblem +
+          search only. Browser mobile keeps the cluster unchanged. */}
+      <span data-standalone-hide style={{ display: 'flex', alignItems: 'center' }}>
         {/* ⚠️ THE WISHLIST HEART IS THE ONE CONTROL THAT GIVES WAY ON A NARROW
             PHONE, AND IT IS WRAPPED SO CSS CAN DROP IT. The three-way pill is
             centred independently; the heart and cart stay right. A 360px
@@ -323,14 +327,18 @@ function PushHeader({ pathname }: { pathname: string }) {
       {/* Theme — the ROOT header has no room for this (the switch, wishlist,
           cart and avatar already fill it), so a push screen carries the icon
           and /account carries the labelled three-way control. */}
-      <ThemeToggle />
+      <span data-standalone-hide className="inline-flex">
+        <ThemeToggle />
+      </span>
       {/* Trailing slot — cart on every push route now (board review,
           2026-08-27), reusing CartLink from the ROOT header so the icon,
           badge and count logic can't drift between the two archetypes. The
           design draws share alongside it on a listing board, but share is
           per-page (it needs that page's own title/url/image) and belongs
           with the listing, not hardcoded into the shell. */}
-      <CartLink />
+      <span data-standalone-hide className="inline-flex">
+        <CartLink />
+      </span>
     </div>
   );
 }
@@ -359,6 +367,7 @@ function SearchRow() {
         type="button"
         aria-label="Shop by category"
         title="Shop by category"
+        data-standalone-hide
         onClick={() => {
           window.dispatchEvent(new Event('gg:open-shop-sheet'));
         }}

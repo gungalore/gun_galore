@@ -1889,27 +1889,27 @@ time. SW is disabled in dev.
   caches; `sw-update-banner.tsx` detects the waiting worker and posts
   `SKIP_WAITING` only when the user taps Reload. Setting them true seizes a live
   session mid-flow.
-- Offline fallback at `/offline`, precached.
+- Offline fallback at `/offline`, precached with revision `offline-v2`; it now
+  displays the opt-in public offline shelf (see Installed-PWA app shell below).
 - **Remote kill switch:** `NEXT_PUBLIC_DISABLE_PWA=true` in
   `frontend/.env.production` on the box, **then a rebuild** (the generation half is
   build-time), then `pm2 reload alloutdoor-frontend --update-env`.
   `<SwKillSwitch />` unregisters existing workers and deletes caches on the user's
   next visit.
 - **The mobile shell** is `components/shell/app-shell.tsx`, mounted in
-  `app/layout.tsx`: `ShellHeader` (two archetypes — ROOT with wordmark, wishlist,
-  cart and avatar; PUSH with a back chevron and title) plus `BottomTabBar`.
-  Tabs: **Shop / Saved / Sell / Alerts / Account**, Sell the raised centre FAB.
-  ⚠️ **It is a route ALLOWLIST, not a display-mode check** — `isTabRoute()` in
-  `lib/shell-routes.ts`.
+  `app/layout.tsx`: `ShellHeader` plus `BottomTabBar` in browser mobile; the
+  installed PWA uses the single-button `PwaMenuNav` instead (below). Both tab
+  eligibility (`isTabRoute()`) and menu eligibility (`isPwaMenuRoute()`) in
+  `lib/shell-routes.ts` are explicit route allowlists.
 - Standalone detection: `lib/use-standalone.ts` plus a pre-paint script that sets
   `<html data-standalone="true">` before the first frame, so server HTML matches
   for both audiences with no flash. The same script locks pinch-zoom in standalone
   only; browser users keep zoom for accessibility.
 - iOS splash images are wired via `apple-touch-startup-image`.
-- **Push onboarding:** `PushFirstLaunchPrompt` asks on the first installed-PWA
-  visit, and now also when `appinstalled` fires in the tab that installed it.
-  The prompt still requires a user tap; browsers do not grant notification
-  permission automatically. See `lib/use-push.ts` and `/settings`.
+- **Push onboarding:** notification permission is now contextual, not a
+  first-launch popup. `lib/push-intent.ts` gates the prompt to confirmed
+  high-intent routes/events after sign-in; the user must still tap Enable.
+  See `lib/use-push.ts`, `/notifications` and `/settings`.
 - **Passive geolocation must never prompt.** `ListingDistance` mounts on every
   listing page, so it uses `lib/geolocation.ts` `getGrantedPosition()`: read
   `navigator.permissions.query({ name: 'geolocation' })` and call
@@ -1920,6 +1920,40 @@ time. SW is disabled in dev.
   behavior; the site cannot make permission permanent itself.
 - `middleware.ts` keeps `/offline` and `/sw.js` public so the auth gate does not
   rewrite them; `tsconfig.json` includes the `webworker` lib.
+
+**Installed-PWA app shell (2026-12-21).** The standalone experience is now
+CSS-gated on the pre-paint `html[data-standalone='true']` attribute; browser
+desktop/mobile keep their usual headers, Field Guide chrome and five-tab bar.
+The installed app uses one in-flow bottom **Menu** launcher
+(`components/pwa/pwa-menu-nav.tsx`) and a bottom sheet instead of the tab row.
+`isPwaMenuRoute()` in `lib/shell-routes.ts` is an explicit allowlist; focused
+wizards, checkout, auth/token/admin/chromeless routes fail closed. Standalone
+ROOT header keeps only the emblem and search; PUSH keeps Back + title. The
+quick member-tools rail and bug FAB are browser-only; Report/Suggest is in the
+menu. `components/shell/alerts-badge.tsx` is the single shared active-count
+poll and Badging API mirror for both browser tabs and the PWA menu. The listing
+detail fixed buy bar is lifted above the dock (`--pwa-dock-h`).
+
+The installed home uses `components/pwa/pwa-home-dashboard.tsx` instead of the
+editorial Hero, with existing account counts and a safe last-route link.
+`lib/pwa-last-route.ts` / `PwaContinuity` exclude checkout, sell/edit, auth,
+verification and token routes; continuity is local and never authoritative.
+`manifest.webmanifest` keeps launch_handler/handle_links, adds My Orders,
+Messages and Saved shortcuts and uses orientation `any`. Contextual notification
+permission lives in `lib/push-intent.ts` (no first-launch auto prompt; no new
+push payload actions). Browser install entries live in
+`components/install-discovery.tsx` (member-tools rail + Account); the phone
+install strip remains. Install surfaces `tools_rail` and `account` are
+allowlisted in the client/backend activity tracking.
+
+The opt-in offline shelf (`lib/pwa-offline-shelf.ts`, IndexedDB
+`gg-pwa-offline-shelf` v1) stores only strict public listing snapshots and is
+rendered at `/offline`; listing detail exposes standalone-only Save/Remove.
+Entries are read-only offline and opening is disabled while disconnected. The
+service worker remains network-only for HTML, RSC, API, private and token
+requests; only immutable images/assets are cached. Do not reintroduce sell-form
+localStorage drafts or add private data to this store. Full architecture and
+remaining real-device QA notes: `docs/design/pwa-app-shell.md`.
 
 ---
 

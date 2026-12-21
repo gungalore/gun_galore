@@ -1,0 +1,524 @@
+/* Field Guide — installed-PWA offline shelf (PWA redesign, Phase 4).
+   Used by components/pwa/offline-save-button.tsx (listing-detail toggle) and
+   components/pwa/offline-shelf.tsx (/offline). Everything is namespaced
+   `.pwa-save` / `.pwa-shelf*`; colours, edges and radii come from the Field
+   Guide tokens (field-guide.css) so light and dark follow the rest of the
+   site. The offline page is served without the app shell, so nothing here
+   relies on shell layout. */
+
+/* ── "Save for offline" toggle (listing detail actions row) ─────────── */
+
+.pwa-save {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  vertical-align: middle;
+}
+
+.pwa-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-control, 15px);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-family: var(--font-body, inherit);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pwa-save-btn:hover {
+    border-color: var(--text-secondary);
+    background: var(--fg-paper-hover);
+    color: var(--text-primary);
+  }
+}
+
+.pwa-save-btn:focus-visible {
+  outline: 2px solid var(--field-focus-edge, var(--red));
+  outline-offset: 2px;
+}
+
+.pwa-save-btn:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+/* Saved state: the Field Guide's selected-choice wash + edge. */
+.pwa-save-btn[aria-pressed='true'] {
+  border-color: var(--action-option-selected-edge);
+  background: var(--action-option-selected-bg);
+  color: var(--action-option-selected-ink);
+}
+
+.pwa-save-btn svg {
+  flex: 0 0 auto;
+}
+
+.pwa-save-remove {
+  min-height: 34px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body, inherit);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pwa-save-remove:hover {
+    color: var(--red);
+  }
+}
+
+.pwa-save-remove:focus-visible {
+  outline: 2px solid var(--field-focus-edge, var(--red));
+  outline-offset: 2px;
+}
+
+.pwa-save-remove:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+/* Tiny toast anchored above the control (same pattern as the Share button). */
+.pwa-save-toast {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 4;
+  max-width: 250px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-hover);
+  border-radius: 10px;
+  background: var(--bg-deep, var(--bg-card));
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: right;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.pwa-save-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The listing-detail actions row is a nowrap flex pill row. With the offline
+   control added it no longer fits a narrow phone; let that row wrap instead of
+   overflowing the viewport. Scoped with :has(> .pwa-save) so only the row that
+   contains this control is affected. */
+@media (max-width: 639px) {
+  div.flex:has(> .pwa-save) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 8px;
+  }
+}
+
+/* ── /offline page shell (served without the app shell) ─────────────── */
+
+/* `.fg-auth` centres its content in the viewport; with the shelf below the
+   status card the page is taller than one screen, so start at the top.
+   Two classes so this wins over `.fg-auth` regardless of chunk order. */
+.fg-auth.pwa-offline {
+  justify-content: flex-start;
+}
+
+.pwa-offline-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 760px;
+}
+
+/* ── Shelf: section heading + compact cards (20px) ──────────────────── */
+
+.pwa-shelf {
+  width: 100%;
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.pwa-shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 2px 0 12px;
+}
+
+.pwa-shelf-eyebrow {
+  margin: 0 0 4px;
+  color: var(--red);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.pwa-shelf-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-head, var(--font-display), inherit);
+  font-size: clamp(1.3rem, 1.12rem + 0.55vw, 1.55rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.pwa-shelf-lead {
+  max-width: 56ch;
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.pwa-shelf-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pwa-shelf-confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pwa-shelf-confirm-text {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.pwa-shelf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pwa-shelf-card {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 14px;
+  row-gap: 10px;
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--fg-radius-compact, 20px);
+  background: var(--bg-card);
+}
+
+.pwa-shelf-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--fg-radius-thumb, 12px);
+  background: var(--bg-inset);
+}
+
+.pwa-shelf-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pwa-shelf-ph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  color: var(--text-tertiary);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.pwa-shelf-info {
+  min-width: 0;
+}
+
+.pwa-shelf-name {
+  display: -webkit-box;
+  margin: 0 0 3px;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--font-head, var(--font-display), inherit);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pwa-shelf-meta {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pwa-shelf-price {
+  margin: 6px 0 0;
+  color: var(--text-primary);
+  font-family: var(--font-display, var(--font-head), inherit);
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.pwa-shelf-captured {
+  margin-left: 6px;
+  color: var(--text-tertiary);
+  font-family: var(--font-body, inherit);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.pwa-shelf-fresh {
+  margin: 4px 0 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pwa-shelf-fresh.is-stale {
+  color: var(--text-secondary);
+}
+
+.pwa-shelf-stale {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  margin-left: 4px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warning) 11%, transparent);
+  color: var(--warning);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.pwa-shelf-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.pwa-shelf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid var(--border-visible);
+  border-radius: var(--fg-radius-control, 15px);
+  background: var(--field-bg, var(--bg-card));
+  color: var(--text-primary);
+  font-family: var(--font-body, inherit);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pwa-shelf-btn:hover {
+    border-color: var(--text-secondary);
+    background: var(--field-bg-hover, var(--fg-paper-hover));
+  }
+}
+
+.pwa-shelf-btn:focus-visible {
+  outline: 2px solid var(--field-focus-edge, var(--red));
+  outline-offset: 2px;
+}
+
+.pwa-shelf-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.pwa-shelf-btn--open {
+  border-color: transparent;
+  background: var(--action-primary-bg);
+  color: var(--action-primary-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pwa-shelf-btn--open:hover {
+    border-color: transparent;
+    background: var(--action-primary-hover, var(--action-primary-bg));
+  }
+}
+
+.pwa-shelf-btn--quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pwa-shelf-btn--quiet:hover {
+    border-color: var(--border);
+    background: var(--fg-paper-hover);
+    color: var(--text-primary);
+  }
+}
+
+.pwa-shelf-btn--danger {
+  border-color: transparent;
+  background: var(--danger-fill, var(--red));
+  color: var(--danger-ink, #fff);
+}
+
+/* Not a link: the card can only be opened when the browser reports online. */
+.pwa-shelf-unavailable {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px dashed var(--border-visible);
+  border-radius: var(--fg-radius-control, 15px);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+
+/* Empty / loading states: one warm 30px feature sheet when nothing is saved. */
+.pwa-shelf-empty {
+  padding: 28px 22px;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--fg-radius-card, 30px);
+  background: color-mix(in srgb, var(--bg-card) 92%, var(--bg));
+  text-align: center;
+}
+
+.pwa-shelf-empty-title {
+  margin: 0 0 6px;
+  color: var(--text-primary);
+  font-family: var(--font-head, var(--font-display), inherit);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.pwa-shelf-empty-body {
+  max-width: 48ch;
+  margin: 0 auto;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.pwa-shelf-loading {
+  padding: 22px 8px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .pwa-shelf-card {
+    grid-template-columns: 64px minmax(0, 1fr);
+    padding: 12px;
+    column-gap: 12px;
+  }
+
+  .pwa-shelf-thumb {
+    width: 64px;
+    height: 64px;
+  }
+
+  .pwa-shelf-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .pwa-shelf-unavailable {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    border: none;
+    padding: 0 4px;
+    text-align: right;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-save-btn,
+  .pwa-shelf-btn {
+    transition: none;
+  }
+}

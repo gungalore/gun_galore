@@ -4,6 +4,7 @@ import { AccountSignOut } from '@/components/account-sign-out';
 import { PushToggleRow } from '@/components/push-opt-in-banner';
 import { ThemeChoice } from '@/components/theme-choice';
 import { StartPageChoice } from '@/components/start-page-choice';
+import { AccountInstallCard } from '@/components/install-discovery';
 import Image from 'next/image';
 import { serverAuth as auth } from '../../lib/auth-server';
 import { Me, SellerTier } from '@/lib/types';
@@ -541,6 +542,12 @@ export default async function AccountPage() {
             selection, so there will have the theme and the default landing
             page"). See components/start-page-choice.tsx. */}
         <StartPageChoice />
+
+        {/* Install discovery (Phase 3) — a compact row beside the other app
+            preferences. Client-side: it hides itself when installed/standalone
+            and uses the same useInstallPrompt + install-help plumbing as the
+            footer CTA. */}
+        <AccountInstallCard />
 
         {/* Grouped account cards — every ACCOUNT_GROUPS destination, one
             flat tier. The Motivation Writer, the Paper Work Vault and the

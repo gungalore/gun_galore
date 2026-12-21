@@ -1,0 +1,227 @@
+/* Installed PWA — returning-member homepage dashboard.
+   Browser mode keeps the editorial Hero; the dashboard is display:none there
+   and appears on the first standalone frame from the pre-paint data attribute. */
+
+html:not([data-standalone='true']) .pwa-home-dashboard {
+  display: none;
+}
+
+.pwa-browser-hero {
+  display: contents;
+}
+
+html[data-standalone='true'] .pwa-browser-hero {
+  display: none;
+}
+
+.pwa-home-dashboard {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 22px 16px 26px;
+}
+
+.pwa-home-head {
+  margin-bottom: 18px;
+}
+
+.pwa-home-title {
+  max-width: 21ch;
+  margin: 0;
+}
+
+.pwa-home-lead {
+  max-width: 56ch;
+  margin: 8px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.pwa-home-continue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  padding: 13px 16px;
+  border: 1.5px solid var(--action-option-selected-edge);
+  border-radius: var(--fg-radius-compact);
+  background: var(--action-option-selected-bg);
+  color: var(--action-option-selected-ink);
+  text-decoration: none;
+}
+
+.pwa-home-continue-label {
+  display: block;
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.pwa-home-continue-path {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pwa-home-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 700px) {
+  .pwa-home-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.pwa-home-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 70px;
+  padding: 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--fg-radius-compact);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+}
+
+.pwa-home-action-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-inset);
+  color: var(--text-secondary);
+}
+
+.pwa-home-action-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.pwa-home-action-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.pwa-home-action-desc {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pwa-home-action-arrow {
+  color: var(--text-tertiary);
+  font-size: 15px;
+}
+
+.pwa-home-action-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--action-primary-bg);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pwa-home-activity {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--fg-radius-compact);
+  background: var(--bg-card);
+}
+
+.pwa-home-activity-title {
+  margin: 0 0 10px;
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pwa-home-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pwa-home-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-visible);
+  border-radius: 12px;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.pwa-home-stat--accent {
+  border-color: var(--action-option-selected-edge);
+  background: var(--action-option-selected-bg);
+  color: var(--action-option-selected-ink);
+}
+
+.pwa-home-stat-value {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pwa-home-stat-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pwa-home-action:hover,
+  .pwa-home-stat:hover {
+    border-color: var(--border-hover);
+    background: var(--bg-card-hover);
+  }
+}
+
+.pwa-home-action:focus-visible,
+.pwa-home-continue:focus-visible,
+.pwa-home-stat:focus-visible {
+  outline: 2px solid var(--field-focus-edge);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-home-action {
+    transition: none;
+  }
+}
