@@ -400,6 +400,41 @@ describe('syncing the cart to the order the backend returned', () => {
     });
   });
 
+  it('preserves accepted-offer metadata and categorySlug when resyncing a cart line', () => {
+    const previousCart = [
+      {
+        listingId: 'l-1',
+        title: 'Scope rings',
+        price: 80_000,
+        sellerId: 'seller-1',
+        sellerUsername: 'johan',
+        isFirearm: false,
+        shippingMethods: ['COURIER', 'PRIVATE_ARRANGE'],
+        quantity: 2,
+        listingType: 'BUY_NOW',
+        categorySlug: 'optics--rifle-scopes',
+        offerId: 'offer-42',
+        offerExpiresAt: '2026-12-19T12:00:00.000Z',
+      },
+    ];
+    const items = cartItemsFromOrder(
+      order({
+        lineItems: [
+          line({ quantity: 2, unitPrice: 80_000, lineSubtotal: 160_000 }),
+        ],
+      }),
+      previousCart,
+    );
+    expect(items[0]).toMatchObject({
+      listingId: 'l-1',
+      price: 80_000,
+      quantity: 2,
+      categorySlug: 'optics--rifle-scopes',
+      offerId: 'offer-42',
+      offerExpiresAt: '2026-12-19T12:00:00.000Z',
+    });
+  });
+
   it('clears the cart when the order has no lines left', () => {
     expect(cartItemsFromOrder(order({ lineItems: [] }), [])).toEqual([]);
   });

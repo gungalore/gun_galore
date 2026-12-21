@@ -1,30 +1,88 @@
 /* ─────────────────────────────────────────────────────────────────────────────
-   Installed-PWA shell — Phase 1 (single-button navigation).
+   Single-button bottom navigation — Phase 1 (installed PWA) + Phase 2
+   (browser-site audit: browser mobile <768px shares the same Menu launcher).
 
-   Standalone only. Everything that changes browser chrome is gated on
-   `html[data-standalone='true']` (set pre-paint by app/layout.tsx), so browser
-   mobile keeps the five-tab BottomTabBar and browser desktop keeps its nav.
+   Standalone (any width) keeps its Phase 1 in-flow flex dock. Browser mobile
+   gets a fixed dock + body reservation; browser desktop is unchanged (the
+   dock stays display:none). `html[data-standalone='true']` is set pre-paint by
+   app/layout.tsx, so nothing here depends on hydration or UA sniffing.
    Uses the existing globals/Field Guide tokens; no new palette.
    ──────────────────────────────────────────────────────────────────────────── */
 
-/* The five-tab row is replaced by the single Menu launcher in standalone.
-   The component stays mounted (same server HTML in every mode, and the
-   browser keeps it) — this is the only thing that hides it. */
+/* The five-tab row is replaced by the single Menu launcher in standalone AND
+   in browser mobile (Phase 2). The component stays mounted (same server HTML
+   in every mode) — this is the only thing that hides it. Browser desktop
+   already hides it via .gg-shell-chrome, so the row is now never visible. */
 html[data-standalone='true'] [data-shell-tabs] {
   display: none !important;
 }
 
-/* Standalone header trim: mode switch / wishlist / cart / theme / category
-   button are marked with this attribute in shell-header.tsx. Category
-   browsing and cart live in the menu; checkout keeps its own back button. */
+@media (max-width: 767.98px) {
+  [data-shell-tabs] {
+    display: none !important;
+  }
+}
+
+/* Header trim: mode switch / wishlist / cart / theme / category button are
+   marked with this attribute in shell-header.tsx. Category browsing and cart
+   live in the Menu; checkout keeps its own back button. Standalone (all
+   widths, Phase 1) and browser mobile (<768px, Phase 2) hide them, so the
+   header is emblem + search (ROOT) or Back + title (PUSH). Browser desktop
+   keeps every control unchanged. */
 html[data-standalone='true'] [data-standalone-hide] {
   display: none !important;
 }
 
-/* Report / suggest are inside the PWA menu — the floating FAB would be a
-   second, overlapping entry point on the launcher. Browser keeps it. */
+@media (max-width: 767.98px) {
+  [data-standalone-hide] {
+    display: none !important;
+  }
+}
+
+/* Report / suggest live in the Menu — a floating FAB would be a competing
+   entry point on top of the launcher. Hidden in the installed app (Phase 1)
+   and on browser mobile (Phase 2); browser desktop keeps it. */
 html[data-standalone='true'] .gg-bug-fab {
   display: none !important;
+}
+
+@media (max-width: 767.98px) {
+  .gg-bug-fab {
+    display: none !important;
+  }
+}
+
+/* The member-tools rail (components/shop-mode-tiles.tsx) is no longer mounted
+   (Phase 2 P1: desktop second-row consolidation). Defensive hide if it is ever
+   re-mounted on a phone — the Menu is the only navigation band there. */
+@media (max-width: 767.98px) {
+  [data-shop-mode-bar] {
+    display: none !important;
+  }
+}
+
+/* ── Browser-mobile bottom clearance + passive install strip ─────────────
+   The fixed dock needs exactly its own height reserved on the scrolling
+   document (the old `body:has([data-shell-tabs])` rule still matches because
+   the hidden tab row stays in the DOM, and the install-bar rules add more on
+   top of that — hence !important on this ONE reservation rule).
+
+   The passive browser install strip is suppressed on any route that carries
+   the Menu: the Menu sheet now holds the "Get the app" action, so there is
+   never a second bottom bar. Routes without a dock (focused flows) keep the
+   install strip exactly as before. */
+@media (max-width: 767.98px) {
+  html:not([data-standalone='true']) body:has([data-pwa-menu-dock]) {
+    padding-bottom: calc(
+      var(--pwa-dock-h) + min(env(safe-area-inset-bottom, 0px), 34px)
+    ) !important;
+  }
+
+  html:not([data-standalone='true'])
+    body:has([data-pwa-menu-dock])
+    [data-install-bar] {
+    display: none !important;
+  }
 }
 
 /* The browser quick-tools rail ("Member tools" / Create a motivation) is
@@ -36,9 +94,14 @@ html[data-standalone='true'] [data-shop-mode-bar] {
 }
 
 /* ── The launcher dock ───────────────────────────────────────────────────
-   In-flow flex sibling of the scrolling pane (not an overlay, not fixed).
-   The old tab bar's safe-area padding lives here now; the pane is padded 0
-   while the dock is present so no empty gap is left under the content. */
+   Phase 1: a single centred Menu pill replaces the five-tab bar in the
+   installed app (in-flow flex sibling of the scrolling pane, safe-area padded).
+
+   Phase 2 (browser-site audit): browser mobile (<768px) now gets the SAME
+   one-button navigation. There the shell is `display:contents` and the
+   document scrolls, so the dock is `position:fixed` at the bottom edge and the
+   body reserves its height — the standalone in-flow flex dock is unchanged.
+   Browser desktop is untouched (one pill is not a desktop navigation). */
 
 .pwa-menu-dock {
   display: none;
@@ -47,17 +110,18 @@ html[data-standalone='true'] [data-shop-mode-bar] {
 /* Height of the launcher dock without the safe-area inset: 1px top border +
    10px top pad + 56px button + 10px bottom pad. Page-level fixed bottom bars
    that predate the launcher add the clamped inset themselves. */
-html[data-standalone='true'] {
+:root {
   --pwa-dock-h: 77px;
 }
 
 /* The listing-detail sticky buy bar is `position:fixed; bottom:0` (its own
    route stylesheet, tuned for a standalone shell with NO bottom chrome). With
-   the launcher now present it would sit on top of it (z 58 vs 45), leaving the
-   menu unreachable on a listing page. Lift the bar above the dock and let the
-   dock own the home-indicator inset; the bar's own content/padding is
-   untouched otherwise. Scoped to standalone so browser mobile is unchanged. */
-html[data-standalone='true'] body:has([data-pwa-menu-dock]) [data-listing-buy-bar] {
+   the launcher now present it would sit on top of it (z 58 vs 45/54), leaving
+   the menu unreachable on a listing page. Lift the bar above the dock and let
+   the dock own the home-indicator inset; the bar's own content/padding is
+   untouched otherwise. */
+html[data-standalone='true'] body:has([data-pwa-menu-dock]) [data-listing-buy-bar],
+html:not([data-standalone='true']) body:has([data-pwa-menu-dock]) [data-listing-buy-bar] {
   bottom: calc(var(--pwa-dock-h) + min(env(safe-area-inset-bottom, 0px), 34px));
   padding-bottom: 10px;
 }
@@ -77,6 +141,29 @@ html[data-standalone='true'] .pwa-menu-dock {
   border-top: 1px solid var(--border-divider);
   position: relative;
   z-index: 45;
+}
+
+/* Browser mobile: the dock floats over the document scroll (like the old
+   fixed tab bar did) and the body reserves exactly its height — see the body
+   rule further down. z-index 54 keeps it under the sheets (60) and under the
+   lifted listing buy bar (58). */
+@media (max-width: 767.98px) {
+  html:not([data-standalone='true']) .pwa-menu-dock {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 54;
+    align-items: center;
+    justify-content: center;
+    padding-top: 10px;
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(10px + min(env(safe-area-inset-bottom, 0px), 34px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    background: var(--bg);
+    border-top: 1px solid var(--border-divider);
+  }
 }
 
 /* The pane already reserves the home-indicator inset on standalone routes
@@ -284,6 +371,26 @@ html[data-standalone='true'] body:has([data-pwa-menu-dock]) .gg-shell-pane {
   display: inline-flex;
   flex: none;
   color: var(--text-secondary);
+}
+
+/* "Get the app" inside the Menu (components/install-discovery.tsx). Same row
+   language as the account row; self-hides when installed/standalone. */
+.pwa-menu-install {
+  margin-top: 16px;
+  font: inherit;
+}
+
+.pwa-menu-install-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-primary);
 }
 
 /* ── Section labels + destination tiles ───────────────────────────────── */

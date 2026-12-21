@@ -17,18 +17,24 @@
 //      chrome and the mobile fallback (`display: contents`) all live in the
 //      split block of app/globals.css. This component only renders the two panes
 //      and the controls; the server HTML is the same at every width.
-//   3. THE FEED MOUNTS ONLY ON A REAL SPLIT. Below 1200px, and in the installed
-//      PWA, the component still renders — as `display: contents` wrappers with
-//      the community pane `display: none` — so the mobile DOM and layout are
-//      exactly today's, and `useSplitViewport()` is what stops the feed's
-//      requests and polling from running where nobody can see them.
+//   3. THE FEED MOUNTS ONLY WHEN IT CAN BE SEEN. Below 1200px, and in the
+//      installed PWA, the component still renders — as `display: contents`
+//      wrappers with the community pane `display: none` — so the mobile DOM and
+//      layout are exactly today's, and `useSplitViewport()` is what stops the
+//      feed's requests and polling from running where nobody can see them.
+//      ⚠️ SINCE 2026-12-21 THE DESKTOP FEED IS ALSO LAZY: a fresh wide viewport
+//      defaults to the collapsed buying page (pre-paint, see
+//      lib/split-collapse.ts) and the community pane hidden means FeedClient is
+//      NOT MOUNTED AT ALL. It mounts — and fetches — the moment the member
+//      restores the split / opens Community. Collapsing away unmounts it again.
 //
 // THE DIVIDER CARRIES TWO CONTROLS (operator, 2026-12-07): the ratio switch
 // (top) flips which pane is 70%, and the minimize button (bottom) collapses the
 // split so the dominant pane fills the workspace. Collapsed, the ratio switch
 // hides and the minimize becomes a restore tab pinned inside the screen edge.
-// The collapse is IN MEMORY (`lib/split-collapse.ts`); the ratio stays the
-// persisted preference in `lib/split-focus.ts`.
+// Both the collapse and the ratio are persisted (lib/split-collapse.ts,
+// lib/split-focus.ts); the collapse has a fresh-desktop default of "collapsed
+// to the buying side" so the Community feed is opt-in.
 //
 // ⚠️ THE BUYING PANE IS A SCROLL CONTAINER, SO IT NEEDS THE SHELL'S SCROLLER
 // CONTEXT. `useShellScroller` / `useScrollLock` walk up to the nearest
@@ -69,6 +75,7 @@ import {
 } from '@/lib/split-focus';
 import {
   readSplitCollapsed,
+  readStoredSplitCollapsed,
   SPLIT_COLLAPSE_EVENT,
   setSplitCollapsed,
   toggleSplitCollapsed,
@@ -201,6 +208,20 @@ export function SplitWorkspace({
     }
   }, [pathname]);
 
+  // Choosing Community must actually show it. The prepaint script collapses a
+  // fresh wide desktop to the buying side; if the member then picks Community
+  // (the shell flips the focus to 'community' and routes back into the
+  // workspace), that default collapse would otherwise leave them on a
+  // full-screen feed they never asked to collapse to. Only the ABSENCE of a
+  // stored collapse preference is auto-expanded — an explicit 'true' is the
+  // member's own choice and always wins.
+  useEffect(() => {
+    if (!wide || focus !== 'community') return;
+    if (!readSplitCollapsed()) return;
+    if (readStoredSplitCollapsed() !== null) return;
+    setSplitCollapsed(false);
+  }, [wide, focus]);
+
   // The 70% side is always the dominant one. The ratio switch's chevron points
   // toward it (left for this page, right for Community) and its label names
   // that direction; the minimize button expands the same side to full screen.
@@ -210,12 +231,28 @@ export function SplitWorkspace({
     ? 'Move the split toward this page'
     : 'Move the split toward Community';
   const collapseLabel = collapsed
-    ? 'Restore the split screen'
+    ? // Collapsed on the buying side, this control is the ONLY way into
+      // Community: name what it opens rather than the mechanics. Collapsed on
+      // the Community side the feed is already visible, so restoring the 70/30
+      // split is the whole action.
+      buyDominant
+      ? 'Open Community'
+      : 'Restore the split screen'
     : `Open ${dominantLabel} full screen`;
   // Only the 30% pane can be hidden by a collapse, and which one follows the
-  // dominant side. The feed stays mounted either way.
+  // dominant side. Hidden means the feed is NOT MOUNTED (below), not just
+  // covered: no feed requests or polling run while Community is collapsed away.
   const buyHidden = collapsed && !buyDominant;
   const communityHidden = collapsed && buyDominant;
+  // The feed gate. `communityHidden` is what this render will actually mark
+  // inert/aria-hidden; `readSplitCollapsed()` is the prepaint truth. They agree
+  // once the store adopts the <html> attribute, but that adoption lands in the
+  // re-render after hydration: a wide viewport can be true a render before
+  // `collapsed` is. Treating an attribute-set buying-side collapse as hidden
+  // here too means the fresh desktop default can never mount the feed for even
+  // one render (and so can never fire its first requests).
+  const feedAllowed =
+    wide && !(buyDominant && (collapsed || readSplitCollapsed()));
 
   // On the real split the buy pane is the scroller; everywhere else the shell's
   // own scroller (installed PWA) or the document is. Switching the ref changes
@@ -310,7 +347,8 @@ export function SplitWorkspace({
         className="gg-split-community"
         aria-labelledby="gg-split-community-title"
         // Symmetric to the buy pane: 0px wide and inert when the buying side is
-        // the full-screen one. The feed stays mounted underneath.
+        // the full-screen one. Unlike the buying pane, a hidden community pane
+        // has NO live feed underneath — see the mount gate below.
         inert={communityHidden || undefined}
         aria-hidden={communityHidden || undefined}
       >
@@ -335,7 +373,17 @@ export function SplitWorkspace({
           >
             <ShellScrollProvider paneRef={communityScrollRef}>
               <div className="gg-split-community-body">
-                {wide ? <FeedClient /> : <CommunitySkeleton />}
+                {/* FeedClient is lazy in BOTH directions now: below the width
+                    gate it never mounted (the skeleton is what a phone sees),
+                    and at split width it mounts ONLY while the community pane
+                    is actually shown. Collapsed to the buying page, this is
+                    null — no feed component, no polling, no media. Restoring
+                    the split mounts it and its first fetch runs then. */}
+                {!wide ? (
+                  <CommunitySkeleton />
+                ) : feedAllowed ? (
+                  <FeedClient />
+                ) : null}
               </div>
             </ShellScrollProvider>
           </div>

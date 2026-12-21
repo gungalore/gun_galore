@@ -2,6 +2,7 @@
 jest.mock('meilisearch', () => ({ Meilisearch: class {} }));
 
 import { TransactionsService } from '../payments/transactions.service';
+import { FeeCalculator } from '../payments/fee.calculator';
 
 /**
  * ────────────────────────────────────────────────────────────────────────────
@@ -39,8 +40,17 @@ function makeService(
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       update: jest.fn().mockResolvedValue({}),
       findMany: jest.fn().mockResolvedValue([]),
-    },    orderLineItem: { delete: jest.fn().mockResolvedValue({}) },
-    listing: { update: jest.fn().mockResolvedValue({}) },
+    },
+    orderLineItem: { delete: jest.fn().mockResolvedValue({}) },
+    offer: {
+      findMany: jest.fn().mockResolvedValue([]),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    listing: {
+      update: jest.fn().mockResolvedValue({}),
+      findUnique: jest.fn().mockResolvedValue(null),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     order: { update: jest.fn().mockResolvedValue({}) },
   };
   const prisma = {
@@ -70,6 +80,11 @@ function makeService(
       update: jest.fn().mockResolvedValue({}),
       findMany: jest.fn().mockResolvedValue([]),
     },
+    offer: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     adminAlert: { create: jest.fn().mockResolvedValue({}) },
   };
   const shipping = {
@@ -77,10 +92,7 @@ function makeService(
   };
   const service = new TransactionsService(
     prisma as never,
-    {
-      calculatePlatformFee: (base: number) =>
-        Math.max(1_000, Math.round(base * 0.1)),
-    } as never,
+    new FeeCalculator(),
     { orderConfirmedBuyerMulti: jest.fn() } as never,
     {} as never,
     {} as never,
@@ -157,6 +169,7 @@ function txLine(
       isFirearm: over.firearm ?? false,
       trackInventory: true,
       title: `Item ${n}`,
+      category: { slug: 'camping-outdoor--tents' },
     },
   };
 }
@@ -197,6 +210,7 @@ describe('removeOrderLine — re-quote the remaining parcel', () => {
         listingPrice: 10_000,
         shippingCost: 7_000,
         shippingHandlingCents: 0,
+        listing: { category: { slug: 'camping-outdoor--tents' } },
       },
     ]);
 
@@ -226,13 +240,14 @@ describe('removeOrderLine — re-quote the remaining parcel', () => {
         shipsWithId: null,
       },
     });
-    // Old combined 9,000 is gone; new total is base 17,000 + 10% fee = 18,700.
+    // Old combined 9,000 is gone; new total is base 17,000 + ordinary 8%
+    // (R1,360) = R18,360. This is a category-fee recalculation, not a 10% fee.
     expect(result.cancelled).toBe(false);
-    expect(result.amountCents).toBe(18_700);
+    expect(result.amountCents).toBe(18_360);
     expect(gateway).toHaveBeenCalledWith(
       'OZOW',
       expect.objectContaining({
-        amountZarCents: 18_700,
+        amountZarCents: 18_360,
         merchantTransactionId: expect.stringMatching(/^ORD-O1-/),
       }),
     );
@@ -258,6 +273,7 @@ describe('removeOrderLine — re-quote the remaining parcel', () => {
         listingPrice: 10_000,
         shippingCost: 7_000,
         shippingHandlingCents: 0,
+        listing: { category: { slug: 'camping-outdoor--tents' } },
       },
     ]);
 
@@ -447,7 +463,15 @@ describe('expireUnpaidOrders / cancelUnpaidOrder', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       orderLineItem: { delete: jest.fn() },
-      listing: { update: jest.fn().mockResolvedValue({}) },
+      offer: {
+        findMany: jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      listing: {
+        update: jest.fn().mockResolvedValue({}),
+        findUnique: jest.fn().mockResolvedValue(null),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       order: { update: jest.fn() },
     };
     const prisma = {
@@ -465,6 +489,11 @@ describe('expireUnpaidOrders / cancelUnpaidOrder', () => {
       },
       listing: { update: jest.fn().mockResolvedValue({}), findMany: jest.fn() },
       adminAlert: { create: jest.fn() },
+      offer: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
     };
     const service = new TransactionsService(
       prisma as never,
@@ -486,7 +515,7 @@ describe('expireUnpaidOrders / cancelUnpaidOrder', () => {
   }
 
   it('cancels + restocks every stale unpaid order', async () => {
-    const { service, prisma } = lifecycleService();
+    const { service, prisma, txc } = lifecycleService();
     prisma.order.findMany.mockResolvedValue([
       {
         id: 'O1',
@@ -506,7 +535,11 @@ describe('expireUnpaidOrders / cancelUnpaidOrder', () => {
       where: { id: 'O1', paidAt: null, status: 'AWAITING_PAYMENT' },
       data: { status: 'CANCELLED', cancelledAt: expect.any(Date) },
     });
-    expect(prisma.listing.update).toHaveBeenCalledWith(
+    expect(txc.offer.findMany).toHaveBeenCalledWith({
+      where: { transactionId: { in: ['TX1'] } },
+      select: { id: true, transactionId: true, status: true },
+    });
+    expect(txc.listing.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'L1' },
         data: expect.objectContaining({
@@ -515,13 +548,16 @@ describe('expireUnpaidOrders / cancelUnpaidOrder', () => {
         }),
       }),
     );
-    expect(prisma.transaction.delete).toHaveBeenCalledWith({
-      where: { id: 'TX1' },
+    expect(txc.transaction.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ['TX1'] } },
     });
+    // Compensation is atomic inside txc, not the old two-step prisma calls.
+    expect(prisma.listing.update).not.toHaveBeenCalled();
+    expect(prisma.transaction.delete).not.toHaveBeenCalled();
   });
 
   it('a paid order is never cancelled by the sweep (CAS loses)', async () => {
-    const { service, prisma } = lifecycleService();
+    const { service, prisma, txc } = lifecycleService();
     prisma.order.findMany.mockResolvedValue([
       {
         id: 'O1',
@@ -540,10 +576,13 @@ describe('expireUnpaidOrders / cancelUnpaidOrder', () => {
     expect(result.cancelled).toBe(0);
     expect(prisma.transaction.delete).not.toHaveBeenCalled();
     expect(prisma.listing.update).not.toHaveBeenCalled();
+    expect(txc.offer.findMany).not.toHaveBeenCalled();
+    expect(txc.listing.update).not.toHaveBeenCalled();
+    expect(txc.transaction.deleteMany).not.toHaveBeenCalled();
   });
 
   it('cancelUnpaidOrder claims the order then releases every line', async () => {
-    const { service, prisma } = lifecycleService();
+    const { service, prisma, txc } = lifecycleService();
     prisma.order.findFirst.mockResolvedValue({
       id: 'O1',
       buyerId: 'BUYER',
@@ -565,11 +604,21 @@ describe('expireUnpaidOrders / cancelUnpaidOrder', () => {
         data: { status: 'CANCELLED', cancelledAt: expect.any(Date) },
       }),
     );
-    expect(prisma.listing.update).toHaveBeenCalled();
+    expect(txc.listing.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'L1' },
+        data: expect.objectContaining({ status: 'ACTIVE' }),
+      }),
+    );
+    expect(txc.transaction.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ['TX1'] } },
+    });
+    expect(prisma.listing.update).not.toHaveBeenCalled();
+    expect(prisma.transaction.delete).not.toHaveBeenCalled();
   });
 
   it('cancelUnpaidOrder refuses a paid order', async () => {
-    const { service, prisma } = lifecycleService();
+    const { service, prisma, txc } = lifecycleService();
     prisma.order.findFirst.mockResolvedValue({
       id: 'O1',
       buyerId: 'BUYER',
@@ -588,5 +637,7 @@ describe('expireUnpaidOrders / cancelUnpaidOrder', () => {
       /already been paid/i,
     );
     expect(prisma.transaction.delete).not.toHaveBeenCalled();
+    expect(txc.listing.update).not.toHaveBeenCalled();
+    expect(txc.transaction.deleteMany).not.toHaveBeenCalled();
   });
 });

@@ -24,7 +24,6 @@ import { BottomTabBar } from '@/components/bottom-tab-bar';
 import { PwaMenuNav } from '@/components/pwa/pwa-menu-nav';
 import { PwaContinuity } from '@/components/pwa/pwa-continuity';
 import { AlertsBadgeProvider } from '@/components/shell/alerts-badge';
-import { ShopModeBar } from '@/components/shop-mode-tiles';
 import { ShellHeader } from '@/components/shell/shell-header';
 import { ShellScrollProvider } from '@/components/shell/shell-scroll';
 import { ShellStepProvider } from '@/components/shell/shell-step';
@@ -87,30 +86,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             HTML of every static route and pop in after hydration. */}
         <ShellHeader />
 
-        {/* The quiet member-tools rail — Armory and Create a motivation,
-            directly under the nav. It slots in AFTER the header and
-            BEFORE the pane so the order is header → bar → content in both
-            modes: on mobile the shell is a real flex column and the bar is the
-            second row; on desktop the shell is `display: contents`, so the bar
-            lands in normal flow after the sticky <Nav> (components/nav.tsx)
-            and is simply the first thing on the page.
-
-            ⚠️ THE BAR STAYS OUTSIDE THE PANE, INCLUDING ON THE SPLIT. Moving it
-            inside the buying pane would put it inside that pane's scroll
-            container on desktop (it would scroll away with the products) and,
-            worse, would put it inside the shell's scrolling pane in the
-            installed app, changing the PWA's pinned layout. The split measures
-            its top offset from this bar instead; see components/split-workspace.
-
-            ⚠️ THE BAR IS NOT STICKY, unlike the nav above it — an operator
-            decision, and the reason it lives inside the flow rather than in a
-            fixed layer. See the [data-shop-mode-bar] block in globals.css.
-
-            It self-gates (fine print, /checkout, and the mobile shop-surface
-            allowlist), so nothing here has to know those rules. AppShell's own
-            early return above keeps it off admin / sign-in / sign-up / offline
-            / witness / consent for free. */}
-        <ShopModeBar />
+        {/* ⚠️ THE MEMBER-TOOLS RAIL (ShopModeBar) IS NO LONGER MOUNTED
+            (browser-site audit, Phase 2 P1). It was the always-on second
+            full-width row under the top nav — Armory / Create a motivation /
+            Get the app — and on desktop that second row is the thing being
+            consolidated away. Nothing is lost:
+              • Armory, Motivation Writer, Paper Work Vault, Bench and
+                Application Tracker live in the Account menu (ACCOUNT_GROUPS,
+                the same source the rail read);
+              • Create a motivation is in the hero and the Account menu;
+              • Get the app is in the footer CTA and the Account install card
+                (and, on browser mobile, inside the Menu sheet).
+            components/shop-mode-tiles.tsx is intentionally left in the repo
+            (with its spec) but no longer rendered. The desktop split already
+            tolerates a missing bar and measures the nav alone; see
+            useChromeOffset in components/split-workspace.tsx. */}
 
         <div ref={paneRef} className="gg-shell-pane" data-shell-pane>
           {split ? (
@@ -121,13 +111,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <BottomTabBar />
-        {/* Phase 1 installed-PWA navigation: one centred Menu launcher
-            replaces the five-tab row in standalone (the row is hidden by
-            app/pwa-shell.css there; this component is display:none outside
-            standalone, so browser chrome is unchanged). Route eligibility is
-            the allowlist in lib/shell-routes.ts — focused flows get neither
-            the launcher nor the tab bar. It must stay a FLEX SIBLING of the
-            scrolling pane (not fixed) so the locked shell accounts for it. */}
+        {/* Single-button navigation: one centred Menu pill replaces the
+            five-tab row in the installed app at ANY width AND in browser
+            mobile (<768px) — app/pwa-shell.css hides [data-shell-tabs] and
+            keeps the dock display:none on browser desktop. Route eligibility
+            is the allowlist in lib/shell-routes.ts — focused flows get
+            neither the launcher nor the tab bar. In standalone it must stay
+            a FLEX SIBLING of the scrolling pane (in-flow, not fixed) so the
+            locked shell accounts for it; browser mobile positions the same
+            element fixed with a body reservation. */}
         <PwaMenuNav />
         </div>
         {/* PWA last-route + pane scroll restoration. Needs the ShellScroll

@@ -19,12 +19,14 @@ keep their existing navigation and Field Guide styling.
 ## Single-button navigation
 
 `components/pwa/pwa-menu-nav.tsx` replaces the five-tab bottom row in the
-installed app. The five-tab `BottomTabBar` remains mounted for browser mobile
-and is hidden by `pwa-shell.css` only under `data-standalone="true"`.
+installed app **and in browser mobile (<768px)** after the 2026-12-21 browser
+audit. The five-tab `BottomTabBar` stays mounted but CSS-hidden as a legacy
+fallback; it is no longer visible in any mode.
 
-- **Launcher:** one centred in-flow bottom dock button (`Menu`) with a 56px
-  target. It is a flex sibling of the scrolling pane, so it reserves space and
-  cannot cover content or a keyboard.
+- **Launcher:** one centred bottom dock button (`Menu`) with a 56px target. In
+  standalone it is an in-flow flex sibling of the scrolling pane; on browser
+  mobile it is fixed above the safe-area inset with matching bottom padding on
+  the document, so content and keyboards are not hidden.
 - **Eligibility:** `isPwaMenuRoute()` in `lib/shell-routes.ts` is an explicit
   allowlist of normal destinations. Checkout, sell/edit wizards, auth,
   verification, token actions, admin, chromeless pages and unknown paths fail
@@ -37,17 +39,20 @@ and is hidden by `pwa-shell.css` only under `data-standalone="true"`.
   Sell, Messages, Orders, Community); shortcuts (Home, Account, Saved, Cart,
   Notifications); and the existing Report a bug / Suggest a feature sheet.
   Active destination is marked with `aria-current`.
-- **Quiet chrome:** in standalone the header keeps only the brand emblem plus
-  search (ROOT) or Back + title (PUSH). Mode switch, wishlist/cart/theme icons
-  and the category shortcut stay in the browser header; their destinations are
-  in the menu in the app. The quick member-tools rail and floating bug button
-  are browser-only; the menu carries the utilities.
+- **Quiet chrome:** in standalone and browser mobile the header keeps only the
+  brand emblem plus search (ROOT) or Back + title (PUSH). Mode switch,
+  wishlist/cart/theme icons and the category shortcut stay in the desktop
+  header; their destinations are in the menu on mobile/app. The always-on
+  second-row member-tools rail was removed from AppShell in all modes (Armory
+  and Motivation tools remain under Account; motivation remains in the home
+  hero/footer). The floating bug button is hidden in standalone and browser
+  mobile, and remains on desktop; the menu carries the utilities.
 - **Counts:** `components/shell/alerts-badge.tsx` owns the one active-count poll
-  and home-screen Badging API mirror. Both `BottomTabBar` (browser) and
-  `PwaMenuNav` (standalone) read that provider, so there is no duplicate poll.
+  and home-screen Badging API mirror. Both `BottomTabBar` (legacy hidden) and
+  `PwaMenuNav` (standalone + browser mobile) read that provider, so there is no duplicate poll.
   Saved/Cart counts come from the existing wishlist/cart stores.
 - **Listing detail:** the route's fixed buy bar is lifted above the dock in
-  standalone via `--pwa-dock-h` so the launcher remains reachable.
+  standalone and browser mobile via `--pwa-dock-h` so the launcher remains reachable.
 
 ## App-first home and continuity
 
@@ -70,10 +75,14 @@ and is hidden by `pwa-shell.css` only under `data-standalone="true"`.
   Browse, Sell and Auctions; it adds My orders, Messages and Saved items.
   `orientation` is `any` so installed tablets can rotate.
 - Browser install discovery: `components/install-discovery.tsx` adds a quiet
-  Get the app control to the desktop/tablet member-tools rail and an Account
-  card. Both hide when installed/standalone; the existing mobile install strip
-  remains the phone entry point. Existing install tracking allowlists
-  `tools_rail` and `account` on both client and backend.
+  Get the app control to the Account card and to the Menu sheet on browser
+  mobile (`InstallMenuAction`); the old tools-rail component is kept but no
+  longer mounted after the rail removal. Both visible entries hide when
+  installed/standalone. The passive install strip is suppressed where the Menu
+  dock exists, so it no longer overlaps or stacks as a second bottom bar; it
+  remains on focused routes without a dock. Existing install tracking
+  allowlists `tools_rail` and `account` on both client and backend, and the menu
+  entry reuses the tracked `nav` surface.
 - `components/push-first-launch-prompt.tsx` no longer opens on first paint.
   `lib/push-intent.ts` gates it to confirmed high-intent routes (order
   complete/detail, listing result, seller offer/sale) or an explicit
@@ -103,9 +112,9 @@ and is hidden by `pwa-shell.css` only under `data-standalone="true"`.
 
 ## Verification notes
 
-- Automated on the deployed branch (2026-12-21): frontend `npx tsc --noEmit`
-  clean; full Vitest **252 files / 2,722 tests passed, 1 skipped**; backend
-  `npx tsc --noEmit` clean and full Jest **480 suites / 6,970 tests passed**; foreground
+- Automated (2026-12-21): frontend `npx tsc --noEmit` clean; full Vitest
+  **255 files / 2,742 tests passed, 1 skipped**; backend `npx tsc --noEmit`
+  clean and full Jest **483 suites / 7,025 tests passed**; foreground
   `npm run build` passed (theme-sync/fee-sync, TypeScript, 81 static pages).
   Coverage includes route-safety, shell-route eligibility, alert-badge sharing, push
   intent gate, manifest shortcuts, offline snapshot validation/versioning and

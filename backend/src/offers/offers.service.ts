@@ -745,6 +745,16 @@ export class OffersService {
             id: true,
             title: true,
             images: { where: { isPrimary: true }, take: 1 },
+            // Enough for an accepted BUY_NOW offer to become a cart line
+            // without probing the public listing endpoint (the listing is
+            // PAYMENT_PENDING / reserved once the seller accepts).
+            price: true,
+            listingType: true,
+            isFirearm: true,
+            shippingMethods: true,
+            collectionOnly: true,
+            requiresPapers: true,
+            category: { select: { slug: true } },
             // Public-facing — username only, no real name.
             seller: { select: { username: true, id: true } },
           },
@@ -787,6 +797,11 @@ export class OffersService {
             // hard-rejected at submit with no path to complete.
             isFirearm: true,
             shippingMethods: true,
+            collectionOnly: true,
+            requiresPapers: true,
+            price: true,
+            category: { select: { slug: true } },
+            images: { where: { isPrimary: true }, take: 1 },
             // Vicinity for the offer checkout's pre-payment acknowledgement.
             // An accepted offer is still a purchase, so the buyer must be told
             // where the item is on this path too — and the tick asks them to

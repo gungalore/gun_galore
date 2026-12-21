@@ -104,11 +104,20 @@ const THEME_DETECT_SCRIPT = `(function(){try{var KEY='gg-theme';var stored=local
 // the member last left the workspace (one pane full screen, or the 70/30 split)
 // with no flash of the other arrangement.
 //
+// ⚠️ FRESH DESKTOPS START COLLAPSED (audit P0 #2, 2026-12-21). With no stored
+// `gg-split-collapsed`, a wide non-PWA viewport whose focus is 'buy' gets
+// data-split-collapsed='true' before paint, so the buying page is full width
+// from the first frame and the Community feed is neither mounted nor fetched.
+// Explicit stored 'true'/'false' always win; a stored 'community' focus with no
+// collapse key stays expanded; /community itself is exempt so the desktop
+// redirect into the workspace lands on the Community-dominant split as before.
+// The rule is `splitCollapsedOnLoad` in lib/split-collapse.ts (unit-tested).
+//
 // ⚠️ THE KEYS AND THE PARSER MIRROR lib/split-focus.ts and
 // lib/split-collapse.ts. This is an inline string that runs before the bundle,
 // so it cannot import the modules; those modules are where the rules are
 // unit-tested, and the three must be changed together.
-const SPLIT_FOCUS_SCRIPT = `(function(){try{var FK='gg-split-focus';var fv=window.localStorage&&window.localStorage.getItem(FK);document.documentElement.dataset.splitFocus=(fv==='community'?'community':'buy');var CK='gg-split-collapsed';var cv=window.localStorage&&window.localStorage.getItem(CK);if(cv==='true'){document.documentElement.dataset.splitCollapsed='true';}}catch(_){try{document.documentElement.dataset.splitFocus='buy';}catch(__){}}})();`;
+const SPLIT_FOCUS_SCRIPT = `(function(){try{var de=document.documentElement;var FK='gg-split-focus';var fv=window.localStorage&&window.localStorage.getItem(FK);var focus=fv==='community'?'community':'buy';de.dataset.splitFocus=focus;var CK='gg-split-collapsed';var cv=window.localStorage&&window.localStorage.getItem(CK);if(cv==='true'){de.dataset.splitCollapsed='true';}else if(cv!=='false'){var wide=!!(window.matchMedia&&window.matchMedia('(min-width: 1200px)').matches);var standalone=de.dataset.standalone==='true';var communityRoute=location.pathname==='/community';if(wide&&!standalone&&focus==='buy'&&!communityRoute){de.dataset.splitCollapsed='true';}}}catch(_){try{document.documentElement.dataset.splitFocus='buy';}catch(__){}}})();`;
 
 // Canonical origin now lives in lib/brand.ts so the manifest and this file
 // cannot disagree — see the note there.

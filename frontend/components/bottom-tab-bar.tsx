@@ -1,15 +1,21 @@
 'use client';
 
-// Bottom tab bar — the primary nav for installed-PWA users.
+// Bottom tab bar — the legacy five-tab navigation.
 //
-// Replaces the top hamburger nav (which gets hidden via CSS when
-// html[data-standalone="true"]) so the installed app reads as
-// native-iOS rather than "website opened fullscreen".
+// ⚠️ RETIRED FROM ALL MODES (browser-site audit, Phase 2). The installed app
+// moved to the single-button Menu in Phase 1; browser mobile (<768px) now
+// uses the same Menu launcher (components/pwa/pwa-menu-nav.tsx, shown via
+// app/pwa-shell.css). The tab row is therefore CSS-hidden in every mode:
+// standalone (Phase 1), browser mobile (Phase 2), and browser desktop (it was
+// already hidden there by .gg-shell-chrome). This component stays mounted on
+// its allowlist routes (isTabRoute in lib/shell-routes) and keeps its render
+// logic + Shop/More sheets intact for a possible future return — but neither
+// its tabs nor those sheets are reachable while it is hidden.
 //
-// Rendered always in the layout but the component is a no-op (returns
-// null) when not in standalone mode. That keeps server HTML identical
-// for browser-mobile users — they continue using the existing
-// hamburger drawer in nav.tsx.
+// Its former alert polling now lives in components/shell/alerts-badge.tsx and
+// is shared with the Menu. The comments further down that describe the bar
+// "rendering on mobile web" are historical (Phase 1); the current rule is the
+// paragraph above.
 //
 // Five tabs — Sell sits dead-centre (position 3) so the raised FAB
 // styling reads symmetric:

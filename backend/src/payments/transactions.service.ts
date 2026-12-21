@@ -13,7 +13,11 @@ import {
   requiresRemeasure,
   SHIPMENT_FAILURE_LABEL,
 } from '../common/shipment-failure-policy';
-import { FeeCalculator, shippingHandlingCentsFor } from './fee.calculator';
+import {
+  FeeCalculator,
+  platformFeeRateBpsForCategorySlug,
+  shippingHandlingCentsFor,
+} from './fee.calculator';
 import { RemittanceService } from './remittance.service';
 import {
   buyerBreakdown,
@@ -316,7 +320,10 @@ export class TransactionsService {
 
     const listing = await this.prisma.listing.findUnique({
       where: { id: dto.listingId },
-      include: { seller: true },
+      include: {
+        seller: true,
+        category: { select: { slug: true } },
+      },
     });
 
     if (!listing) throw new NotFoundException('Listing not found');
@@ -548,6 +555,12 @@ export class TransactionsService {
     }
 
     const isAuctionListing = listing.listingType === 'AUCTION';
+    // Marketplace fee rates are category-specific. The leaf's top-level
+    // parent carries the rate; the helper resolves `root--child` and falls
+    // back to the standard band for an unknown/new root.
+    const marketplaceRateBps = platformFeeRateBpsForCategorySlug(
+      listing.category?.slug,
+    );
 
     // A straight Marketplace purchase (a fixed-price sale, or an offer
     // accepted on a Marketplace listing): the seller receives the agreed price
@@ -717,7 +730,6 @@ export class TransactionsService {
           agreedPrice,
           shippingCostCents,
           handlingFeeCents,
-          PAYMENT_MODE,
         )
       : // MARKETPLACE (a fixed-price sale, or an offer accepted on a Marketplace
         // listing) — the seller receives the agreed price in full. The Platform Fee is
@@ -727,7 +739,7 @@ export class TransactionsService {
           shippingCostCents,
           handlingFeeCents,
           quantity,
-          PAYMENT_MODE,
+          marketplaceRateBps,
         );
 
     // Claim the checkout hold AFTER every validation (the live shipping quote
@@ -1053,6 +1065,7 @@ export class TransactionsService {
       quantity,
       auctionWin,
       offerReserved,
+      marketplaceRateBps,
       listingPrice,
       shippingCost,
       shippingHandlingCents,
@@ -1863,7 +1876,7 @@ export class TransactionsService {
         'That payment method is not available right now.',
       );
     }
-    const lines = dto.lines ?? [];
+    let lines = dto.lines ?? [];
     if (lines.length === 0) throw new BadRequestException('Your cart is empty');
     assertNoDuplicateListings(lines.map((l) => l.listingId));
 
@@ -1891,8 +1904,37 @@ export class TransactionsService {
     });
     if (lineListings.some((l) => l.listingType !== 'BUY_NOW')) {
       throw new BadRequestException(
-        'Auctions, swaps and offer items must be bought individually, not in a cart.',
+        'Auctions and swaps must be paid individually and cannot be in a cart.',
       );
+    }
+    // An accepted offer's quantity is authoritative BEFORE shipping is
+    // planned/quoted. The browser sends a locked quantity, but a tampered
+    // request could ask for a cheaper label for fewer units while the shared
+    // reserve step correctly settles the full accepted quantity. Normalise
+    // every offer line from the buyer's own offer row up front, and reject a
+    // mismatched offer/listing binding before any quote or reservation.
+    const requestedOfferIds = lines
+      .map((l) => l.offerId)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0);
+    if (requestedOfferIds.length > 0) {
+      const acceptedForCart = await this.prisma.offer.findMany({
+        where: { id: { in: requestedOfferIds }, buyerId },
+        select: { id: true, listingId: true, quantity: true },
+      });
+      const offerForCart = new Map(acceptedForCart.map((o) => [o.id, o]));
+      lines = lines.map((line) => {
+        if (!line.offerId) return line;
+        const offer = offerForCart.get(line.offerId);
+        if (!offer || offer.listingId !== line.listingId) {
+          throw new BadRequestException(
+            'An accepted offer in this basket is no longer valid for its listing. Refresh your basket.',
+          );
+        }
+        return {
+          ...line,
+          quantity: Math.max(1, Math.floor(offer.quantity ?? 1)),
+        };
+      });
     }
     /**
      * ONE UNPAID ORDER PER OVERLAPPING CART (operator, 2026-11-27).
@@ -2097,6 +2139,12 @@ export class TransactionsService {
       breakdown: OrderLineBreakdown;
       commissionZar: number;
       sellerPayout: number;
+      rateBps: number;
+      /** Set when this child settles an accepted BUY_NOW offer. */
+      offerId: string | null;
+      offerExpiresAt: Date | null;
+      /** True when the reservation pre-dates this order (offer acceptance). */
+      offerReserved: boolean;
     }> = [];
 
     /**
@@ -2116,6 +2164,9 @@ export class TransactionsService {
       for (const line of lines) {
         const lineDto = {
           listingId: line.listingId,
+          // Accepted BUY_NOW offer line: WITHOUT this the shared core sees a
+          // PAYMENT_PENDING listing and rejects it as an ordinary buy.
+          offerId: line.offerId,
           shippingMethod: line.shippingMethod,
           deliveryAddress: line.deliveryAddress,
           quantity: line.quantity,
@@ -2150,7 +2201,12 @@ export class TransactionsService {
           lineDto,
           shipOverride.get(line.listingId),
         );
-        const unitPrice = core.listing.price ?? 0;
+        // `listingPrice` is the settled line total: list price × quantity for
+        // an ordinary line, or the accepted (possibly countered) offer price ×
+        // the accepted quantity. Derive the unit from the settled total — never
+        // from Listing.price, which is wrong for an accepted offer.
+        const unitPrice = Math.round(core.listingPrice / core.quantity);
+        const offerId = core.offerRecord?.id ?? null;
         // Record the reservation BEFORE any further validation so the catch
         // below unwinds it too.
         created.push({
@@ -2177,6 +2233,10 @@ export class TransactionsService {
               core.shippingHandlingCents,
             buyerTotal: core.buyerTotal,
           },
+          rateBps: core.marketplaceRateBps,
+          offerId,
+          offerExpiresAt: core.offerRecord?.expiresAt ?? null,
+          offerReserved: offerId !== null,
         });
 
         // Belt-and-braces. NOTE: since P0.2 the core no longer rejects ALL
@@ -2188,9 +2248,9 @@ export class TransactionsService {
         // P6-A — firearm BUY_NOW lines are now ALLOWED in the cart (they branch
         // to dealer / in-person and never consolidate), so isFirearm is no
         // longer part of this guard.
-        if (core.listing.listingType !== 'BUY_NOW' || core.offerRecord) {
+        if (core.listing.listingType !== 'BUY_NOW' || core.auctionWin) {
           throw new BadRequestException(
-            'Auctions and offer items must be bought individually, not in a cart.',
+            'Auctions must be paid individually and cannot be in a cart.',
           );
         }
       }
@@ -2216,8 +2276,8 @@ export class TransactionsService {
           listingPrice: c.breakdown.listingPrice,
           shippingCost: c.breakdown.shippingCost,
           shippingHandlingCents: c.breakdown.shippingHandlingCents,
+          rateBps: c.rateBps,
         })),
-        (base) => this.fees.calculatePlatformFee(base),
       );
       const itemsSubtotal = created.reduce(
         (sum, c) => sum + c.breakdown.listingPrice,
@@ -2239,6 +2299,30 @@ export class TransactionsService {
       ) {
         throw new Error('order fee allocation does not reconcile to the cart');
       }
+
+      // An accepted-offer line carries its original hard payment deadline.
+      // The whole cart must finish before the earliest one lapses; a session
+      // with less than two minutes left is refused rather than minting a
+      // gateway link that could outlive the offer.
+      const offerDeadlines = created
+        .map((c) => c.offerExpiresAt?.getTime())
+        .filter((t): t is number => typeof t === 'number');
+      const earliestOfferDeadline =
+        offerDeadlines.length > 0 ? Math.min(...offerDeadlines) : null;
+      if (
+        earliestOfferDeadline !== null &&
+        earliestOfferDeadline <= Date.now() + 2 * 60_000
+      ) {
+        throw new BadRequestException(
+          'An accepted offer in this basket expires in less than two minutes. Pay that offer separately now or make a new offer.',
+        );
+      }
+      const orderExpiresAt = new Date(
+        Math.min(
+          Date.now() + CHECKOUT_HOLD_MS,
+          earliestOfferDeadline ?? Number.POSITIVE_INFINITY,
+        ),
+      );
 
       const order = await this.prisma.$transaction(async (txc) => {
         // Rewrite every child to its allocated share — ONE fee for the cart,
@@ -2268,7 +2352,7 @@ export class TransactionsService {
             buyerTotal: allocation.buyerTotal,
             // 15 minutes to complete the hosted payment. The every-5-minute
             // sweep cancels + restocks anything still unpaid after this.
-            paymentAttemptExpiresAt: new Date(Date.now() + CHECKOUT_HOLD_MS),
+            paymentAttemptExpiresAt: orderExpiresAt,
             lineItems: {
               create: created.map((c) => ({
                 transactionId: c.tx.id,
@@ -2304,6 +2388,31 @@ export class TransactionsService {
             }
           }
         }
+
+        // Accepted offers enter the order in the SAME database transaction as
+        // its line rows. A guarded claim is the one-time handoff: no two
+        // in-flight orders can spend the same accepted offer, and if any claim
+        // loses, this whole transaction rolls back (including earlier claims)
+        // before any gateway session is requested.
+        for (const c of created) {
+          if (!c.offerId) continue;
+          const claimedOffer = await txc.offer.updateMany({
+            where: {
+              id: c.offerId,
+              listingId: c.listing.id,
+              buyerId,
+              status: 'ACCEPTED',
+              transactionId: null,
+              expiresAt: { gt: new Date() },
+            },
+            data: { status: 'CONVERTED', transactionId: c.tx.id },
+          });
+          if (claimedOffer.count !== 1) {
+            throw new ConflictException(
+              'An accepted offer in this basket is no longer payable. Refresh your basket.',
+            );
+          }
+        }
         return createdOrder;
       });
 
@@ -2324,7 +2433,13 @@ export class TransactionsService {
           amountZarCents: allocation.buyerTotal,
           merchantTransactionId: this.orderMerchantRef(order.id),
           returnUrl: resultUrl,
-          expirySeconds: Math.floor(CHECKOUT_HOLD_MS / 1000),
+          // Never outlive an accepted offer. orderExpiresAt already includes
+          // the normal 15-minute order window; the 60s floor was verified by
+          // the two-minute check above, before this session is minted.
+          expirySeconds: Math.max(
+            60,
+            Math.floor((orderExpiresAt.getTime() - Date.now()) / 1000),
+          ),
         });
       } catch (err) {
         /**
@@ -2486,13 +2601,84 @@ export class TransactionsService {
       tx: { id: string };
       listing: { id: string; trackInventory: boolean };
       quantity: number;
+      /** True when this line's reservation was made by an accepted offer. */
+      offerReserved?: boolean;
     }>,
+    mode: 'rollback' | 'expire' = 'rollback',
   ) {
     if (created.length === 0) return;
     try {
-      await this.prisma.$transaction([
-        ...created.map((c) =>
-          this.prisma.listing.update({
+      const txIds = created.map((c) => c.tx.id);
+      await this.prisma.$transaction(async (txc) => {
+        const linkedOffers = await txc.offer.findMany({
+          where: { transactionId: { in: txIds } },
+          select: { id: true, transactionId: true, status: true },
+        });
+        const offerByTx = new Map(
+          linkedOffers.map((o) => [o.transactionId as string, o]),
+        );
+
+        if (linkedOffers.length > 0) {
+          // A failed attempt before a charge gives the accepted offer back to
+          // the buyer, still reserved, exactly like the single-offer path. A
+          // terminal expiry/cancel consumes it instead.
+          await txc.offer.updateMany({
+            where: { transactionId: { in: txIds }, status: 'CONVERTED' },
+            data:
+              mode === 'rollback'
+                ? { status: 'ACCEPTED', transactionId: null }
+                : { status: 'EXPIRED', transactionId: null },
+          });
+        }
+
+        for (const c of created) {
+          const isOfferLine = c.offerReserved === true || offerByTx.has(c.tx.id);
+          if (isOfferLine) {
+            // Rollback: the offer's own reservation pre-dates this order and
+            // MUST survive, so no listing write. Terminal expiry/cancel: release
+            // it once, mirroring OffersService.releaseAcceptedOfferReservation.
+            if (mode !== 'expire' || !offerByTx.has(c.tx.id)) continue;
+            const fresh = await txc.listing.findUnique({
+              where: { id: c.listing.id },
+              select: {
+                id: true,
+                status: true,
+                trackInventory: true,
+                quantityAvailable: true,
+              },
+            });
+            if (!fresh) continue;
+            if (fresh.trackInventory) {
+              const available = fresh.quantityAvailable + c.quantity;
+              await txc.listing.updateMany({
+                where: {
+                  id: fresh.id,
+                  quantityReserved: { gte: c.quantity },
+                },
+                data: {
+                  quantityAvailable: { increment: c.quantity },
+                  quantityReserved: { decrement: c.quantity },
+                  ...(fresh.status === ListingStatus.PAYMENT_PENDING &&
+                  available > 0
+                    ? { status: ListingStatus.ACTIVE }
+                    : {}),
+                },
+              });
+            } else {
+              await txc.listing.updateMany({
+                where: {
+                  id: fresh.id,
+                  status: ListingStatus.PAYMENT_PENDING,
+                },
+                data: { status: ListingStatus.ACTIVE },
+              });
+            }
+            continue;
+          }
+
+          // Ordinary cart lines: the order created this reservation, so every
+          // rollback/expiry returns it (existing behaviour).
+          await txc.listing.update({
             where: { id: c.listing.id },
             data: c.listing.trackInventory
               ? {
@@ -2501,12 +2687,11 @@ export class TransactionsService {
                   quantityReserved: { decrement: c.quantity },
                 }
               : { status: ListingStatus.ACTIVE },
-          }),
-        ),
-        ...created.map((c) =>
-          this.prisma.transaction.delete({ where: { id: c.tx.id } }),
-        ),
-      ]);
+          });
+        }
+
+        await txc.transaction.deleteMany({ where: { id: { in: txIds } } });
+      });
     } catch (e) {
       this.logger.error(
         `unwindOrderLines: atomic compensation failed for ${created.length} lines (orphan-reclaim sweep will recover): ${(e as Error).message}`,
@@ -3176,6 +3361,7 @@ export class TransactionsService {
         listing: t.listing,
         quantity: t.quantity,
       })),
+      'expire',
     );
     void this.syncOrderStatus(order.id);
     return { cancelled: true, orderId: order.id };
@@ -3228,6 +3414,7 @@ export class TransactionsService {
             listing: t.listing,
             quantity: t.quantity,
           })),
+          'expire',
         );
         void this.syncOrderStatus(order.id);
         cancelled += 1;
@@ -3277,6 +3464,7 @@ export class TransactionsService {
                 province: true,
                 price: true,
                 collectionOnly: true,
+                category: { select: { slug: true } },
               },
             },
             transaction: true,
@@ -3296,9 +3484,41 @@ export class TransactionsService {
     if (!line || !line.transaction) {
       throw new NotFoundException('That item is not part of this order');
     }
+    const offerOnLine = await this.prisma.offer.findFirst({
+      where: { transactionId: line.transactionId, status: 'CONVERTED' },
+      select: { id: true },
+    });
+    if (offerOnLine) {
+      throw new BadRequestException(
+        'Accepted-offer items are locked in this order. Cancel the whole unpaid order if you no longer want them.',
+      );
+    }
     const remaining = order.lineItems.filter(
       (l) => l.transactionId !== transactionId,
     );
+    // An ordinary line can be removed, but a surviving accepted offer keeps
+    // its original expiry. Refuse before writing anything if the reissued
+    // payment session could not finish inside that deadline.
+    const remainingOfferDeadline = await this.prisma.offer.findMany({
+      where: {
+        transactionId: { in: remaining.map((l) => l.transactionId as string) },
+        status: 'CONVERTED',
+      },
+      select: { expiresAt: true },
+    });
+    const earliestRemainingOffer = remainingOfferDeadline.reduce<number | null>(
+      (min, o) =>
+        min === null ? o.expiresAt.getTime() : Math.min(min, o.expiresAt.getTime()),
+      null,
+    );
+    if (
+      earliestRemainingOffer !== null &&
+      earliestRemainingOffer <= Date.now() + 60_000
+    ) {
+      throw new BadRequestException(
+        'An accepted offer in this order is about to expire, so it can no longer be re-priced. Pay the order as it stands or let it expire.',
+      );
+    }
     /**
      * ⚠️ RE-QUOTE BEFORE ANY WRITE. Removing a line ALWAYS changes the parcel
      * the seller's remaining goods ship as: a two-line consolidated parcel can
@@ -3501,6 +3721,7 @@ export class TransactionsService {
         listingPrice: true,
         shippingCost: true,
         shippingHandlingCents: true,
+        listing: { select: { category: { select: { slug: true } } } },
       },
     });
     const allocation = allocateOrderFee(
@@ -3508,8 +3729,14 @@ export class TransactionsService {
         listingPrice: t.listingPrice,
         shippingCost: t.shippingCost,
         shippingHandlingCents: t.shippingHandlingCents,
+        rateBps: platformFeeRateBpsForCategorySlug(t.listing.category?.slug),
       })),
-      (base) => this.fees.calculatePlatformFee(base),
+    );
+    const nextPaymentDeadline = new Date(
+      Math.min(
+        Date.now() + CHECKOUT_HOLD_MS,
+        earliestRemainingOffer ?? Number.POSITIVE_INFINITY,
+      ),
     );
     await this.prisma.$transaction(async (txc) => {
       for (let i = 0; i < fresh.length; i++) {
@@ -3532,7 +3759,7 @@ export class TransactionsService {
           ),
           processingFee: allocation.processingFee,
           buyerTotal: allocation.buyerTotal,
-          paymentAttemptExpiresAt: new Date(Date.now() + CHECKOUT_HOLD_MS),
+          paymentAttemptExpiresAt: nextPaymentDeadline,
         },
       });
     });
@@ -3546,7 +3773,10 @@ export class TransactionsService {
       amountZarCents: allocation.buyerTotal,
       merchantTransactionId: this.orderMerchantRef(order.id),
       returnUrl: `${frontendUrl}/checkout/complete?orderId=${order.id}`,
-      expirySeconds: Math.floor(CHECKOUT_HOLD_MS / 1000),
+      expirySeconds: Math.max(
+        60,
+        Math.floor((nextPaymentDeadline.getTime() - Date.now()) / 1000),
+      ),
     });
     await this.prisma.order.update({
       where: { id: order.id },

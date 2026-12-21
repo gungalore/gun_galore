@@ -18,7 +18,8 @@ import { DeliveryOption, PaymentProvider, ShippingMethod } from '@prisma/client'
 import { DeliveryAddressDto } from './create-transaction.dto';
 
 // One line of a multi-item cart. A subset of CreateTransactionDto. BUY_NOW
-// only (auctions / swaps / offer items stay single-item), but as of P6-A a
+// only (auctions / swaps stay single-item; an accepted BUY_NOW offer may ride
+// in a basket through `offerId`), and as of P6-A a
 // firearm BUY_NOW line MAY ride in the cart: it never courier-ships and never
 // consolidates — it branches to its own DEALER_TRANSFER or PRIVATE_ARRANGE
 // route after payment, exactly like a single-item firearm buy. So the firearm
@@ -29,6 +30,15 @@ export class CreateOrderLineDto {
   @IsString()
   @IsNotEmpty()
   listingId: string;
+
+  // Accepted Marketplace (BUY_NOW) offer, if this line is the agreed price
+  // rather than the listing price. The server resolves the price and quantity
+  // from the offer; any price/qty shown in the browser is never trusted.
+  // Omitted for an ordinary catalogue line.
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  offerId?: string;
 
   @IsEnum(ShippingMethod)
   shippingMethod: ShippingMethod;

@@ -26,26 +26,26 @@ export const HELP_CENTRE_ENTRIES: HelpCentreSeedEntry[] = [
   // ── Fees & payments ────────────────────────────────────────────────
   {
     sourceKey: 'fees-commission-bands',
-    title: 'What Platform Fee does All Outdoor charge?',
-    question: 'How much does All Outdoor take when I sell something?',
+    title: 'What Platform Fee applies to a Marketplace sale?',
+    question: 'How is the buyer’s Platform Fee worked out?',
     answer:
-      'The Platform Fee is charged only on a completed sale and works like tax brackets — each rate applies only to the rand inside its slice: 10% on the first R25,000, 9% on R25,001–R50,000, 8% on R50,001–R75,000, and 7% above R75,000. On a marketplace (fixed-price) sale your asking price is the listed price and you receive it in full — the buyer pays the Platform Fee at checkout. On an auction the fee is a flat 10%, split 5% buyer / 5% seller. The exact figures are shown before you list — see [How selling works](/how-selling-works).',
+      'On a Marketplace sale the buyer pays the Platform Fee and you receive your full asking price. The rate follows the listing’s top-level category; every subcategory uses its parent’s rate. 7% — Firearms, Air Rifles, Gun Smithing & Parts, Optics, Reloading Equipment, Overlanding & 4x4, Archery & Bowhunting. 8% — Camping & Outdoor, Fishing, Hunting, Knives, Self Defence, Military Collectibles, South African Border War Collection, Replicas, Reproductions & Display Props. 9% — Cleaning Equipment, Reloading Components, Shooting Accessories, Paintball, Outdoor Clothing & Footwear. The value-weighted rate applies to items plus delivery up to R75,000; the excess is 7%. One R10 minimum applies per order. Auctions stay flat 10%, split 5% buyer / 5% seller. See [Fees](/fees).',
     tags: ['fees', 'platform fee', 'selling'],
   },
   {
     sourceKey: 'fees-minimum-commission',
     title: 'Is there a minimum Platform Fee?',
-    question: 'Why was I charged R10 on a small sale?',
+    question: 'Does the R10 minimum apply per item?',
     answer:
-      'Yes — R10. The bands are applied first; if the result comes to less than R10 (which happens on small-ticket sales), the fee is bumped up to R10. The minimum never exceeds the amount it is charged on, and the fee is shown before you list, so there are no surprises.',
+      'Yes — R10 is the minimum Platform Fee for a Marketplace order, not per item. The category-weighted rate is applied to the items plus delivery up to R75,000, with 7% on the excess; if the result comes to less than R10, the fee is R10. The floor is charged once to the whole order, so adding another item does not add another R10, and it can never exceed the amount charged. On an auction the buyer still pays 5% (minimum R10) and the seller pays 5% of the hammer. Checkout shows the exact amount before you pay.',
     tags: ['fees', 'platform fee', 'minimum'],
   },
   {
     sourceKey: 'fees-top-seller-discount',
     title: 'Does Top Seller reduce my fees?',
-    question: 'Do Top Sellers pay less commission?',
+    question: 'Do Top Sellers pay less in fees?',
     answer:
-      'No. The Top Seller tier is a trust badge earned through completed sales and strong ratings; it no longer carries a fee discount. The Platform Fee is the same for every seller.',
+      'No. Top Seller is a trust badge earned through completed sales and strong ratings; it does not reduce any fee. On a Marketplace sale the seller receives the full asking price and the buyer pays the Platform Fee; on an auction the flat 10% is split 5% buyer / 5% seller. The same fee rules apply to every seller.',
     tags: ['fees', 'platform fee', 'top seller'],
   },
   {
@@ -53,7 +53,7 @@ export const HELP_CENTRE_ENTRIES: HelpCentreSeedEntry[] = [
     title: 'What is the Platform Fee?',
     question: 'Why is there a Platform Fee added at checkout?',
     answer:
-      'Every order carries one Platform Fee, calculated last on the item price plus delivery and shown at checkout before you pay. On a marketplace sale it is banded (10/9/8/7, minimum R10); on an auction it is a flat 10% split 5% buyer / 5% seller. It replaced the old Buyer Protection Fee. It funds secure payment handling, seller verification and the non-delivery guarantee on every order: the seller is paid only after you confirm you have the item, and if the item is never delivered we refund you in full, including delivery and the Platform Fee.',
+      'Every Marketplace order carries one buyer-paid Platform Fee, shown at checkout before you pay. Rates follow the listing’s top-level category: 7% for higher-ticket equipment such as firearms, optics and overlanding gear; 8% for core ranges such as camping, fishing and hunting; 9% for accessories, consumables and clothing. See the full rate card on [Fees](/fees). A mixed basket uses an item-value-weighted rate. The blended rate applies to items plus delivery up to R75,000; the excess is 7%; the R10 minimum applies once per order. It replaced the old Buyer Protection Fee and funds secure payment handling, seller verification and the non-delivery guarantee: the seller is paid only after you confirm delivery, and if the item is never delivered we refund you in full — including delivery and the Platform Fee. Auctions keep their 5% buyer / 5% seller split.',
     tags: ['fees', 'payments', 'checkout'],
   },
   {
@@ -61,8 +61,16 @@ export const HELP_CENTRE_ENTRIES: HelpCentreSeedEntry[] = [
     title: 'What does it cost to buy?',
     question: 'Are there fees for buyers on All Outdoor?',
     answer:
-      'Browsing and bidding are free. When you buy, your total is the item price + a live courier quote for delivery + the Platform Fee, charged on the item and delivery together. Every line is itemised at checkout before you pay — no hidden charges.',
+      'Browsing and bidding are free. When you buy, your total is the item price — or the accepted offer price × accepted quantity — plus a live delivery quote and one Platform Fee. Marketplace rates are 7–9% by top-level category. In a mixed basket the rate is weighted by each item’s value, so a 9% clothing item does not raise the rate on a 7% firearm. The blended rate applies to items plus delivery up to R75,000; the excess is 7%, with a single R10 minimum per order. Every line is itemised at checkout before you pay — no hidden charges.',
     tags: ['fees', 'buying', 'checkout'],
+  },
+  {
+    sourceKey: 'cart-accepted-offers',
+    title: 'Can I add an accepted offer to my cart?',
+    question: 'Can an accepted Make-an-Offer purchase share a basket or payment?',
+    answer:
+      'Yes — an accepted offer on a Marketplace (BUY_NOW) listing can be added to your cart and share one order and one Platform Fee with ordinary Marketplace items and other accepted BUY_NOW offers. Its line uses the agreed price — the offer you made, or a counter you accepted — multiplied by the quantity accepted, not the listing price. The seller receives that agreed price in full. The original offer expiry still applies: the whole basket must be paid before the earliest accepted-offer deadline. Accepted offers on auctions stay standalone and must be paid separately; they cannot go in a basket.',
+    tags: ['offers', 'cart', 'buying', 'platform fee'],
   },
   {
     sourceKey: 'fees-how-to-pay',
@@ -87,7 +95,7 @@ export const HELP_CENTRE_ENTRIES: HelpCentreSeedEntry[] = [
     title: 'How does Marketplace work?',
     question: 'How does a fixed-price listing work?',
     answer:
-      'You set one price; the buyer taps Buy and pays — no waiting, no negotiation. The payment is held by All Outdoor until the buyer confirms delivery, then released to you less commission. Selling several identical units? Set a quantity when you list and the listing stays live until every unit is sold.',
+      'You set one price; the buyer taps Buy and pays — no waiting, no negotiation. The buyer pays the Platform Fee on top, so your asking price is what you receive in full; nothing is deducted for commission. Payment is held by All Outdoor until the buyer confirms delivery, then released to you. Selling several identical units? Set a quantity when you list and the listing stays live until every unit is sold.',
     tags: ['selling', 'marketplace', 'fixed price'],
   },
   {
@@ -414,7 +422,7 @@ export const HELP_CENTRE_ENTRIES: HelpCentreSeedEntry[] = [
     title: 'Can I buy several items in one order?',
     question: 'How do I buy multiple items at once and combine shipping?',
     answer:
-      'Yes — you can add several items from the same seller to your cart and check out in one go. Shipping is consolidated per parcel, so delivery handling is charged once per courier parcel rather than per item. A cart is single-seller: to buy from more than one seller you check out with each separately, and your payment is protected on every order. Your cart is at [Cart](/cart).',
+      'Yes — your cart can hold several Marketplace items, from one seller or several. It can also include accepted Make-an-Offer purchases on BUY_NOW listings, alongside ordinary items or other accepted BUY_NOW offers. Ordinary lines use the listed price × quantity; an accepted-offer line uses the agreed price (including an accepted counter) × the quantity accepted. You pay one Platform Fee for the whole order, plus delivery, with one delivery charge per courier parcel. An accepted offer keeps its original payment deadline. Accepted auction offers stay standalone and cannot go in the cart. Open your cart at [Cart](/cart).',
     tags: ['cart', 'buying', 'shipping'],
   },
 

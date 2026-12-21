@@ -7,7 +7,8 @@
 //   2. the catalogue tagline is gone from the band;
 //   3. Explore Gear is the only outlined CTA;
 //   4. Motivation is a quiet inline link below it — not a filled card and
-//      not the focus of the hero.
+//      not the focus of the hero;
+//   5. the desktop proof badge was removed by the 2026-12-21 Redline review.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { Hero } from './hero';
@@ -42,9 +43,9 @@ describe('Hero', () => {
     expect(document.body.textContent ?? '').not.toMatch(/New & secondhand/i);
   });
 
-  it('keeps the payout proof and the quiet secondary actions', () => {
+  it('keeps the quiet secondary actions without the removed payout badge', () => {
     render(<Hero />);
-    expect(document.body.textContent ?? '').toMatch(
+    expect(document.body.textContent ?? '').not.toMatch(
       /100% payout on Marketplace\./,
     );
     expect(screen.getByRole('link', { name: /Explore Gear/i })).toBeDefined();

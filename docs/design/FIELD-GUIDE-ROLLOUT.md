@@ -13,7 +13,7 @@ theme**. Instructional animation briefs use
 | **0** | Animation template; scoped heading rules/tokens/primitives; surface sheets; docs | **Implemented** |
 | **1** | Shared chrome, overlays, listing card/skeletons | **Implemented** — visually checked at 1440/1280/390/320 light+dark |
 | **2A** | `/listings/[id]/edit`; discovery, filters, seller storefronts | **Implemented** for edit + main discovery surfaces; live visual capture remains for auth-gated edit |
-| **2B** | Cart, checkout, orders, transactions | **Partially applied on this deploy branch.** Orders, transactions, checkout wrappers/completion/resume and delivery choice cards are themed. `/cart`, the two checkout forms and the offer-checkout page remain on the branch's pre-existing pricing/offer-basket implementation because the local validation worktree carried unrelated unshipped WIP edits to those files; only the independently verifiable theme changes were ported here. |
+| **2B** | Cart, checkout, orders, transactions | **Implemented** via scoped commerce layer; authenticated money-path screens need fixture/visual review during final QA |
 | **3A** | Account, profile/view/edit, My Listings, plus remaining member hub/seller list pages | **Implemented** on the shared `.fg-member` layer; `/settings`, `/profile`, wishlist, notifications, saved searches, dashboard, earnings, offers/bids and list pages included |
 | **3B** | Armory / licence-centre / documents / Bench shell | **Implemented** compact workflow skin; authenticated screens statically validated, Bench internals untouched |
 | **4** | Community, messages, help, support, legal prose | **Implemented**; public pages and mobile feed visually checked, signed-in composer/messages statically covered |
@@ -47,15 +47,12 @@ and the retired `/gate` path are intentionally unchanged.
   `sell-flow.css`; `/listings` redirects to the shop surface.
 
 - **Cart, checkout, orders, transactions — scoped commerce layer.**
-  `/checkout/[listingId]`, `/checkout/resume/[transactionId]`,
-  `/checkout/complete`, `/orders/[id]`, `/transactions/[id]`,
-  `/transactions/[id]/dealer-verification` use the Field Guide layer; payment
-  logic, fee calculations and provider content are unchanged.
-  On this branch, `/cart`, the listing/offer checkout form internals and
-  `/checkout/offer/[offerId]` were intentionally left on their existing
-  pricing/offer-basket implementation rather than importing the unrelated
-  local WIP into the deploy. The shared commerce stylesheet is present for the
-  later cart/checkout pass.
+  `/cart`, `/checkout/[listingId]`, `/checkout/offer/[offerId]`,
+  `/checkout/resume/[transactionId]`, `/checkout/complete`, `/orders/[id]`,
+  `/transactions/[id]`, `/transactions/[id]/dealer-verification`.
+  Legacy inline-heavy control panels are normalised through
+  `field-guide-commerce.css`; payment logic, fee calculations and provider
+  content are unchanged.
 
 - **Member / seller — migrated or scoped member layer.**
   `/account`, `/account/complaints`, `/dashboard`, `/my/bids`, `/my/earnings`,
@@ -110,7 +107,7 @@ and the retired `/gate` path are intentionally unchanged.
 ## Verification record
 
 - `frontend`: `npx tsc --noEmit` clean after integration.
-- Release-branch full Vitest suite (before commit): **244 files passed, 2,598 tests passed, 1 skipped**.
+- Full Vitest suite: **247 files passed, 2,618 tests passed, 1 skipped**.
 - `git diff --check` clean.
 - `npm run build` passed: theme-sync + fee-sync clean, Next compiled, TypeScript
   passed during build, all 81 static pages generated. Pre-existing warning:
@@ -131,8 +128,3 @@ and the retired `/gate` path are intentionally unchanged.
   member action subcomponents named above; community comment/reply internals;
   support ticket reply thread. These inherit the shared tokens/inputs and do not
   block the migrated pages.
-- Branch-port note: local unrelated WIP was not committed. That includes
-  category-rate pricing edits in FAQ/how-selling copy, the multi-item/offer
-  cart implementation, and accepted-offer checkout changes. Their files were
-  excluded from the release commit except for theme-only class hooks where
-  explicitly safe.

@@ -7,9 +7,12 @@
 //     the direction of the 70% side;
 //   * the minimize button collapses to the dominant pane, hides the ratio
 //     switch and the other pane (inert + aria-hidden), and becomes a restore
-//     control; the feed stays mounted;
-//   * the feed is mounted ONLY at the split width — below it the pane shows the
-//     skeleton so a phone never pays for the feed's requests and polling.
+//     control;
+//   * the feed is LAZY: mounted only while the community pane is actually
+//     shown at the split width. A fresh desktop default (prepaint-collapsed to
+//     the buying side) mounts NOTHING — no FeedClient, no requests — until the
+//     restore control is used; collapsing again unmounts it. Below the width
+//     gate the pane shows the quiet skeleton as before.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
@@ -47,6 +50,7 @@ vi.mock('@/components/community/create-post-button', () => ({
 import { SplitWorkspace } from './split-workspace';
 import { SPLIT_QUERY, setSplitFocus } from '@/lib/split-focus';
 import {
+  SPLIT_COLLAPSE_STORAGE_KEY,
   readSplitCollapsed,
   setSplitCollapsed,
 } from '@/lib/split-collapse';
@@ -88,8 +92,10 @@ afterEach(() => {
 });
 
 describe('SplitWorkspace', () => {
-  it('renders the buying side and the community pane at the split width', () => {
+  it('renders the buying side and the community pane when the split is explicitly open', () => {
     setWide(true);
+    // The prepaint script leaves an explicit 'false' un-collapsed (no attribute).
+    window.localStorage.setItem(SPLIT_COLLAPSE_STORAGE_KEY, 'false');
     renderWorkspace();
 
     // The server-rendered page is passed through untouched.
@@ -103,6 +109,44 @@ describe('SplitWorkspace', () => {
     expect(
       screen.getByRole('button', { name: 'Move the split toward this page' }),
     ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Open this page full screen' }),
+    ).toBeTruthy();
+  });
+
+  it('does not mount the feed for the fresh-desktop default until the split is restored', () => {
+    setWide(true);
+    // What SPLIT_FOCUS_SCRIPT writes before paint for a fresh wide buying-side
+    // visit: collapsed, with no stored preference behind it.
+    document.documentElement.dataset.splitCollapsed = 'true';
+    renderWorkspace();
+
+    // The buying side is the full-width page; Community is collapsed away and
+    // its feed is not mounted at all — so it cannot fetch, poll or load media.
+    expect(screen.getByText('Buy side content')).toBeTruthy();
+    expect(screen.queryByTestId('community-feed')).toBeNull();
+    const community = document.querySelector('.gg-split-community');
+    expect(community?.getAttribute('aria-hidden')).toBe('true');
+    expect(community?.hasAttribute('inert')).toBe(true);
+    // One restore control, named for what it opens (the ratio switch is out of
+    // the layout and the accessibility tree while collapsed).
+    expect(
+      screen.getByRole('button', { name: 'Open Community' }),
+    ).toBeTruthy();
+    const switchButton = document.querySelector('.gg-split-switch');
+    expect(switchButton?.getAttribute('aria-hidden')).toBe('true');
+    expect(switchButton?.getAttribute('tabindex')).toBe('-1');
+
+    // Clicking it restores the 70/30 split and mounts the feed, which is when
+    // its first requests begin.
+    fireEvent.click(screen.getByRole('button', { name: 'Open Community' }));
+
+    expect(screen.getByTestId('community-feed')).toBeTruthy();
+    expect(readSplitCollapsed()).toBe(false);
+    expect(document.documentElement.dataset.splitCollapsed).toBeUndefined();
+    // The member chose to open it — the choice is persisted for the reload.
+    expect(window.localStorage.getItem(SPLIT_COLLAPSE_STORAGE_KEY)).toBe('false');
+    expect(community?.getAttribute('aria-hidden')).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Open this page full screen' }),
     ).toBeTruthy();
@@ -145,16 +189,19 @@ describe('SplitWorkspace', () => {
     const switchButton = document.querySelector('.gg-split-switch');
     expect(switchButton?.getAttribute('aria-hidden')).toBe('true');
     expect(switchButton?.getAttribute('tabindex')).toBe('-1');
-    // The feed is still mounted underneath — collapse is a layout state.
-    expect(screen.getByTestId('community-feed')).toBeTruthy();
+    // Collapsing the Community pane UNMOUNTS the feed: no polling or requests
+    // keep running for a pane nobody can see.
+    expect(screen.queryByTestId('community-feed')).toBeNull();
 
     // The minimize is now the restore control.
     fireEvent.click(
-      screen.getByRole('button', { name: 'Restore the split screen' }),
+      screen.getByRole('button', { name: 'Open Community' }),
     );
 
     expect(readSplitCollapsed()).toBe(false);
     expect(document.documentElement.dataset.splitCollapsed).toBeUndefined();
+    // Restoring mounts it again and fetches then.
+    expect(screen.getByTestId('community-feed')).toBeTruthy();
     expect(community?.getAttribute('aria-hidden')).toBeNull();
     expect(community?.hasAttribute('inert')).toBe(false);
     expect(
@@ -213,6 +260,41 @@ describe('SplitWorkspace', () => {
     expect(document.documentElement.dataset.splitFocus).toBe('buy');
     expect(
       screen.getByRole('button', { name: 'Open this page full screen' }),
+    ).toBeTruthy();
+  });
+
+  it('opens the split when Community is chosen and no collapse preference was ever stored', () => {
+    setWide(true);
+    // The reality of picking Community on a fresh desktop: the prepaint script
+    // already collapsed to buy, then the shell flips focus to 'community' and
+    // routes back into the workspace. No gg-split-collapsed key exists.
+    setSplitFocus('community');
+    document.documentElement.dataset.splitCollapsed = 'true';
+    renderWorkspace();
+
+    // Auto-expanded (with Community dominant) so the member actually sees the
+    // feed they asked for, and the freshly-loaded feed is mounted.
+    expect(readSplitCollapsed()).toBe(false);
+    expect(document.documentElement.dataset.splitCollapsed).toBeUndefined();
+    expect(document.documentElement.dataset.splitFocus).toBe('community');
+    expect(screen.getByTestId('community-feed')).toBeTruthy();
+    // That expansion is recorded like any other restore.
+    expect(window.localStorage.getItem(SPLIT_COLLAPSE_STORAGE_KEY)).toBe('false');
+  });
+
+  it('keeps an explicit collapsed preference when Community is focused', () => {
+    setWide(true);
+    setSplitFocus('community');
+    setSplitCollapsed(true);
+    renderWorkspace();
+
+    // The member collapsed to a full-screen feed themselves: the auto-expand
+    // only rescues the fresh default, never an explicit choice.
+    expect(readSplitCollapsed()).toBe(true);
+    expect(window.localStorage.getItem(SPLIT_COLLAPSE_STORAGE_KEY)).toBe('true');
+    expect(screen.getByTestId('community-feed')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Restore the split screen' }),
     ).toBeTruthy();
   });
 });

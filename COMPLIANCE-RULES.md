@@ -218,17 +218,25 @@ The buyer can only pick a method the seller offered. (`validateShipping`, `shipp
 ### 5.5 Fees (code values)
 | Item | Value |
 |---|---|
-| Platform Fee (marketplace, marginal) | First R25,000 at 10%; R25,001–R50,000 at 9%; R50,001–R75,000 at 8%; above R75,000 at 7% |
-| Minimum Platform Fee | R10, never more than the amount charged |
+| Marketplace Platform Fee — 7% | Buyer-paid, by **top-level** category (children inherit): Firearms; Air Rifles; Gun Smithing & Parts; Optics; Reloading Equipment; Overlanding & 4x4; Archery & Bowhunting |
+| Marketplace Platform Fee — 8% | Camping & Outdoor; Fishing; Hunting; Knives; Self Defence; Military Collectibles; South African Border War Collection; Replicas, Reproductions & Display Props |
+| Marketplace Platform Fee — 9% | Cleaning Equipment; Reloading Components; Shooting Accessories; Paintball; Outdoor Clothing & Footwear |
+| Inactive/unknown categories | `ammo` is inactive but mapped at 9% so it cannot be reactivated cheaper by accident; a new/unmapped root falls back to the standard 8% |
+| Mixed-basket rate | Item-value-weighted, not delivery-weighted: `r = Σ(r_i × item_i) / Σ(item_i)`; if all item values are zero, fallback 8%. `item_i` is price × quantity, or accepted BUY_NOW offer agreed price (including accepted counter) × accepted quantity |
+| Marketplace fee base and tail | One fee per order on `B = item subtotal + delivery` (+ legacy handling): `r` on the first R75,000 of B, then **7%** on the excess; rounded to the nearest cent |
+| Minimum Platform Fee | **R10 once per Marketplace order**, not per item; capped at and never more than the amount charged |
+| Accepted BUY_NOW offers | Agreed price × accepted quantity; a normal cart line that can share one order and one Platform Fee with ordinary Marketplace lines or other accepted BUY_NOW offers; original offer expiry still applies to the basket |
+| Accepted auction offers | Standalone; cannot go in a basket — pay separately on the auction split |
 | Top Seller discount | **None** — the tier is badge-only |
-| Buyer-paid fee | One **Platform Fee**, calculated last on (item + delivery); the old Buyer Protection Fee is retired |
-| Auction split | Flat 10% total: 5% buyer on (hammer + delivery), 5% seller on the hammer |
+| Buyer-paid fee | One **Platform Fee** per Marketplace order; the old Buyer Protection Fee is retired |
+| Auction split | Unchanged flat 10% total: 5% buyer on (hammer + delivery), 5% seller on the hammer; category rates do not apply |
 | Manual rail fee | Retired (included in the Platform Fee) |
 | Delivery margin | **None** (retired 2026-10-23); the buyer pays the courier's live rate |
-| Marketplace fee model | `BUYNOW_MARKUP`: listed price = seller ask; seller receives the full ask; buyer pays the Platform Fee |
+| Marketplace fee model | `BUYNOW_MARKUP`: listed price = seller ask; seller receives the full ask and pays no Marketplace fee (`commissionZar = 0`); buyer pays the category-weighted Platform Fee |
 | Auctions | `SELLER_DEDUCT`: seller pays 5% off the hammer; buyer pays 5% on top |
 | Buyer cancellation | 4% transaction handling fee; delivery retained once a waybill is booked; no cancellation after dispatch |
-(`payments/fee.calculator.ts`, `transactions.service.ts`)
+| Existing fee snapshots | Transaction/Order amounts are stored at checkout and are **not recalculated** when rates change; no backfill |
+(`payments/fee.calculator.ts`, `payments/order-fee.ts`, `transactions.service.ts`)
 
 ### 5.6 Seller obligations after payment
 | Rule | Where |
@@ -383,11 +391,10 @@ Flag `licenceCentreEnabled` (off by default); when off, every route 404s. Remind
 3. **Moderation fails open** for text-only listings (flag off, no key, or model error = ACTIVE). Deliberate, but it means firearm listings can publish without the content check (the licence verifier still blocks).
 
 ### 10.2 Code vs documentation drift
-1. **Commission bands:** docs say 9% / 7% / 5% / 3% (R5k / R20k / R100k); code and the public fees page say 10% / 8% / 6% / 4% (R5k / R15k / R25k).
-2. **Seller ban threshold:** code bans at **2** reject strikes (`BAN_AT = 2`); a comment in `listings.service.ts` still says 3.
-3. `rejectTransaction` comment says rejecting carries no strike, but it applies the sale-reject strike policy.
-4. **Vault vs checklist on s24:** `licence-dates.ts` says not to print a statutory day count until an attorney confirms, while `motivation-checklist.ts` already prints "at least 90 days". The bundled Act confirms s24(1) is 90 days, so the vault caution can be lifted.
-5. Three admin settings (`claude_confidence_threshold`, `new_seller_firearm_review_count`, `high_value_review_threshold`) are read by nothing.
+1. **Seller ban threshold:** code bans at **2** reject strikes (`BAN_AT = 2`); a comment in `listings.service.ts` still says 3.
+2. `rejectTransaction` comment says rejecting carries no strike, but it applies the sale-reject strike policy.
+3. **Vault vs checklist on s24:** `licence-dates.ts` says not to print a statutory day count until an attorney confirms, while `motivation-checklist.ts` already prints "at least 90 days". The bundled Act confirms s24(1) is 90 days, so the vault caution can be lifted.
+4. Three admin settings (`claude_confidence_threshold`, `new_seller_firearm_review_count`, `high_value_review_threshold`) are read by nothing.
 
 ### 10.3 User-facing copy violations
 1. `frontend/app/members/regulated-items/page.tsx:121` and `:272` claim a **Home Affairs** lookup, and line 272 uses the word **"KYC"**.

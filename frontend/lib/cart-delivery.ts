@@ -434,6 +434,8 @@ export interface CartQuoteChoice {
 
 export interface CartCheckoutLine {
   listingId: string;
+  /** Accepted BUY_NOW offer settling this line; the server resolves price/qty. */
+  offerId?: string;
   shippingMethod: string;
   quantity?: number;
   privateArrangeConsent?: boolean;
@@ -467,9 +469,11 @@ export function buildCartCheckoutLines(
       for (const item of group.items) {
         const quantity = Math.max(1, item.quantity ?? 1);
         const units = quantity > 1 ? { quantity } : {};
+        const offer = item.offerId ? { offerId: item.offerId } : {};
         if (group.method === 'DEALER_TRANSFER') {
           lines.push({
             listingId: item.listingId,
+            ...offer,
             shippingMethod: 'DEALER_TRANSFER',
             ...units,
           });
@@ -478,6 +482,7 @@ export function buildCartCheckoutLines(
         if (group.method === 'PRIVATE_ARRANGE') {
           lines.push({
             listingId: item.listingId,
+            ...offer,
             shippingMethod: 'PRIVATE_ARRANGE',
             privateArrangeConsent: true,
             ...units,
@@ -487,6 +492,7 @@ export function buildCartCheckoutLines(
         if (group.method === 'COLLECTION') {
           lines.push({
             listingId: item.listingId,
+            ...offer,
             shippingMethod: 'COLLECTION',
             ...(options.collectionPapersAccepted
               ? { collectionPapersAccepted: true }
@@ -500,6 +506,7 @@ export function buildCartCheckoutLines(
         const choice = quote ? options.chosenQuotes[quote.groupKey] : undefined;
         lines.push({
           listingId: item.listingId,
+          ...offer,
           shippingMethod: 'COURIER',
           ...(choice ? { deliveryOption: choice.kind } : {}),
           ...(choice?.kind === 'STORE_PICKUP' &&

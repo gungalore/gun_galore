@@ -15,6 +15,7 @@ jest.mock('../payments/payment-mode', () => ({
 
 import { BadRequestException } from '@nestjs/common';
 import { TransactionsService } from '../payments/transactions.service';
+import { FeeCalculator } from '../payments/fee.calculator';
 
 // Build a TransactionsService with the minimal mocks the order-checkout path
 // touches. Positional ctor args mirror the existing cancel-by-buyer spec.
@@ -45,6 +46,18 @@ function makeService(
     transaction: {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       update: jest.fn().mockResolvedValue({}),
+      deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    // unwindOrderLines is now one atomic compensation transaction: it reads
+    // converted offers and writes the listings inside the SAME txc.
+    offer: {
+      findMany: jest.fn().mockResolvedValue([]),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    listing: {
+      update: jest.fn().mockResolvedValue({}),
+      findUnique: jest.fn().mockResolvedValue(null),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   };
   // A consolidated cart needs a combined quote; tests that exercise the
@@ -101,6 +114,11 @@ function makeService(
         .mockResolvedValue({ count: over.deleteCount ?? 1 }),
     },
     adminAlert: { create: jest.fn().mockResolvedValue({}) },
+    offer: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
   };
   const notifications = {
     orderConfirmedBuyerMulti: jest.fn().mockResolvedValue(undefined),
@@ -108,16 +126,7 @@ function makeService(
   };
   const service = new TransactionsService(
     prisma as never,
-    {
-      calculatePlatformFee: (base: number) => {
-        // Mirrors the real bands closely enough for the totals assertions:
-        // 10% of the first R25,000, 9% of the next R25,000, R10 floor.
-        if (base === 0) return 0;
-        const first = Math.min(base, 2_500_000);
-        const second = Math.min(Math.max(0, base - 2_500_000), 2_500_000);
-        return Math.max(1_000, Math.round(first * 0.1 + second * 0.09));
-      },
-    } as never,
+    new FeeCalculator(),
     notifications as never,
     {} as never,
     {} as never, // kyc
@@ -172,10 +181,13 @@ function core(over: Record<string, unknown> = {}) {
     listingPrice: 10_000,
     shippingCost: 5_000,
     shippingHandlingCents: 0,
-    commissionZar: 1_000,
-    processingFee: 150,
-    buyerTotal: 15_000,
-    sellerPayout: 9_000,
+    commissionZar: 0,
+    // Single-line illustration on the approved card: R100 + R50 at the
+    // ordinary 8% = R12 Platform Fee; seller receives the full ask.
+    marketplaceRateBps: 800,
+    processingFee: 1_200,
+    buyerTotal: 16_200,
+    sellerPayout: 10_000,
     ...over,
   };
 }
@@ -199,21 +211,21 @@ describe('TransactionsService.createOrderCheckout', () => {
       'https://x',
     );
 
-    // bases 15,000 + 15,000 = 30,000; ONE fee 10% = 3,000.
+    // bases 15,000 + 15,000 = 30,000; ONE fee at ordinary 8% = 2,400.
     expect(res.itemCount).toBe(2);
-    expect(res.amountCents).toBe(33_000);
+    expect(res.amountCents).toBe(32_400);
     expect(res.breakdown).toMatchObject({
       listingPrice: 20_000,
       shippingCost: 10_000,
-      processingFee: 3_000,
-      buyerTotal: 33_000,
+      processingFee: 2_400,
+      buyerTotal: 32_400,
     });
     // ONE capture for the ORDER, with a unique per-attempt ORD- reference.
     expect(gateway).toHaveBeenCalledTimes(1);
     expect(gateway).toHaveBeenCalledWith(
       'OZOW',
       expect.objectContaining({
-        amountZarCents: 33_000,
+        amountZarCents: 32_400,
         merchantTransactionId: expect.stringMatching(/^ORD-O1-/),
         returnUrl: 'https://x/checkout/complete?orderId=O1',
       }),
@@ -249,7 +261,7 @@ describe('TransactionsService.createOrderCheckout', () => {
     );
 
     expect(res.itemCount).toBe(2);
-    expect(res.amountCents).toBe(33_000);
+    expect(res.amountCents).toBe(32_400);
     expect(prisma.listing.update).not.toHaveBeenCalled();
     expect(prisma.transaction.delete).not.toHaveBeenCalled();
   });
@@ -299,7 +311,7 @@ describe('TransactionsService.createOrderCheckout', () => {
     ).rejects.toThrow(/buy them separately/i);
   });
 
-  it('rejects an auction/offer line before reserving anything (cart = BUY_NOW only)', async () => {
+  it('rejects an auction line before reserving anything (cart = BUY_NOW only)', async () => {
     const { service, prisma } = makeService();
     prisma.listing.findMany.mockResolvedValueOnce([
       { id: 'L1', listingType: 'AUCTION' },
@@ -311,7 +323,7 @@ describe('TransactionsService.createOrderCheckout', () => {
         { buyerTermsAccepted: true, lines: [lineDto('L1')] },
         'https://x',
       ),
-    ).rejects.toThrow(/auctions, swaps and offer items/i);
+    ).rejects.toThrow(/auctions and swaps must be paid individually/i);
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -349,11 +361,17 @@ describe('TransactionsService.createOrderCheckout', () => {
           isFirearm: true,
           shippingCost: 0,
           shippingHandlingCents: 0,
-          buyerTotal: 10_000,
+          processingFee: 800,
+          buyerTotal: 10_800,
         }) as never,
       )
       .mockResolvedValueOnce(
-        core({ n: 2, shippingHandlingCents: 1_500, buyerTotal: 16_500 }) as never,
+        core({
+          n: 2,
+          shippingHandlingCents: 1_500,
+          processingFee: 1_320,
+          buyerTotal: 17_820,
+        }) as never,
       );
 
     const res = await service.createOrderCheckout(
@@ -375,11 +393,11 @@ describe('TransactionsService.createOrderCheckout', () => {
     expect(res.itemCount).toBe(2);
     // Firearm excluded from grouping: the one courier line is a solo group.
     expect(shipping.quoteCombined).not.toHaveBeenCalled();
-    // bases 10,000 + 16,500 = 26,500; fee 2,650 → total 29,150.
+    // bases 10,000 + 16,500 = 26,500; ordinary 8% = 2,120 → total 28,620.
     expect(res.breakdown).toMatchObject({
       shippingHandlingCents: 1_500,
-      processingFee: 2_650,
-      buyerTotal: 29_150,
+      processingFee: 2_120,
+      buyerTotal: 28_620,
     });
     expect(spy).toHaveBeenCalledTimes(2);
   });
@@ -389,10 +407,20 @@ describe('TransactionsService.createOrderCheckout', () => {
     jest
       .spyOn(service as never, 'reserveAndCreateLine')
       .mockResolvedValueOnce(
-        core({ n: 1, shippingHandlingCents: 1_500, buyerTotal: 16_500 }) as never,
+        core({
+          n: 1,
+          shippingHandlingCents: 1_500,
+          processingFee: 1_320,
+          buyerTotal: 17_820,
+        }) as never,
       )
       .mockResolvedValueOnce(
-        core({ n: 2, shippingHandlingCents: 1_500, buyerTotal: 16_500 }) as never,
+        core({
+          n: 2,
+          shippingHandlingCents: 1_500,
+          processingFee: 1_320,
+          buyerTotal: 17_820,
+        }) as never,
       );
 
     const res = await service.createOrderCheckout(
@@ -401,15 +429,15 @@ describe('TransactionsService.createOrderCheckout', () => {
       'https://x',
     );
 
-    // base = 2 × (10,000 + 5,000 + 1,500) = 33,000; fee = 3,300.
+    // base = 2 × (10,000 + 5,000 + 1,500) = 33,000; ordinary 8% = 2,640.
     expect(res.breakdown.shippingHandlingCents).toBe(3_000);
     expect(res.breakdown.shippingCost).toBe(10_000);
-    expect(res.breakdown.processingFee).toBe(3_300);
-    expect(res.breakdown.buyerTotal).toBe(36_300);
+    expect(res.breakdown.processingFee).toBe(2_640);
+    expect(res.breakdown.buyerTotal).toBe(35_640);
   });
 
   it('unwinds every reservation when the gateway checkout cannot be created (unpaid order)', async () => {
-    const { service, prisma } = makeService({ gatewayFails: true });
+    const { service, prisma, txcMock } = makeService({ gatewayFails: true });
     jest
       .spyOn(service as never, 'reserveAndCreateLine')
       .mockResolvedValue(core({ n: 1 }) as never);
@@ -421,18 +449,33 @@ describe('TransactionsService.createOrderCheckout', () => {
         'https://x',
       ),
     ).rejects.toThrow(/payment processing failed/i);
-    // The unpaid order row is deleted and the line released.
+    // The unpaid order row is deleted and the line released in ONE atomic
+    // compensation transaction.
     expect(prisma.order.deleteMany).toHaveBeenCalledWith({
       where: { id: 'O1', paidAt: null },
     });
-    expect(prisma.listing.update).toHaveBeenCalled();
-    expect(prisma.transaction.delete).toHaveBeenCalled();
+    expect(txcMock.offer.findMany).toHaveBeenCalledWith({
+      where: { transactionId: { in: ['TX1'] } },
+      select: { id: true, transactionId: true, status: true },
+    });
+    expect(txcMock.listing.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'L1' },
+        data: expect.objectContaining({ status: 'ACTIVE' }),
+      }),
+    );
+    expect(txcMock.transaction.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ['TX1'] } },
+    });
+    // The old two-step unwind must NOT be used as well.
+    expect(prisma.listing.update).not.toHaveBeenCalled();
+    expect(prisma.transaction.delete).not.toHaveBeenCalled();
     // The branch already unwound — the outer catch must not touch anything else.
     expect(prisma.adminAlert.create).not.toHaveBeenCalled();
   });
 
   it('⚠️ NEVER unwinds children when the order was captured before the gateway threw', async () => {
-    const { service, prisma } = makeService({
+    const { service, prisma, txcMock } = makeService({
       gatewayFails: true,
       deleteCount: 0, // the conditional order delete lost the race: paid
       orderPaidState: { paidAt: new Date(), status: 'PAID' },
@@ -453,6 +496,9 @@ describe('TransactionsService.createOrderCheckout', () => {
     // deleting either would destroy a paid sale.
     expect(prisma.listing.update).not.toHaveBeenCalled();
     expect(prisma.transaction.delete).not.toHaveBeenCalled();
+    expect(txcMock.listing.update).not.toHaveBeenCalled();
+    expect(txcMock.transaction.deleteMany).not.toHaveBeenCalled();
+    expect(txcMock.offer.findMany).not.toHaveBeenCalled();
     expect(prisma.adminAlert.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -493,8 +539,17 @@ describe('TransactionsService.createOrderCheckout', () => {
     // Then the reservations are released — no orphan left for the sweep. The
     // paid-order alert must NOT fire (the existing gateway-persist alert is
     // expected for this failure).
-    expect(prisma.listing.update).toHaveBeenCalled();
-    expect(prisma.transaction.delete).toHaveBeenCalled();
+    expect(txcMock.listing.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'L1' },
+        data: expect.objectContaining({ status: 'ACTIVE' }),
+      }),
+    );
+    expect(txcMock.transaction.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ['TX1'] } },
+    });
+    expect(prisma.listing.update).not.toHaveBeenCalled();
+    expect(prisma.transaction.delete).not.toHaveBeenCalled();
     expect(prisma.adminAlert.create).not.toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -524,6 +579,9 @@ describe('TransactionsService.createOrderCheckout', () => {
     expect(txcMock.orderLineItem.deleteMany).not.toHaveBeenCalled();
     expect(prisma.listing.update).not.toHaveBeenCalled();
     expect(prisma.transaction.delete).not.toHaveBeenCalled();
+    expect(txcMock.listing.update).not.toHaveBeenCalled();
+    expect(txcMock.transaction.deleteMany).not.toHaveBeenCalled();
+    expect(txcMock.offer.findMany).not.toHaveBeenCalled();
     expect(prisma.adminAlert.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -563,11 +621,12 @@ describe('TransactionsService.createOrderCheckout', () => {
           n: 1,
           isFirearm: true,
           shippingCost: 0,
-          buyerTotal: 10_000,
+          processingFee: 800,
+          buyerTotal: 10_800,
         }) as never,
       )
       .mockResolvedValueOnce(
-        core({ n: 2, shippingCost: 0, buyerTotal: 10_000 }) as never,
+        core({ n: 2, shippingCost: 0, processingFee: 800, buyerTotal: 10_800 }) as never,
       );
 
     const res = await service.createOrderCheckout(

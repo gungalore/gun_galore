@@ -1,34 +1,31 @@
-import { allocateFee, allocateOrderFee, orderFeeBase } from './order-fee';
+import {
+  MarketplaceOrderLine,
+  allocateFee,
+  allocateOrderFee,
+  orderFeeBase,
+} from './order-fee';
+
+const R = (rands: number) => Math.round(rands * 100);
 
 /**
- * ────────────────────────────────────────────────────────────────────────────
- * ONE PLATFORM FEE FOR THE CART, ALLOCATED BACK (operator, 2026-11-27).
+ * ONE CATEGORY-WEIGHTED PLATFORM FEE FOR THE CART.
  *
- * The FeeCalculator bands + R10 floor run ONCE on the aggregate; the per-line
- * child rows carry their fair share so a single-line refund returns the right
- * money. These tests pin: exact sum, proportional split, deterministic
- * largest-remainder tiebreak, and the base definition.
- * ────────────────────────────────────────────────────────────────────────────
+ * These tests pin the cart contract: one floor per order, blended by item
+ * value with exact rational arithmetic, 7% on the portion above R75,000,
+ * rate-aware shares for child transactions, and an exact integer-cent sum.
  */
 
-const bands = (base: number): number => {
-  // Same marginal bands as FeeCalculator (10/9/8/7 across R25k slices, R10 floor).
-  if (base === 0) return 0;
-  let fee = 0;
-  let remaining = base;
-  for (const band of [
-    { limit: 2_500_000, rate: 0.1 },
-    { limit: 2_500_000, rate: 0.09 },
-    { limit: 2_500_000, rate: 0.08 },
-    { limit: Infinity, rate: 0.07 },
-  ]) {
-    if (remaining <= 0) break;
-    const chunk = Math.min(remaining, band.limit);
-    fee += chunk * band.rate;
-    remaining -= chunk;
-  }
-  return Math.max(1_000, Math.round(fee));
-};
+const line = (
+  listingPrice: number,
+  rateBps: number,
+  shippingCost = 0,
+  shippingHandlingCents = 0,
+): MarketplaceOrderLine => ({
+  listingPrice,
+  rateBps,
+  shippingCost,
+  shippingHandlingCents,
+});
 
 describe('orderFeeBase', () => {
   it('sums item + shipping + legacy handling', () => {
@@ -41,7 +38,7 @@ describe('orderFeeBase', () => {
   });
 });
 
-describe('allocateFee — largest remainder, exact', () => {
+describe('allocateFee — largest remainder, exact (low-level numeric helper)', () => {
   it('splits proportionally to the bases', () => {
     expect(allocateFee([1_000, 2_000], 300)).toEqual([100, 200]);
   });
@@ -72,59 +69,136 @@ describe('allocateFee — largest remainder, exact', () => {
   });
 });
 
-describe('allocateOrderFee', () => {
-  it('applies the bands ONCE to the aggregate, then rewrites each line', () => {
-    const allocation = allocateOrderFee(
-      [
-        { listingPrice: 10_000, shippingCost: 5_000, shippingHandlingCents: 0 },
-        { listingPrice: 10_000, shippingCost: 5_000, shippingHandlingCents: 0 },
-      ],
-      bands,
-    );
-
-    // base 30,000 → fee 10% = 3,000 (applied ONCE to the aggregate).
-    expect(allocation.base).toBe(30_000);
-    expect(allocation.processingFee).toBe(3_000);
-    expect(allocation.buyerTotal).toBe(33_000);
-    expect(allocation.lines).toEqual([
-      { base: 15_000, fee: 1_500, buyerTotal: 16_500 },
-      { base: 15_000, fee: 1_500, buyerTotal: 16_500 },
+describe('allocateOrderFee — category-weighted shares', () => {
+  it('prices the whole cart ONCE at the standard 8% and splits equally by value', () => {
+    const allocation = allocateOrderFee([
+      line(R(100), 800),
+      line(R(100), 800),
     ]);
-    // Every child's buyerTotal is its base + its allocated fee.
-    expect(
-      allocation.lines.reduce((sum, line) => sum + line.buyerTotal, 0),
-    ).toBe(allocation.buyerTotal);
+
+    // Base R200 → 8% = R16, split R8 / R8 = 800c each.
+    expect(allocation.base).toBe(R(200));
+    expect(allocation.processingFee).toBe(R(16));
+    expect(allocation.buyerTotal).toBe(R(216));
+    expect(allocation.lines).toEqual([
+      { base: R(100), fee: 800, buyerTotal: R(108) },
+      { base: R(100), fee: 800, buyerTotal: R(108) },
+    ]);
   });
 
-  it('R10 floor is applied once, not once per line', () => {
-    const allocation = allocateOrderFee(
-      [
-        { listingPrice: 2_000, shippingCost: 0, shippingHandlingCents: 0 },
-        { listingPrice: 2_000, shippingCost: 0, shippingHandlingCents: 0 },
-      ],
-      bands,
+  it('weights mixed-category lines by category-rate contribution, not just value', () => {
+    // R100 at 7% = R7; R200 at 9% = R18; total R25 ⇒ [700c, 1800c].
+    const allocation = allocateOrderFee([
+      line(R(100), 700),
+      line(R(200), 900),
+    ]);
+    expect(allocation.processingFee).toBe(R(25));
+    expect(allocation.lines.map((l) => l.fee)).toEqual([700, 1800]);
+    expect(allocation.lines.reduce((sum, l) => sum + l.fee, 0)).toBe(
+      allocation.processingFee,
     );
-    // Aggregate 4,000: 10% = 400 is below the R10 floor → ONE R1,000 fee.
+  });
+
+  it('apportions delivery by item value before weighting the lines', () => {
+    // R100@7% + R200@9%, with R30 delivery on the first line only.
+    // Item-value delivery shares: R10 / R20. Blended rate = 8 1/3%.
+    // Raw fee R27.50 (2750c): line1 R7 + R0.8333 = 783.333c,
+    // line2 R18 + R1.6667 = 1966.667c. Largest remainder → 783c / 1967c.
+    const allocation = allocateOrderFee([
+      line(R(100), 700, R(30)),
+      line(R(200), 900),
+    ]);
+    expect(allocation.base).toBe(R(330));
+    expect(allocation.processingFee).toBe(2_750);
+    expect(allocation.lines).toEqual([
+      { base: R(130), fee: 783, buyerTotal: 13_783 },
+      { base: R(200), fee: 1_967, buyerTotal: 21_967 },
+    ]);
+    expect(allocation.lines.reduce((sum, l) => sum + l.fee, 0)).toBe(2_750);
+    expect(allocation.lines.reduce((sum, l) => sum + l.buyerTotal, 0)).toBe(
+      allocation.buyerTotal,
+    );
+  });
+
+  it('applies the R10 floor ONCE, then shares it by category-rate weights', () => {
+    // R20@7% + R20@9%: raw is R3.20 → one R10 floor. Weight ratio 7:9:
+    // 437.5c / 562.5c; largest-remainder tie gives the odd cent to line 0.
+    const allocation = allocateOrderFee([
+      line(R(20), 700),
+      line(R(20), 900),
+    ]);
     expect(allocation.processingFee).toBe(1_000);
-    expect(allocation.lines.reduce((sum, line) => sum + line.fee, 0)).toBe(
-      1_000,
-    );
+    expect(allocation.lines.map((l) => l.fee)).toEqual([438, 562]);
+    expect(allocation.lines.reduce((sum, l) => sum + l.fee, 0)).toBe(1_000);
   });
 
-  it('refunds the allocated share for a single line', () => {
-    const allocation = allocateOrderFee(
-      [
-        { listingPrice: 25_000, shippingCost: 0, shippingHandlingCents: 0 },
-        { listingPrice: 75_000, shippingCost: 0, shippingHandlingCents: 0 },
-      ],
-      bands,
-    );
-    // child buyerTotal = base + its fee — the amount its refund path reverses.
-    expect(allocation.lines[0].buyerTotal).toBe(
-      allocation.lines[0].base + allocation.lines[0].fee,
-    );
-    expect(
-      allocation.lines.reduce((sum, line) => sum + line.fee, 0),
-    ).toBe(allocation.processingFee);
+  it('charges 9% to R75k of an order and 7% to the excess, once for the order', () => {
+    // R50k + R50k both at 9%, no delivery:
+    // R75k×9% = R6,750 plus R25k×7% = R1,750 → R8,500 total, split evenly.
+    const allocation = allocateOrderFee([
+      line(R(50_000), 900),
+      line(R(50_000), 900),
+    ]);
+    expect(allocation.base).toBe(R(100_000));
+    expect(allocation.processingFee).toBe(R(8_500));
+    expect(allocation.lines).toEqual([
+      { base: R(50_000), fee: 425_000, buyerTotal: R(54_250) },
+      { base: R(50_000), fee: 425_000, buyerTotal: R(54_250) },
+    ]);
+    expect(allocation.buyerTotal).toBe(R(108_500));
+  });
+
+  it('uses the 8% fallback and the line delivery when every item is free', () => {
+    const allocation = allocateOrderFee([
+      line(0, 700, R(200)),
+      line(0, 900),
+    ]);
+    // Free-item fallback 8% of R200 = R16; all weight is the delivery line.
+    expect(allocation.base).toBe(R(200));
+    expect(allocation.processingFee).toBe(R(16));
+    expect(allocation.lines.map((l) => l.fee)).toEqual([1_600, 0]);
+    expect(allocation.buyerTotal).toBe(R(216));
+  });
+
+  it('can still allocate the floor if every explicit rate is zero', () => {
+    const allocation = allocateOrderFee([line(R(20), 0), line(R(20), 0)]);
+    expect(allocation.processingFee).toBe(1_000);
+    expect(allocation.lines.map((l) => l.fee)).toEqual([500, 500]);
+    expect(allocation.lines.reduce((sum, l) => sum + l.fee, 0)).toBe(1_000);
+  });
+
+  it('rounds once at the order level and still assigns every cent exactly', () => {
+    // R100@7% + R200@9% + R100 delivery = R33.33 (3333c after rounding).
+    // Weights: line1 7.8333%, line2 16.6667% (as above with R100 delivery).
+    const allocation = allocateOrderFee([
+      line(R(100), 700, R(100)),
+      line(R(200), 900),
+    ]);
+    expect(allocation.processingFee).toBe(3_333);
+    expect(allocation.lines.reduce((sum, l) => sum + l.fee, 0)).toBe(3_333);
+    expect(allocation.lines.every((l) => l.fee >= 0)).toBe(true);
+  });
+
+  it('handles an empty order as all zeroes', () => {
+    expect(allocateOrderFee([])).toEqual({
+      base: 0,
+      processingFee: 0,
+      buyerTotal: 0,
+      lines: [],
+    });
+  });
+
+  it('reprices correctly when a line is removed (the caller passes the survivors)', () => {
+    // Survivor is R200@9% alone → R18. The removed line's fee is not retained.
+    const afterRemoval = allocateOrderFee([line(R(200), 900)]);
+    expect(afterRemoval.processingFee).toBe(R(18));
+    expect(afterRemoval.lines).toEqual([
+      { base: R(200), fee: R(18), buyerTotal: R(218) },
+    ]);
+  });
+
+  it('rejects negative amounts and invalid rates instead of allocating silently wrong money', () => {
+    expect(() => allocateOrderFee([line(-100, 800)])).toThrow(/listingPrice/);
+    expect(() => allocateOrderFee([line(R(100), 7.5)])).toThrow(/rateBps/);
   });
 });

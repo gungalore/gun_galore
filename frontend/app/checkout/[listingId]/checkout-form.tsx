@@ -893,9 +893,10 @@ export function CheckoutForm({
   }
 
   // ─── Fee preview ──────────────────────────────────────────────────
-  // Operator 2026-10: the listing price is the seller's raw ask. The buyer
-  // pays ONE Platform Fee, calculated LAST on (item + delivery). Marketplace
-  // fees are marginal 10/9/8/7; auctions are a flat 5% buyer share.
+  // The listing price is the seller's raw ask. The buyer pays ONE Platform
+  // Fee, calculated LAST on (item + delivery). Marketplace fees use the
+  // listing's category rate (7/8/9%) with the 7% high-value tail; auctions
+  // keep their flat 5% buyer share.
   // The actual numbers are re-computed server-side on Pay; this is display.
   //
   // ⚠️ THE MATHS LIVES IN lib/platform-fee.ts NOW, NOT HERE. It was copied
@@ -918,10 +919,12 @@ export function CheckoutForm({
     const handling = 0;
     const delivery = shipping + handling;
     // Auctions: 5% of (hammer + delivery), floored at R10 and capped at the
-    // base. Marketplace: marginal bands on (item + delivery), floored at R10.
+    // base. Marketplace: category rate on (item + delivery), with 7% on the
+    // portion above R75,000 and one R10 floor.
     const platform = platformFeeForCents(
       item + delivery,
       listing.listingType === 'AUCTION',
+      listing.category?.slug,
     );
     return {
       listing: item,
@@ -1051,14 +1054,14 @@ export function CheckoutForm({
 
   return (
     <>
-      <div className="lg:grid lg:grid-cols-[1fr_360px] lg:gap-8 lg:items-start">
+      <div className="gg-fg-checkout-grid lg:grid lg:grid-cols-[1fr_360px] lg:gap-8 lg:items-start">
         {/* LEFT — the review column: how it arrives, when, where, quantity,
             consents, payment and the optional delivery note. */}
-        <div className="min-w-0 space-y-6">
+        <div className="gg-fg-checkout-col min-w-0 space-y-6">
       {error && (
         <div
-          className="px-4 py-3 rounded-[6px] text-sm"
-          style={{ background: 'var(--red-wash)', border: '0.5px solid var(--red)', color: 'var(--red)' }}
+          role="alert"
+          className="gg-fg-banner gg-fg-banner--danger px-4 py-3 text-sm"
         >
           {error}
         </div>
@@ -1069,13 +1072,7 @@ export function CheckoutForm({
           unpaid gateway attempt on it. Resume is primary; Start again is only
           accepted once the payment window has lapsed. */}
       {unpaidAttempt && (
-        <div
-          className="rounded-[8px] p-4"
-          style={{
-            background: 'var(--bg-card)',
-            border: '1.5px solid var(--action-option-edge)',
-          }}
-        >
+        <div className="gg-fg-banner gg-fg-banner--accent p-4">
           <p
             className="text-sm"
             style={{ color: 'var(--text-primary)', fontWeight: 600 }}
@@ -1092,12 +1089,7 @@ export function CheckoutForm({
           <div className="flex flex-wrap gap-2 mt-3">
             <a
               href={`/checkout/resume/${unpaidAttempt}`}
-              className="px-4 py-2 rounded-[6px] text-sm font-medium"
-              style={{
-                background: 'var(--action-primary-bg)',
-                color: '#fff',
-                textDecoration: 'none',
-              }}
+              className="fg-button gg-fg-sm"
             >
               Resume payment
             </a>
@@ -1105,14 +1097,7 @@ export function CheckoutForm({
               type="button"
               onClick={() => void abandonUnpaidAttempt()}
               disabled={abandoningAttempt}
-              className="px-4 py-2 rounded-[6px] text-sm"
-              style={{
-                background: 'transparent',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--border-visible)',
-                cursor: abandoningAttempt ? 'not-allowed' : 'pointer',
-                opacity: abandoningAttempt ? 0.6 : 1,
-              }}
+              className="fg-button fg-button--quiet gg-fg-sm"
             >
               {abandoningAttempt ? 'Releasing…' : 'Start again'}
             </button>
@@ -1133,14 +1118,14 @@ export function CheckoutForm({
           <div
             role="timer"
             aria-live="polite"
-            className="flex items-center gap-3 rounded-[6px] px-3 py-2"
+            className="gg-fg-hold flex items-center gap-3 px-4 py-3"
             style={{
               background:
                 holdExpired || holdError ? 'var(--red-wash)' : 'var(--bg-card)',
-              border: `1px solid ${
+              border: `1.5px solid ${
                 holdExpired || holdError
                   ? 'var(--red)'
-                  : 'var(--border-visible)'
+                  : 'var(--border)'
               }`,
             }}
           >
@@ -1219,15 +1204,7 @@ export function CheckoutForm({
           paid, we share contact details so both parties can coordinate a
           pickup time; payment is held until the buyer confirms collection. */}
       {isCollection && (
-        <div
-          className="rounded-[8px] p-4 text-sm space-y-2"
-          style={{
-            background: 'var(--action-option-selected-bg)',
-            border: '1.5px solid var(--action-option-selected-edge)',
-            color: 'var(--text-primary)',
-            lineHeight: 1.55,
-          }}
-        >
+        <div className="gg-fg-banner gg-fg-banner--selected p-4 text-sm space-y-2">
           <p
             className="text-xs"
             style={{ color: 'var(--text-tertiary)', fontWeight: 600 }}
@@ -1350,9 +1327,7 @@ export function CheckoutForm({
           summary and the payload. */}
       {usesDeliveryPicker && (
         <div>
-          <p className="text-sm mb-2" style={{ color: 'var(--text-secondary)' }}>
-            Delivery date &amp; time
-          </p>
+          <p className="gg-fg-label text-sm mb-2">Delivery date &amp; time</p>
           <DeliveryOptionsPicker
             listingId={listing.id}
             deliveryAddress={pickerAddress}
@@ -1388,12 +1363,7 @@ export function CheckoutForm({
           the sellable stock; the backend re-checks the counter on Pay. */}
       {listing.trackInventory && maxQty > 1 && (
         <div>
-          <p
-            className="text-sm mb-2"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            Quantity
-          </p>
+          <p className="gg-fg-label text-sm mb-2">Quantity</p>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -1480,9 +1450,7 @@ export function CheckoutForm({
           half-typed draft. */}
       {usesDeliveryPicker && (
         <div>
-          <p className="text-sm mb-2" style={{ color: 'var(--text-secondary)' }}>
-            Delivery instructions
-          </p>
+          <p className="gg-fg-label text-sm mb-2">Delivery instructions</p>
           <label className="flex items-start gap-2 cursor-pointer">
             <input
               type="checkbox"
@@ -1543,26 +1511,7 @@ export function CheckoutForm({
                     !instructionDraft.trim() ||
                     instructionDraft.trim() === savedInstructions
                   }
-                  className="px-3 py-1.5 rounded-[6px] text-xs flex-shrink-0"
-                  style={{
-                    background:
-                      !instructionDraft.trim() ||
-                      instructionDraft.trim() === savedInstructions
-                        ? 'var(--bg-inset)'
-                        : 'var(--action-secondary-bg)',
-                    color:
-                      !instructionDraft.trim() ||
-                      instructionDraft.trim() === savedInstructions
-                        ? 'var(--text-tertiary)'
-                        : 'var(--action-secondary-ink)',
-                    border: 'none',
-                    fontWeight: 500,
-                    cursor:
-                      !instructionDraft.trim() ||
-                      instructionDraft.trim() === savedInstructions
-                        ? 'not-allowed'
-                        : 'pointer',
-                  }}
+                  className="fg-button fg-button--secondary gg-fg-sm flex-shrink-0"
                 >
                   {savedInstructions ? 'Update note' : 'Save note'}
                 </button>
@@ -1614,16 +1563,7 @@ export function CheckoutForm({
           so this is the visible half of that gate. `next` brings the buyer back
           to this exact checkout. */}
       {meLoaded && me && (me.phoneVerified === false || me.emailVerifiedAt === null) && (
-        <div
-          className="rounded-[6px] p-4 space-y-2"
-          style={{
-            background: 'var(--bg-inset)',
-            border: '0.5px solid var(--red)',
-            color: 'var(--text-secondary)',
-            fontSize: 14,
-            lineHeight: 1.5,
-          }}
-        >
+        <div className="gg-fg-banner gg-fg-banner--danger p-4 space-y-2 text-sm">
           <p style={{ fontWeight: 500, color: 'var(--text-primary)' }}>
             Verify your contact details to continue
           </p>
@@ -1661,16 +1601,7 @@ export function CheckoutForm({
           token endpoint — phone capture stays Clerk-only for
           security. */}
       {meLoaded && me && !me.phone && actionToken && (
-        <div
-          className="rounded-[6px] p-4"
-          style={{
-            background: 'var(--bg-inset)',
-            border: '0.5px solid var(--red)',
-            color: 'var(--text-secondary)',
-            fontSize: 14,
-            lineHeight: 1.5,
-          }}
-        >
+        <div className="gg-fg-banner gg-fg-banner--danger p-4 text-sm">
           We need a phone number on file before checkout. Please{' '}
           <a
             href={`/sign-in?redirect_url=/checkout/${listing.id}`}
@@ -1685,7 +1616,7 @@ export function CheckoutForm({
 
         {/* RIGHT — sticky order summary + the single primary action. Hidden on
             phones, where the fixed bar below carries the same CTA state. */}
-        <div className="hidden lg:block lg:sticky lg:top-20 min-w-0 mt-8 lg:mt-0">
+        <div className="gg-fg-summary hidden lg:block lg:sticky lg:top-20 min-w-0 mt-8 lg:mt-0">
           <CheckoutSummary
             item={{
               imageUrl:
@@ -1732,12 +1663,8 @@ export function CheckoutForm({
           so the PWA tab bar is not rendered here and the bar sits flush at the
           bottom with safe-area padding — same pattern as the cart bar. */}
       <div
-        className="fixed inset-x-0 bottom-0 z-50 lg:hidden"
-        style={{
-          background: 'var(--bg-deep)',
-          borderTop: '1px solid var(--border)',
-          paddingBottom: 'env(safe-area-inset-bottom)',
-        }}
+        className="gg-fg-mobilebar fixed inset-x-0 bottom-0 z-50 lg:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="max-w-[var(--page-max)] mx-auto px-4 py-3 flex items-center gap-3">
           <div className="min-w-0 flex-shrink-0">
@@ -1826,13 +1753,7 @@ function BuyerPhoneCapture({
   }
 
   return (
-    <div
-      className="rounded-[6px] p-4"
-      style={{
-        background: 'var(--bg-inset)',
-        border: '0.5px solid var(--border)',
-      }}
-    >
+    <div className="gg-fg-banner gg-fg-banner--quiet p-4">
       <p
         className="text-xs uppercase mb-1"
         style={{
@@ -1874,14 +1795,7 @@ function BuyerPhoneCapture({
           type="button"
           onClick={save}
           disabled={!valid || saving}
-          className="px-4 py-2 rounded-[6px] text-sm"
-          style={{
-            background: !valid || saving ? 'var(--bg-card)' : 'var(--action-primary-bg)',
-            color: !valid || saving ? 'var(--text-tertiary)' : '#fff',
-            border: 'none',
-            cursor: !valid || saving ? 'not-allowed' : 'pointer',
-            fontWeight: 500,
-          }}
+          className="fg-button gg-fg-sm"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>
@@ -1908,15 +1822,7 @@ function CollectionPapersAck({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <div
-      className="rounded-[6px] p-4 text-sm space-y-3"
-      style={{
-        background: 'var(--red-wash)',
-        border: '0.5px solid var(--red)',
-        color: 'var(--text-primary)',
-        lineHeight: 1.55,
-      }}
-    >
+    <div className="gg-fg-banner gg-fg-banner--danger p-4 text-sm space-y-3">
       <p
         className="text-xs uppercase"
         style={{

@@ -40,7 +40,9 @@ export function settledOfferAmount(offer: {
 }
 
 /** Units on an offer; pre-quantity rows (and malformed values) are one item. */
-function offerQuantity(quantity: number | null | undefined): number {
+export function settledOfferQuantity(
+  quantity: number | null | undefined,
+): number {
   return quantity != null && Number.isFinite(quantity) && quantity >= 1
     ? Math.floor(quantity)
     : 1;
@@ -59,7 +61,7 @@ export function settledOfferTotal(offer: {
   counterAmount?: number | null;
   quantity?: number | null;
 }): number {
-  return settledOfferAmount(offer) * offerQuantity(offer.quantity);
+  return settledOfferAmount(offer) * settledOfferQuantity(offer.quantity);
 }
 
 /**

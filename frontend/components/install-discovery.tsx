@@ -1,7 +1,10 @@
 'use client';
 
-// INSTALL DISCOVERY IN THE BROWSER SITE — the two quiet "Get the app" entries
-// added in the PWA redesign (Phase 3).
+// INSTALL DISCOVERY IN THE BROWSER SITE — the quiet "Get the app" entries
+// added in the PWA redesign (Phase 3), plus the Menu-sheet action added by the
+// browser-site audit (Phase 2 P0): the single-button Menu replaces the five-tab
+// bar and the passive install strip on browser mobile, so the install entry
+// moved inside the Menu (InstallMenuAction).
 //
 // The footer CTA and the install popup already exist; a member browsing the
 // desktop site had no other place to find the app. These two entries sit where
@@ -102,6 +105,65 @@ export function InstallToolsRailButton() {
         </span>
       </button>
     </span>
+  );
+}
+
+/**
+ * Compact "Get the app" row for the single-button Menu sheet (browser mobile;
+ * self-hides in the installed app, where useInstallAction().visible is false).
+ * The click path is the same tracked flow as every other install entry
+ * (surface 'nav'); `onActivate` lets the sheet close itself first.
+ */
+export function InstallMenuAction({ onActivate }: { onActivate?: () => void }) {
+  const { visible, install } = useInstallAction('nav');
+  if (!visible) return null;
+
+  return (
+    <button
+      type="button"
+      className="pwa-menu-account pwa-menu-install gg-press app-chrome"
+      onClick={() => {
+        onActivate?.();
+        void install();
+      }}
+    >
+      <span className="pwa-menu-install-icon" aria-hidden="true">
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+          <path d="M11 18.5h2" />
+          <path d="M12 6v7m0 0-2.5-2.5M12 13l2.5-2.5" />
+        </svg>
+      </span>
+      <span className="pwa-menu-account-copy">
+        <span className="pwa-menu-account-name">Get the app</span>
+        <span className="pwa-menu-account-sub">
+          Home-screen icon · faster launches
+        </span>
+      </span>
+      <span className="pwa-menu-account-chevron" aria-hidden="true">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </span>
+    </button>
   );
 }
 

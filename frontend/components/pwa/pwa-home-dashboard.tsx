@@ -132,9 +132,18 @@ export function PwaHomeDashboard() {
     <section className="pwa-home-dashboard" aria-labelledby="pwa-home-heading">
       <div className="pwa-home-head">
         <p className="fg-eyebrow">ALL Outdoor app</p>
-        <h1 id="pwa-home-heading" className="fg-page-title fg-page-title--compact pwa-home-title">
+        {/* Not an <h1>: this component is also present (display:none) in browser
+            HTML, where the page already owns a real h1. The ARIA role gives the
+            installed app a proper top-level heading without duplicating h1 in
+            the browser document/accessibility tree. */}
+        <p
+          id="pwa-home-heading"
+          role="heading"
+          aria-level={1}
+          className="fg-page-title fg-page-title--compact pwa-home-title"
+        >
           {isLoaded && isSignedIn && displayName ? `Good to see you, ${displayName}.` : 'What are you looking for?'}
-        </h1>
+        </p>
         <p className="pwa-home-lead">Browse the marketplace, manage your sales and keep up with messages from one place.</p>
       </div>
 

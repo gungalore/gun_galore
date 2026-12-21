@@ -354,6 +354,14 @@ export function cartItemsFromOrder(
       isFirearm,
       shippingMethods,
       quantity: Math.max(1, line.quantity ?? 1),
+      ...(prev?.categorySlug ? { categorySlug: prev.categorySlug } : {}),
+      // Accepted-offer metadata is NEVER inferred from an order/payment row:
+      // carry it only from the exact previous cart line. The server resolves
+      // the real offer again from offerId when a new order is created.
+      ...(prev?.offerId ? { offerId: prev.offerId } : {}),
+      ...(prev?.offerExpiresAt
+        ? { offerExpiresAt: prev.offerExpiresAt }
+        : {}),
       ...(prev?.listingType ? { listingType: prev.listingType } : {}),
       ...(prev?.collectionOnly !== undefined
         ? { collectionOnly: prev.collectionOnly }

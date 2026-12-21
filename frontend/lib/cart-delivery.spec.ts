@@ -305,6 +305,32 @@ describe('the checkout payload sent to POST /orders/checkout', () => {
     expect(lines[1].quantity).toBe(3);
   });
 
+  it('sends offerId only for an accepted-offer line and keeps its locked quantity', () => {
+    const offerLine = goods({
+      listingId: 'l-offer',
+      price: 80_000,
+      quantity: 2,
+      offerId: 'offer-1',
+      offerExpiresAt: '2026-12-18T14:00:00.000Z',
+    });
+    const groups = groupCartBySellerAndClass([
+      goods({ listingId: 'l-ordinary' }),
+      offerLine,
+    ]);
+    const lines = buildCartCheckoutLines(groups, {
+      quoteForGroup: () => null,
+      chosenQuotes: {},
+    });
+    expect(lines).toHaveLength(2);
+    const ordinary = lines.find((line) => line.listingId === 'l-ordinary')!;
+    const accepted = lines.find((line) => line.listingId === 'l-offer')!;
+    expect(ordinary.offerId).toBeUndefined();
+    expect(ordinary.quantity).toBeUndefined();
+    expect(accepted.offerId).toBe('offer-1');
+    expect(accepted.quantity).toBe(2);
+    expect(accepted.shippingMethod).toBe('COURIER');
+  });
+
   it('sends consents for the two Private rails and nothing for Dealer Stock', () => {
     const dealer = buildCartCheckoutLines(
       groupCartBySellerAndClass([firearm()]),

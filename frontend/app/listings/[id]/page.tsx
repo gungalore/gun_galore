@@ -199,6 +199,7 @@ export default async function ListingDetailPage({
           isFirearm: listing.isFirearm,
           shippingMethods: listing.shippingMethods,
           listingType: listing.listingType,
+          categorySlug: listing.category?.slug,
           collectionOnly:
             listing.collectionOnly ??
             (listing.shippingMethods ?? []).includes('COLLECTION'),

@@ -54,10 +54,11 @@ interface ProfileMe {
 }
 
 // ─── What the buyer pays on an accepted offer ────────────────────────────
-// Operator 2026-10: an offer on a Marketplace listing uses the marketplace
-// Platform Fee (marginal 10/9/8/7 on item + delivery, buyer-paid). An offer
-// accepted on an auction uses the flat 5% buyer share. The seller keeps the
-// agreed price on a Marketplace listing, or pays 5% of it on an auction.
+// An offer accepted on a Marketplace listing uses that listing category's
+// buyer-paid Platform Fee (7/8/9%, with 7% on the portion above R75,000 and
+// one R10 floor). An offer accepted on an auction keeps the flat 5% buyer
+// share. The seller keeps the agreed price on Marketplace, or pays 5% on an
+// auction.
 //
 // Presentation only; the amount actually charged is recomputed server-side on
 // POST /transactions.
@@ -79,6 +80,7 @@ export function OfferCheckoutForm({
   isFirearm,
   shippingMethods,
   listingType,
+  categorySlug,
   dealerName,
   dealerLocation,
   actionToken = null,
@@ -93,6 +95,8 @@ export function OfferCheckoutForm({
   /** The seller's offered hand-over routes (firearms: dealer/private). */
   shippingMethods?: ShippingMethod[];
   listingType: ListingType;
+  /** Top-level or leaf category slug from the accepted offer's listing. */
+  categorySlug?: string | null;
   dealerName?: string | null;
   dealerLocation?: string | null;
   /**
@@ -443,6 +447,7 @@ export function OfferCheckoutForm({
   const feeOnAgreedPrice = platformFeeForCents(
     settledTotal,
     listingType === 'AUCTION',
+    categorySlug,
   );
   const knownTotal = isCourier ? null : settledTotal + feeOnAgreedPrice;
 
@@ -571,8 +576,8 @@ export function OfferCheckoutForm({
     <div className="space-y-6">
       {error && (
         <div
-          className="px-4 py-3 rounded-[6px] text-sm"
-          style={{ background: 'var(--red-wash)', border: '0.5px solid var(--red)', color: 'var(--red)' }}
+          role="alert"
+          className="gg-fg-banner gg-fg-banner--danger px-4 py-3 text-sm"
         >
           {error}
         </div>
@@ -587,13 +592,7 @@ export function OfferCheckoutForm({
           so a signed-out token buyer cannot call it. Resume is the only
           truthful action available to both credentials. */}
       {unpaidAttempt && (
-        <div
-          className="rounded-[8px] p-4"
-          style={{
-            background: 'var(--bg-card)',
-            border: '1.5px solid var(--action-option-edge)',
-          }}
-        >
+        <div className="gg-fg-banner gg-fg-banner--accent p-4">
           <p
             className="text-sm"
             style={{ color: 'var(--text-primary)', fontWeight: 600 }}
@@ -609,12 +608,7 @@ export function OfferCheckoutForm({
           </p>
           <a
             href={`/checkout/resume/${unpaidAttempt}`}
-            className="inline-block mt-3 px-4 py-2 rounded-[6px] text-sm font-medium"
-            style={{
-              background: 'var(--action-primary-bg)',
-              color: '#fff',
-              textDecoration: 'none',
-            }}
+            className="fg-button gg-fg-sm mt-3"
           >
             Resume payment
           </a>
@@ -632,7 +626,7 @@ export function OfferCheckoutForm({
 
       {method === 'COURIER' && (
         <div className="space-y-3">
-          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Delivery address</p>
+          <p className="gg-fg-label text-sm">Delivery address</p>
           {(actionToken ? !profileLoaded : !addressBookLoaded) &&
           !hasDeliveryAddress ? (
             <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
@@ -656,9 +650,7 @@ export function OfferCheckoutForm({
               never asked to choose a carrier, and the same component serves
               both checkouts, so the two cannot drift. */}
           <div className="pt-1">
-            <p className="text-sm mb-2" style={{ color: 'var(--text-secondary)' }}>
-              Delivery date &amp; time
-            </p>
+            <p className="gg-fg-label text-sm mb-2">Delivery date &amp; time</p>
             <DeliveryOptionsPicker
               listingId={listingId}
               deliveryAddress={pickerAddress}
@@ -713,23 +705,8 @@ export function OfferCheckoutForm({
           itemised as a row of its own. Shipping (and therefore
           the exact fee) is only priced server-side at payment, so those rows
           say so rather than show a number we'd have to guess at. */}
-      <div
-        className="rounded-[8px] p-4"
-        style={{
-          background: 'var(--bg-inset)',
-          border: '0.5px solid var(--border)',
-        }}
-      >
-        <p
-          className="text-xs uppercase mb-3"
-          style={{
-            color: 'var(--text-tertiary)',
-            letterSpacing: '0.08em',
-            fontWeight: 500,
-          }}
-        >
-          What you&apos;ll pay
-        </p>
+      <div className="fg-card fg-card--compact gg-fg-offer-total p-4">
+        <p className="fg-section-title text-base mb-3">What you&apos;ll pay</p>
         <SummaryLine label="Agreed price" value={formatPrice(settledTotal)} />
         {quantity > 1 && (
           <p className="text-xs mb-1" style={{ color: 'var(--text-tertiary)' }}>
@@ -827,14 +804,7 @@ export function OfferCheckoutForm({
         type="button"
         onClick={handleProceed}
         disabled={submitting || !isReady()}
-        className="w-full py-3 rounded-[6px] text-sm"
-        style={{
-          background: submitting || !isReady() ? 'var(--bg-inset)' : 'var(--action-primary-bg)',
-          color: submitting || !isReady() ? 'var(--text-tertiary)' : '#fff',
-          fontWeight: 500,
-          cursor: submitting || !isReady() ? 'not-allowed' : 'pointer',
-          border: 'none',
-        }}
+        className="fg-button gg-fg-offer-cta w-full py-3 text-sm"
       >
         {/* Only claim a figure we can stand behind. On a courier route the
             shipping leg (and the fee charged on it) isn't priced until the

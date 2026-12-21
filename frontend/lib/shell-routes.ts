@@ -53,11 +53,12 @@ export function isTabRoute(pathname: string | null): boolean {
 }
 
 /**
- * Installed-PWA menu launcher eligibility (Phase 1, single-button PWA nav).
+ * Single-button Menu launcher eligibility — installed PWA (Phase 1, any
+ * width) and browser mobile (<768px, Phase 2 browser-site audit).
  *
- * The launcher replaces the five-tab bar in standalone and opens the full PWA
- * menu. It is an ALLOWLIST of normal destinations — an unknown route gets no
- * launcher (fail closed), never a stray pill over a focused flow.
+ * The launcher replaces the five-tab bar in both and opens the full Menu. It
+ * is an ALLOWLIST of normal destinations — an unknown route gets no launcher
+ * (fail closed), never a stray pill over a focused flow.
  *
  * Deliberately NOT here: /checkout* (money path), /listings/new and
  * /listings/<id>/edit (sell/edit wizards), /transactions*, /kyc, /scan,
@@ -127,10 +128,13 @@ function isListingDetailPath(pathname: string): boolean {
 }
 
 /**
- * True when the installed-PWA menu launcher should show on this route.
- * Unknown routes return false (fail closed). Browser mode ignores this:
- * the launcher's dock is display:none outside standalone and the existing
- * five-tab BottomTabBar is untouched there.
+ * True when the single-button Menu launcher should show on this route.
+ * Unknown routes return false (fail closed). The helper is display-mode
+ * agnostic; the CSS (app/pwa-shell.css) shows the dock in the installed app
+ * at any width and in browser mobile (<768px), and keeps it display:none on
+ * browser desktop. Every route that used to render the five-tab bar is covered
+ * here too (asserted in lib/shell-routes.spec.ts), so hiding the tab bar can
+ * never leave a mobile route with no bottom navigation.
  */
 export function isPwaMenuRoute(pathname: string | null): boolean {
   if (!pathname) return false;

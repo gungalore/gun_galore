@@ -23,6 +23,7 @@ interface TokenOfferListing {
   id: string;
   title: string;
   listingType?: ListingType;
+  category?: { slug: string } | null;
   isFirearm?: boolean;
   shippingMethods?: ShippingMethod[];
   plannedDealerName?: string | null;
@@ -114,6 +115,7 @@ export default async function OfferCheckoutPage({
       isFirearm={offer.listing.isFirearm ?? false}
       shippingMethods={offer.listing.shippingMethods}
       listingType={offer.listing.listingType ?? 'BUY_NOW'}
+      categorySlug={offer.listing.category?.slug}
       dealerName={offer.listing.plannedDealerName}
       dealerLocation={offer.listing.plannedDealerLocation}
       backHref="/my/offers"
@@ -145,8 +147,8 @@ async function TokenOfferCheckout({
   // tell them the link is spent, not that the server said 410.
   if (!payload) {
     return (
-      <main className="max-w-[560px] mx-auto px-4 py-8">
-        <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
+      <main className="gg-fg-offer max-w-[560px] mx-auto px-4 py-8">
+        <p className="gg-fg-lead text-sm" style={{ color: 'var(--text-primary)' }}>
           This payment link is no longer valid — it may have expired or
           already been used.
         </p>
@@ -190,6 +192,7 @@ async function TokenOfferCheckout({
       isFirearm={listing.isFirearm ?? false}
       shippingMethods={listing.shippingMethods}
       listingType={listing.listingType ?? 'BUY_NOW'}
+      categorySlug={listing.category?.slug}
       dealerName={listing.plannedDealerName}
       dealerLocation={listing.plannedDealerLocation}
       actionToken={actionToken}
@@ -214,6 +217,7 @@ function OfferCheckoutView({
   isFirearm,
   shippingMethods,
   listingType,
+  categorySlug,
   dealerName,
   dealerLocation,
   actionToken,
@@ -229,6 +233,7 @@ function OfferCheckoutView({
   isFirearm: boolean;
   shippingMethods?: ShippingMethod[];
   listingType: ListingType;
+  categorySlug?: string | null;
   dealerName?: string | null;
   dealerLocation?: string | null;
   actionToken?: string | null;
@@ -244,10 +249,10 @@ function OfferCheckoutView({
     quantity: safeQuantity,
   });
   return (
-    <main className="max-w-[900px] mx-auto px-4 py-8">
+    <main className="gg-fg-offer max-w-[900px] mx-auto px-4 py-8">
       <Link
         href={backHref}
-        className="text-sm inline-block mb-6"
+        className="gg-fg-back text-sm inline-block mb-6"
         style={{ color: 'var(--text-tertiary)' }}
       >
         ← {backLabel}
@@ -256,7 +261,7 @@ function OfferCheckoutView({
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8">
         {/* Left: checkout form */}
         <div>
-          <h1 className="text-xl font-medium mb-6" style={{ color: 'var(--text-primary)' }}>
+          <h1 className="fg-page-title fg-page-title--compact mb-5" style={{ color: 'var(--text-primary)' }}>
             Complete your purchase
           </h1>
           <OfferCheckoutForm
@@ -267,6 +272,7 @@ function OfferCheckoutView({
             isFirearm={isFirearm}
             shippingMethods={shippingMethods}
             listingType={listingType}
+            categorySlug={categorySlug}
             dealerName={dealerName}
             dealerLocation={dealerLocation}
             actionToken={actionToken}
@@ -274,11 +280,8 @@ function OfferCheckoutView({
         </div>
 
         {/* Right: summary */}
-        <div
-          className="rounded-[8px] p-5 self-start"
-          style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-        >
-          <h2 className="text-sm font-medium mb-3" style={{ color: 'var(--text-primary)' }}>
+        <div className="fg-card fg-card--compact gg-fg-offer-summary p-5 self-start">
+          <h2 className="fg-section-title text-base mb-3" style={{ color: 'var(--text-primary)' }}>
             Order summary
           </h2>
           <Link
@@ -322,8 +325,8 @@ function OfferUnavailable({
   backLabel: string;
 }) {
   return (
-    <main className="max-w-[560px] mx-auto px-4 py-8">
-      <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
+    <main className="gg-fg-offer max-w-[560px] mx-auto px-4 py-8">
+      <p className="gg-fg-lead text-sm" style={{ color: 'var(--text-tertiary)' }}>
         This offer is no longer available for checkout.{' '}
         <Link href={backHref} style={{ color: 'var(--red)' }}>
           {backLabel}
@@ -335,16 +338,8 @@ function OfferUnavailable({
 
 function OfferExpired({ listingId }: { listingId: string }) {
   return (
-    <main className="max-w-[560px] mx-auto px-4 py-8">
-      <div
-        className="rounded-[6px] px-4 py-3 text-sm"
-        style={{
-          background: 'var(--red-wash)',
-          border: '0.5px solid var(--red)',
-          color: 'var(--text-primary)',
-          lineHeight: 1.55,
-        }}
-      >
+    <main className="gg-fg-offer max-w-[560px] mx-auto px-4 py-8">
+      <div className="gg-fg-banner gg-fg-banner--danger px-4 py-4 text-sm">
         <p style={{ color: 'var(--red)', fontWeight: 600, marginBottom: 4 }}>
           Offer expired
         </p>

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { isPwaMenuRoute, isTabRoute } from './shell-routes';
 
-// Installed-PWA single-button navigation (Phase 1). The launcher is an
-// allowlist: normal browsing destinations show it, focused flows and unknown
-// paths do not. These tests pin both directions so a future refactor cannot
-// quietly turn it into a blanket "everything with a shell" check.
-describe('isPwaMenuRoute — installed PWA menu launcher eligibility', () => {
+// Single-button Menu navigation (Phase 1 installed PWA + Phase 2 browser
+// mobile <768px). The launcher is an allowlist: normal browsing destinations
+// show it, focused flows and unknown paths do not. These tests pin both
+// directions so a future refactor cannot quietly turn it into a blanket
+// "everything with a shell" check.
+describe('isPwaMenuRoute — single-button Menu launcher eligibility', () => {
   it('shows on the normal destinations the PWA menu points at', () => {
     for (const path of [
       '/',
@@ -97,12 +98,30 @@ describe('isPwaMenuRoute — installed PWA menu launcher eligibility', () => {
     }
   });
 
-  it('keeps the browser tab-bar allowlist unchanged', () => {
+  it('keeps the legacy tab-bar allowlist function intact', () => {
     expect(isTabRoute('/')).toBe(true);
     expect(isTabRoute('/my/orders')).toBe(true);
     expect(isTabRoute('/category/camping')).toBe(true);
     expect(isTabRoute('/cart')).toBe(false);
     expect(isTabRoute('/checkout/listing-1')).toBe(false);
     expect(isTabRoute('/some-unknown-page')).toBe(false);
+  });
+
+  it('covers every tab route, so retiring the five-tab bar never strands a route', () => {
+    // Phase 2: the five-tab bar is CSS-hidden on browser mobile; every route
+    // that used to show it must now show the single-button Menu instead.
+    for (const path of [
+      '/',
+      '/wishlist',
+      '/my/orders',
+      '/account',
+      '/community',
+      '/messages',
+      '/category/camping',
+      '/orders/order-123',
+    ]) {
+      expect(isTabRoute(path), path).toBe(true);
+      expect(isPwaMenuRoute(path), path).toBe(true);
+    }
   });
 });

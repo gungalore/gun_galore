@@ -19,8 +19,15 @@ import { MotivationCreatorLink } from './motivation-creator-link';
 import { InstallToolsRailButton } from './install-discovery';
 
 /**
- * The quiet member-tools rail under the top nav — mounted once in
- * components/shell/app-shell.tsx.
+ * The quiet member-tools rail under the top nav.
+ *
+ * ⚠️ NO LONGER MOUNTED (browser-site audit, Phase 2 P1). AppShell stopped
+ * rendering it — the always-on second full-width row is consolidated into the
+ * Account menu, the hero and the footer. The component and its spec are kept
+ * for reference; the CSS hooks in globals.css are now inert. If it is ever
+ * re-mounted, app/pwa-shell.css hides it on browser mobile (the Menu is the
+ * only navigation band there) and [data-shop-scope] still gates fine print /
+ * checkout / standalone.
  *
  * It is intentionally secondary navigation: no accent fills, glow or sticky
  * promotion. Signed in, it pairs the Armory disclosure with a direct

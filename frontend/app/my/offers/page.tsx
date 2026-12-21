@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Offer } from '@/lib/types';
 import { formatPrice } from '@/lib/utils';
 import { OfferPriceLine } from '@/components/offer-price-line';
+import { AcceptedOfferCartButton } from '@/components/accepted-offer-cart-button';
 import { settledOfferTotal } from '@/lib/offer-checkout';
 import OfferActions from './offer-actions';
 import { PageReveal } from '@/components/page-reveal';
@@ -36,29 +37,29 @@ export default async function MyOffersPage() {
   const closed = offers.filter((o) => !['PENDING', 'COUNTERED', 'ACCEPTED'].includes(o.status));
 
   return (
-    <main className="max-w-[760px] mx-auto px-4 py-8">
+    <main className="fg-member max-w-[760px] mx-auto px-4 py-8">
       <PageReveal variant="slide-up">
-      <h1 data-reveal className="text-xl font-medium mb-6" style={{ color: 'var(--text-primary)' }}>
+      <h1 data-reveal className="fg-page-title fg-page-title--compact mb-6" style={{ color: 'var(--text-primary)' }}>
         My Offers
       </h1>
 
       {active.length === 0 && closed.length === 0 && (
         <div
           data-reveal
-          className="rounded-[8px] py-12 px-6 text-center"
+          className="fg-m-state rounded-[8px] py-12 px-6 text-center"
           style={{
             background: 'var(--bg-card)',
             border: '0.5px dashed var(--border)',
           }}
         >
           <p
-            className="text-base mb-2"
+            className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
             No offers yet
           </p>
           <p
-            className="text-sm mb-5"
+            className="fg-m-state-body text-sm mb-5"
             style={{ color: 'var(--text-tertiary)' }}
           >
             Offers let you name your own price on a Buy Now or auction
@@ -73,7 +74,7 @@ export default async function MyOffersPage() {
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Link
               href="/?listingType=BUY_NOW"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button"
               style={{
                 background: 'var(--action-primary-bg)',
                 color: '#fff',
@@ -85,7 +86,7 @@ export default async function MyOffersPage() {
             </Link>
             <Link
               href="/?listingType=AUCTION"
-              className="inline-block py-2.5 px-5 rounded-[6px] text-sm"
+              className="fg-button fg-button--secondary"
               style={{
                 background: 'var(--bg-inset)',
                 color: 'var(--text-primary)',
@@ -101,7 +102,7 @@ export default async function MyOffersPage() {
 
       {active.length > 0 && (
         <section data-reveal className="mb-8">
-          <h2 className="text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
+          <h2 className="fg-m-card-title text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
             Active
           </h2>
           <div className="space-y-3">
@@ -112,7 +113,7 @@ export default async function MyOffersPage() {
 
       {closed.length > 0 && (
         <section data-reveal>
-          <h2 className="text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
+          <h2 className="fg-m-card-title text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
             Closed
           </h2>
           <div className="space-y-3">
@@ -138,12 +139,12 @@ function OfferCard({ offer }: { offer: Offer }) {
 
   return (
     <div
-      className="rounded-[8px] p-4"
+      className="fg-m-card rounded-[8px] p-4"
       style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
     >
       <div className="flex items-center justify-between mb-3">
         <span
-          className="text-[10px] uppercase px-2 py-0.5 rounded-full"
+          className="fg-m-pill"
           style={{
             background: isActive
               ? 'var(--success-wash)'
@@ -158,7 +159,7 @@ function OfferCard({ offer }: { offer: Offer }) {
         >
           {isActive ? 'Active' : 'Closed'}
         </span>
-        <span className="text-xs" style={{ color: st.color }}>
+        <span className="fg-m-pill" style={{ color: st.color }}>
           {st.label}
         </span>
       </div>
@@ -229,11 +230,14 @@ function OfferCard({ offer }: { offer: Offer }) {
           <ExpiryCountdown expiresAt={offer.expiresAt} />
           <a
             href={`/checkout/offer/${offer.id}`}
-            className="block w-full py-2.5 rounded-[6px] text-sm text-center"
+            className="fg-button w-full"
             style={{ background: 'var(--action-primary-bg)', color: '#fff', fontWeight: 500, textDecoration: 'none' }}
           >
             Complete Checkout — {formatPrice(settled)}
           </a>
+          {offer.listing.listingType === 'BUY_NOW' && (
+            <AcceptedOfferCartButton offer={offer} />
+          )}
         </div>
       )}
 
@@ -264,7 +268,7 @@ function ExpiryCountdown({
   if (ms <= 0) {
     return (
       <p
-        className="text-xs mb-2 px-2 py-1 rounded"
+        className="fg-m-chip text-xs mb-2 px-2 py-1 rounded"
         style={{
           background: 'var(--red-wash)',
           border: '0.5px solid var(--red)',
@@ -292,7 +296,7 @@ function ExpiryCountdown({
       : "if you don't pay in time, the offer expires and the listing goes back on sale.";
   return (
     <p
-      className="text-xs mb-2 px-2 py-1 rounded"
+      className="fg-m-chip text-xs mb-2 px-2 py-1 rounded"
       style={{
         background: tone.bg,
         border: `0.5px solid ${tone.border}`,

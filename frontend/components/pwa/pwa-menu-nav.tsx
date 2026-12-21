@@ -1,17 +1,18 @@
 'use client';
 
-// Installed-PWA navigation — Phase 1 (single-button PWA chrome).
+// Single-button bottom navigation — Phase 1 (installed PWA) + Phase 2
+// (browser-site audit: browser mobile <768px uses the same Menu).
 //
-// In standalone the five-tab bar is removed and replaced by ONE centred
-// "Menu" pill at the bottom of the shell (an in-flow flex sibling, not an
-// overlay). It opens a bottom sheet with the primary destinations, compact
-// shortcuts, the account row and the feedback entry points.
+// The five-tab bar is replaced by ONE centred "Menu" pill that opens a bottom
+// sheet with the primary destinations, compact shortcuts, the account row, an
+// install action and the feedback entry points.
 //
-// ⚠️ Standalone only. The dock is `display:none` outside
-// `html[data-standalone='true']` (app/pwa-shell.css), so browser mobile keeps
-// the existing five-tab BottomTabBar and browser desktop keeps its public nav.
-// The markup is identical in both modes — no display-mode branch — which is
-// what keeps the server HTML mode-independent.
+// ⚠️ Standalone at ANY width gets the in-flow flex dock (Phase 1, unchanged).
+// Browser MOBILE (<768px) gets the same pill as a fixed bottom dock with body
+// reservation (app/pwa-shell.css). Browser desktop keeps its public nav — the
+// dock stays `display:none` there. No display-mode JS branch renders different
+// markup, so the server HTML stays mode-independent; the dock is always in the
+// DOM on eligible routes and CSS decides whether it is shown.
 //
 // ⚠️ Route eligibility is an ALLOWLIST (isPwaMenuRoute in lib/shell-routes):
 // normal destinations get the launcher, focused flows (checkout, sell/edit,
@@ -41,6 +42,7 @@ import { useCart } from '@/lib/cart-store';
 import { useWishlist } from '@/lib/use-wishlist';
 import { useBugReport } from '@/components/bug-report/bug-report-context';
 import { useScrollToTop } from '@/components/shell/shell-scroll';
+import { InstallMenuAction } from '@/components/install-discovery';
 
 /** Fixed id: the app is a singleton and aria-controls needs a stable target. */
 const SHEET_ID = 'pwa-menu-sheet';
@@ -642,6 +644,11 @@ function PwaMenuSheet({
             );
           })}
         </div>
+
+        {/* Install lives here now on browser mobile: the passive bottom
+            install strip is hidden wherever the Menu is present, so there is
+            never a second bottom bar. Self-hides when installed/standalone. */}
+        <InstallMenuAction onActivate={onDismiss} />
 
         <div className="pwa-menu-utilities">
           <button type="button" className="pwa-menu-utility" onClick={feedback}>

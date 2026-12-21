@@ -213,9 +213,10 @@ function RootHeader() {
         <ViewModeToggle size="sm" showCommunity />
       </div>
 
-      {/* Standalone hides the whole icon cluster: the PWA menu now owns cart,
-          wishlist, account and category browsing, so ROOT is emblem +
-          search only. Browser mobile keeps the cluster unchanged. */}
+      {/* Standalone (Phase 1) and browser mobile <768px (Phase 2) hide the
+          whole icon cluster: the single-button Menu now owns cart, wishlist,
+          account and category browsing, so ROOT is emblem + search only.
+          Browser desktop keeps the cluster (and its public nav) unchanged. */}
       <span data-standalone-hide style={{ display: 'flex', alignItems: 'center' }}>
         {/* ⚠️ THE WISHLIST HEART IS THE ONE CONTROL THAT GIVES WAY ON A NARROW
             PHONE, AND IT IS WRAPPED SO CSS CAN DROP IT. The three-way pill is
@@ -358,11 +359,13 @@ function SearchRow() {
       <div style={{ flex: 1, minWidth: 0 }}>
         <LiveSearch />
       </div>
-      {/* Categories are a shop destination, not a second search field. The
-          button asks the bottom tab bar's existing category-first sheet to
-          open; that sheet owns the fetch and the member/anon cache, so this
-          adds no request and no new route. The row is only rendered on "/"
-          and "/category/*", both of which carry the tab bar. */}
+      {/* Categories are a shop destination, not a second search field.
+          ⚠️ Phase 2: this shortcut is now hidden on browser mobile and in the
+          installed app (data-standalone-hide) — the single-button Menu owns
+          category browsing there — and the five-tab bar whose Shop sheet it
+          opened is hidden in every mode. Left in place for the desktop-width
+          shell and for compatibility; the row is only rendered on "/" and
+          "/category/*". */}
       <button
         type="button"
         aria-label="Shop by category"

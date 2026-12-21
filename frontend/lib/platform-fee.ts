@@ -1,105 +1,181 @@
 /**
- * THE PLATFORM FEE — one copy in the frontend, and a build gate that keeps it
- * honest against the backend.
+ * THE MARKETPLACE PLATFORM FEE — the browser's copy of the money rules.
  *
- * ⚠️ THIS USED TO EXIST FIVE TIMES. `backend/src/payments/fee.calculator.ts` is
- * the authority (the charge is computed server-side, always), but the browser
- * has to draw the same number before the buyer commits: the listing page shows
- * an effective percentage, both checkout forms show a full total, and the sell
- * form shows the seller what the fee will be. Each of those carried its own
- * copy of the bands: the listing page (`app/listings/[id]/page.tsx`), the Buy
- * Now checkout (`app/checkout/[listingId]/checkout-form.tsx`), the offer
- * checkout (`app/checkout/offer/[offerId]/offer-checkout-form.tsx`), the sell
- * form (`app/listings/new/page.tsx`), and the legal fee table
- * (`app/(legal)/fees/page.tsx` — prose, deliberately left alone).
+ * The seller asks for a price and receives it in full. The buyer pays ONE
+ * Platform Fee on (item subtotal + delivery). The rate comes from the listing's
+ * TOP-LEVEL category; every child inherits its root rate.
  *
- * They agreed on the day they were consolidated, which is exactly the problem:
- * the checkout total is DISPLAY ONLY, so a drifted copy does not throw, does
- * not fail a test, and does not stop the sale — the buyer is simply charged a
- * different total than the one they were shown. That is the single worst class
- * of bug for a marketplace to ship quietly.
+ * ⚠️ `backend/src/payments/fee.calculator.ts` charges the money. This module
+ * draws the preview before the buyer commits. Keep the two schedules and the
+ * arithmetic in step: `scripts/fee-sync.cjs` rejects a build whose constants
+ * disagree, and platform-fee.spec.ts pins the calculated rand figures.
  *
- * Two things now hold it together:
- *
- *   1. One copy in the frontend. Every fee figure on screen comes from here.
- *   2. `scripts/fee-sync.cjs` (wired into `npm run build`) parses
- *      fee.calculator.ts and this file and REFUSES THE BUILD if the bands, the
- *      floor or the auction rate disagree. Same shape as theme-sync.cjs, and
- *      for the same reason: a comment saying "keep these in sync" is not a
- *      mechanism.
- *
- * ⚠️ DO NOT PUT A FEE NUMBER ANYWHERE ELSE, and do not "fix" a mismatch by
- * editing this file to match the screen — the backend is the money. If the
- * schedule changes, change fee.calculator.ts first, then this, and let the gate
- * confirm.
+ * The 2026-12 rate card is 7% / 8% / 9% by category, with the category rate on
+ * the first R75,000 of the order base and 7% on the excess. ONE R10 minimum is
+ * applied to the whole order. Auctions keep their separate flat 5% / 5% split.
  */
 
-/**
- * ZAR cents. Tax-bracket style: each band's `limit` is the WIDTH of the slice,
- * not a cumulative cap, so the marginal rate applies only to the rand inside
- * that slice. Labels are the copy the sell form and the legal page print.
- */
-export const PLATFORM_FEE_BANDS: ReadonlyArray<{
-  limit: number;
-  rate: number;
-  label: string;
-}> = [
-  { limit: 2_500_000, rate: 0.1, label: 'First R25,000 at 10%' },
-  { limit: 2_500_000, rate: 0.09, label: 'R25,001–R50,000 at 9%' },
-  { limit: 2_500_000, rate: 0.08, label: 'R50,001–R75,000 at 8%' },
-  { limit: Infinity, rate: 0.07, label: 'Above R75,000 at 7%' },
-];
+/** Marketplace rate by ROOT category slug, in integer basis points. */
+export const PLATFORM_FEE_RATE_BPS = {
+  'air-rifles': 700,
+  ammo: 900,
+  'cleaning-equipment': 900,
+  firearms: 700,
+  'gun-smithing-parts': 700,
+  optics: 700,
+  'reloading-components': 900,
+  'shooting-accessories': 900,
+  fishing: 800,
+  'camping-outdoor': 800,
+  knives: 800,
+  'self-defence': 800,
+  paintball: 900,
+  'reloading-equipment': 700,
+  overlanding: 700,
+  hunting: 800,
+  'outdoor-clothing-footwear': 900,
+  'archery-bowhunting': 700,
+  'military-collectibles': 800,
+  'border-war-collection': 800,
+  'replicas-and-display-props': 800,
+} as const satisfies Readonly<Record<string, number>>;
 
-/** Floor on the fee, ZAR cents. Never more than the amount it is charged on. */
+export type PlatformFeeCategorySlug = keyof typeof PLATFORM_FEE_RATE_BPS;
+
+/** Standard rate for an unknown/new root and for an all-free-items cart. */
+export const DEFAULT_PLATFORM_FEE_RATE_BPS = 800;
+
+/** Floor on the fee, applied ONCE per order and never above its base. */
 export const MIN_PLATFORM_FEE_CENTS = 1_000;
 
-/**
- * Auctions carry ONE flat 10% platform charge, split evenly: the buyer pays 5%
- * of (hammer + delivery), the seller pays 5% of the hammer.
- */
+/** The high-value tail: category rate first, then 7% above R75,000. */
+export const HIGH_VALUE_THRESHOLD_CENTS = 7_500_000;
+export const HIGH_VALUE_RATE_BPS = 700;
+
+/** Auctions carry ONE flat 10% Platform Fee, split evenly: 5% buyer / 5% seller. */
 export const AUCTION_SPLIT_RATE = 0.05;
 
-/** The banded fee before the R10 floor is applied. */
-export function platformFeeUnflooredCents(baseZarCents: number): number {
-  const base = Math.max(0, Math.round(baseZarCents));
-  if (base === 0) return 0;
-  let fee = 0;
-  let remaining = base;
-  for (const band of PLATFORM_FEE_BANDS) {
-    if (remaining <= 0) break;
-    const chunk = Number.isFinite(band.limit)
-      ? Math.min(remaining, band.limit)
-      : remaining;
-    fee += chunk * band.rate;
-    remaining -= chunk;
+export interface MarketplaceFeeLine {
+  /** Seller's price (or accepted offer price) × quantity, before delivery. */
+  itemSubtotalCents: number;
+  /** Resolved category rate. */
+  rateBps: number;
+}
+
+/** Resolve the Marketplace rate from a root or `root--child` category slug. */
+export function platformFeeRateBpsForCategorySlug(
+  categorySlug: string | null | undefined,
+): number {
+  if (!categorySlug) return DEFAULT_PLATFORM_FEE_RATE_BPS;
+  const normalized = categorySlug.trim().toLowerCase();
+  if (!normalized) return DEFAULT_PLATFORM_FEE_RATE_BPS;
+  const separator = normalized.indexOf('--');
+  const root = separator === -1 ? normalized : normalized.slice(0, separator);
+  const rates: Readonly<Record<string, number>> = PLATFORM_FEE_RATE_BPS;
+  return Object.prototype.hasOwnProperty.call(rates, root)
+    ? rates[root]
+    : DEFAULT_PLATFORM_FEE_RATE_BPS;
+}
+
+const ZERO = BigInt(0);
+const TWO = BigInt(2);
+const TEN_THOUSAND = BigInt(10_000);
+
+function cents(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const rounded = Math.max(0, Math.round(value));
+  if (!Number.isSafeInteger(rounded)) {
+    throw new RangeError('fee calculator: amount must be a safe number of cents');
   }
-  return Math.max(0, Math.round(fee));
+  return rounded;
+}
+
+function assertRateBps(value: number): number {
+  if (!Number.isFinite(value) || !Number.isInteger(value) || value < 0 || value > 10_000) {
+    throw new RangeError(
+      'fee calculator: rateBps must be a whole number of basis points between 0 and 10000',
+    );
+  }
+  return value;
+}
+
+function roundHalfUp(num: bigint, den: bigint): bigint {
+  return (num * TWO + den) / (den * TWO);
 }
 
 /**
- * The banded Platform Fee on a base (item + delivery), floored at R10.
+ * THE MARKETPLACE PLATFORM FEE.
  *
- * The floor is capped at the base itself, so a corrupt row can never charge a
- * fee larger than the thing being sold — the same cap the backend applies.
+ *   item_i = line item subtotal (price × quantity), ZAR cents
+ *   r_i    = that line's category rate, basis points
+ *   r      = Σ(r_i × item_i) / Σ(item_i)   (value-weighted; delivery excluded)
+ *   B      = Σ(item_i) + delivery
+ *   raw    = r × min(B, R75,000) + 7% × max(B − R75,000, 0)
+ *   fee    = 0 when B is 0, else min(B, max(R10, round(raw)))
+ *
+ * `r` stays an exact rational through to the final half-up cent rounding —
+ * never round the blended rate first. Delivery is in the base but is not a
+ * category weight. If every item is free, the fallback is the standard 8%.
  */
-export function platformFeeCents(baseZarCents: number): number {
-  const base = Math.max(0, Math.round(baseZarCents));
+export function marketplacePlatformFeeCents(
+  lines: readonly MarketplaceFeeLine[],
+  deliveryCents = 0,
+): number {
+  const normalized = lines.map((line) => ({
+    itemSubtotalCents: cents(line.itemSubtotalCents),
+    rateBps: assertRateBps(line.rateBps),
+  }));
+  const delivery = cents(deliveryCents);
+
+  let itemTotal = 0;
+  let weightedBpsItemTotal = ZERO;
+  for (const line of normalized) {
+    itemTotal += line.itemSubtotalCents;
+    weightedBpsItemTotal +=
+      BigInt(line.rateBps) * BigInt(line.itemSubtotalCents);
+  }
+
+  const base = itemTotal + delivery;
   if (base === 0) return 0;
-  const unfloored = platformFeeUnflooredCents(base);
-  return unfloored < MIN_PLATFORM_FEE_CENTS
-    ? Math.min(MIN_PLATFORM_FEE_CENTS, base)
-    : unfloored;
+
+  const firstSlice = Math.min(base, HIGH_VALUE_THRESHOLD_CENTS);
+  const excess = Math.max(0, base - HIGH_VALUE_THRESHOLD_CENTS);
+  let rawRounded: bigint;
+  if (itemTotal === 0) {
+    rawRounded = roundHalfUp(
+      BigInt(DEFAULT_PLATFORM_FEE_RATE_BPS) * BigInt(firstSlice) +
+        BigInt(HIGH_VALUE_RATE_BPS) * BigInt(excess),
+      TEN_THOUSAND,
+    );
+  } else {
+    const denominator = BigInt(itemTotal) * TEN_THOUSAND;
+    const numerator =
+      weightedBpsItemTotal * BigInt(firstSlice) +
+      BigInt(HIGH_VALUE_RATE_BPS) * BigInt(excess) * BigInt(itemTotal);
+    rawRounded = roundHalfUp(numerator, denominator);
+  }
+
+  return Math.min(base, Math.max(MIN_PLATFORM_FEE_CENTS, Number(rawRounded)));
 }
 
-/**
- * The buyer's 5% share of an auction's platform charge, floored at R10.
- *
- * ⚠️ THE FLOOR IS CAPPED AT THE BASE, and the checkout preview used to omit
- * that cap: it computed `max(R10, 5%)` while the backend computes
- * `min(R10, base)` when 5% falls below R10. The two only diverge for a base
- * under R10 — a hammer of about R8 with collection — which is why nobody ever
- * saw it, and exactly the sort of "never happens" that ships.
- */
+/** Convenience for one category-rated line (a single checkout/offer/sell preview). */
+export function categoryMarketplaceFeeCents(
+  itemSubtotalCents: number,
+  categorySlug: string | null | undefined,
+  deliveryCents = 0,
+): number {
+  return marketplacePlatformFeeCents(
+    [
+      {
+        itemSubtotalCents,
+        rateBps: platformFeeRateBpsForCategorySlug(categorySlug),
+      },
+    ],
+    deliveryCents,
+  );
+}
+
+/** The buyer's 5% share of an auction's platform charge, floored at R10. */
 export function auctionBuyerFeeCents(baseZarCents: number): number {
   const base = Math.max(0, Math.round(baseZarCents));
   if (base === 0) return 0;
@@ -110,40 +186,36 @@ export function auctionBuyerFeeCents(baseZarCents: number): number {
 }
 
 /**
- * The fee on a base, for whichever sale type. One entry point so a caller does
- * not have to remember which schedule applies.
+ * Single-line preview for either sale type. Auction ignores `categorySlug`;
+ * Marketplace must pass the listing's category slug for an accurate preview.
  */
 export function platformFeeForCents(
   baseZarCents: number,
   isAuction: boolean,
+  categorySlug?: string | null,
 ): number {
   return isAuction
     ? auctionBuyerFeeCents(baseZarCents)
-    : platformFeeCents(baseZarCents);
+    : categoryMarketplaceFeeCents(baseZarCents, categorySlug);
 }
 
-/**
- * Effective rate ON THE ITEM ALONE, in percent — the number beside the price on
- * a listing ("+ 10%"). Delivery is only known at checkout, so this deliberately
- * ignores it; the checkout total is where the real figure appears.
- */
-export function platformFeePctOfItem(priceCents: number): number {
+/** Effective Marketplace rate on an item alone (before delivery is known). */
+export function platformFeePctOfItem(
+  priceCents: number,
+  categorySlug?: string | null,
+): number {
   if (!priceCents || priceCents <= 0) return 0;
-  return (platformFeeCents(priceCents) / priceCents) * 100;
+  return (
+    (categoryMarketplaceFeeCents(priceCents, categorySlug) / priceCents) * 100
+  );
 }
 
-/**
- * What a seller receives on a Marketplace sale: their ask, in full. The fee is the
- * buyer's, charged last on (item + delivery). Kept here so the sell form's
- * "you receive" preview cannot drift from the contract either.
- */
+/** Marketplace seller receives their full ask. */
 export function buyNowPayoutCents(sellerAskCents: number): number {
   return Math.max(0, Math.round(sellerAskCents));
 }
 
-/**
- * What a seller receives on an auction: the hammer less their 5% share.
- */
+/** Auction seller receives the hammer less their 5% share. */
 export function auctionPayoutCents(hammerCents: number): number {
   const hammer = Math.max(0, Math.round(hammerCents));
   return Math.max(0, hammer - Math.round(hammer * AUCTION_SPLIT_RATE));

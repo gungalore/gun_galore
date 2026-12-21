@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, FormEvent } from 'react';
 import { useUser, useAuth, SignInButton } from '../../../lib/auth';
 import { OfferPriceLine } from '@/components/offer-price-line';
+import { AcceptedOfferCartButton } from '@/components/accepted-offer-cart-button';
 import { settledOfferTotal } from '@/lib/offer-checkout';
 import { formatPrice } from '@/lib/utils';
 
@@ -34,7 +35,22 @@ interface MyOffer {
   attemptCount: number;
   expiresAt: string;
   transactionId: string | null;
-  listing: { id: string };
+  listing: {
+    id: string;
+    title: string;
+    listingType?: string | null;
+    isFirearm?: boolean | null;
+    shippingMethods?: string[] | null;
+    collectionOnly?: boolean | null;
+    requiresPapers?: boolean | null;
+    category?: { slug: string } | null;
+    images?: Array<{ url: string; isPrimary?: boolean }>;
+    seller?: {
+      username?: string | null;
+      userId?: string | null;
+      id?: string | null;
+    };
+  };
 }
 
 function rand(cents: number) {
@@ -820,6 +836,9 @@ function ExistingOfferCard({
           >
             Complete checkout — {formatPrice(settledTotal)}
           </a>
+          {offer.listing.listingType === 'BUY_NOW' && (
+            <AcceptedOfferCartButton offer={offer as Parameters<typeof AcceptedOfferCartButton>[0]['offer']} />
+          )}
         </>
       )}
 

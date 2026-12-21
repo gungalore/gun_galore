@@ -472,8 +472,13 @@ export default function RegulatedItemsAnnexPage() {
           full.</strong> On a fixed-price listing the amount the seller
           enters is both the listed price and what the seller receives; the
           buyer pays the Platform Fee on top at checkout, and nothing is
-          deducted from the seller. On an auction the Platform Fee is a flat
-          10%, split 5% buyer / 5% seller, and the buyer pays delivery on top.
+          deducted from the seller. The buyer-paid Marketplace rate is
+          category-based: 7% for firearms and other high-value equipment, 8%
+          for core outdoor gear, and 9% for accessories, consumables and
+          clothing. The category rate applies to the first R75,000 of item plus
+          delivery, then 7% on the portion above R75,000, with one R10 minimum
+          per order. On an auction the Platform Fee is a flat 10%, split 5%
+          buyer / 5% seller, and the buyer pays delivery on top.
         </li>
         <li>
           <strong>No platform shipping fee.</strong> A firearm dealer

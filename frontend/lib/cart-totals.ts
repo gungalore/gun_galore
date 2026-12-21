@@ -1,29 +1,24 @@
 // ────────────────────────────────────────────────────────────────────
-// THE CART'S MONEY — ONE PLATFORM FEE FOR THE WHOLE BASKET.
+// THE CART'S MONEY — ONE CATEGORY-WEIGHTED PLATFORM FEE PER ORDER.
 //
-// Operator decision, 2026-11-27: the Platform Fee is charged ONCE on the whole
-// cart, on base = items subtotal + delivery. It is NOT once per item and NOT
-// once per seller group. The old cart summed a per-line fee, which is the bug
-// this module exists to make impossible: every total on the cart page comes
-// from here, and the backend charges the same shape (order-fee.ts).
-//
-// ⚠️ THE FEE SCHEDULE LIVES IN lib/platform-fee.ts, not here. This module only
-// decides WHAT BASE to price. A second copy of the bands would drift — the
-// build gate (scripts/fee-sync.cjs) checks platform-fee.ts against the backend,
-// so a number written here would be invisible to it.
-//
-// Pure and I/O-free: the page supplies the subtotals, so every branch (empty
-// cart, fee floor, multiple seller groups) is unit-tested without a DOM.
+// The category rate is weighted by each line's item value (price × quantity),
+// not by delivery. The category-weighted rate applies to the first R75,000 of
+// the whole base (items + delivery), then 7% on the excess, with ONE R10 floor.
+// The arithmetic lives in lib/platform-fee.ts; this module only supplies the
+// cart's lines. The backend charges the same shape in order-fee.ts.
 // ────────────────────────────────────────────────────────────────────
 
-import { platformFeeCents } from './platform-fee';
+import {
+  marketplacePlatformFeeCents,
+  platformFeeRateBpsForCategorySlug,
+} from './platform-fee';
 
 export interface CartTotals {
   /** Σ(unit price × quantity) across every line, ZAR cents. */
   itemsSubtotalCents: number;
   /** Σ chosen courier prices — one per seller accessories group. */
   shippingCents: number;
-  /** The ONE Platform Fee: bands + R10 floor, applied to the whole base. */
+  /** The ONE Platform Fee for the whole cart. */
   platformFeeCents: number;
   /** What the buyer pays: items + delivery + platform fee. */
   totalCents: number;
@@ -52,54 +47,52 @@ export function cartItemsSubtotalCents(
 }
 
 /**
- * The whole-cart totals. `shippingCents` is the sum of the chosen courier
- * quotes (one row per seller accessories group) — private and firearm groups
- * contribute nothing because they are handed over, not shipped. An empty cart
- * is all zeros, never a lone R10 floor.
+ * The whole-cart totals. Each line's category supplies its rate; a missing
+ * category uses the standard 8% preview fallback until the cart refreshes the
+ * metadata (the backend remains authoritative and charges the real category).
+ * An empty cart is all zeros, never a lone R10 floor.
  */
-export function cartTotals(
-  itemsSubtotalCents: number,
+export function cartTotalsForItems(
+  items: ReadonlyArray<{
+    price: number;
+    quantity?: number;
+    categorySlug?: string | null;
+  }>,
   shippingCents = 0,
 ): CartTotals {
-  const items = wholeCents(itemsSubtotalCents);
+  const itemsSubtotalCents = cartItemsSubtotalCents(items);
   const shipping = wholeCents(shippingCents);
-  const base = items + shipping;
-  // platformFeeCents(0) is already 0 (the floor is capped at the base), but
-  // being explicit keeps an empty cart's payload shaped like every other.
-  const fee = base > 0 ? platformFeeCents(base) : 0;
+  const lines = items.map((item) => ({
+    itemSubtotalCents: cartLineSubtotalCents(item),
+    rateBps: platformFeeRateBpsForCategorySlug(item.categorySlug),
+  }));
+  const totalBase = itemsSubtotalCents + shipping;
+  const platformFeeCents =
+    totalBase > 0 ? marketplacePlatformFeeCents(lines, shipping) : 0;
   return {
-    itemsSubtotalCents: items,
+    itemsSubtotalCents,
     shippingCents: shipping,
-    platformFeeCents: fee,
-    totalCents: items + shipping + fee,
+    platformFeeCents,
+    totalCents: totalBase + platformFeeCents,
   };
 }
 
-/** Convenience: totals straight from the cart lines + chosen delivery. */
-export function cartTotalsForItems(
-  items: ReadonlyArray<{ price: number; quantity?: number }>,
-  shippingCents = 0,
-): CartTotals {
-  return cartTotals(cartItemsSubtotalCents(items), shippingCents);
-}
-
 /**
- * Totals after removing one line locally.
- *
- * Multi-item removal has to be instant on a cart with no pending order: drop
- * the line, then re-price the remainder. This helper keeps that arithmetic in
- * one tested place — the caller passes the shipping that still applies (the
- * removed line's seller group may have lost its only courier parcel, in which
- * case it drops to 0).
+ * Totals after removing one line locally. The caller supplies the shipping
+ * that still applies — a removed line's seller group may have lost its only
+ * courier parcel.
  */
 export function cartTotalsAfterRemoval(
-  items: ReadonlyArray<{ price: number; quantity?: number; listingId: string }>,
+  items: ReadonlyArray<{
+    price: number;
+    quantity?: number;
+    categorySlug?: string | null;
+    listingId: string;
+  }>,
   removedListingId: string,
   remainingShippingCents: number,
 ): CartTotals & { remainingItems: number } {
-  const remaining = items.filter(
-    (item) => item.listingId !== removedListingId,
-  );
+  const remaining = items.filter((item) => item.listingId !== removedListingId);
   return {
     ...cartTotalsForItems(remaining, remainingShippingCents),
     remainingItems: remaining.length,

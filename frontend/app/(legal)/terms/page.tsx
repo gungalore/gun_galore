@@ -27,7 +27,7 @@ export default function TermsPage() {
     <>
       <LegalDocHeader
         title="Terms of Service"
-        lastUpdated="Effective 24 June 2026 · Updated 23 November 2026"
+        lastUpdated="Effective 24 June 2026 · Updated 18 December 2026"
       />
 
       <h2>1. About us</h2>
@@ -439,7 +439,12 @@ export default function TermsPage() {
           <strong>Marketplace.</strong> The amount the Seller enters is the listed
           price and the amount the Seller is to receive. The Buyer pays the
           Platform Fee on top at checkout, calculated last on the item price
-          plus delivery. Nothing is deducted from the Seller.
+          plus delivery. Nothing is deducted from the Seller. An accepted
+          Marketplace offer may be paid on its own or added to the basket at
+          the agreed (or countered) price multiplied by the quantity the Seller
+          accepted; the price and quantity are locked, and the earliest
+          accepted-offer deadline caps payment for the whole basket. Accepted
+          auction offers stay single-item and cannot join the basket.
         </li>
         <li>
           <strong>Auction.</strong> The sale price is the winning bid. The
@@ -457,12 +462,19 @@ export default function TermsPage() {
         </li>
       </ul>
       <p>
-        The Marketplace Platform Fee is banded: 10% on the first R25,000, 9% from
-        R25,001 to R50,000, 8% from R50,001 to R75,000 and 7% above R75,000,
-        with a R10 minimum. Only the portion inside each band is charged at that
-        band&apos;s rate. The fee is calculated on the whole line after
-        quantity. The calculation shown at checkout is snapshotted onto the
-        transaction and is not changed by later rate changes.
+        The Marketplace Platform Fee depends on the listing&apos;s top-level
+        category: 7% for firearms, air rifles, gun smithing and parts, optics,
+        reloading equipment, overlanding and 4x4, and archery and bowhunting;
+        8% for camping and outdoor, fishing, hunting, knives, self defence,
+        military collectibles, the South African Border War Collection and
+        replicas; and 9% for cleaning equipment, reloading components, shooting
+        accessories, paintball, and outdoor clothing and footwear. The category
+        rate applies to the first R75,000 of the order&apos;s item and delivery
+        base; 7% applies to the portion above R75,000. In a mixed basket the
+        category rates are weighted by each item&apos;s value before delivery is
+        added. One R10 minimum applies per order. The calculation shown at
+        checkout is snapshotted onto the transaction and is not changed by later
+        rate changes.
       </p>
       <p>
         Delivery carries no Platform margin. The Buyer pays the courier&apos;s

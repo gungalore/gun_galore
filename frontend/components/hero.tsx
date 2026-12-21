@@ -359,7 +359,7 @@ export function Hero() {
           {/* A quiet secondary stack: Explore Gear is the only outlined hero
               button. The motivation action below it is a plain underlined
               link for firearm buyers — visible without competing with the
-              seller headline. All three children share one 460px column. */}
+              seller headline. Both actions share one 460px column. */}
           <div className="self-start flex w-full max-w-[460px] flex-col items-start gap-3">
             <Link
               href="/?sort=newest"
@@ -381,50 +381,6 @@ export function Hero() {
               Explore Gear
             </Link>
             <MotivationCreatorLink placement="hero_inline" />
-
-            {/* ⚠️ ONE PROOF LINE, NOT TWO (operator, 2026-12-02). The badge row
-                used to read "Sellers list for free." | "100% payout on
-                Marketplace." The first of those is now the headline, so keeping
-                it here would say the same sentence twice, four lines apart. Only
-                the payout line stays — and "on Marketplace" is load-bearing,
-                not padding: the seller receives their full asking price on a
-                Marketplace sale, while an auction deducts 5% from the payout, so
-                dropping the qualifier would contradict the published fee
-                schedule. On phones the hero is hidden and the mobile-only band
-                below still carries both claims. */}
-            <div className="hero-reveal hero-reveal-4 flex flex-wrap items-center gap-2">
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '5px 9px',
-                  borderRadius: 999,
-                  background: 'rgba(255,255,255,0.08)',
-                  border: '1px solid rgba(255,255,255,0.16)',
-                  color: 'rgba(255,250,245,0.88)',
-                  fontSize: 12,
-                  lineHeight: 1.2,
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                <svg
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                  style={{ flexShrink: 0 }}
-                >
-                  <path d="M4 12.5 8.5 17 20 5.5" />
-                </svg>
-                100% payout on Marketplace.
-              </span>
-            </div>
           </div>
         </div>
       </div>

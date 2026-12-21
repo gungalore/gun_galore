@@ -10,6 +10,7 @@ import {
   getCart,
   clearCart,
   replaceCartItems,
+  refreshCartCategory,
   type CartItem,
 } from '@/lib/cart-store';
 import { NumberStepper } from '@/components/number-stepper';
@@ -49,7 +50,9 @@ import {
   type CartClassGroup,
   type CartSellerGroup,
 } from '@/lib/cart-delivery';
-import { cartItemsSubtotalCents, cartTotals } from '@/lib/cart-totals';
+import { cartTotalsForItems } from '@/lib/cart-totals';
+import { offerHasExpired } from '@/lib/offer-checkout';
+import { offerCartRemaining } from '@/lib/offer-cart';
 import {
   getPendingOrder,
   setPendingOrder,
@@ -82,6 +85,7 @@ const API_URL =
 interface LineStock {
   trackInventory: boolean;
   sellable: number;
+  categorySlug?: string;
   // Screenshot review — seller-group header avatar. Piggybacks on this SAME
   // per-line /listings/:id read (no extra request).
   sellerAvatarUrl?: string | null;
@@ -149,6 +153,16 @@ export default function CartPage() {
   const [comingSoon, setComingSoon] = useState(false);
   // UX-M24 — live per-listing stock, keyed by listingId.
   const [stock, setStock] = useState<Record<string, LineStock>>({});
+  // Client clock for accepted-offer deadlines. Null until mount so the server
+  // render never freezes a countdown that immediately disagrees on hydration.
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    const tick = () => setNowMs(Date.now());
+    tick();
+    const timer = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
   // In-progress text for a quantity input, keyed by listingId.
   const [qtyDraft, setQtyDraft] = useState<Record<string, string>>({});
   // In-flight listingId for "Save for later".
@@ -216,7 +230,11 @@ export default function CartPage() {
 
   // UX-M24 — fetch live stock for every line whenever the SET of listings
   // changes (not on every quantity tick).
+  // Accepted-offer lines are locked to the quantity the seller already
+  // accepted and the listing may be PAYMENT_PENDING, so they are neither
+  // stock-probed nor clamped. Ordinary lines are still checked live.
   const ids = items
+    .filter((item) => !item.offerId)
     .map((i) => i.listingId)
     .sort()
     .join(',');
@@ -236,6 +254,7 @@ export default function CartPage() {
               {
                 trackInventory,
                 sellerAvatarUrl: l?.seller?.avatarUrl ?? null,
+                categorySlug: l?.category?.slug,
                 // Model A — quantityAvailable already nets reservations.
                 sellable: trackInventory
                   ? Math.max(0, l.quantityAvailable ?? 0)
@@ -252,6 +271,12 @@ export default function CartPage() {
       const map: Record<string, LineStock> = {};
       for (const r of results) if (r) map[r[0]] = r[1];
       setStock(map);
+      // Backfill category metadata on carts written before the category rate
+      // card. This is only the preview input; the server always prices the
+      // real category. Never overwrite an offer line or an existing slug.
+      for (const [id, s] of Object.entries(map)) {
+        if (s.categorySlug) refreshCartCategory(id, s.categorySlug);
+      }
       // Clamp anything the buyer banked earlier that no longer fits.
       for (const [id, s] of Object.entries(map)) {
         const line = getCart().find((i) => i.listingId === id);
@@ -284,9 +309,16 @@ export default function CartPage() {
   const unsupportedTypeItems = items.filter(
     (item) => item.listingType != null && item.listingType !== 'BUY_NOW',
   );
+  // An accepted offer's deadline is hard (the backend will refuse the line
+  // after it lapses). Block the whole order early and name the culprit.
+  const expiredOfferItems =
+    nowMs == null
+      ? []
+      : items.filter(
+          (item) => Boolean(item.offerId) && offerHasExpired(item.offerExpiresAt, nowMs),
+        );
 
   // Money + counts are per-UNIT now: a line is unitPrice × quantity.
-  const itemsSubtotal = cartItemsSubtotalCents(items);
   const unitCount = items.reduce(
     (s, i) => s + Math.max(1, i.quantity ?? 1),
     0,
@@ -490,8 +522,8 @@ export default function CartPage() {
     deliveryGroups,
     chosenDelivery,
   );
-  // ONE Platform Fee on items + delivery for the WHOLE cart.
-  const totals = cartTotals(itemsSubtotal, deliveryTotalCents);
+  // ONE category-weighted Platform Fee on the WHOLE cart.
+  const totals = cartTotalsForItems(items, deliveryTotalCents);
 
   const everyCourierGroupChosen = courierStates.every(
     (state) => !state.unavailableReason && !!state.option,
@@ -784,6 +816,7 @@ export default function CartPage() {
     // the shared core; the banner above is the one path forward (resume or
     // cancel), so the CTA must not pretend otherwise.
     Boolean(pendingOrderId) ||
+    expiredOfferItems.length > 0 ||
     soldOutItems.length > 0 ||
     unsupportedTypeItems.length > 0 ||
     conflicted ||
@@ -796,7 +829,9 @@ export default function CartPage() {
     ? 'Creating your order…'
     : pendingOrderId
       ? 'Resume or cancel your unpaid order above'
-      : unsupportedTypeItems.length > 0
+      : expiredOfferItems.length > 0
+        ? 'Remove the expired offer to continue'
+        : unsupportedTypeItems.length > 0
       ? 'Remove the unavailable item to continue'
       : soldOutItems.length > 0
         ? 'Remove the sold-out item to continue'
@@ -938,7 +973,7 @@ export default function CartPage() {
   // ── Phase-1 payment gate — card payments aren't live yet ──
   if (comingSoon) {
     return (
-      <main className="max-w-[var(--content-max)] mx-auto px-4 py-8">
+      <main className="gg-fg-cart max-w-[var(--content-max)] mx-auto px-4 py-8">
         <Breadcrumbs trail={CART_TRAIL} className="mb-6" />
         <PaymentsComingSoon />
       </main>
@@ -948,20 +983,16 @@ export default function CartPage() {
   // ── Empty cart ──
   if (items.length === 0) {
     return (
-      <main className="max-w-[var(--content-max)] mx-auto px-4 py-16 text-center">
+      <main className="gg-fg-cart gg-fg-cart--empty max-w-[var(--content-max)] mx-auto px-4 py-16 text-center">
         <Breadcrumbs trail={CART_TRAIL} className="mb-6 justify-center" />
-        <h1 className="text-lg font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+        <h1 className="fg-page-title fg-page-title--compact mb-3" style={{ color: 'var(--text-primary)' }}>
           Your cart is empty
         </h1>
-        <p className="text-sm mb-6" style={{ color: 'var(--text-tertiary)' }}>
+        <p className="gg-fg-empty-copy text-sm mb-6" style={{ color: 'var(--text-tertiary)' }}>
           Add buy-now items to your cart and check out in one payment. Each
           seller ships their own parcel.
         </p>
-        <Link
-          href="/"
-          className="inline-block text-sm px-5 py-2.5 rounded-[6px]"
-          style={{ background: 'var(--action-primary-bg)', color: '#fff', fontWeight: 500 }}
-        >
+        <Link href="/" className="fg-button">
           Browse the marketplace
         </Link>
       </main>
@@ -972,27 +1003,28 @@ export default function CartPage() {
 
   return (
     <DistanceProvider ids={items.map((item) => item.listingId)}>
-      <main className="max-w-[var(--content-max)] mx-auto px-4 py-8">
+      <main className="gg-fg-cart max-w-[var(--content-max)] mx-auto px-4 py-8">
         <Breadcrumbs trail={CART_TRAIL} className="mb-6" />
-        <h1 className="text-lg font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
+        <h1 className="fg-page-title fg-page-title--compact mb-2" style={{ color: 'var(--text-primary)' }}>
           Your cart
         </h1>
-        <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
+        <p className="gg-fg-lead text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
           {groupCount === 1 ? (
             <>All from <strong>{sellerGroups[0].sellerName}</strong>. </>
           ) : (
             <>From <strong>{groupCount} sellers</strong> — each seller ships and is paid
-            separately. </>
+          separately. </>
           )}
           One payment. You choose delivery once per seller group; the Platform
-          Fee is charged once on the whole cart.
+          Fee is charged once on the whole cart — its category rates are
+          weighted by each item’s value, with one R10 minimum.
         </p>
 
         {/* Unpaid order banner — the cart was already handed to the gateway. */}
         {pendingOrderId && (
           <div
-            className="rounded-[8px] p-3 mb-4 flex flex-col sm:flex-row sm:items-center gap-2"
-            style={{ border: '1px solid var(--warning)', background: 'var(--warning-wash)' }}
+            className="gg-fg-banner gg-fg-banner--warning p-3 mb-4 flex flex-col sm:flex-row sm:items-center gap-2"
+            style={{ border: '1.5px solid var(--warning)', background: 'var(--warning-wash)' }}
           >
             <p className="text-xs flex-1" style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               You have an unpaid payment for this cart. Removing an item updates
@@ -1005,13 +1037,7 @@ export default function CartPage() {
                 onClick={resumePendingOrder}
                 disabled={pendingBusy != null}
                 aria-busy={pendingBusy === 'resume'}
-                className="text-xs px-3 py-1.5 rounded-[6px]"
-                style={{
-                  background: 'var(--action-primary-bg)',
-                  color: '#fff',
-                  fontWeight: 500,
-                  cursor: pendingBusy ? 'wait' : 'pointer',
-                }}
+                className="fg-button gg-fg-sm"
               >
                 {pendingBusy === 'resume' ? 'Opening…' : 'Resume payment'}
               </button>
@@ -1020,14 +1046,7 @@ export default function CartPage() {
                 onClick={cancelPendingOrder}
                 disabled={pendingBusy != null}
                 aria-busy={pendingBusy === 'cancel'}
-                className="text-xs px-3 py-1.5 rounded-[6px]"
-                style={{
-                  background: 'transparent',
-                  border: '1px solid var(--border-visible)',
-                  color: 'var(--text-primary)',
-                  fontWeight: 500,
-                  cursor: pendingBusy ? 'wait' : 'pointer',
-                }}
+                className="fg-button fg-button--quiet gg-fg-sm"
               >
                 {pendingBusy === 'cancel' ? 'Cancelling…' : 'Cancel order'}
               </button>
@@ -1045,8 +1064,7 @@ export default function CartPage() {
             {sellerGroups.map((seller) => (
               <div
                 key={seller.sellerId}
-                className="rounded-[8px] mb-4 overflow-hidden"
-                style={{ border: '0.5px solid var(--border)' }}
+                className="fg-card fg-card--compact gg-fg-cart-group mb-4 overflow-hidden"
               >
                 <div
                   className="px-3 py-2 flex items-center gap-2 text-xs"
@@ -1121,10 +1139,18 @@ export default function CartPage() {
 
                       {group.items.map((item) => {
                         const units = Math.max(1, item.quantity ?? 1);
+                        const isOfferLine = Boolean(item.offerId);
+                        const offerTime =
+                          isOfferLine && nowMs != null
+                            ? offerCartRemaining(item.offerExpiresAt, nowMs)
+                            : null;
                         const max = maxQtyFor(item.listingId, item.isFirearm);
                         const lineSoldOut = soldOutItems.includes(item);
                         const lineInvalid = unsupportedTypeItems.includes(item);
                         const busy = removingId === item.listingId;
+                        const removeLockedByPendingOrder = Boolean(
+                          pendingOrderId && isOfferLine,
+                        );
                         return (
                           <div
                             key={item.listingId}
@@ -1156,6 +1182,32 @@ export default function CartPage() {
                               >
                                 <ItemDistance listingId={item.listingId} />
                               </span>
+                              {isOfferLine && (
+                                <>
+                                  <p
+                                    className="text-[11px] mt-1"
+                                    style={{ color: 'var(--text-secondary)', fontWeight: 600 }}
+                                  >
+                                    Accepted offer — {formatPrice(item.price)} each ×{' '}
+                                    {units}; price and quantity locked.
+                                  </p>
+                                  {offerTime && (
+                                    <p
+                                      className="text-[11px] mt-0.5"
+                                      role="status"
+                                      style={{
+                                        color: offerTime.expired
+                                          ? 'var(--red)'
+                                          : 'var(--text-tertiary)',
+                                      }}
+                                    >
+                                      {offerTime.expired
+                                        ? 'Offer expired — remove this line to continue.'
+                                        : `Offer held for ${offerTime.label}.`}
+                                    </p>
+                                  )}
+                                </>
+                              )}
 
                               {/* Sold out / wrong type beat the stepper. A
                                   pending order owns the quantities too — the
@@ -1171,6 +1223,7 @@ export default function CartPage() {
                                   Sold out while it sat in your cart — remove it to continue.
                                 </p>
                               ) : pendingOrderId ||
+                                isOfferLine ||
                                 group.deliveryClass === 'FIREARM' ? null : max > 1 ? (
                                 <div
                                   className="mt-2 flex items-center gap-2"
@@ -1234,13 +1287,14 @@ export default function CartPage() {
                                   the line (pending order) — Remove is the only
                                   safe way to drop a reserved line then. */}
                               {!pendingOrderId &&
+                                !isOfferLine &&
                                 (wishlist.isSignedIn ? (
                                   <button
                                     type="button"
                                     onClick={() => saveForLater(item.listingId)}
                                     disabled={savingId === item.listingId}
                                     aria-label={`Save ${item.title} for later`}
-                                    className="text-xs px-2 py-1 rounded-[4px]"
+                                    className="gg-fg-mini text-xs px-2 py-1"
                                     style={{
                                       border: '0.5px solid var(--border)',
                                       color: 'var(--text-secondary)',
@@ -1255,7 +1309,7 @@ export default function CartPage() {
                                     <button
                                       type="button"
                                       aria-label={`Sign in to save ${item.title} for later`}
-                                      className="text-xs px-2 py-1 rounded-[4px]"
+                                      className="gg-fg-mini text-xs px-2 py-1"
                                       style={{ border: '0.5px solid var(--border)', color: 'var(--text-secondary)' }}
                                     >
                                       Save for later
@@ -1265,15 +1319,28 @@ export default function CartPage() {
                               <button
                                 type="button"
                                 onClick={() => void removeLine(item)}
-                                disabled={busy || Boolean(removingId)}
+                                disabled={
+                                  busy ||
+                                  Boolean(removingId) ||
+                                  removeLockedByPendingOrder
+                                }
                                 aria-busy={busy}
                                 aria-label={`Remove ${item.title}`}
-                                className="text-xs px-2 py-1 rounded-[4px]"
+                                title={
+                                  removeLockedByPendingOrder
+                                    ? 'Accepted-offer lines are locked into an unpaid order. Cancel the whole order above to remove it.'
+                                    : undefined
+                                }
+                                className="gg-fg-mini text-xs px-2 py-1"
                                 style={{
                                   border: '0.5px solid var(--border)',
                                   color: 'var(--text-tertiary)',
-                                  opacity: busy ? 0.5 : 1,
-                                  cursor: busy ? 'wait' : 'pointer',
+                                  opacity: busy || removeLockedByPendingOrder ? 0.5 : 1,
+                                  cursor: busy
+                                    ? 'wait'
+                                    : removeLockedByPendingOrder
+                                      ? 'not-allowed'
+                                      : 'pointer',
                                 }}
                               >
                                 {busy ? 'Removing…' : 'Remove'}
@@ -1351,8 +1418,8 @@ export default function CartPage() {
             {/* Collection papers — one acknowledgement for the whole cart. */}
             {collectionAckNeeded && (
               <label
-                className="flex items-start gap-2 rounded-[8px] p-3 mb-4 text-xs"
-                style={{ border: '1px solid var(--border-visible)', color: 'var(--text-secondary)', lineHeight: 1.5 }}
+                className="gg-fg-banner gg-fg-banner--quiet flex items-start gap-2 p-3 mb-4 text-xs"
+                style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
               >
                 <input
                   type="checkbox"
@@ -1374,7 +1441,7 @@ export default function CartPage() {
               <>
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div className="min-w-0">
-                    <h2 className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                    <h2 className="fg-section-title text-base" style={{ color: 'var(--text-primary)' }}>
                       Delivery
                     </h2>
                     <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
@@ -1391,14 +1458,7 @@ export default function CartPage() {
                       deliveryUserToggledRef.current = true;
                       setDeliveryOpen((open) => !open);
                     }}
-                    className="text-xs px-3 py-1.5 rounded-[6px] flex-shrink-0"
-                    style={{
-                      background: 'transparent',
-                      border: '1px solid var(--border-visible)',
-                      color: 'var(--text-primary)',
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                    }}
+                    className="fg-button fg-button--quiet gg-fg-sm flex-shrink-0"
                   >
                     {deliveryOpen ? 'Hide' : 'Change'}
                   </button>
@@ -1530,10 +1590,7 @@ export default function CartPage() {
 
           {/* Order-summary sidebar — totals, CTA, trust bullets. */}
           <div className="lg:sticky lg:top-20 min-w-0">
-            <div
-              className="rounded-[8px] p-4 mb-4"
-              style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-            >
+            <div className="fg-card fg-card--compact gg-fg-cart-summary p-4 mb-4">
               <div className="flex justify-between text-sm py-1">
                 <span style={{ color: 'var(--text-tertiary)' }}>Items ({unitCount})</span>
                 <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
@@ -1581,7 +1638,8 @@ export default function CartPage() {
                 </span>
               </div>
               <p className="text-[11px] mt-1" style={{ color: 'var(--text-tertiary)', lineHeight: 1.4 }}>
-                Platform Fee is charged once on items + delivery.
+                One Platform Fee: category rates are weighted by item value and
+                applied to items + delivery; 7% on the portion above R75,000.
               </p>
             </div>
 
@@ -1595,13 +1653,7 @@ export default function CartPage() {
               type="button"
               disabled={checkoutDisabled}
               onClick={checkout}
-              className="block w-full py-3 rounded-[6px] text-sm text-center"
-              style={{
-                background: checkoutDisabled ? 'var(--bg-inset)' : 'var(--action-primary-bg)',
-                color: checkoutDisabled ? 'var(--text-tertiary)' : '#fff',
-                fontWeight: 500,
-                cursor: checkoutDisabled ? 'not-allowed' : 'pointer',
-              }}
+              className="fg-button gg-fg-cart-cta block w-full py-3 text-sm text-center"
             >
               {checkoutLabel}
             </button>
@@ -1609,10 +1661,7 @@ export default function CartPage() {
               The seller is only paid once delivery is confirmed — or 48 hours after a courier delivery if no issue is raised.
             </p>
 
-            <div
-              className="mt-4 rounded-[8px] p-4"
-              style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-            >
+            <div className="fg-card fg-card--compact mt-4 p-4">
               <TrustBullets isFirearm={items.some((item) => item.isFirearm)} />
             </div>
           </div>
@@ -1623,12 +1672,8 @@ export default function CartPage() {
           bar is not rendered here, so the bar sits flush at the bottom with
           safe-area padding. Total includes the ONE aggregate Platform Fee. */}
       <div
-        className="fixed inset-x-0 bottom-0 z-50 lg:hidden"
-        style={{
-          background: 'var(--bg-deep)',
-          borderTop: '1px solid var(--border)',
-          paddingBottom: 'env(safe-area-inset-bottom)',
-        }}
+        className="gg-fg-mobilebar fixed inset-x-0 bottom-0 z-50 lg:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="max-w-[var(--content-max)] mx-auto px-4 py-3 flex items-center gap-3">
           <div className="min-w-0">
@@ -1652,13 +1697,7 @@ export default function CartPage() {
             type="button"
             disabled={checkoutDisabled}
             onClick={checkout}
-            className="flex-1 py-3 rounded-[6px] text-sm text-center"
-            style={{
-              background: checkoutDisabled ? 'var(--bg-inset)' : 'var(--action-primary-bg)',
-              color: checkoutDisabled ? 'var(--text-tertiary)' : '#fff',
-              fontWeight: 500,
-              cursor: checkoutDisabled ? 'not-allowed' : 'pointer',
-            }}
+            className="fg-button gg-fg-cart-cta flex-1 py-3 text-sm text-center"
           >
             {checkoutLabel}
           </button>

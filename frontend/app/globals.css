@@ -1608,6 +1608,10 @@ html:not([data-standalone='true'])
     flex-shrink: 0;
     border-left: 1px solid var(--border);
     padding-left: 24px;
+    /* Mirror the 24px left inset. Without a right inset, full-width controls
+       came flush against the pane's vertical scrollbar and right edge (the
+       buy button visibly overran on production with a classic scrollbar). */
+    padding-right: 24px;
   }
 }
 

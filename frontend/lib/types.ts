@@ -811,10 +811,13 @@ export interface Offer {
   listing: {
     id: string;
     title: string;
-    // Drives the offer-checkout fee split: an offer on a Marketplace listing pays
-    // the tiered buyer Platform Fee; an offer on an auction uses the flat 5/5
-    // auction split.
+    // Drives the offer-checkout fee split: an offer on a Marketplace listing
+    // pays the category-based buyer Platform Fee; an offer on an auction uses
+    // the flat 5/5 auction split.
     listingType?: ListingType;
+    /** Enriched for the accepted-offer basket line and checkout preview. */
+    price?: number;
+    category?: { slug: string; name?: string } | null;
     images: { url: string; isPrimary: boolean }[];
     // Drives the offer-checkout form's shipping routing. A firearm offer
     // must go DEALER_TRANSFER; the form hides courier options for it.
@@ -834,7 +837,7 @@ export interface Offer {
     plannedDealerLocation?: string | null;
     // Public-facing offer surfaces — username only per platform policy.
     // Backend offers.service.ts selects username + userId only.
-    seller: { username: string | null; userId: string };
+    seller: { username: string | null; userId?: string; id?: string };
   };
   buyer?: {
     username: string | null;

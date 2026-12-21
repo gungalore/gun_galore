@@ -81,6 +81,21 @@ export interface CartItem {
   // backend refuses a requiresPapers line without the buyer's explicit
   // acknowledgement, so the cart carries it into the checkout payload.
   requiresPapers?: boolean;
+  // Category slug (normally `root--leaf`). The fee preview resolves the
+  // TOP-LEVEL category's rate from this; list price stays the seller's ask.
+  // Legacy rows written before the category rate card omit it — /cart
+  // refreshes them from the listing, while checkout falls back to 8% for the
+  // preview only. The backend always charges from the listing's real category.
+  categorySlug?: string;
+  // ── Accepted-offer line (BUY_NOW only) ─────────────────────────────
+  // `price` is the accepted per-unit price (counter if any) and `quantity`
+  // is the quantity the seller accepted. Both are locked. The server resolves
+  // the price and quantity from this offerId again at checkout; cart values
+  // are only the preview snapshot.
+  offerId?: string;
+  // ISO deadline for that accepted offer. A line whose offer has expired
+  // blocks cart checkout and asks the buyer to remove it.
+  offerExpiresAt?: string;
 }
 
 const KEY = 'gg:cart';
@@ -147,6 +162,44 @@ export function addToCart(item: CartItem): AddResult {
   write([...items, item]);
   void trackCartAdd(item.listingId); // insights beacon (fire-and-forget)
   return { status: 'added' };
+}
+
+/**
+ * Replace an existing line for the same listing, or append it. Used only after
+ * an accepted offer's replacement has been explicitly confirmed: an accepted
+ * offer sets a different (usually lower) agreed price and locked quantity than
+ * the ordinary list-price line it supersedes.
+ */
+export function replaceCartLine(item: CartItem): void {
+  const items = read();
+  const exists = items.some((i) => i.listingId === item.listingId);
+  write(
+    exists
+      ? items.map((i) => (i.listingId === item.listingId ? item : i))
+      : [...items, item],
+  );
+  if (!exists) void trackCartAdd(item.listingId);
+}
+
+/**
+ * Backfill category metadata on a legacy ordinary cart row. Never touches an
+ * accepted-offer row or anything else the buyer already set.
+ */
+export function refreshCartCategory(
+  listingId: string,
+  categorySlug: string | null | undefined,
+): void {
+  if (!categorySlug) return;
+  const items = read();
+  let changed = false;
+  const next = items.map((item) => {
+    if (item.listingId !== listingId || item.categorySlug || item.offerId) {
+      return item;
+    }
+    changed = true;
+    return { ...item, categorySlug };
+  });
+  if (changed) write(next);
 }
 
 /** Discard the current cart and start a fresh one with this single item. */

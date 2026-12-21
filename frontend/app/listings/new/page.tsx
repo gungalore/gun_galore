@@ -18,8 +18,8 @@ import {
 import {
   MIN_PLATFORM_FEE_CENTS as MIN_COMMISSION_CENTS,
   AUCTION_SPLIT_RATE,
-  platformFeeCents,
-  platformFeeUnflooredCents,
+  categoryMarketplaceFeeCents,
+  platformFeeRateBpsForCategorySlug,
 } from '@/lib/platform-fee';
 import { CategoryPicker } from '@/components/category-picker';
 import { useViewerFetch } from '@/lib/use-viewer-fetch';
@@ -113,9 +113,12 @@ const RELISTABLE_DURATIONS = ['3', '5', '7', '14'];
 // day pills, the Continue gate and the backend's refusal all read the same
 // numbers. The floor is measured on the reserve only: the opening bid is
 // DERIVED as floor(reserve * 0.7) and is allowed to sit below the floor.
-function calcCommissionCents(priceCents: number): number {
+function calcCommissionCents(
+  priceCents: number,
+  categorySlug?: string | null,
+): number {
   // Delegates to the one copy — see the note on the aliases above.
-  return platformFeeCents(priceCents);
+  return categoryMarketplaceFeeCents(priceCents, categorySlug);
 }
 
 // MARKETPLACE — the seller's ask IS the listed price. The buyer-paid Platform
@@ -125,7 +128,10 @@ function calcCommissionCents(priceCents: number): number {
 //
 // AUCTION and offers on auctions are NOT marked up either: a bid discovers the
 // price and the flat 5% seller commission comes off it.
-function listPriceFromSellerAsk(askCents: number): {
+function listPriceFromSellerAsk(
+  askCents: number,
+  categorySlug?: string | null,
+): {
   sellerAsk: number;
   commissionZar: number;
   listPrice: number;
@@ -134,7 +140,7 @@ function listPriceFromSellerAsk(askCents: number): {
   if (sellerAsk === 0) {
     return { sellerAsk: 0, commissionZar: 0, listPrice: 0 };
   }
-  const commissionZar = calcCommissionCents(sellerAsk);
+  const commissionZar = calcCommissionCents(sellerAsk, categorySlug);
   return {
     sellerAsk,
     commissionZar,
@@ -1212,13 +1218,14 @@ export default function NewListingPage() {
     };
   }, [isLoaded, isSignedIn, getToken]);
 
+  const selectedCategory = categories.find((c) => c.id === form.categoryId);
   // Live marketplace quote. `form.price` is the seller's ASK and is also the
-  // listed price — the buyer-paid Platform Fee is added at checkout.
+  // listed price — the buyer-paid Platform Fee is added at checkout and uses
+  // the selected category's rate (standard 8% only when none is selected yet).
   const buyNowQuote = listPriceFromSellerAsk(
     Math.round((parseFloat(form.price) || 0) * 100),
+    selectedCategory?.slug,
   );
-
-  const selectedCategory = categories.find((c) => c.id === form.categoryId);
   const isFirearm = selectedCategory?.isFirearm ?? false;
   // Collection-only (trailers / caravans) — the item is collected in
   // person from the seller, so we hide the courier picker + parcel
@@ -5108,19 +5115,28 @@ function PriceBreakdown({ priceCents }: { priceCents: number }) {
 // raise it slightly because the fee is charged on both.
 //
 // ⚠️ THE DETAILED FEE EXPLAINER IS NOT ON THIS CARD (operator, 2026-12-07).
-// The tiers / R10 minimum / courier paragraph used to repeat here; the seller
+// The full category card / R10 minimum / courier paragraph used to repeat here; the seller
 // form now keeps only the AUCTION breakdown's explanation (seller pays 5% of
 // the hammer, buyer pays a separate 5%). Do not move the full schedule back
 // into the sell form — it lives at /fees.
-function SellerAskBreakdown({ askCents }: { askCents: number }) {
+function SellerAskBreakdown({
+  askCents,
+  categorySlug,
+}: {
+  askCents: number;
+  categorySlug?: string | null;
+}) {
   if (askCents <= 0) return null;
-  const { commissionZar, listPrice } = listPriceFromSellerAsk(askCents);
+  const { commissionZar, listPrice } = listPriceFromSellerAsk(
+    askCents,
+    categorySlug,
+  );
   const commissionPct = ((commissionZar / askCents) * 100).toFixed(1);
   // Same R10-floor callout as the auction breakdown — without it the
   // percentage label reads as broken on cheap items.
   const hitMinimum =
     commissionZar === MIN_COMMISSION_CENTS &&
-    commissionZar > calcUnflooredCommissionCents(askCents);
+    askCents > MIN_COMMISSION_CENTS;
 
   return (
     <div
@@ -5144,7 +5160,7 @@ function SellerAskBreakdown({ askCents }: { askCents: number }) {
         label={
           hitMinimum
             ? 'Estimated Platform Fee (R10 minimum)'
-            : `Estimated Platform Fee (~${commissionPct}%, tiered)`
+            : `Estimated Platform Fee (~${commissionPct}%, ${platformFeeRateBpsForCategorySlug(categorySlug) / 100}% category rate)`
         }
         value={`+ ${formatRand(commissionZar)}`}
         muted
@@ -5224,14 +5240,6 @@ function PickupAddressShareConsent({
       </span>
     </label>
   );
-}
-
-// Same commission math as calcCommissionCents but WITHOUT the R10 floor,
-// used by both breakdowns to detect when the floor kicked in (so we can
-// surface "R10 minimum" instead of a percentage label that looks weird
-// for tiny listings).
-function calcUnflooredCommissionCents(priceCents: number): number {
-  return platformFeeUnflooredCents(priceCents);
 }
 
 function BreakdownRow({
