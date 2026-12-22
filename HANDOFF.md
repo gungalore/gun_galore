@@ -7,6 +7,47 @@ overwritten.
 
 Last updated: **2026-12-21**.
 
+## 2026-12-22 - DEPLOYED 709af5d7: FULLSCREEN PHOTO CONTROLS + SWIPE
+
+- **Deployed frontend-only release `709af5d777eae58548f55b1862c36e76344b0acd`** to
+  `alloutdoor` on `feat/takealot-ux-parity` (commit + push complete). Rollback
+  point: `alloutdoor-20261222-085006.dump` (43,223,310 bytes). Backend and
+  Warden were not rebuilt/reloaded; frontend rebuilt and reloaded, backend and
+  frontend health returned 200 twice, public site/robots/sitemap checks passed.
+  PM2 backend, frontend and Warden all online.
+- **Root cause:** the fullscreen photo `<img>` carries `will-change: transform`,
+  making it a stacking context that painted above the absolutely-positioned
+  prev/next buttons at their auto z-index. On a 390px phone the 90vw image
+  overlapped both controls' centres, so they existed but were hidden/unhittable;
+  the old translucent white styling also had poor contrast over bright photos.
+- **Fix in `frontend/components/image-lightbox.tsx`:** wrapper now
+  `position:relative; z-index:1`; close, counter, prev/next, hint and thumbnail
+  bar are `z-index:4`. Prev/next have a dark translucent scrim, visible border,
+  safe-area left/right insets, 48px round targets. Counter moved to top-centre
+  in a dark pill. Added horizontal pointer swipe (48px minimum, direction ratio
+  1.2, wraps) for unzoomed photos; zoomed drags remain pan-only and never
+  navigate. Trailing click after a swipe is suppressed; pointercancel resets.
+  Hints are pointer-aware (touch: swipe/tap; desktop copy unchanged). Also fixed
+  a dev StrictMode history double-push/unwind issue in the same effect.
+- **Verification (clean release clone):** frontend `npx tsc --noEmit` clean;
+  targeted `components/image-lightbox.spec.tsx` + `image-gallery-autoplay.spec.tsx`
+  **18 tests passed**; full Vitest **256 files / 2,767 tests passed, 1 skipped**;
+  foreground production build passed (theme-sync + fee-sync + TS + 81 static
+  pages); `git diff --check` clean. New spec covers button clicks/wrap, stacking
+  regression, safe-area styling, keyboard/Escape, swipe threshold/direction,
+  vertical ignore, click suppression, pointercancel, and zoomed pan-vs-swipe.
+- **Production spot-check after deploy** on nine-photo listing
+  `cmxrbgkz70188hdvnycruaig1` at 390×844 touch/mobile: previous and next both
+  visible, hit test on Next returned the button, click changed `1 / 9` →
+  `2 / 9`, left drag/swipe changed to `3 / 9`; zero page errors. Locally the
+  agent also verified real CDP touch events, dark/light, standalone emulation,
+  browser mobile and desktop zoomed pan.
+- **Remaining manual check:** physical notched device safe-area values were not
+  measured under Chromium emulation (`env()` is 0); CSS uses
+  `max(16px, env(safe-area-inset-left/right))`. Community uses the same shared
+  lightbox; component tests and desktop/mobile runs covered it, but no separate
+  community post modal E2E run.
+
 ## 2026-12-21 - DEPLOYED b3fac751: CATEGORY PRICING + OFFER BASKET + BROWSER UX AUDIT (NO PEACH PA)
 
 - **Deployed full release `b3fac75108b19d40fff2b97e9f0036e1d9fe1aa0`** to
