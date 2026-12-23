@@ -5,7 +5,17 @@ pick up. **Rules do not live here — they live in `AGENTS.md` and
 `docs/project-reference.md`.** This file is state, and it is meant to be
 overwritten.
 
-Last updated: **2026-12-22**.
+Last updated: **2026-12-23**.
+
+## 2026-12-23 — DEPLOYED 739c508c: SELLER SUCCESS FEES + 10% DELIVERY MARGIN + WHITE EMAIL LOGO
+
+- **Deployed full release `739c508c`** to `alloutdoor` on `feat/takealot-ux-parity` (pushed and built). Rollback point: `alloutdoor-20261223-223039.dump` (43,377,725 bytes). No pending Prisma migrations were reported. Backend, frontend and Warden are online; backend/frontend health passed twice and public `/`, `/fees`, robots and sitemap returned 200.
+- **Marketplace fees moved from buyer to seller.** Buyers pay item + all-in delivery only. Sellers pay a category-based **Success Fee** on the item subtotal only (new Book1 card: 9% / 8% / 7%, R10 minimum, 7% tail above R75,000, once per seller per order). The full 54-entry card and seller-only allocation live in `fee.calculator.ts` / `order-fee.ts` and the frontend fee mirror. Reloading Equipment and Overlanding & 4x4 were set to 7% on operator instruction. Auctions remain 5% / 5%.
+- **Delivery now includes an internal 10% margin on every Bob Go courier option.** The buyer sees and pays only the final all-in option price; the pure carrier quote stays in `shippingCost` and the margin in `shippingHandlingCents`. A consolidated parcel gets one margin, non-courier methods get none. Receipts show one Delivery line; Zoho posts the margin to delivery income, raises seller Success Fee invoices and removes the buyer fee line.
+- **Current listers notified after deploy:** the new `backend/scripts/send-success-fee-notice.ts --apply --effective=2026-12-23T23:00:00+02:00` sent the approved plain notice to all **7 active sellers** (10 active listings at send time): “According to the email notice sent 14 days ago… Our fees have been lowered and adjusted. The fee now falls to the seller instead of the buyer and is called the Success Fee.” 7 in-app `success_fee_change` rows written, 0 email outbox failures, rerun is idempotent. The new `POST /api/admin/broadcast/success-fee-notice` endpoint uses the same notice.
+- **Email header logo:** `frontend/public/brand/email-logo-light.png` is the black/gloss wordmark from the brand pack flattened onto opaque white (2400×567 RGB, 57,000 bytes). It is the default `EMAIL_LOGO_URL` target at `?v=20261223`; the header cell is forced white and the MSO fallback text is dark. Public asset returned 200 and the byte size matches. Production `EMAIL_LOGO_URL` was unset, so the new default applies.
+- **Verification:** deploy worktree clean after commit; backend type-check and full Jest **483 suites / 7,031 tests** passed; frontend type-check, full Vitest **256 files / 2,765 passed + 1 skipped**, and foreground production build passed (theme-sync and fee-sync green). `git diff --check` clean.
+- **Deliberately withheld from this release:** multi-seller Peach PA/Zoho WIP and its `20261218230000_shared_order_payment_id` migration remain unshipped. The release is built on the latest upstream `a4f4ebf4`; order-level Peach checkout is back on immediate charge (no `preauth:true` in order create/reissue) so PA stays single-item-only. Main working tree remains detached with its larger WIP; do not confuse it with the deploy worktree.
 
 ## 2026-12-22 — PEACH ORCHESTRATION SANDBOX TEST: manual_multiple unsupported on aci
 
