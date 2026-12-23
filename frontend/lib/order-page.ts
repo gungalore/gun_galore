@@ -278,9 +278,11 @@ export interface OrderTotals {
 }
 
 /**
- * Order totals. Items + Delivery + the ONE Platform Fee = Total.
+ * Order totals. A new Marketplace order is Items + Delivery = Total (its
+ * Success Fee is a seller deduction and never enters this buyer total).
+ * Historical buyer-paid orders may also have a Platform Fee snapshot.
  *
- * The fee is read from `processingFee` (the order snapshot); the leftover
+ * The fee is read from `processingFee`; the leftover
  * derivation is only a fallback for a payload where that column is absent, and
  * it uses the same identity so the column can never contradicted the total.
  */

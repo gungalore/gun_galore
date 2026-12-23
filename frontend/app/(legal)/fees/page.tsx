@@ -1,30 +1,26 @@
 // Fees & Charges — the public fee schedule. Every number here is sourced
 // directly from the code so the page can never drift from what is charged:
-//   - Category rates, high-value tail + R10 minimum: lib/platform-fee.ts
+//   - Category Success Fee rates, high-value tail + R10 minimum: lib/platform-fee.ts
 //     (backend/src/payments/fee.calculator.ts is the money authority)
 //   - Auction split (5% buyer / 5% seller): AUCTION_SPLIT_RATE
-//   - Marketplace: the seller's ask IS the listed price; the buyer-paid
-//     Platform Fee is added at checkout.
+//   - Marketplace: the seller's ask IS the listed price; the seller-paid
+//     Success Fee is calculated on the item subtotal only.
 //   - Cancellation: 4% handling fee (CANCELLATION_HANDLING_RATE)
-//
-// There is ONE buyer-paid Platform Fee, calculated LAST on (item + delivery):
-//   MARKETPLACE — 7/8/9% by category; 7% on the portion above R75,000.
-//                 The seller receives their full ask.
-//   AUCTION     — flat 10% total, split 5% buyer / 5% seller.
-//   PRIVATE ARRANGE — no delivery charge; the fee is on the item only.
 //
 // House rules baked in:
 //   NEVER name a payment provider here until a contract is signed (TPPP).
 //   NEVER use the word "escrow" — say "funds held" / "payment held".
 //   The worked examples below are COMPUTED from the constants above —
 //   recompute them, never guess, if a rate ever changes.
+//   Never describe delivery as a carrier pass-through or itemise its internal
+//   pricing; the buyer sees one final price per option at checkout.
 
 import { SUPPORT_EMAIL, SUPPORT_PHONE_DISPLAY } from '@/lib/support-contact';
 import {
   HIGH_VALUE_RATE_BPS,
   HIGH_VALUE_THRESHOLD_CENTS,
   MIN_PLATFORM_FEE_CENTS,
-  categoryMarketplaceFeeCents,
+  categorySuccessFeeCents,
 } from '@/lib/platform-fee';
 
 import { LegalDocHeader } from '../legal-frame';
@@ -32,46 +28,80 @@ import { LegalDocHeader } from '../legal-frame';
 export const metadata = {
   title: 'Fees',
   description:
-    'What ALL Outdoor charges — the single buyer-paid Platform Fee, category rates, the 5% / 5% auction split, cancellation costs, payouts and delivery.',
+    'What ALL Outdoor charges — the seller-paid Marketplace Success Fee, category rates, the 5% / 5% auction split, cancellation costs, payouts and delivery.',
   alternates: { canonical: '/fees' },
 };
 
-// Public display only. `ammo` is in the canonical map but is inactive and
-// cannot be listed, so it is deliberately not advertised here.
+// Public display only. Mirrors the category Success Fee card. A more specific
+// child entry overrides its category; `ammo` is inactive and not advertised.
 const CATEGORY_RATES: [string, string[]][] = [
   [
-    '7%',
+    '9%',
     [
-      'Firearms',
       'Air Rifles',
-      'Gun Smithing & Parts',
-      'Optics',
-      'Reloading Equipment',
-      'Overlanding & 4x4',
-      'Archery & Bowhunting',
+      'Cleaning Equipment',
+      'Hunting',
+      'Night Vision',
+      'Spotting Scopes',
+      'Handgun Scopes',
+      'GPS & Comms',
+      'Thermal Imaging',
+      'Drones',
+      'Magnifiers & Prism Scopes',
+      'Self Defence',
     ],
   ],
   [
     '8%',
     [
-      'Camping & Outdoor',
+      'Bespoke Rifles',
+      'Over & Under Shotguns',
+      'Lever-Action Rifles',
+      'Single-Shot Rifles & Shotguns',
+      'Combination Guns & Drillings',
+      'Gun Smithing & Parts',
+      'Binoculars',
+      'Rangefinders',
+      'Trail Cameras',
+      'Optical Cleaning Equipment',
+      'Optical Tripods & Window Mounts',
+      'Rangefinder Binoculars',
+      'Rangefinding Rifle Scopes',
+      'Red Dots, Reflex & Holographic Sights',
       'Fishing',
-      'Hunting',
       'Knives',
-      'Self Defence',
-      'Military Collectibles',
-      'South African Border War Collection',
+      'Paintball',
+      'Outdoor Clothing & Footwear',
+      'Archery & Bowhunting',
       'Replicas, Reproductions & Display Props',
     ],
   ],
   [
-    '9%',
+    '7%',
     [
-      'Cleaning Equipment',
+      'Pistols',
+      'Centerfire Rifles',
+      'Semi-Automatic Rifles',
+      'Double Rifles',
+      'Revolvers',
+      'Rimfire Rifles',
+      'Semi-Automatic Shotguns',
+      'Pump Action Shotguns',
+      'Pistol-Calibre Carbines (PCC)',
+      'Side-by-Side Shotguns',
+      'Rifle Scopes',
+      'Scope Mounts, Rings & Rails',
+      'Air Rifle Scopes',
+      'Rimfire Rifle Scopes',
+      'Optical Accessories',
+      'Lens Covers, Sunshades & Throw Levers',
       'Reloading Components',
       'Shooting Accessories',
-      'Paintball',
-      'Outdoor Clothing & Footwear',
+      'Reloading Equipment',
+      'Camping & Outdoor',
+      'Overlanding & 4x4',
+      'Military Collectibles',
+      'South African Border War Collection',
     ],
   ],
 ];
@@ -83,16 +113,12 @@ const money = (cents: number) =>
   })}`;
 
 export default function FeesPage() {
-  // Marketplace example: R1,000 camping stove + the courier's R79 live rate.
+  // Marketplace example: R1,000 camping stove in the 7% category.
   const ask = 100_000;
-  const carrier = 7_900;
-  const delivery = carrier;
-  const marketplaceFee = categoryMarketplaceFeeCents(
-    ask,
-    'camping-outdoor',
-    delivery,
-  );
-  const buyerPays = ask + delivery + marketplaceFee;
+  const delivery = 7_900;
+  const marketplaceFee = categorySuccessFeeCents(ask, 'camping-outdoor');
+  const sellerReceives = ask - marketplaceFee;
+  const buyerPays = ask + delivery;
 
   // Auction example: R1,000 hammer.
   const hammer = 100_000;
@@ -104,28 +130,34 @@ export default function FeesPage() {
   const auctionBuyerPays = hammer + delivery + auctionBuyerFee;
   const auctionSellerReceives = hammer - auctionSellerFee;
 
-  // Cancellation example, from the marketplace buyer total above.
-  const handlingFee = Math.round((buyerPays - marketplaceFee) * 0.04);
+  // Cancellation example, from the Marketplace buyer total above.
+  const handlingFee = Math.round(buyerPays * 0.04);
   const earlyRefund = buyerPays - handlingFee;
   const lateRefund = buyerPays - delivery - handlingFee;
 
   return (
     <>
-      <LegalDocHeader title="Fees" lastUpdated="Effective 18 December 2026" />
+      <LegalDocHeader title="Fees" lastUpdated="23 December 2026" />
 
-      <h2>1. The Platform Fee — marketplace</h2>
       <p>
-        On a Marketplace listing the seller&apos;s <strong>asking price is the
-        listed price</strong>. The buyer pays one <strong>Platform Fee</strong>,
-        calculated last at checkout on the item price plus the delivery figure.
-        The rate comes from the listing&apos;s top-level category (subcategories
-        inherit their parent&apos;s rate):
+        <strong>Seller Success Fee update.</strong> This applies to new sales
+        from the effective date shown in the seller notice. Existing sales keep
+        the fee that applied when they were placed.
+      </p>
+
+      <h2>1. The Success Fee — Marketplace</h2>
+      <p>
+        Sellers list for free. When a Marketplace item sells, the seller pays a
+        single <strong>Success Fee</strong>. It is calculated on the{' '}
+        <strong>item price only</strong> — never on delivery — and deducted from
+        the seller&apos;s payout. The rate is set by the item&apos;s category
+        (a specific subcategory rate overrides its parent):
       </p>
       <table style={{ width: '100%', fontSize: 14, borderCollapse: 'collapse', marginBottom: 16 }}>
         <thead>
           <tr style={{ borderBottom: '1px solid var(--border)' }}>
             <th style={{ textAlign: 'left', padding: '8px 0' }}>Category</th>
-            <th style={{ textAlign: 'left', padding: '8px 0' }}>Platform Fee on item + delivery</th>
+            <th style={{ textAlign: 'left', padding: '8px 0' }}>Success Fee on the item price</th>
           </tr>
         </thead>
         <tbody>
@@ -140,38 +172,36 @@ export default function FeesPage() {
       <p>
         The category rate applies to the first{' '}
         <strong>R{(HIGH_VALUE_THRESHOLD_CENTS / 100).toLocaleString('en-ZA')}</strong>{' '}
-        of the order&apos;s item + delivery base. The high-value portion above
-        that is charged at{' '}
+        of the item price. The portion above that is charged at{' '}
         <strong>{HIGH_VALUE_RATE_BPS / 100}%</strong>. A{' '}
-        <strong>minimum Platform Fee of R{MIN_PLATFORM_FEE_CENTS / 100}</strong>{' '}
-        applies once per order (it is never more than the amount it is charged
-        on). This keeps small orders workable.
+        <strong>minimum Success Fee of R{MIN_PLATFORM_FEE_CENTS / 100}</strong>{' '}
+        applies once per seller per order (it is never more than the item price
+        it is charged on).
       </p>
       <p style={{ fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 16 }}>
-        <strong>How a high-value order adds up.</strong> On R100,000 of outdoor
-        clothing (a 9% category) the fee is R6,750 (9% of the first R75,000) +
-        R1,750 (7% of R25,000) = <strong>R8,500</strong>. On R100,000 of optics
-        (a 7% category) it is simply 7% = <strong>R7,000</strong>.
+        In an order with several items from the same seller, the category rates
+        are weighted by each item&apos;s value. The fee is allocated across that
+        seller&apos;s lines. A mixed-order calculation never changes another
+        seller&apos;s fee. See the worked example below.
       </p>
 
-      <h2>2. Marketplace — you receive your asking price in full</h2>
+      <h2>2. Marketplace — what the seller receives</h2>
       <p>
-        When you list at a fixed price, the number you type is both{' '}
-        <strong>the listed price and what you receive</strong>. The buyer pays
-        the Platform Fee and delivery on top. You see the full breakdown in the
-        Sell form before you publish.
+        The amount the seller types is the <strong>listed price</strong> the
+        buyer pays. When it sells, the Success Fee comes off the seller&apos;s
+        payout. The Sell form shows the three figures before publishing.
       </p>
       <p>
-        <strong>A worked example.</strong> A seller asks {money(ask)} for a camp
-        stove, and the courier quotes {money(carrier)} to deliver it (the buyer
-        pays that live rate, {money(delivery)}):
+        <strong>A worked example.</strong> A seller lists a R1,000 camping stove
+        in the Camping &amp; Outdoor category (7%). The delivery price shown at
+        checkout is R79.00.
       </p>
-      <table style={{ width: '100%', fontSize: 14, borderCollapse: 'collapse', marginBottom: 16 }}>
+      <p style={{ fontWeight: 600, marginBottom: 4 }}>Seller</p>
+      <table style={{ width: '100%', fontSize: 14, borderCollapse: 'collapse', marginBottom: 12 }}>
         <tbody>
           {[
-            ['Your asking price — the listed price and what you receive', money(ask)],
-            ['Delivery (courier live rate)', money(delivery)],
-            ['Platform Fee (camping & outdoor 8% on item + delivery)', money(marketplaceFee)],
+            ['Sale price', money(ask)],
+            ['Success Fee (7% of the R1,000 item price)', `− ${money(marketplaceFee)}`],
           ].map(([label, amount], i) => (
             <tr key={i} style={{ borderBottom: '0.5px solid var(--border)' }}>
               <td style={{ padding: '6px 8px 6px 0' }}>{label}</td>
@@ -179,40 +209,43 @@ export default function FeesPage() {
             </tr>
           ))}
           <tr style={{ borderBottom: '1px solid var(--border)' }}>
-            <td style={{ padding: '8px 8px 8px 0' }}>
-              <strong>Buyer pays</strong>
-            </td>
-            <td style={{ padding: '8px 0', textAlign: 'right' }}>
-              <strong>{money(buyerPays)}</strong>
-            </td>
+            <td style={{ padding: '8px 8px 8px 0' }}><strong>You receive</strong></td>
+            <td style={{ padding: '8px 0', textAlign: 'right' }}><strong>{money(sellerReceives)}</strong></td>
           </tr>
         </tbody>
       </table>
-      <p>
-        The buyer pays {money(buyerPays)}. The seller receives{' '}
-        <strong>{money(ask)}</strong>. Nothing is deducted from that amount.
-        Delivery is the courier&apos;s live rate with no margin, and the
-        Platform Fee is charged on the item price and that rate together.
-      </p>
+      <p style={{ fontWeight: 600, marginBottom: 4 }}>Buyer</p>
+      <table style={{ width: '100%', fontSize: 14, borderCollapse: 'collapse', marginBottom: 16 }}>
+        <tbody>
+          {[
+            ['Item price', money(ask)],
+            ['Delivery (final price shown for the selected option)', money(delivery)],
+          ].map(([label, amount], i) => (
+            <tr key={i} style={{ borderBottom: '0.5px solid var(--border)' }}>
+              <td style={{ padding: '6px 8px 6px 0' }}>{label}</td>
+              <td style={{ padding: '6px 0', textAlign: 'right' }}>{amount}</td>
+            </tr>
+          ))}
+          <tr style={{ borderBottom: '1px solid var(--border)' }}>
+            <td style={{ padding: '8px 8px 8px 0' }}><strong>Buyer pays</strong></td>
+            <td style={{ padding: '8px 0', textAlign: 'right' }}><strong>{money(buyerPays)}</strong></td>
+          </tr>
+        </tbody>
+      </table>
       <p style={{ fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 16 }}>
-        Because the R10 minimum applies to small sales, a low asking price
-        carries a proportionally larger fee. In a mixed basket each line&apos;s
-        category rate is weighted by that line&apos;s item value, then the
-        blended rate is applied to the whole item + delivery base. One R10
-        minimum applies to the order, so the figure shown at checkout is the
-        figure charged.
+        Because the R10 minimum applies, a low asking price carries a
+        proportionally larger Success Fee. For example, a R100 item at the 7%
+        rate pays the R10 minimum. The Success Fee is calculated on the item
+        price only; delivery is never added to that calculation.
       </p>
       <p>
-        <strong>Accepted Make-an-Offer prices in the basket.</strong> An accepted
-        offer on a fixed-price Marketplace listing can be paid on its own or
-        added to the basket alongside other items. Its line uses the agreed
-        price (the seller&apos;s counter where there was one) × the quantity the
-        seller accepted; both are locked and the Platform Fee is calculated on
-        that accepted line total plus its delivery, using the listing
-        category&apos;s rate. The same mixed-basket weighting and one R10
-        minimum apply. The earliest accepted-offer deadline caps the whole
-        order: checkout must be completed before it expires. Accepted auction
-        offers cannot join the basket and remain single-item checkouts.
+        <strong>Accepted offers in the basket.</strong> An accepted offer on a
+        fixed-price Marketplace listing can be paid on its own or added to the
+        basket alongside other items. Its line uses the agreed price (or the
+        seller&apos;s counter where there was one) × the quantity the seller
+        accepted. The Success Fee uses that accepted item total and the
+        listing&apos;s category rate. The earliest accepted-offer deadline caps
+        the whole order. Accepted auction offers stay single-item checkouts.
       </p>
 
       <h2>3. Auctions — a flat 10%, split 5% / 5%</h2>
@@ -224,24 +257,21 @@ export default function FeesPage() {
         buyer&apos;s 5% has a R10 minimum.
       </p>
       <p style={{ fontSize: 13, color: 'var(--text-tertiary)', marginBottom: 16 }}>
-        {/* ⚠️ KEEP THIS EXAMPLE PRODUCT NEUTRAL. /fees is public and in the
-            sitemap, so whatever is named here is rendered text a crawler
-            reads. Any everyday outdoor item in the same price band works. */}
         <strong>A worked example.</strong> A fishing reel sells at a winning bid
-        of {money(hammer)}. The buyer pays {money(auctionBuyerFee)} (5% of the
-        hammer plus {money(delivery)} delivery), and the seller pays{' '}
-        {money(auctionSellerFee)} (5% of the hammer), receiving{' '}
-        <strong>{money(auctionSellerReceives)}</strong>. The buyer&apos;s total
-        is <strong>{money(auctionBuyerPays)}</strong>.
+        of {money(hammer)}. With a delivery price of {money(delivery)}, the buyer
+        pays {money(auctionBuyerFee)} buyer Platform Fee and receives a total of{' '}
+        <strong>{money(auctionBuyerPays)}</strong>. The seller pays{' '}
+        {money(auctionSellerFee)} (5% of the hammer) and receives{' '}
+        <strong>{money(auctionSellerReceives)}</strong>.
       </p>
 
       <h2>4. Private arrangement — no delivery charge</h2>
       <p>
         Where the parties arrange the hand-over themselves, there is no courier
-        leg and no delivery or handling charge. The Platform Fee is calculated on
-        the item price alone. The buyer still pays the fee and the seller still
-        receives the agreed price (or pays the 5% auction share where the sale
-        arose from an auction).
+        leg and no delivery charge. On a Marketplace sale the Success Fee is
+        calculated on the item price only and deducted from the seller&apos;s
+        payout; the buyer pays the agreed item price. On an auction the flat 5%
+        buyer / 5% seller split applies.
       </p>
 
       <h2>5. Cancellations and the 4% handling fee</h2>
@@ -255,31 +285,26 @@ export default function FeesPage() {
         <li>
           <strong>Before the seller accepts, or before a waybill is booked:</strong>{' '}
           the buyer is refunded the amount paid less a <strong>4% transaction
-          handling fee</strong>. The Platform Fee and delivery are returned.
-          On the example above that is {money(buyerPays)} − {money(handlingFee)}
-          = <strong>{money(earlyRefund)}</strong>.
+          handling fee</strong>. On the example above that is {money(buyerPays)}{' '}
+          − {money(handlingFee)} = <strong>{money(earlyRefund)}</strong>.
         </li>
         <li>
           <strong>After the seller accepts and a waybill is booked, but before
-          dispatch:</strong> delivery is also non-refundable, because the
-          carrier charge is committed. The refund is{' '}
-          <strong>{money(lateRefund)}</strong>.
+          dispatch:</strong> delivery is also non-refundable because the carrier
+          charge is committed. The refund is <strong>{money(lateRefund)}</strong>.
         </li>
         <li>
           <strong>After dispatch:</strong> cancellation ends at dispatch. The
-          order cannot be cancelled, and the non-delivery route is only for an
-          item that never arrives. A condition, description, fit or
-          change-of-mind issue is between the buyer and the seller — message the
-          seller from the order page and, if you want it on record, lodge a{' '}
+          only platform refund route is an item that is never delivered.
+          Condition, description, fit or change of mind is between buyer and
+          seller — message the seller from the order page or lodge a{' '}
           <a href="/complaints" style={{ color: 'var(--red)' }}>complaint</a>.
         </li>
         <li>
           <strong>Seller fault:</strong> where the seller declines the sale,
           fails to dispatch, or never delivers the item, the buyer receives a{' '}
-          <strong>100% refund</strong> — including the Platform Fee and delivery
-          — with no 4% deduction. On an in-person handover the Platform Fee is
-          non-refundable only on a buyer-requested cancellation, not where the
-          seller never hands the item over (section 7 of the Terms of Service).
+          <strong>full refund</strong> with no 4% deduction. Seller Success
+          Fees are credited in line with the refund.
         </li>
         <li>
           <strong>Death or hospitalisation:</strong> no cancellation fee is
@@ -292,9 +317,9 @@ export default function FeesPage() {
       <p>
         The payment service provider holds the buyer&apos;s payment until the
         sale has safely completed; we then instruct it to release the
-        seller&apos;s proceeds to the seller&apos;s bank account - the full
-        asking price on a marketplace sale, or the hammer less the 5% seller
-        share on an auction. Payout is released:
+        seller&apos;s proceeds to the seller&apos;s bank account — the asking
+        price less the Success Fee on a Marketplace sale, or the hammer less
+        the 5% seller share on an auction. Payout is released:
       </p>
       <ul>
         <li>after <strong>delivery is confirmed</strong> for a couriered item; or</li>
@@ -315,29 +340,27 @@ export default function FeesPage() {
 
       <h2>7. Delivery</h2>
       <p>
-        Delivery is quoted at checkout at the courier&apos;s live rate for the
-        parcel and is paid by the buyer. Delivery is either to your door or to
-        a pickup point near you, whichever you choose. The buyer pays the
-        courier&apos;s live rate with <strong>no handling margin</strong> (items
-        combined into one parcel produce one waybill). An item handed over
-        through a licensed dealer, or a hand-over the parties arrange privately,
-        creates no waybill and carries no ALL Outdoor delivery or handling
-        charge. Any charge a dealer levies for receiving, storing or processing
-        an item is that dealer&apos;s own charge, is payable directly to them,
-        and is not collected or refunded by ALL Outdoor.
+        Delivery is paid by the buyer. At checkout we show the final delivery
+        price for each available option; the buyer chooses an option and pays
+        the price shown. Items combined into one parcel produce one waybill and
+        one delivery price. An item handed over through a licensed dealer, or a
+        hand-over the parties arrange privately, creates no waybill and carries
+        no delivery charge. Any charge a dealer levies for receiving, storing or
+        processing an item is that dealer&apos;s own charge, is payable directly
+        to them, and is not collected or refunded by ALL Outdoor.
       </p>
 
       <h2>8. Currency and VAT</h2>
       <p>
         All prices are quoted and charged in South African Rand (ZAR).
         ALLOUTDOOR (PTY) LTD is not currently registered for VAT and therefore
-        does not charge VAT on its Platform Fee.
+        does not charge VAT on its Success Fee.
       </p>
 
       <h2>9. Changes to our fees</h2>
       <p>
-        If we change our fees we will update this page and the &quot;Effective&quot;
-        date at the top. The fees that apply to any sale are the fees shown
+        If we change our fees we will update this page and notify sellers of
+        the effective date. The fees that apply to any sale are the fees shown
         to you at the time you list and at checkout.
       </p>
 

@@ -694,8 +694,9 @@ export interface Transaction {
 }
 
 // Mirror of backend/src/shipping/shipping.types.ts → ShippingQuote.
-// Returned by POST /shipping/quote — the checkout breakdown reads
-// priceCents and serviceName to render the line item.
+// Returned by POST /shipping/quote and the delivery-options endpoints.
+// priceCents is already the final buyer-facing delivery price (the backend
+// includes its delivery margin); never add a second markup in the browser.
 export interface ShippingQuote {
   serviceCode: string;
   serviceName: string;
@@ -709,6 +710,7 @@ export interface FeeBreakdown {
   // ZAR cents. Courier rate locked at checkout time; 0 for firearm
   // listings (DEALER_TRANSFER / PRIVATE_ARRANGE don't use a courier).
   shippingCost: number;
+  /** Seller-paid Success Fee on a Marketplace sale (seller commission on auctions). */
   commissionZar: number;
   processingFee: number;
   buyerTotal: number;
@@ -811,9 +813,8 @@ export interface Offer {
   listing: {
     id: string;
     title: string;
-    // Drives the offer-checkout fee split: an offer on a Marketplace listing
-    // pays the category-based buyer Platform Fee; an offer on an auction uses
-    // the flat 5/5 auction split.
+    // Drives the offer-checkout buyer total: a Marketplace offer adds no
+    // buyer fee; an accepted auction offer keeps the unchanged 5% buyer share.
     listingType?: ListingType;
     /** Enriched for the accepted-offer basket line and checkout preview. */
     price?: number;

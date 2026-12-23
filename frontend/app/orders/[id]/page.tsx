@@ -645,7 +645,9 @@ export default function OrderDetailPage() {
             </div>
           ) : null}
 
-          {/* Totals — ONE aggregate Platform Fee for the whole order. */}
+          {/* Totals — items + displayed delivery. A Platform Fee row appears
+              only for a historical buyer-paid order (processingFee > 0); new
+              Marketplace orders have no buyer fee. */}
           <div className="fg-card fg-card--compact p-4">
             <div className="flex justify-between text-sm py-1">
               <span style={{ color: 'var(--text-tertiary)' }}>Items</span>

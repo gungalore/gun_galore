@@ -6,20 +6,17 @@ import { SellerPromoBand } from './seller-promo-band';
 // ────────────────────────────────────────────────────────────────────
 // THE QUALIFIER IS THE ASSERTION THAT MATTERS.
 //
-// "100% payout" is true on a Marketplace sale: the seller receives their full ask
-// and the buyer pays the Platform Fee. It is NOT true on an auction, where the
-// seller pays 5% of the hammer out of the payout (AUCTION_SPLIT_RATE; /fees
-// §3). A future edit that drops "on Marketplace" turns the homepage into a claim
-// the published fee schedule contradicts, so this spec asserts the whole
-// sentence rather than the number.
+// Sellers list free under both models. Marketplace sales now carry a seller-paid
+// Success Fee; the promise is that nothing is charged until a sale happens.
 // ────────────────────────────────────────────────────────────────────
 
 describe('SellerPromoBand', () => {
-  it('states the offer with the 100% claim scoped to Marketplace', () => {
+  it('states the free-to-list offer without claiming a full payout', () => {
     render(<SellerPromoBand />);
     const heading = screen.getByRole('heading', { level: 2 });
     expect(heading).toHaveTextContent('Sellers list for FREE.');
-    expect(heading).toHaveTextContent('100% payout on Marketplace.');
+    expect(heading).toHaveTextContent('Success Fee only when you sell.');
+    expect(heading).not.toHaveTextContent('100% payout');
   });
 
   it('labels its section with that heading', () => {

@@ -4,7 +4,7 @@
 // Once checkout has created an order, the lines are RESERVED by the backend:
 // the cart can no longer just delete a line locally or the reservation and the
 // order total would disagree. The removal call releases the line, re-prices the
-// remaining seller groups and the ONE Platform Fee, and mints a NEW payment
+// remaining seller groups and the buyer total, and mints a NEW payment
 // session for the new total.
 //
 // Pure request/response mapping with an INJECTED request function, so the

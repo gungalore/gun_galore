@@ -1567,6 +1567,21 @@ export class AdminBroadcastController {
   send(@CurrentAdmin() admin: { sub: string }, @Body() dto: BroadcastDto) {
     return this.broadcast.send(admin.sub, dto);
   }
+
+  // One-time seller notice for the seller-paid Success Fee. Sends once per
+  // active seller (retries skip already-notified sellers), and refuses an
+  // effective date less than 14 days away.
+  @Post('success-fee-notice')
+  @HttpCode(200)
+  sendSuccessFeeNotice(
+    @CurrentAdmin() admin: { sub: string },
+    @Body() body: { effectiveDate: string },
+  ) {
+    return this.broadcast.sendSuccessFeeChangeNotice(
+      admin.sub,
+      body.effectiveDate,
+    );
+  }
 }
 
 // ---------------------------------------------------------------

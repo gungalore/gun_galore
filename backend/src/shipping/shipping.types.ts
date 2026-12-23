@@ -18,8 +18,13 @@ export interface ShippingQuote {
   serviceCode: string;
   /** Human-friendly name, e.g. "Door to door - Economy". */
   serviceName: string;
-  /** ZAR cents — VAT-INCLUSIVE (matches what the buyer is charged). */
+  /** ZAR cents — the all-in buyer price shown and charged. */
   priceCents: number;
+  /**
+   * The pure carrier quote underneath priceCents, ZAR cents. Internal only:
+   * the difference is the delivery margin. Not exposed in public responses.
+   */
+  carrierRateCents?: number;
   /**
    * Bob Go booking needs the provider and service tier REPLAYED from the quote
    * alongside serviceCode, and both vary per rate within a single quote

@@ -30,11 +30,10 @@ export interface DeliveryAddressInput {
 export interface DeliveryOption {
   kind: 'DOOR_CHEAPEST' | 'DOOR_FASTEST' | 'STORE_PICKUP';
   /**
-   * The carrier's own rate. There is no delivery margin since 2026-10-23, so
-   * this equals priceCents; kept because older quotes and rows carry both.
-   * NEVER displayed on its own — the buyer sees one delivery figure.
+   * Internal carrier cost — never displayed. `priceCents` is the final
+   * buyer-facing delivery price supplied by the backend; never add to it here.
    */
-  carrierRateCents: number;
+  carrierRateCents?: number;
   /** Echoed back at checkout so the booking replays the exact rate chosen. */
   serviceCode: string;
   /** Bob Go booking needs these replayed alongside serviceCode. */
@@ -56,7 +55,7 @@ export interface DeliveryOption {
 
 interface ApiRate {
     priceCents: number;
-    carrierRateCents: number;
+    carrierRateCents?: number;
     serviceName: string;
     serviceCode: string;
     providerSlug: string;

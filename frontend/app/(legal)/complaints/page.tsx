@@ -125,7 +125,7 @@ export default function ComplaintsPage() {
           seller is not paid until delivery is confirmed (or a dealer transfer is
           verified). If the item is never delivered — the seller never dispatches
           it, never hands it over, or the courier records no delivery — we refund
-          you in full: item, delivery and the Platform Fee.
+          you in full: the item price and delivery you paid.
         </li>
         <li>
           <strong>We record, pass on and mediate condition complaints.</strong> If

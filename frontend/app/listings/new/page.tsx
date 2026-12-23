@@ -18,8 +18,7 @@ import {
 import {
   MIN_PLATFORM_FEE_CENTS as MIN_COMMISSION_CENTS,
   AUCTION_SPLIT_RATE,
-  categoryMarketplaceFeeCents,
-  platformFeeRateBpsForCategorySlug,
+  categorySuccessFeeCents,
 } from '@/lib/platform-fee';
 import { CategoryPicker } from '@/components/category-picker';
 import { useViewerFetch } from '@/lib/use-viewer-fetch';
@@ -117,14 +116,15 @@ function calcCommissionCents(
   priceCents: number,
   categorySlug?: string | null,
 ): number {
-  // Delegates to the one copy — see the note on the aliases above.
-  return categoryMarketplaceFeeCents(priceCents, categorySlug);
+  // No category yet: show no invented Success Fee. The backend resolver is
+  // authoritative and rejects an unmapped category when the sale is priced.
+  if (!categorySlug) return 0;
+  return categorySuccessFeeCents(priceCents, categorySlug);
 }
 
-// MARKETPLACE — the seller's ask IS the listed price. The buyer-paid Platform
-// Fee is calculated last at checkout on (item + delivery); nothing is marked
-// up into the number on the card. This mirrors
-// FeeCalculator.listPriceFromSellerAsk and must never drift from it.
+// MARKETPLACE — the seller's ask IS the listed price. The Success Fee is
+// deducted from the seller's payout (item subtotal only); it is not added to
+// the buyer's price. This mirrors FeeCalculator.listPriceFromSellerAsk.
 //
 // AUCTION and offers on auctions are NOT marked up either: a bid discovers the
 // price and the flat 5% seller commission comes off it.
@@ -804,9 +804,8 @@ export default function NewListingPage() {
     categoryId: '',
     condition: 'GOOD',
     province: 'GAUTENG',
-    // The BUYER always carries the Platform Fee, never the seller. The flag
-    // is kept for API compatibility; the fee is calculated at checkout.
-    passFeeToBuyer: true,
+    // Legacy API field: the Marketplace Success Fee is a seller deduction.
+    passFeeToBuyer: false,
     autoAcceptThreshold: '',
     autoDeclineThreshold: '',
     // No duration is assumed. An auction's lengths are gated by the reserve,
@@ -1219,9 +1218,8 @@ export default function NewListingPage() {
   }, [isLoaded, isSignedIn, getToken]);
 
   const selectedCategory = categories.find((c) => c.id === form.categoryId);
-  // Live marketplace quote. `form.price` is the seller's ASK and is also the
-  // listed price — the buyer-paid Platform Fee is added at checkout and uses
-  // the selected category's rate (standard 8% only when none is selected yet).
+  // Live Marketplace quote. `form.price` is the seller's ASK and is also the
+  // listed price. The Success Fee uses the selected category's item-only rate.
   const buyNowQuote = listPriceFromSellerAsk(
     Math.round((parseFloat(form.price) || 0) * 100),
     selectedCategory?.slug,
@@ -1732,9 +1730,7 @@ export default function NewListingPage() {
     const typed = Number(form.price);
     if (!Number.isFinite(typed) || typed <= 0) return 0;
     const askCents = Math.round(typed * 100);
-    return form.listingType === 'BUY_NOW'
-      ? listPriceFromSellerAsk(askCents).listPrice
-      : askCents;
+    return askCents;
   }, [form.price, form.listingType, openingBidCents]);
 
   // ⚠️ REVOKED ON CHANGE. images is File[], so the preview needs an object URL,
@@ -2064,9 +2060,8 @@ export default function NewListingPage() {
         : {}),
     };
     // `price` is sent exactly as the seller typed it, and ONLY for a priced,
-    // non-auction mode. For BUY_NOW that IS the listed price; the buyer-paid
-    // Platform Fee is calculated at checkout, so never add a fee here or it
-    // would be charged twice.
+    // non-auction mode. For BUY_NOW that IS the listed price the buyer pays.
+    // The Success Fee is a separate seller deduction, so never add a fee here.
     // For AUCTION nothing is sent: the opening bid is DERIVED by the backend
     // as floor(reserve * 0.7). A `price` from this form could only be stale —
     // the seller no longer types one — and sending one would let the listing
@@ -3479,6 +3474,12 @@ export default function NewListingPage() {
               )}
               </div>
             )}
+            {form.listingType === 'BUY_NOW' && (
+              <SellerAskBreakdown
+                askCents={Math.round((parseFloat(form.price) || 0) * 100)}
+                categorySlug={selectedCategory?.slug}
+              />
+            )}
 
             {/* Auction block — Reserve → Duration → derived Opening bid.
                 The seller sets ONLY the reserve and the length. The opening
@@ -3842,7 +3843,7 @@ export default function NewListingPage() {
                       value: 'COURIER',
                       label: 'Courier — required',
                       description:
-                        'Door-to-door, tracked. The buyer pays the live courier rate at checkout.',
+                        'Door-to-door, tracked. The buyer pays the delivery price shown at checkout.',
                       disabled: true,
                     },
                     {
@@ -4853,7 +4854,7 @@ export default function NewListingPage() {
                 >
                   {form.listingType === 'AUCTION'
                     ? 'Bidding opens at your derived opening bid — 30% below your reserve. Your 5% commission comes off what the item sells for; you never pay to list.'
-                    : 'This is the price buyers see. The buyer pays the Platform Fee and delivery on top at checkout; nothing comes off your side.'}
+                    : 'This is the price buyers see.'}
                 </p>
               </div>
             )}
@@ -5098,9 +5099,9 @@ function PriceBreakdown({ priceCents }: { priceCents: number }) {
             {(MIN_COMMISSION_CENTS / 100).toFixed(0)} minimum per sale.
           </li>
           <li>
-            Courier shipping is added for the buyer at checkout, quoted at the
-            courier&apos;s live rate — no handling margin is added. A firearm
-            handed over through a dealer has no waybill, so none applies.
+            Courier shipping is added for the buyer at checkout at the delivery
+            price shown for each courier option. A firearm handed over through
+            a dealer has no waybill, so none applies.
           </li>
         </ul>
       </div>
@@ -5108,17 +5109,10 @@ function PriceBreakdown({ priceCents }: { priceCents: number }) {
   );
 }
 
-// MARKETPLACE breakdown — the seller's ask IS the listed price. The buyer
-// pays the Platform Fee at checkout, calculated last on (item + delivery), so
-// nothing is added to the number on the card and nothing is deducted from the
-// seller. The fee shown here is an estimate on the item alone; delivery can
-// raise it slightly because the fee is charged on both.
-//
-// ⚠️ THE DETAILED FEE EXPLAINER IS NOT ON THIS CARD (operator, 2026-12-07).
-// The full category card / R10 minimum / courier paragraph used to repeat here; the seller
-// form now keeps only the AUCTION breakdown's explanation (seller pays 5% of
-// the hammer, buyer pays a separate 5%). Do not move the full schedule back
-// into the sell form — it lives at /fees.
+// MARKETPLACE breakdown — the seller's ask IS the listed price. The Success
+// Fee is calculated on the item subtotal only and comes off the seller's
+// payout. This card is deliberately just the three-line calculation; the
+// detailed schedule lives at /fees.
 function SellerAskBreakdown({
   askCents,
   categorySlug,
@@ -5126,17 +5120,9 @@ function SellerAskBreakdown({
   askCents: number;
   categorySlug?: string | null;
 }) {
-  if (askCents <= 0) return null;
-  const { commissionZar, listPrice } = listPriceFromSellerAsk(
-    askCents,
-    categorySlug,
-  );
-  const commissionPct = ((commissionZar / askCents) * 100).toFixed(1);
-  // Same R10-floor callout as the auction breakdown — without it the
-  // percentage label reads as broken on cheap items.
-  const hitMinimum =
-    commissionZar === MIN_COMMISSION_CENTS &&
-    askCents > MIN_COMMISSION_CENTS;
+  if (askCents <= 0 || !categorySlug) return null;
+  const { commissionZar, listPrice } = listPriceFromSellerAsk(askCents, categorySlug);
+  const payoutCents = Math.max(0, askCents - commissionZar);
 
   return (
     <div
@@ -5155,16 +5141,8 @@ function SellerAskBreakdown({
       >
         Before you publish
       </p>
-      <BreakdownRow label="You receive" value={formatRand(askCents)} />
-      <BreakdownRow
-        label={
-          hitMinimum
-            ? 'Estimated Platform Fee (R10 minimum)'
-            : `Estimated Platform Fee (~${commissionPct}%, ${platformFeeRateBpsForCategorySlug(categorySlug) / 100}% category rate)`
-        }
-        value={`+ ${formatRand(commissionZar)}`}
-        muted
-      />
+      <BreakdownRow label="Sale price" value={formatRand(listPrice)} />
+      <BreakdownRow label="Success Fee" value={`− ${formatRand(commissionZar)}`} muted />
       <div
         className="flex justify-between items-baseline pt-3 mt-2"
         style={{ borderTop: '0.5px solid var(--border)' }}
@@ -5173,7 +5151,7 @@ function SellerAskBreakdown({
           className="text-sm"
           style={{ color: 'var(--text-primary)', fontWeight: 600 }}
         >
-          Listed price
+          You receive
         </span>
         <span
           style={{
@@ -5184,21 +5162,9 @@ function SellerAskBreakdown({
             letterSpacing: '-0.02em',
           }}
         >
-          {formatRand(listPrice)}
+          {formatRand(payoutCents)}
         </span>
       </div>
-      <p
-        className="text-xs mt-2"
-        style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
-      >
-        That is the price on your listing, and you receive{' '}
-        <strong style={{ color: 'var(--text-primary)' }}>
-          {formatRand(askCents)}
-        </strong>{' '}
-        in full. At checkout the buyer pays the Platform Fee — calculated last
-        on your price plus delivery — and the delivery charge. Nothing is
-        deducted from your payout.
-      </p>
     </div>
   );
 }

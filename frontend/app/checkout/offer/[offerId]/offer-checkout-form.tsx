@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../../lib/auth';
 import { formatPrice } from '@/lib/utils';
-import { platformFeeForCents } from '@/lib/platform-fee';
+import { auctionBuyerFeeCents } from '@/lib/platform-fee';
 import { PaymentsComingSoon } from '@/components/payments-coming-soon';
 import { PaymentMethodSection } from '@/components/payment-method-section';
 import { usePaymentMethods } from '@/lib/payment-methods';
@@ -54,18 +54,10 @@ interface ProfileMe {
 }
 
 // ─── What the buyer pays on an accepted offer ────────────────────────────
-// An offer accepted on a Marketplace listing uses that listing category's
-// buyer-paid Platform Fee (7/8/9%, with 7% on the portion above R75,000 and
-// one R10 floor). An offer accepted on an auction keeps the flat 5% buyer
-// share. The seller keeps the agreed price on Marketplace, or pays 5% on an
-// auction.
-//
-// Presentation only; the amount actually charged is recomputed server-side on
-// POST /transactions.
-//
-// ⚠️ THE MATHS LIVES IN lib/platform-fee.ts. This file carried its own copy of
-// the bands, the R10 floor and the auction 5%; `scripts/fee-sync.cjs` now fails
-// the build if that module and backend/src/payments/fee.calculator.ts disagree.
+// Marketplace: agreed price + all-in delivery only. The Success Fee belongs
+// to the seller (item subtotal only) and is not added to the buyer's total.
+// Accepted auction offers keep their unchanged 5% buyer Platform Fee plus
+// delivery. Presentation only; the server recomputes on POST /transactions.
 
 // FLOW-F5 — the backend DeliveryAddressDto requires `province`
 // (@IsNotEmpty), so an offer checkout with no province ALWAYS 400'd. The
@@ -80,7 +72,6 @@ export function OfferCheckoutForm({
   isFirearm,
   shippingMethods,
   listingType,
-  categorySlug,
   dealerName,
   dealerLocation,
   actionToken = null,
@@ -95,7 +86,7 @@ export function OfferCheckoutForm({
   /** The seller's offered hand-over routes (firearms: dealer/private). */
   shippingMethods?: ShippingMethod[];
   listingType: ListingType;
-  /** Top-level or leaf category slug from the accepted offer's listing. */
+  /** Kept for caller compatibility; the Success Fee no longer uses it here. */
   categorySlug?: string | null;
   dealerName?: string | null;
   dealerLocation?: string | null;
@@ -434,21 +425,17 @@ export function OfferCheckoutForm({
     deliveryAddress.postalCode,
   ]);
 
-  // Courier routes carry a shipping leg the server only prices at payment
-  // time, and the Platform Fee is charged last on (item + delivery) — so on
-  // those neither the fee nor the final total can be stated honestly here.
-  // A dealer transfer has no courier leg and no waybill, so its total is
-  // knowable in full: agreed price + Platform Fee, nothing else.
+  // Marketplace: the buyer pays the agreed price plus delivery only; the
+  // Success Fee is a seller deduction and never appears here. Auctions keep
+  // their unchanged 5% buyer Platform Fee on hammer + delivery. A courier leg
+  // is only priced at payment time; a dealer transfer has no courier leg.
   const isCourier = effectiveMethod === 'COURIER';
-  // ⚠️ settledAmount IS THE PER-ITEM PRICE. The buyer pays that × quantity,
-  // and the Platform Fee is charged on the item total — the exact figures the
-  // server's multi-unit transaction will charge.
+  // ⚠️ settledAmount IS THE PER-ITEM PRICE. The buyer pays that × quantity.
   const settledTotal = settledAmount * quantity;
-  const feeOnAgreedPrice = platformFeeForCents(
-    settledTotal,
-    listingType === 'AUCTION',
-    categorySlug,
-  );
+  const feeOnAgreedPrice =
+    listingType === 'AUCTION'
+      ? auctionBuyerFeeCents(settledTotal)
+      : 0;
   const knownTotal = isCourier ? null : settledTotal + feeOnAgreedPrice;
 
   function buildPayload() {
@@ -698,13 +685,10 @@ export function OfferCheckoutForm({
         />
       )}
 
-      {/* What the buyer actually pays. The agreed price is the price — an
-          offer discovers it, so nothing is marked up on top of it — and the
-          buyer-paid Platform Fee is calculated last on item + delivery.
-          Delivery is the courier's live rate (no handling margin), never
-          itemised as a row of its own. Shipping (and therefore
-          the exact fee) is only priced server-side at payment, so those rows
-          say so rather than show a number we'd have to guess at. */}
+      {/* What the buyer actually pays: the agreed price plus the all-in
+          delivery price shown by the picker. Marketplace has no buyer fee.
+          Auctions retain their separate 5% buyer Platform Fee. Delivery is
+          only priced server-side at payment. */}
       <div className="fg-card fg-card--compact gg-fg-offer-total p-4">
         <p className="fg-section-title text-base mb-3">What you&apos;ll pay</p>
         <SummaryLine label="Agreed price" value={formatPrice(settledTotal)} />
@@ -724,19 +708,21 @@ export function OfferCheckoutForm({
               }
               muted={!deliveryOption}
             />
-            <SummaryLine
-              label="Platform Fee"
-              value="Calculated at payment"
-              muted
-            />
+            {listingType === 'AUCTION' && (
+              <SummaryLine
+                label="Platform Fee"
+                value="Calculated at payment"
+                muted
+              />
+            )}
           </>
-        ) : (
+        ) : listingType === 'AUCTION' ? (
           <SummaryLine
             label="Platform Fee"
             value={formatPrice(feeOnAgreedPrice)}
             muted
           />
-        )}
+        ) : null}
         {knownTotal != null ? (
           <div
             className="flex justify-between items-baseline pt-2 mt-2"

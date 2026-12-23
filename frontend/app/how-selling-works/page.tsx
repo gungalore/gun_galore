@@ -29,8 +29,8 @@ const MODES: {
       'Selling several identical units (set a quantity and the listing stays live until they all sell)',
     ],
     how: [
-      'You set one price — that is both the listed price and what you RECEIVE. The buyer pays the Platform Fee on top at checkout, so nothing is deducted from your payout. The buyer’s rate depends on the category: 7% for high-value equipment such as firearms and optics, 8% for core outdoor gear and 9% for clothing and accessories, with one R10 minimum.',
-      'The buyer taps Buy and pays the listed price, plus the Platform Fee and delivery — no waiting, no negotiation.',
+      'You set one price — that is the listed price and the price the buyer pays. Listing is free. When it sells, our Success Fee is deducted from your payout. It is based on the item’s category and charged on the item price only (rates range from 7% to 9%, with a R10 minimum).',
+      'The buyer taps Buy and pays the listed price plus delivery — no waiting, no negotiation.',
       'You are paid out once the buyer confirms delivery, or automatically 48 hours after delivery if no issue is raised.',
       'List more than one unit by setting the quantity; the listing stays up until every unit is sold.',
     ],
@@ -61,7 +61,7 @@ const MODES: {
     how: [
       'Buyers send you an offer. You can accept, decline, or counter once.',
       'Set an optional hidden auto-accept price — offers at or above it are flagged to you for one-tap confirmation. Declining any offer needs a reason and records a strike (genuine buyer concerns go to admin review instead); keep your listings accurate — three strikes suspends selling on your account. Countering is always penalty-free.',
-      'The offer sets the price. The Platform Fee follows the listing: on a Marketplace listing the buyer pays the category-based fee at checkout and you receive the agreed price; on an auction the flat 5% / 5% split applies.',
+      'The offer sets the price. On a Marketplace listing the agreed price is your sale price and the category-based Success Fee is deducted from your payout; on an auction the flat 5% / 5% split applies.',
       'As with every sale, you are paid out once delivery is confirmed, or automatically 48 hours after delivery if no issue is raised.',
     ],
   },

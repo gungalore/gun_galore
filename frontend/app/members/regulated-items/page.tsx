@@ -456,7 +456,7 @@ export default function RegulatedItemsAnnexPage() {
         refund an order only where the item is not delivered — the
         Seller never hands it over (including where a dealer transfer
         never completes) or the courier records no delivery. That
-        refund is full: item, delivery and the Platform Fee. Condition,
+        refund is full: what the Buyer paid for the item and delivery. Condition,
         &quot;not as described&quot;, damage after delivery, fit, change
         of mind and location or travel are between the Buyer and the
         Seller: the Buyer messages the Seller from the order page and
@@ -468,17 +468,15 @@ export default function RegulatedItemsAnnexPage() {
       <h2>14. Fees and charges on regulated transactions</h2>
       <ul>
         <li>
-          <strong>Marketplace — the seller receives the asking price in
-          full.</strong> On a fixed-price listing the amount the seller
-          enters is both the listed price and what the seller receives; the
-          buyer pays the Platform Fee on top at checkout, and nothing is
-          deducted from the seller. The buyer-paid Marketplace rate is
-          category-based: 7% for firearms and other high-value equipment, 8%
-          for core outdoor gear, and 9% for accessories, consumables and
-          clothing. The category rate applies to the first R75,000 of item plus
-          delivery, then 7% on the portion above R75,000, with one R10 minimum
-          per order. On an auction the Platform Fee is a flat 10%, split 5%
-          buyer / 5% seller, and the buyer pays delivery on top.
+          <strong>Marketplace — listing is free; the seller pays the
+          Success Fee when the item sells.</strong> On a fixed-price listing
+          the amount the seller enters is the listed price the buyer pays,
+          plus delivery. The Success Fee is category-based, calculated on the
+          item price only, and deducted from the seller&apos;s payout. Rates
+          range from 7% to 9% for the item&apos;s category, with 7% on the
+          portion above R75,000 and a R10 minimum. On an auction the Platform
+          Fee remains a flat 10%, split 5% buyer / 5% seller, and the buyer
+          pays delivery on top.
         </li>
         <li>
           <strong>No platform shipping fee.</strong> A firearm dealer
@@ -509,8 +507,8 @@ export default function RegulatedItemsAnnexPage() {
           <strong>We refund only an item that is not delivered.</strong>{' '}
           That means the Seller never dispatches it, never hands it over
           (including where a dealer transfer never completes), or the
-          courier records no delivery. The refund is full: item,
-          delivery and the Platform Fee. Condition, &quot;not as
+          courier records no delivery. The refund is full: what the Buyer
+          paid for the item and delivery. Condition, &quot;not as
           described&quot;, damage after delivery, fit, change of mind and
           location or travel are between the Buyer and the Seller. The
           Buyer messages the Seller from the order page and may lodge a

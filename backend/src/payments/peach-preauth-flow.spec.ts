@@ -6,6 +6,7 @@ import { FeeCalculator } from './fee.calculator';
 
 function makeService() {
   const prisma = {
+    order: { findUnique: jest.fn() },
     transaction: {
       findUnique: jest.fn(),
       findFirst: jest.fn(),
@@ -50,6 +51,11 @@ function makeService() {
   };
   const fraudRisk = { evaluate: jest.fn().mockResolvedValue(undefined) };
   const kyc = { enforceAtPayment: jest.fn().mockResolvedValue(undefined) };
+  const zohoBooks = {
+    createBuyerInvoice: jest.fn().mockResolvedValue(undefined),
+    createOrderBuyerInvoice: jest.fn().mockResolvedValue(undefined),
+    retryRefundCreditNotes: jest.fn().mockResolvedValue(undefined),
+  };
   const service = new TransactionsService(
     prisma as never,
     new FeeCalculator() as never,
@@ -62,14 +68,23 @@ function makeService() {
     {} as never,
     fraudRisk as never,
     {} as never,
-    {} as never,
+    zohoBooks as never,
     wishlistAlerts as never,
     {} as never,
     {} as never,
     rails as never,
     peach as never,
   );
-  return { service, prisma, notifications, tracking, shipping, rails, peach };
+  return {
+    service,
+    prisma,
+    notifications,
+    tracking,
+    shipping,
+    rails,
+    peach,
+    zohoBooks,
+  };
 }
 
 function openPreauthTx(over: Record<string, unknown> = {}) {
@@ -132,6 +147,7 @@ describe('refundOnRail — Peach pre-authorisation handling', () => {
     expect(rails.reversePreauth).toHaveBeenCalledWith(
       PaymentProvider.PEACH,
       'PA1',
+      100_000,
     );
     expect(rails.refund).not.toHaveBeenCalled();
     expect(prisma.transaction.update).toHaveBeenCalledWith(
@@ -473,5 +489,228 @@ describe('releaseStalePreauth — 48h accept window expiry', () => {
         }),
       }),
     );
+  });
+});
+
+describe('multi-item Peach PA - per-seller partial capture and reversal', () => {
+  const sharedOpen = (over: Record<string, unknown> = {}) =>
+    openPreauthTx({
+      orderId: 'O1',
+      buyerTotal: 60_000,
+      gatewayPaymentId: 'PA-SHARED',
+      gatewayMerchantRef: null,
+      peachPreauthAuthorisedAt: new Date('2026-12-14T10:00:00Z'),
+      peachPreauthCapturedAt: null,
+      peachPreauthCaptureId: null,
+      peachPreauthReversedAt: null,
+      peachPreauthReverseId: null,
+      ...over,
+    });
+
+  it('captures only the accepting child share against the shared PA id', async () => {
+    const { service, prisma, rails } = makeService();
+    rails.capturePreauth
+      .mockResolvedValueOnce({ success: true, id: 'CP-A' })
+      .mockResolvedValueOnce({ success: true, id: 'CP-B' });
+
+    const a = sharedOpen({ id: 'TX-A', buyerTotal: 60_000 });
+    const b = sharedOpen({ id: 'TX-B', buyerTotal: 40_000 });
+    await (service as any).capturePreauthOnAccept(a);
+    await (service as any).capturePreauthOnAccept(b);
+
+    expect(rails.capturePreauth.mock.calls).toEqual([
+      [PaymentProvider.PEACH, 'PA-SHARED', 60_000],
+      [PaymentProvider.PEACH, 'PA-SHARED', 40_000],
+    ]);
+    expect(prisma.transaction.update).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: { id: 'TX-A' },
+        data: expect.objectContaining({ peachPreauthCaptureId: 'CP-A' }),
+      }),
+    );
+    expect(prisma.transaction.update).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: { id: 'TX-B' },
+        data: expect.objectContaining({ peachPreauthCaptureId: 'CP-B' }),
+      }),
+    );
+  });
+
+  it('reverses each declined child by its own share; all declines sum to the order total', async () => {
+    const { service, rails } = makeService();
+    rails.reversePreauth
+      .mockResolvedValueOnce({ success: true, id: 'RV-A' })
+      .mockResolvedValueOnce({ success: true, id: 'RV-B' })
+      .mockResolvedValueOnce({ success: true, id: 'RV-C' });
+    const shares = [60_000, 40_000, 25_000];
+
+    for (const [i, amount] of shares.entries()) {
+      await service.refundOnRail(
+        {
+          id: `TX-${i}`,
+          orderId: 'O1',
+          paymentProvider: PaymentProvider.PEACH,
+          gatewayPaymentId: 'PA-SHARED',
+          gatewayMerchantRef: null,
+          peachPreauthAuthorisedAt: new Date(),
+          peachPreauthCapturedAt: null,
+          peachPreauthReversedAt: null,
+        } as never,
+        amount,
+      );
+    }
+
+    expect(rails.reversePreauth.mock.calls).toEqual([
+      [PaymentProvider.PEACH, 'PA-SHARED', 60_000],
+      [PaymentProvider.PEACH, 'PA-SHARED', 40_000],
+      [PaymentProvider.PEACH, 'PA-SHARED', 25_000],
+    ]);
+    expect(shares.reduce((a, b) => a + b, 0)).toBe(125_000);
+    expect(rails.refund).not.toHaveBeenCalled();
+  });
+
+  it('recovers a lost partial CP using the ORDER reference + exact share and excludes sibling capture ids', async () => {
+    const { service, prisma, rails } = makeService();
+    prisma.order.findUnique.mockResolvedValue({
+      gatewayMerchantRef: 'ORD-O1-current',
+    });
+    prisma.transaction.findMany.mockResolvedValue([
+      { peachPreauthCaptureId: 'CP-SIBLING', peachPreauthReverseId: null },
+      { peachPreauthCaptureId: null, peachPreauthReverseId: 'RV-SIBLING' },
+    ]);
+    rails.capturePreauth.mockResolvedValue({
+      success: false,
+      resultCode: 'duplicate',
+    });
+    rails.findSuccessfulPreauthTransaction.mockResolvedValue({ id: 'CP-A' });
+
+    await (service as any).capturePreauthOnAccept(sharedOpen());
+
+    expect(prisma.order.findUnique).toHaveBeenCalledWith({
+      where: { id: 'O1' },
+      select: { gatewayMerchantRef: true },
+    });
+    expect(prisma.transaction.findMany).toHaveBeenCalledWith({
+      where: { orderId: 'O1', id: { not: 'TX1' } },
+      select: { peachPreauthCaptureId: true, peachPreauthReverseId: true },
+    });
+    expect(rails.findSuccessfulPreauthTransaction).toHaveBeenCalledWith(
+      'ORD-O1-current',
+      'CP',
+      {
+        amountCents: 60_000,
+        referencedId: 'PA-SHARED',
+        excludeIds: ['CP-SIBLING'],
+      },
+    );
+    expect(prisma.transaction.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ peachPreauthCaptureId: 'CP-A' }),
+      }),
+    );
+  });
+
+  it('recovers a lost partial RV by its own share and excludes sibling reversal ids', async () => {
+    const { service, prisma, rails } = makeService();
+    prisma.order.findUnique.mockResolvedValue({
+      gatewayMerchantRef: 'ORD-O1-current',
+    });
+    prisma.transaction.findMany.mockResolvedValue([
+      { peachPreauthCaptureId: 'CP-SIBLING', peachPreauthReverseId: null },
+      { peachPreauthCaptureId: null, peachPreauthReverseId: 'RV-SIBLING' },
+    ]);
+    rails.reversePreauth.mockResolvedValue({
+      success: false,
+      resultCode: 'already reversed',
+    });
+    rails.findSuccessfulPreauthTransaction.mockResolvedValue({ id: 'RV-B' });
+
+    await service.refundOnRail(
+      {
+        id: 'TX-B',
+        orderId: 'O1',
+        paymentProvider: PaymentProvider.PEACH,
+        gatewayPaymentId: 'PA-SHARED',
+        gatewayMerchantRef: null,
+        peachPreauthAuthorisedAt: new Date(),
+        peachPreauthCapturedAt: null,
+        peachPreauthReversedAt: null,
+      } as never,
+      40_000,
+    );
+
+    expect(rails.findSuccessfulPreauthTransaction).toHaveBeenCalledWith(
+      'ORD-O1-current',
+      'RV',
+      {
+        amountCents: 40_000,
+        referencedId: 'PA-SHARED',
+        excludeIds: ['RV-SIBLING'],
+      },
+    );
+    expect(prisma.transaction.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ peachPreauthReverseId: 'RV-B' }),
+      }),
+    );
+  });
+
+  it('issues a buyer invoice for a captured order child only after acceptance is stamped', async () => {
+    const { service, prisma, zohoBooks } = makeService();
+    const before = sharedOpen({ id: 'TX-A' });
+    const afterCapture = {
+      ...before,
+      acceptedAt: new Date(),
+      peachPreauthCapturedAt: new Date(),
+      peachPreauthCaptureId: 'CP-A',
+    };
+    prisma.transaction.findUnique
+      .mockResolvedValueOnce(before)
+      .mockResolvedValueOnce(afterCapture);
+    prisma.user.findUnique.mockResolvedValue({ id: 'S1' });
+    jest
+      .spyOn(service as never, 'capturePreauthOnAccept' as never)
+      .mockResolvedValue(undefined as never);
+    const stamp = jest
+      .spyOn(service as never, '_stampAcceptAndBook' as never)
+      .mockResolvedValue({
+        acceptedAt: new Date(),
+        dispatchDeadlineAt: new Date(),
+      } as never);
+
+    await service.acceptTransaction('TX-A', 'S1');
+
+    expect(stamp).toHaveBeenCalledTimes(1);
+    expect(zohoBooks.createBuyerInvoice).toHaveBeenCalledWith('TX-A');
+    expect(zohoBooks.createOrderBuyerInvoice).not.toHaveBeenCalled();
+  });
+
+  it('does not invoice a single-item PA via the order-child path', async () => {
+    const { service, prisma, zohoBooks } = makeService();
+    const before = openPreauthTx();
+    prisma.transaction.findUnique
+      .mockResolvedValueOnce(before)
+      .mockResolvedValueOnce({
+        ...before,
+        acceptedAt: new Date(),
+        peachPreauthCapturedAt: new Date(),
+        peachPreauthCaptureId: 'CP1',
+      });
+    prisma.user.findUnique.mockResolvedValue({ id: 'S1' });
+    jest
+      .spyOn(service as never, 'capturePreauthOnAccept' as never)
+      .mockResolvedValue(undefined as never);
+    jest
+      .spyOn(service as never, '_stampAcceptAndBook' as never)
+      .mockResolvedValue({
+        acceptedAt: new Date(),
+        dispatchDeadlineAt: new Date(),
+      } as never);
+
+    await service.acceptTransaction('TX1', 'S1');
+
+    expect(zohoBooks.createBuyerInvoice).not.toHaveBeenCalled();
   });
 });

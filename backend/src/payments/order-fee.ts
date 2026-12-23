@@ -72,6 +72,57 @@ export interface OrderFeeAllocation {
   lines: AllocatedFeeLine[];
 }
 
+/**
+ * ONE seller's Marketplace Success Fee and its allocation across that
+ * seller's own lines. Unlike the historical buyer-paid order fee, delivery is
+ * not part of this base — the seller pays only on the goods subtotal.
+ *
+ * The total is priced once on the seller's combined item subtotal with the
+ * value-weighted category rate, the R75,000 tail and ONE R10 floor. It is
+ * then allocated to the child Transactions by each line's category-rate
+ * contribution so their stored commissionZar rows add up exactly.
+ */
+export interface SellerSuccessFeeAllocation {
+  successFee: number;
+  /** Per-line shares in the same order as the input lines. */
+  lines: number[];
+}
+
+export interface SellerSuccessFeeLine {
+  listingPrice: number;
+  rateBps: number;
+}
+
+export function allocateSellerSuccessFee(
+  lines: readonly SellerSuccessFeeLine[],
+): SellerSuccessFeeAllocation {
+  lines.forEach((line, index) => {
+    assertCents(line.listingPrice, 'listingPrice', index);
+    marketplacePlatformFeeCents(
+      [{ itemSubtotalCents: line.listingPrice, rateBps: line.rateBps }],
+      0,
+    );
+  });
+  const successFee = marketplacePlatformFeeCents(
+    lines.map((line) => ({
+      itemSubtotalCents: line.listingPrice,
+      rateBps: line.rateBps,
+    })),
+    0,
+  );
+  if (successFee === 0) return { successFee, lines: lines.map(() => 0) };
+  let weights = lines.map(
+    (line) => BigInt(line.rateBps) * BigInt(line.listingPrice),
+  );
+  if (weights.every((weight) => weight === 0n)) {
+    weights = lines.map((line) => BigInt(line.listingPrice));
+  }
+  return {
+    successFee,
+    lines: allocateWeightedFee(weights, successFee),
+  };
+}
+
 function assertCents(value: number, label: string, line: number): void {
   if (!Number.isFinite(value) || !Number.isInteger(value) || value < 0) {
     throw new Error(

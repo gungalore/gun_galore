@@ -45,10 +45,6 @@ import { WishlistButton } from '@/components/wishlist-button';
 import { UserBadges } from '@/components/user-badges';
 import { VerificationBadges } from '@/components/verification-badges';
 
-// Marketplace Platform Fee — the effective percentage shown beside the price.
-// ⚠️ THE SCHEDULE LIVES IN lib/platform-fee.ts, NOT HERE. This file carried its
-// own copy of the bands and the R10 floor; `scripts/fee-sync.cjs` fails the
-// build if that module and backend/src/payments/fee.calculator.ts disagree.
 import { ShareListingButton } from '@/components/share-listing-button';
 import { OfflineSaveButton } from '@/components/pwa/offline-save-button';
 import { ReportButton } from '@/components/report-button';
@@ -360,13 +356,11 @@ export default async function ListingDetailPage({
       ? discountPercent(listing.price, listing.compareAtPriceZarCents)
       : null;
 
-  // ⚠️ NO PLATFORM FEE IS SHOWN BESIDE A PRICE. Operator 2026-11-25: "All
-  // prices must just be the price, extra cost comes on checkout." The listing
-  // price is the item price, full stop; the buyer sees the Platform Fee (and
-  // delivery) as separate lines at checkout. The old "+X% Platform Fee" suffix
-  // read as "+100%" on a R10 item because the R10 minimum fee applied, which
-  // made the price look wrong. Do not reintroduce a fee annotation on any
-  // pre-checkout price surface.
+  // ⚠️ NO FEE IS SHOWN BESIDE A PRICE. Operator 2026-11-25: "All prices must
+  // just be the price, extra cost comes on checkout." The listing price is the
+  // item price, full stop; the buyer sees delivery as a separate line at
+  // checkout. The Success Fee is a seller deduction. Do not reintroduce a fee
+  // annotation on any pre-checkout price surface.
 
   // Product/Offer structured data so Google can show rich price/availability
   // results. Only emit an Offer when there's a fixed price (BUY_NOW /
@@ -786,7 +780,7 @@ export default async function ListingDetailPage({
               </span>
               <HelpTip title="Listing type" side="bottom">
                 {listing.listingType === 'BUY_NOW'
-                  ? 'Marketplace: pay the listed price plus the Platform Fee and delivery at checkout. No bidding, no negotiation.'
+                  ? 'Marketplace: pay the listed price plus delivery at checkout. No bidding, no negotiation.'
                   : listing.listingType === 'AUCTION'
                     ? 'Auction: timed bidding with proxy bids and snipe protection. The highest bid at close wins, provided the reserve is met.'
                     : 'Take a Shot: make an offer below the listed price. The seller can accept, counter once, or decline. You get 48 hours to act on a counter.'}

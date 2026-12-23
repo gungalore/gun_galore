@@ -52,8 +52,8 @@ export default function RefundPolicyPage() {
           <strong>We refund an order only when the item is not delivered.</strong>{' '}
           That means the seller never dispatches it, never hands it over
           (collection, dealer transfer or private arrangement), or the courier
-          records no delivery. That refund is <strong>full</strong>: the item
-          price, delivery and the Platform Fee.
+          records no delivery. That refund is <strong>full</strong>: the amount
+          paid for the order.
         </p>
         <p style={{ margin: '10px 0 0' }}>
           <strong>Condition is not a refund ground.</strong> If an item is not
@@ -109,9 +109,8 @@ export default function RefundPolicyPage() {
         handed over. Both parties receive an email, SMS and in-app confirmation
         link. If the
         seller never hands the item over, that is non-delivery and the refund is
-        full, including the Platform Fee (section 2). On a buyer-requested
-        cancellation the Platform Fee is non-refundable on this option (section
-        4). See our{' '}
+        full (section 2). A buyer-requested cancellation is handled under
+        section 4. See our{' '}
         <Link href="/terms" style={{ color: 'var(--red)' }}>
           Terms of Service
         </Link>{' '}
@@ -141,8 +140,8 @@ export default function RefundPolicyPage() {
         </li>
       </ul>
       <p>
-        <strong>The refund is full.</strong> You are refunded the item price, the
-        delivery charge and the Platform Fee, back to your original payment
+        <strong>The refund is full.</strong> You are refunded the full amount
+        paid for the order, including delivery, back to your original payment
         method. Report a non-delivery from the order page before you confirm
         delivery, and our team checks it against the courier or hand-over record.
       </p>
@@ -248,8 +247,7 @@ export default function RefundPolicyPage() {
           non-recoverable payment-gateway, interchange and electronic-funds
           reversal costs already incurred in taking and reversing your payment.
           It is a reasonable cancellation charge under section 17(3) of the
-          Consumer Protection Act, not a penalty. The Platform Fee itself is
-          refunded to you.
+          Consumer Protection Act, not a penalty.
         </li>
         <li>
           <strong>Delivery is not refundable once the parcel is committed.</strong>{' '}
@@ -268,20 +266,12 @@ export default function RefundPolicyPage() {
           <strong>The 4% fee does not apply when the cancellation is the
           seller&rsquo;s fault.</strong> If the seller declines the sale, never
           dispatches, or never delivers the item, you are refunded{' '}
-          <strong>in full — including the Platform Fee and delivery</strong>.
+          <strong>in full</strong>.
         </li>
         <li>
           <strong>No cancellation fee applies on death or hospitalisation of the
           buyer.</strong> This is required by section 17(5) of the Consumer
           Protection Act.
-        </li>
-        <li>
-          <strong>The Platform Fee on an in-person handover.</strong> If you
-          chose an in-person handover (arrange privately / meet the seller), the
-          Platform Fee is non-refundable on a buyer-requested cancellation. It is
-          not retained where the seller never hands the item over: non-delivery
-          on this option is refunded in full, including the Platform Fee, under
-          section 2.
         </li>
       </ul>
       <p>

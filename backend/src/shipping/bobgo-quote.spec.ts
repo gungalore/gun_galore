@@ -99,7 +99,8 @@ describe('quoteForListing on the Bob Go door-only rail', () => {
       shippingMethod: 'COURIER',
       deliveryAddress: DELIVERY,
     });
-    expect(q.priceCents).toBe(11495);
+    expect(q.carrierRateCents).toBe(11495);
+    expect(q.priceCents).toBe(12645);
     expect(q.serviceCode).toBe('bobgo_3082_34_0');
     // Without these the booking days later cannot reconstruct the rate.
     expect(q.providerSlug).toBe('sandbox');
@@ -114,7 +115,7 @@ describe('quoteForListing on the Bob Go door-only rail', () => {
       shippingMethod: 'COURIER',
       deliveryAddress: DELIVERY,
     });
-    expect(q.priceCents).toBe(11495);
+    expect(q.priceCents).toBe(12645);
     expect(q.serviceCode).toBe('bobgo_3082_34_0');
   });
 
@@ -165,7 +166,8 @@ describe('quoteCombined on the Bob Go rail', () => {
   it('quotes the combined parcel', async () => {
     const { svc, bobgo } = makeService({ rates: [DOOR] });
     const q = await svc.quoteCombined(items, 'COURIER', { deliveryAddress: DELIVERY });
-    expect(q?.priceCents).toBe(11495);
+    expect(q?.carrierRateCents).toBe(11495);
+    expect(q?.priceCents).toBe(12645);
     // Stacked box: 2 x 15cm high, 2 x 2.5kg.
     const sent = bobgo.getRates.mock.calls[0][0];
     expect(sent.parcels[0].heightCm).toBe(30);
@@ -196,14 +198,14 @@ describe('quoteCombined on the Bob Go rail', () => {
 });
 
 describe('deliveryOptions — the buyer decides', () => {
-  it('returns the door option at the carrier rate with no delivery margin', async () => {
+  it('returns the door option at the carrier rate plus 10% delivery margin', async () => {
     const { svc } = makeService({ rates: [DOOR, PICKUP] });
 
     const opts = await svc.deliveryOptions('L1', DELIVERY);
 
-    // The 10% delivery margin was retired on 2026-10-23. The buyer sees ONE
-    // figure — the courier's live rate. quoteForListing returns the same rate.
-    expect(opts.door?.priceCents).toBe(11495);
+    // The buyer sees ONE all-in figure. The pure carrier quote stays separate
+    // so checkout can store the cost and the margin independently.
+    expect(opts.door?.priceCents).toBe(12645);
     expect(opts.door?.carrierRateCents).toBe(11495);
     expect(opts.door?.serviceCode).toBe('bobgo_3082_34_0');
   });

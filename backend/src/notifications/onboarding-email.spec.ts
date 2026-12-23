@@ -72,7 +72,7 @@ describe('welcomeNewMember', () => {
     const [to, subject, html] = send.mock.calls[0] as [string, string, string];
     expect(to).toBe('buyer@example.com');
     expect(subject).toMatch(/Welcome to ALL Outdoor/);
-    expect(html).toContain('/brand/email-logo-dark.png?v=20261219');
+    expect(html).toContain('/brand/email-logo-light.png?v=20261223');
     expect(html).toContain('https://wa.me/?text=');
     expect(html).toContain('https://alloutdoor.co.za');
     expect(html).toContain('>San</strong>');
@@ -136,7 +136,7 @@ describe('firstListingLive', () => {
     const [to, subject, html] = send.mock.calls[0] as [string, string, string];
     expect(to).toBe('seller@example.com');
     expect(subject).toBe('Your first listing is live on ALL Outdoor');
-    expect(html).toContain('/brand/email-logo-dark.png?v=20261219');
+    expect(html).toContain('/brand/email-logo-light.png?v=20261223');
     expect(html).toContain('https://alloutdoor.co.za/listings/L1');
     expect(html).toContain('https://wa.me/?text=');
     expect(html).toContain('Tent &amp; &lt;stove&gt;');

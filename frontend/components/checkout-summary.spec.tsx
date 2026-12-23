@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CheckoutSummary } from './checkout-summary';
@@ -39,7 +39,7 @@ function renderSummary(overrides: Partial<Parameters<typeof CheckoutSummary>[0]>
 }
 
 describe('CheckoutSummary', () => {
-  it('renders the item, seller and the Items / Delivery / Platform Fee / Total rows', () => {
+  it('renders the item, seller and the Items / Delivery / auction Platform Fee / Total rows', () => {
     renderSummary();
 
     expect(screen.getByText('Item for delivery')).toBeTruthy();
@@ -49,6 +49,8 @@ describe('CheckoutSummary', () => {
 
     expect(screen.getByText('Items')).toBeTruthy();
     expect(screen.getByText('Delivery')).toBeTruthy();
+    // The Platform Fee row is kept for auctions; a Marketplace checkout passes
+    // 0 and renders neither the row nor its explanation.
     expect(screen.getByText('Platform Fee')).toBeTruthy();
     expect(screen.getByText('Total')).toBeTruthy();
     expect(screen.getAllByText(priceText(100_000)).length).toBeGreaterThan(0);
@@ -96,4 +98,3 @@ describe('CheckoutSummary', () => {
     expect(onPay).toHaveBeenCalledTimes(1);
   });
 });
-

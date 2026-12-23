@@ -53,6 +53,9 @@ function makeService(opts?: {
     refundPayment: jest
       .fn()
       .mockResolvedValue({ success: true, resultCode: 'OK' }),
+    capturePreauth: jest.fn().mockResolvedValue({ success: true }),
+    reversePreauth: jest.fn().mockResolvedValue({ success: true }),
+    findSuccessfulCardTransaction: jest.fn().mockResolvedValue(null),
   };
   const yoco = {
     isUsable: jest.fn().mockReturnValue(opts?.yocoUsable ?? false),
@@ -333,6 +336,43 @@ describe('PaymentRailsService', () => {
       await service.createCheckout(PaymentProvider.PEACH, base);
       expect(peach.createCheckout).toHaveBeenCalledWith(
         expect.objectContaining({ preauth: false }),
+      );
+    });
+
+    it('forwards the partial RV amount and per-child recovery criteria', async () => {
+      const { service, peach } = makeService({
+        peachConfigured: true,
+        peachPayin: true,
+        peachPreauth: true,
+        cardApiConfigured: true,
+      });
+      await service.capturePreauth(PaymentProvider.PEACH, 'PA-SHARED', 62_500);
+      expect(peach.capturePreauth).toHaveBeenCalledWith('PA-SHARED', 62_500);
+
+      await service.reversePreauth(
+        PaymentProvider.PEACH,
+        'PA-SHARED',
+        37_500,
+      );
+      expect(peach.reversePreauth).toHaveBeenCalledWith(
+        'PA-SHARED',
+        37_500,
+      );
+
+      const match = {
+        amountCents: 62_500,
+        referencedId: 'PA-SHARED',
+        excludeIds: ['CP-SIBLING'],
+      };
+      await service.findSuccessfulPreauthTransaction(
+        'ORD-O1-ref',
+        'CP',
+        match,
+      );
+      expect(peach.findSuccessfulCardTransaction).toHaveBeenCalledWith(
+        'ORD-O1-ref',
+        'CP',
+        match,
       );
     });
   });

@@ -210,7 +210,14 @@ export class RemittanceService {
     };
     meta('Payout date', ymd(paid));
     meta('Order reference', ref);
-    meta('Sale type', tx.feeModel === FeeModel.SELLER_DEDUCT ? 'Auction' : 'Marketplace');
+    // New Marketplace rows are also SELLER_DEDUCT (Success Fee); auctions are
+    // the only seller-deduct rows carrying a buyer processing fee.
+    meta(
+      'Sale type',
+      tx.feeModel === FeeModel.SELLER_DEDUCT && tx.processingFee > 0
+        ? 'Auction'
+        : 'Marketplace',
+    );
     meta(
       'Paid to',
       tx.seller.username ? `@${tx.seller.username}` : 'ALL Outdoor seller',

@@ -470,6 +470,11 @@ with a reason, or counters.
   listing reserves one unit, and an accepted offer on an auction closes the
   auction and promotes the buyer to the normal winner state. A lapsed accepted
   offer releases the reservation (or is expired by the auction sweep).
+- An accepted **BUY_NOW** offer can be added to the cart at its agreed price
+  (the offer or accepted counter) × the quantity accepted and can share one
+  Order and one Platform Fee with ordinary Marketplace lines or other accepted
+  BUY_NOW offers. It keeps its original payment deadline. An accepted **auction**
+  offer remains standalone and cannot go in a basket.
 - Auto-accept exists (`autoAcceptThreshold` on the listing, never public) but
   is **never instant** — the seller still confirms.
 - Rejecting requires a reason from a fixed ticklist, and every reason except
@@ -541,8 +546,8 @@ rail-agnostic.
 
 ### Peach card pre-authorisation (`peach_preauth_enabled`)
 
-Single-item Peach card checkouts can authorise the buyer's card at checkout and
-capture only when the seller accepts, within the 48h accept window. While
+Peach card checkouts (single-item and multi-item baskets) authorise the buyer's
+card at checkout and capture only accepted seller shares, within the 48h accept window. While
 `peachPreauthAuthorisedAt` is set and `peachPreauthCapturedAt` /
 `peachPreauthReversedAt` are null the card is only **authorised** — no money has
 settled and no payout is due. The seller's accept calls the Peach Card API
@@ -554,7 +559,7 @@ A PA cannot be refunded; after capture, refunds target the capture id through
 the existing signed V1 refund. Capture/reverse need the Server-to-Server
 credentials (`PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`), not the Checkout
 OAuth token; without them a PA-enabled card checkout is refused, never silently
-charged immediately. Multi-item cart orders stay immediate-charge (`DB`) in this
+charged immediately. A multi-item Order uses one full-cart PA with per-seller partial capture and partial reversal in this
 release. See `docs/project-reference.md` § Payments.
 
 ### Branches that skip the normal release
@@ -582,12 +587,36 @@ release can still stop the cash leaving.
 
 ### Fees
 
-`backend/src/payments/fee.calculator.ts`. ONE buyer-paid **Platform Fee**,
-calculated last on (item + delivery). Marketplace: marginal 10% on the first
-R25,000, 9% to R50,000, 8% to R75,000, 7% above; R10 minimum, never exceeding the
-amount charged. The seller's ask is the listed price and they receive it in full.
-Auctions: flat 10% split 5% buyer / 5% seller. Private arrangement: delivery is
-zero, so the fee is on the item only. There is **no Top Seller fee discount**.
+`backend/src/payments/fee.calculator.ts`. Marketplace carries ONE buyer-paid
+**Platform Fee** based on the listing's top-level category; children inherit the
+root rate:
+
+| Rate | Top-level categories |
+|---|---|
+| 7% | Firearms; Air Rifles; Gun Smithing & Parts; Optics; Reloading Equipment; Overlanding & 4x4; Archery & Bowhunting |
+| 8% | Camping & Outdoor; Fishing; Hunting; Knives; Self Defence; Military Collectibles; South African Border War Collection; Replicas, Reproductions & Display Props |
+| 9% | Cleaning Equipment; Reloading Components; Shooting Accessories; Paintball; Outdoor Clothing & Footwear |
+
+Inactive `ammo` is mapped at 9%; an unknown/new root falls back to the standard
+8%. For a marketplace order let `item_i` be each line's price × quantity,
+`r_i` its category rate, `r = Σ(r_i × item_i) / Σ(item_i)` (item-value-weighted;
+delivery is not a weight), and `B` the item subtotal plus delivery. The fee is
+`r` on the first R75,000 of `B` plus **7% on the excess**, rounded to the cent
+and floored at **R10 once per order**, never more than `B`. If all item values
+are zero the fallback rate is 8%. A single line simply pays its category rate on
+item + delivery up to R75,000 and 7% on the excess. A mixed basket uses the
+value-weighted rate across all its lines; `order-fee.ts` applies the formula
+once and allocates it back rate-aware and exactly to the child transactions.
+
+The seller's ask is the listed price and they receive it in full — there is no
+seller deduction on a Marketplace sale and **no Top Seller fee discount**.
+Accepted BUY_NOW offers use the agreed price (including an accepted counter) ×
+accepted quantity and may share a basket/order/fee with ordinary lines or other
+accepted BUY_NOW offers. Accepted auction offers remain standalone. Auctions
+keep their flat 10% split, 5% buyer on hammer + delivery and 5% seller on the
+hammer; category rates do not apply. Private arrangement has zero delivery and
+handling, so its Marketplace fee base is the item only. Existing Transaction
+and Order fee snapshots are not recalculated when the card changes.
 
 All money is stored as **integer ZAR cents**. (Ozow's One API pay-in and Peach
 Checkout take decimal ZAR; Ozow's Payouts hash and Peach Payouts take integer

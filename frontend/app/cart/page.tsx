@@ -522,7 +522,7 @@ export default function CartPage() {
     deliveryGroups,
     chosenDelivery,
   );
-  // ONE category-weighted Platform Fee on the WHOLE cart.
+  // Buyer total = items + the all-in delivery prices shown in the picker.
   const totals = cartTotalsForItems(items, deliveryTotalCents);
 
   const everyCourierGroupChosen = courierStates.every(
@@ -1015,9 +1015,9 @@ export default function CartPage() {
             <>From <strong>{groupCount} sellers</strong> — each seller ships and is paid
           separately. </>
           )}
-          One payment. You choose delivery once per seller group; the Platform
-          Fee is charged once on the whole cart — its category rates are
-          weighted by each item’s value, with one R10 minimum.
+          One payment. You choose delivery once per seller group. The total is
+          the item prices plus the delivery prices shown for your chosen
+          options.
         </p>
 
         {/* Unpaid order banner — the cart was already handed to the gateway. */}
@@ -1621,13 +1621,6 @@ export default function CartPage() {
                   </span>
                 </div>
               ))}
-              {/* ONE Platform Fee for the whole cart. */}
-              <div className="flex justify-between text-sm py-1">
-                <span style={{ color: 'var(--text-tertiary)' }}>Platform Fee</span>
-                <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
-                  {formatPrice(totals.platformFeeCents)}
-                </span>
-              </div>
               <div
                 className="flex justify-between text-sm py-2 mt-1"
                 style={{ borderTop: '0.5px solid var(--border)' }}
@@ -1637,10 +1630,6 @@ export default function CartPage() {
                   {formatPrice(totals.totalCents)}
                 </span>
               </div>
-              <p className="text-[11px] mt-1" style={{ color: 'var(--text-tertiary)', lineHeight: 1.4 }}>
-                One Platform Fee: category rates are weighted by item value and
-                applied to items + delivery; 7% on the portion above R75,000.
-              </p>
             </div>
 
             {(error || removeError) && (
@@ -1670,7 +1659,7 @@ export default function CartPage() {
 
       {/* Mobile sticky checkout bar. /cart is a PUSH route — the PWA bottom tab
           bar is not rendered here, so the bar sits flush at the bottom with
-          safe-area padding. Total includes the ONE aggregate Platform Fee. */}
+          safe-area padding. Total is items plus the displayed delivery. */}
       <div
         className="gg-fg-mobilebar fixed inset-x-0 bottom-0 z-50 lg:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
@@ -1688,9 +1677,6 @@ export default function CartPage() {
               style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}
             >
               {formatPrice(totals.totalCents)}
-            </p>
-            <p className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
-              incl. {formatPrice(totals.platformFeeCents)} fee
             </p>
           </div>
           <button

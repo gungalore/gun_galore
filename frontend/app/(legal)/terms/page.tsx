@@ -138,7 +138,7 @@ export default function TermsPage() {
           Refund &amp; Dispute Policy
         </a>
         . Your acceptance at registration applies to every later transaction,
-        including the in-person handover, contact-sharing and Platform Fee terms
+        including the in-person handover, contact-sharing and fee terms
         in sections 7 and 8.
       </p>
       <p>
@@ -284,7 +284,7 @@ export default function TermsPage() {
       </p>
       <p>
         <strong>No off-platform dealing.</strong> You may not use the Platform
-        to arrange a sale outside it in order to avoid the Platform Fee or the
+        to arrange a sale outside it in order to avoid our fees or the
         payment protection described in these Terms. If you do, you lose that
         protection and we may suspend or terminate your account.
       </p>
@@ -406,13 +406,13 @@ export default function TermsPage() {
         Annex.
       </p>
       <p>
-        <strong>The Platform Fee on an in-person handover.</strong> If the
-        Seller declines the order before dispatch, the Buyer is refunded in
-        full. On a Buyer-requested cancellation the Buyer is refunded the item
-        price only; the Platform Fee is non-refundable. If the Seller never
-        hands the item over, that is non-delivery and the refund is full,
-        including the Platform Fee. Nothing in this clause limits a refund
-        required by the Consumer Protection Act.
+        <strong>Fees on an in-person handover.</strong> There is no delivery
+        charge. A completed Marketplace sale carries the seller-paid Success
+        Fee. If the Seller declines the order before dispatch, the Buyer is
+        refunded in full. On a Buyer-requested cancellation the handling fee in
+        section 11 applies. If the Seller never hands the item over, that is
+        non-delivery and the Buyer is refunded in full. Nothing in this clause
+        limits a refund required by the Consumer Protection Act.
       </p>
       <p>
         <strong>Contact details for an in-person handover.</strong> When you
@@ -429,17 +429,21 @@ export default function TermsPage() {
 
       <h2>8. Fees, commission and payouts</h2>
       <p>
-        We charge a single <strong>Platform Fee</strong> on each completed sale.
-        The fee shown at listing and checkout is the fee that applies to that
-        sale. Our current rates are published at{' '}
+        Sellers list for free. On a completed Marketplace sale we charge the
+        Seller a <strong>Success Fee</strong>, calculated on the item price only
+        and deducted from the Seller&apos;s payout. The fee shown for the
+        listing category applies to that sale. Our current rates are published
+        at{' '}
         <a href="/fees" style={{ color: 'var(--red)' }}>alloutdoor.co.za/fees</a>.
+        The seller-paid Success Fee described here applies to new sales from the
+        effective date shown in the seller notice.
       </p>
       <ul>
         <li>
-          <strong>Marketplace.</strong> The amount the Seller enters is the listed
-          price and the amount the Seller is to receive. The Buyer pays the
-          Platform Fee on top at checkout, calculated last on the item price
-          plus delivery. Nothing is deducted from the Seller. An accepted
+          <strong>Marketplace.</strong> The amount the Seller enters is the
+          listed price. The Buyer pays that item price plus the final delivery
+          price shown for the selected option at checkout. When the item sells,
+          the Success Fee is deducted from the Seller&apos;s payout. An accepted
           Marketplace offer may be paid on its own or added to the basket at
           the agreed (or countered) price multiplied by the quantity the Seller
           accepted; the price and quantity are locked, and the earliest
@@ -455,30 +459,27 @@ export default function TermsPage() {
           accepted on a Marketplace listing uses the Marketplace fee.
         </li>
         <li>
-          <strong>Private arrangement.</strong> There is no delivery charge, so
-          the fee is calculated on the item price alone. The Buyer pays the fee
-          and the Seller receives the agreed price, less the 5% auction share
-          where the sale arose from an auction.
+          <strong>Private arrangement.</strong> There is no delivery charge. On
+          a Marketplace sale the Success Fee is calculated on the item price
+          only and deducted from the Seller&apos;s payout; the Buyer pays the
+          agreed price. Where the sale arose from an auction, the 5% / 5% split
+          above applies.
         </li>
       </ul>
       <p>
-        The Marketplace Platform Fee depends on the listing&apos;s top-level
-        category: 7% for firearms, air rifles, gun smithing and parts, optics,
-        reloading equipment, overlanding and 4x4, and archery and bowhunting;
-        8% for camping and outdoor, fishing, hunting, knives, self defence,
-        military collectibles, the South African Border War Collection and
-        replicas; and 9% for cleaning equipment, reloading components, shooting
-        accessories, paintball, and outdoor clothing and footwear. The category
-        rate applies to the first R75,000 of the order&apos;s item and delivery
-        base; 7% applies to the portion above R75,000. In a mixed basket the
-        category rates are weighted by each item&apos;s value before delivery is
-        added. One R10 minimum applies per order. The calculation shown at
-        checkout is snapshotted onto the transaction and is not changed by later
-        rate changes.
+        Marketplace Success Fees are set by the item&apos;s category at rates
+        between 7% and 9%. The category rate applies to the first R75,000 of the
+        item price; 7% applies to the portion above R75,000. One R10 minimum
+        applies per Seller per order. If a Seller&apos;s order contains more
+        than one item, the category rates are weighted by each item&apos;s
+        value. The full category schedule is on the{' '}
+        <a href="/fees" style={{ color: 'var(--red)' }}>Fees page</a>. The
+        calculation is snapshotted onto the transaction and is not changed by
+        later rate changes.
       </p>
       <p>
-        Delivery carries no Platform margin. The Buyer pays the courier&apos;s
-        live rate for the selected option.
+        Delivery is charged at the final price shown for each option at
+        checkout. The Buyer pays that price for the option selected.
       </p>
       <p>
         Sellers are paid in South African Rand by electronic funds transfer to
@@ -495,8 +496,8 @@ export default function TermsPage() {
       <p>
         The Seller is responsible for packing and making the item available for
         collection or dispatch. The Buyer chooses from the delivery options
-        offered for that listing at checkout, and pays the courier&apos;s live
-        rate for the option selected. Depending on the listing, the options may
+        offered for that listing at checkout, and pays the final delivery price
+        shown for the option selected. Depending on the listing, the options may
         include door delivery, a pickup point, collection in person, dealer
         transfer or a private arrangement. The Platform re-quotes the selected
         courier option at payment; the Buyer is not charged a browser-supplied
@@ -634,8 +635,8 @@ export default function TermsPage() {
           Refund &amp; Dispute Policy
         </a>
         . We aim to make first contact within <strong>48 hours</strong>, check the
-        record and, where the item was never delivered, refund you in full — item
-        price, delivery and the Platform Fee. We may ask for photographs,
+        record and, where the item was never delivered, refund you in full. We
+        may ask for photographs,
         tracking records or other evidence.
       </p>
       <p>
@@ -670,7 +671,7 @@ export default function TermsPage() {
       </p>
       <p id="buyer-protection">
         <strong>Payment safeguards.</strong> Every order includes the following
-        safeguards, funded by the Platform Fee: the Seller is paid once
+        safeguards, funded by our fees: the Seller is paid once
         delivery is confirmed (or, for a courier order, the 48-hour
         post-delivery review window ends without a non-delivery dispute or
         cancellation) or a dealer transfer is verified; Sellers are
@@ -717,8 +718,7 @@ export default function TermsPage() {
         section 17(3) of the Consumer Protection Act: it recovers direct,
         non-recoverable payment-gateway, interchange and electronic-funds
         reversal costs we have already incurred in taking and reversing the
-        payment. The Platform Fee itself is refunded, except for an in-person
-        handover, where section 7 applies. Where the Seller has accepted the
+        payment. Where the Seller has accepted the
         order <strong>and</strong> a courier waybill has been booked, the
         delivery charge is also non-refundable, because the carrier charge is
         committed and cannot be reliably voided.
@@ -726,9 +726,8 @@ export default function TermsPage() {
       <p>
         Where the order ends because of the Seller&apos;s failure — a declined
         sale, a failure to dispatch, or the item never arriving — the Buyer is
-        refunded <strong>in full</strong>, including the Platform Fee and
-        delivery, with no 4% deduction, except for an in-person handover, where
-        section 7 applies. No cancellation fee is charged where the cancellation
+        refunded <strong>in full</strong>, with no 4% deduction. No cancellation
+        fee is charged where the cancellation
         results from the death or hospitalisation of the Buyer (Consumer
         Protection Act section 17(5)). This paragraph does not limit the
         Buyer&apos;s statutory rights.

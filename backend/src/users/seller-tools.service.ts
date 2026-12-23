@@ -153,7 +153,8 @@ export class SellerToolsService {
       // price under the deduct model. NOT the marked-up number the buyer saw.
       grossSales: released.reduce((s, p) => s + p.b.gross, 0),
       totalCommission: released.reduce(
-        (s, p) => s + ded(p.b, 'Platform Fee'),
+        (s, p) =>
+          s + ded(p.b, 'Platform Fee') + ded(p.b, 'Success Fee'),
         0,
       ),
       // Operator 2026-10: the Platform Fee is the BUYER's charge on a
@@ -180,7 +181,7 @@ export class SellerToolsService {
         buyerPaid: r.listingPrice,
         // The seller's own starting figure, which the deductions come off.
         yourPrice: b.gross,
-        commission: ded(b, 'Platform Fee'),
+        commission: ded(b, 'Platform Fee') + ded(b, 'Success Fee'),
         processingFee: 0,
         shipping: r.shippingCost,
         netPayout: b.net,
@@ -213,7 +214,7 @@ export class SellerToolsService {
       'Status',
       'Buyer paid',
       'Your price',
-      'Commission',
+      'Success Fee',
       'Processing fee',
       'Shipping',
       'Net payout',

@@ -531,14 +531,16 @@ stats, news clippings, complaints, the reloading corpus, Warden.
 - **Peach payouts** — hidden until `peach_payouts_enabled` is ON and the Peach
   Payouts product is configured. A Peach-paid sale is never routed to Ozow.
 - **Peach card pre-authorisation** — `peach_preauth_enabled` (default OFF). When
-  ON, SINGLE-ITEM Peach card checkouts authorise the card at checkout (PA) and
-  capture it only when the seller accepts within 48h; reject, buyer-cancellation
+  ON, Peach card checkouts (single-item and multi-item baskets) authorise the
+  card at checkout (PA) and capture only accepted seller shares within 48h; reject, buyer-cancellation
   resolution, admin refund before capture and the 48h no-accept sweep reverse
   the hold instead, so the buyer is never charged. Requires the Card API
   Server-to-Server credentials (`PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`)
   — a PA-enabled checkout is refused without them, never silently charged
-  immediately. Multi-item cart Orders stay immediate-charge (DB) in this
-  release. See § Payments (Ozow + Peach).
+  immediately. A multi-item Order uses ONE full-cart PA: each accepting
+  seller's child amount is captured separately, and a declining/expired share
+  is reversed without capture (all decline = no capture). See § Payments
+  (Ozow + Peach).
 - **BANV** — requests run once Peach Payouts credentials exist, but the payout
   HOLD on `bankVerifiedAt` only applies while `peach_payouts_enabled` is ON.
   Configured-but-dark must not gate the live Ozow payout queue. It verifies the
@@ -660,42 +662,68 @@ cannot be refunded through them and no decrement path is needed.
 
 ## Money
 
-### Commission
+### Success Fee
 
-Marginal tiers, tax-bracket style (`backend/src/payments/fee.calculator.ts`):
+The Marketplace fee is now a **seller-paid Success Fee** on the **item subtotal
+only** (2026-12-23). Listings stay free. Buyers pay item + delivery only. The
+authoritative leaf/subtree map is `SUCCESS_FEE_RATE_BPS` in
+`backend/src/payments/fee.calculator.ts`; a more-specific entry overrides an
+`(All)` subtree entry. Current rates are **9%** for Air Rifles, Cleaning
+Equipment, Hunting, Self Defence and the listed Optics leaves (Night Vision,
+Spotting Scopes, Handgun Scopes, GPS & Comms, Thermal Imaging, Drones,
+Magnifiers & Prism Scopes); **8%** for the listed firearm leaves, Gun Smithing &
+Parts, the remaining optics leaves, Fishing, Knives, Paintball, Outdoor Clothing
+& Footwear, Archery & Bowhunting and Replicas; and **7%** for the remaining
+firearms leaves, Optics > Rifle Scopes / Scope Mounts / Air Rifle Scopes /
+Rimfire Rifle Scopes / Optical Accessories / Lens Covers, Reloading Components,
+Reloading Equipment, Shooting Accessories, Camping & Outdoor, Military
+Collectibles, Border War Collection and Overlanding & 4x4. Reloading Equipment
+and Overlanding are 7%. Unmapped active listing categories fail closed; parent
+nodes are not sellable categories.
 
-| Band | Rate |
-|------|------|
-| First R25,000 | 10% |
-| R25,001 – R50,000 | 9% |
-| R50,001 – R75,000 | 8% |
-| Above R75,000 | 7% |
+**Marketplace formula.** For each seller's lines in an order:
 
-Minimum platform fee **R10** per sale, never more than the amount it is charged on.
-There is **no Top Seller fee discount** (tier is badge-only).
+- `item_i` = listing price × quantity, or accepted BUY_NOW offer agreed price ×
+  accepted quantity.
+- `r_i` = that line's resolved category rate in basis points.
+- `r = Σ(r_i × item_i) / Σ(item_i)` — item-value weighted, exact.
+- `B = Σ(item_i)` — delivery is never in the fee base.
+- `raw = r × min(B, R75,000) + 7% × max(B − R75,000, 0)`.
+- `F = 0` when `B` is zero; otherwise `min(B, max(R10, round(raw)))`.
 
-⚠️ **Fee income has TWO directions on the same columns, so read
-`Transaction.feeModel` before describing any sale.** `feeModelFor()` snapshots it
-at checkout.
+The **R10 minimum applies once per seller per order**. A single-line sale pays
+its category rate; a mixed seller basket uses the value-weighted rate and
+allocates the fee exactly across that seller's child Transactions. No fee is
+charged on delivery. There is no Top Seller fee discount.
 
-- **`BUYNOW_MARKUP`** — a marketplace sale (enum name is historical). The seller's
-  ask IS the listed price; the seller receives it in full (`commissionZar = 0`).
-  The buyer pays ONE **Platform Fee**, calculated last at checkout on (item +
-  delivery) and stored in `processingFee`. `Listing.price` is the ask, not a
-  marked-up figure. Multi-buy: the fee is calculated on the whole line after
-  quantity. The compare-at "was" price validates against the listed price.
-- **`SELLER_DEDUCT`** — auctions. A flat 10% Platform Fee split 5% / 5%: the
-  buyer pays 5% of (hammer + delivery) at checkout (`processingFee`) and the
-  seller pays 5% of the hammer (`commissionZar`, deducted from `sellerPayout`).
-  An offer accepted on a Buy Now listing uses the marketplace model; an offer on
-  an auction uses the split.
-- **Private arrangement** — delivery and handling are zero; the fee is calculated
-  on the item price only.
+⚠️ **Read `Transaction.feeModel` before describing a sale.**
 
-**Delivery carries no margin** (retired 2026-10-23) — the buyer pays the
-courier's live rate. Never render it as "quote + 10%" or a separate handling
-row. `shippingHandlingCents` remains on historical rows only. The Platform Fee
-is charged on the item plus that rate.
+- **`SELLER_DEDUCT`** — every new sale. Marketplace: `commissionZar` is the
+  Success Fee, `processingFee = 0`, `sellerPayout = listingPrice − fee`, and
+  `buyerTotal = listingPrice + shippingCost + shippingHandlingCents`. Auctions
+  keep their unchanged flat 10% split: buyer 5% of (hammer + delivery) in
+  `processingFee`, seller 5% of hammer in `commissionZar`.
+- **`BUYNOW_MARKUP`** — historical buyer-paid Marketplace rows only. They keep
+  their stored Platform Fee (`processingFee`) and totals; never recalculate or
+  relabel them.
+- **Private arrangement** — no delivery/handling. The seller pays the item-only
+  category Success Fee; auctions keep their split.
+
+**Delivery:** every Bob Go courier option carries a **10% margin** after the live
+quote. The buyer sees one final all-in delivery price per option and is charged
+that amount; UI/policy copy does not itemise it. Store the pure carrier quote in
+`shippingCost` and the margin in `shippingHandlingCents`; booking remits only the
+carrier cost. One margin applies per consolidated parcel; no margin on dealer
+transfer, private arrangement or collection. Fee amounts are snapshotted on the
+Transaction/Order; existing rows are never backfilled or recalculated.
+
+**Seller change notice:** a material fee change needs at least 14 days'
+notice under the Terms. Current listers (open accounts with at least one
+ACTIVE listing) receive one contractual email/inbox notice per seller via
+`POST /api/admin/broadcast/success-fee-notice` with an `effectiveDate` at
+least 14 days ahead. The notice is idempotent per seller via a
+`success_fee_change` notification row; do not deploy the pricing change until
+that notice period has run.
 
 ### Payments (Ozow + Peach) — dual rails, locked per transaction
 
@@ -707,8 +735,8 @@ must use the provider that captured the money. There is **no cross-rail
 fallback** — an Ozow-paid sale is never paid out via Peach, and vice versa.
 
 **Peach card pre-authorisation (PA)** is an opt-in mode (`peach_preauth_enabled`)
-for **single-item** card checkouts (Buy Now, accepted-offer and auction-win
-checkouts): `createCheckout` sends `paymentType=PA` with
+for card checkouts: single-item Buy Now, accepted-offer and auction-win, and
+multi-item basket Orders. `createCheckout` sends `paymentType=PA` with
 `defaultPaymentMethod=CARD` + `forceDefaultMethod=true`. Peach returns the PA
 transaction id through the normal Checkout status read (`paymentType: "PA"`);
 `markPaid` stores it as `gatewayPaymentId` and stamps
@@ -729,8 +757,17 @@ reference (2 queries/minute/transaction). Open PAs are excluded from the
 held-funds figure, the manual refund queue and seller payouts; releases are
 blocked until captured. The Card API uses the **Server-to-Server** entity and
 access token (`PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`), not the Checkout
-OAuth token. Multi-item cart Orders are not wrapped in a PA — their one
-order-level payment remains immediate-charge (`DB`).
+OAuth token. A multi-item Order is authorised once for the full Order total.
+Each child holds the same PA id and is captured for its own `buyerTotal` when
+its seller accepts (Peach supports multiple partial captures against one PA);
+a declining seller's share is reversed by its own amount and never captured.
+If every seller declines, the sum of those share reversals releases the whole
+hold and no money is captured. Ordinary (non-PA) order captures are shared by
+child rows, so `Transaction.gatewayPaymentId` is indexed but not unique;
+`Order.gatewayPaymentId` remains one order/one capture. Captured PA order
+children are invoiced individually; declined/authorised-only children are not
+invoiced, so Zoho never needs a buyer credit note for them. Existing
+immediate-charge multi-item refunds credit the Order-level invoice.
 
 Which rails a NEW checkout may offer is controlled by the
 `CHECKOUT_PAYIN_PROVIDERS` env allowlist (`PaymentRailsService`): unset = both
@@ -815,7 +852,7 @@ as `Transaction.deliveryInstructions` and forwarded to Bob Go on booking.
   seller declined it, never dispatched, or never delivered, the platform
   recovers the refund's gateway cost (**4% of the amount refunded**) plus any
   **committed courier rate** (`carrierShipmentId` exists). This is a **cost
-  recovery, not a penalty** — the refunded Platform Fee itself is not recovered.
+  recovery, not a penalty** — it is not the Success Fee (which is credited back).
   The failed sale's payout is already zero, so the debt lives in the
   `SellerCharge` ledger and is **set off FIFO against a later payout** via
   `SellerChargeRecovery` (RESERVED on request, SETTLED on PayoutComplete,
@@ -834,7 +871,7 @@ as `Transaction.deliveryInstructions` and forwarded to Bob Go on booking.
 - **Refund policy (operator decision 2026-11-23) — non-delivery only.** The
   platform refunds ONLY where the item was never delivered: the seller never
   dispatched/handed over, or the carrier records no delivery. That refund is
-  full — item, delivery and Platform Fee — and the courier 5-day no-dispatch
+  full — the buyer's item + delivery total — and the courier 5-day no-dispatch
   auto-refund is unchanged. Condition, “not as described”, damage after
   delivery, wrong expectation, change of mind and location/travel are between
   buyer and seller: the buyer messages the seller from the order and may lodge
@@ -915,12 +952,23 @@ Multi-item cart (2026-11-27). Migration
 `gatewayMerchantRef` and `(buyerId, createdAt)` indexes. No `db push`; no enum
 change.
 
-- **One fee, allocated back.** `payments/order-fee.ts` applies the FeeCalculator
-  bands + R10 floor ONCE to `Σ(line item + shipping + handling)` and allocates
-  the total across lines (largest remainder, deterministic tiebreak, exact sum).
-  Each child Transaction is rewritten to `base_i + fee_i`, so its refund/payout
-  paths see the correct share; the Order snapshot is `B + F`; seller
-  payout/commission are untouched. `Σ child buyerTotal === Order.buyerTotal`.
+- **One Success Fee per seller, allocated back.** For each seller in a cart,
+  `payments/order-fee.ts` prices the item subtotal (delivery excluded) using the
+  value-weighted category rate, the R75,000 threshold and ONE R10 floor, then
+  allocates that seller fee exactly across their own child Transactions. The
+  buyer pays item + delivery; seller `commissionZar` is the Success Fee and
+  `sellerPayout = listingPrice − commissionZar`. `Σ child buyerTotal ===
+  Order.buyerTotal`; `Order.processingFee` is 0 for new Marketplace orders.
+- **Accepted BUY_NOW offers in the basket.** An offer for a Marketplace listing
+  uses its agreed price (including an accepted counter) × the accepted quantity
+  and may share the same basket, Order and payment with ordinary BUY_NOW lines
+  and other accepted BUY_NOW offers. The cart resolves
+  the offer server-side; a browser price or quantity is not trusted. The offer
+  keeps its original expiry and the whole basket must be paid before the
+  earliest accepted-offer deadline. Accepted auction offers remain standalone
+  and are not cart lines.
+  ⚠️ Existing snapshots are not repriced: historical orders keep their stored
+  `processingFee`, child fees and `buyerTotal`.
 - **One payment.** `POST /orders/checkout` takes `paymentProvider` (YOCO
   refused; Peach only when configured), reserves every line, creates the
   AWAITING_PAYMENT order with a 15-minute `paymentAttemptExpiresAt`, mints ONE
@@ -982,8 +1030,9 @@ change.
   unpaid cancellation/expiry. The 30-minute `orderStatusRollupSweep` remains the
   catch-all for PAID/PARTIALLY_FULFILLED. CANCELLED is unpaid-only.
 - **Zoho.** `createOrderBuyerInvoice(orderId)` raises ONE buyer invoice: a line
-  per item, one delivery line per seller courier booking, one Platform Fee line;
-  it fails closed if the lines do not equal `order.buyerTotal`, stores
+  per item and one gross delivery line per seller courier booking (no buyer
+  Platform Fee on new Marketplace sales); it fails closed if the lines do not
+  equal `order.buyerTotal`, stores
   `zohoBuyerInvoiceId`, and emails once (`zohoBuyerInvoiceEmailedAt`). Child
   transactions never raise their own buyer invoice (`createBuyerInvoice` returns
   early when `tx.orderId` is set).
@@ -1144,8 +1193,9 @@ only when required for both buyer and seller."
   bookable. Every option is
   re-quoted **server-side** at Pay (`ShippingService.quoteForSelection`): the
   browser sends only the option kind and, for Store Pickup, the counter id — never
-  a price/carrier/service code. The displayed price is the courier's live
-  rate (no delivery margin since 2026-10-23). Firearms/barrels never see
+  a price/carrier/service code. The displayed price is the courier quote plus
+  the internal 10% delivery margin (one all-in figure; never itemised).
+  Firearms/barrels never see
   these (dealer/private only).
   `Transaction.deliveryOption` records the pick; `pickupPointLocationId` +
   `pickupPointSnapshot` the counter. `shippingMethod` names the **shape** of the
@@ -1301,7 +1351,10 @@ cannot recover. A tracking reconcile that is not registered in
 - **Offers:** at most **30% under** the asking price (refused outright — nothing
   stored, no attempt consumed), and **one offer per buyer per listing**. Sellers
   have an auto-accept threshold and a separate `autoDeclineThreshold` that rejects
-  a recorded offer.
+  a recorded offer. An accepted BUY_NOW offer becomes a normal cart line at its
+  agreed price (including an accepted counter) × the accepted quantity and can
+  share one Order with other Marketplace lines. Accepted
+  auction offers remain standalone and cannot enter a basket.
 - **Auctions:** proxy bidding with a stored max; increments R50/100/250/500/1000;
   a bid in the final 2 minutes extends the end by 2 minutes and republishes
   `endTimeTs` to Meilisearch. **Buy Now is retired** (create/update reject
@@ -1612,8 +1665,6 @@ only adds shape, density and hierarchy tokens:
 - Animation/help media brief: any code-rendered instructional animation must
   follow `docs/design/animations/ANIMATION-BRIEF-TEMPLATE.md` (source map,
   real-UI capture, golden-frame verification and hand-back report).
-  Rollout status and authenticated-screenshot caveats:
-  `docs/design/FIELD-GUIDE-ROLLOUT.md`.
 
 - **A first visit opens LIGHT** (operator, 2026-12-07). With no `gg-theme`
   stored, the pre-paint script in `app/layout.tsx` and `lib/use-theme.ts`
@@ -1681,13 +1732,32 @@ The Desk is deliberately exempt.
 
 ### Logos
 
-Pack-aligned horizontal/emblem SVGs live at public/brand/: four files. **The app renders the `-dark` variants
-everywhere**, because on a white page the ink must be dark: `logo-nav-dark.svg`
-(the wordmark lockup, #111111 ink plus the #E30613 road) and `logo-mark-dark.svg`
-(the AO monogram — an A whose counter is a snow-capped peak, an O, and a red road
-running out of it). The white-ink `logo.svg` / `logo-nav.svg` / `logo-mark.svg`
-are for dark grounds only.
+The official ALL-Outdoor Brand Pack v1.2 is archived unmodified at
+[`docs/brand/ALL-Outdoor-Brand-Pack-v1.2.zip`](brand/ALL-Outdoor-Brand-Pack-v1.2.zip)
+(SHA-256 `E5D5B8B2AC2DED4533FA9038D7C79E4E92090A1A2DF993506EC9FA3DF2B3C90D`);
+[`docs/brand/README.md`](brand/README.md) holds the folder guide, usage rules,
+Cloudinary mirror and the record of the approved email logo. Extracted developer
+references live in `docs/design/brand-pack-v1.2/`.
 
+- **Web:** `frontend/public/brand/` carries four pack-aligned SVGs, byte-identical
+  to the archive's: `logo-horizontal-light-transparent.svg`,
+  `logo-horizontal-dark-transparent.svg`, `emblem-light-transparent.svg`,
+  `emblem-dark-transparent.svg`. The suffix names the **background** the
+  artwork is for — `light` = dark ink + red on light grounds, `dark` = white ink
+  + red on dark grounds. `components/brand/Logo.tsx` is the single renderer:
+  horizontal (5.882:1) for headers, emblem (1.753:1) for tight spaces; on
+  theme-following surfaces it server-renders both and CSS swaps on `data-theme`.
+  The lockup's #E30613 is the pack value; never wire the logo path to `var(--red)`.
+- **Email:** `frontend/public/brand/email-logo-dark.png` is the approved
+  dark-background (white-ink) horizontal lockup, a 2400×567 PNG copied unmodified
+  from the archive's `01-Primary-Logos/PNG/logo-horizontal-dark-transparent.png`
+  (email clients cannot take SVG). `renderEmail()` uses
+  `https://alloutdoor.co.za/brand/email-logo-dark.png?v=20261219` by default
+  (`EMAIL_LOGO_URL` overrides) and renders it 180×43 at natural aspect. Bump the
+  `?v=` cache-buster whenever the file is replaced — Cloudflare caches `/public`
+  for 30 days. It is the only pack binary copied into the runtime app.
+- `frontend/public/brand/account-verified-profile-header.png` is a separate
+  in-app profile asset, not a pack lockup.
 - On centred pages: Horizontal logo for headers; emblem below 380px viewport.
 - ⚠️ A transparent favicon is invisible on a tab strip the colour of its own ink.
   `app/icon.svg` is theme-aware and preferred.
@@ -1889,27 +1959,27 @@ time. SW is disabled in dev.
   caches; `sw-update-banner.tsx` detects the waiting worker and posts
   `SKIP_WAITING` only when the user taps Reload. Setting them true seizes a live
   session mid-flow.
-- Offline fallback at `/offline`, precached with revision `offline-v2`; it now
-  displays the opt-in public offline shelf (see Installed-PWA app shell below).
+- Offline fallback at `/offline`, precached.
 - **Remote kill switch:** `NEXT_PUBLIC_DISABLE_PWA=true` in
   `frontend/.env.production` on the box, **then a rebuild** (the generation half is
   build-time), then `pm2 reload alloutdoor-frontend --update-env`.
   `<SwKillSwitch />` unregisters existing workers and deletes caches on the user's
   next visit.
 - **The mobile shell** is `components/shell/app-shell.tsx`, mounted in
-  `app/layout.tsx`: `ShellHeader` plus `BottomTabBar` in browser mobile; the
-  installed PWA uses the single-button `PwaMenuNav` instead (below). Both tab
-  eligibility (`isTabRoute()`) and menu eligibility (`isPwaMenuRoute()`) in
-  `lib/shell-routes.ts` are explicit route allowlists.
+  `app/layout.tsx`: `ShellHeader` (two archetypes — ROOT with wordmark, wishlist,
+  cart and avatar; PUSH with a back chevron and title) plus `BottomTabBar`.
+  Tabs: **Shop / Saved / Sell / Alerts / Account**, Sell the raised centre FAB.
+  ⚠️ **It is a route ALLOWLIST, not a display-mode check** — `isTabRoute()` in
+  `lib/shell-routes.ts`.
 - Standalone detection: `lib/use-standalone.ts` plus a pre-paint script that sets
   `<html data-standalone="true">` before the first frame, so server HTML matches
   for both audiences with no flash. The same script locks pinch-zoom in standalone
   only; browser users keep zoom for accessibility.
 - iOS splash images are wired via `apple-touch-startup-image`.
-- **Push onboarding:** notification permission is now contextual, not a
-  first-launch popup. `lib/push-intent.ts` gates the prompt to confirmed
-  high-intent routes/events after sign-in; the user must still tap Enable.
-  See `lib/use-push.ts`, `/notifications` and `/settings`.
+- **Push onboarding:** `PushFirstLaunchPrompt` asks on the first installed-PWA
+  visit, and now also when `appinstalled` fires in the tab that installed it.
+  The prompt still requires a user tap; browsers do not grant notification
+  permission automatically. See `lib/use-push.ts` and `/settings`.
 - **Passive geolocation must never prompt.** `ListingDistance` mounts on every
   listing page, so it uses `lib/geolocation.ts` `getGrantedPosition()`: read
   `navigator.permissions.query({ name: 'geolocation' })` and call
@@ -1921,16 +1991,21 @@ time. SW is disabled in dev.
 - `middleware.ts` keeps `/offline` and `/sw.js` public so the auth gate does not
   rewrite them; `tsconfig.json` includes the `webworker` lib.
 
-**Installed-PWA app shell (2026-12-21).** The standalone experience is now
-CSS-gated on the pre-paint `html[data-standalone='true']` attribute; browser
-desktop/mobile keep their usual headers, Field Guide chrome and five-tab bar.
-The installed app uses one in-flow bottom **Menu** launcher
-(`components/pwa/pwa-menu-nav.tsx`) and a bottom sheet instead of the tab row.
+**Installed-PWA app shell (2026-12-21).** The standalone experience is
+CSS-gated on the pre-paint `html[data-standalone='true']` attribute. The same
+single **Menu** launcher (`components/pwa/pwa-menu-nav.tsx`) and bottom sheet
+now also replace the five-tab row in browser mobile (<768px); browser desktop
+keeps its public nav. In standalone the dock is an in-flow flex sibling, on
+browser mobile it is fixed with matching document bottom padding. The legacy
+`BottomTabBar` remains mounted/hidden only as fallback and is not visible in
+any mode.
 `isPwaMenuRoute()` in `lib/shell-routes.ts` is an explicit allowlist; focused
 wizards, checkout, auth/token/admin/chromeless routes fail closed. Standalone
-ROOT header keeps only the emblem and search; PUSH keeps Back + title. The
-quick member-tools rail and bug FAB are browser-only; Report/Suggest is in the
-menu. `components/shell/alerts-badge.tsx` is the single shared active-count
+and browser-mobile ROOT headers keep only the emblem and search; PUSH keeps
+Back + title. The always-on second-row member-tools rail was removed from
+AppShell in all modes (tools remain under Account and motivation in the hero/
+footer). The floating bug FAB is hidden in standalone and browser mobile,
+desktop keeps it; Report/Suggest is in the menu. `components/shell/alerts-badge.tsx` is the single shared active-count
 poll and Badging API mirror for both browser tabs and the PWA menu. The listing
 detail fixed buy bar is lifted above the dock (`--pwa-dock-h`).
 
@@ -1942,9 +2017,11 @@ verification and token routes; continuity is local and never authoritative.
 Messages and Saved shortcuts and uses orientation `any`. Contextual notification
 permission lives in `lib/push-intent.ts` (no first-launch auto prompt; no new
 push payload actions). Browser install entries live in
-`components/install-discovery.tsx` (member-tools rail + Account); the phone
-install strip remains. Install surfaces `tools_rail` and `account` are
-allowlisted in the client/backend activity tracking.
+`components/install-discovery.tsx` (Account card + `InstallMenuAction` in the
+Menu sheet); the passive install strip is suppressed where the Menu dock
+exists, so it can no longer overlap a bottom bar. `tools_rail` (kept component,
+no longer mounted) and `account` are allowlisted in client/backend activity
+tracking; the menu install action reuses the tracked `nav` surface.
 
 The opt-in offline shelf (`lib/pwa-offline-shelf.ts`, IndexedDB
 `gg-pwa-offline-shelf` v1) stores only strict public listing snapshots and is
@@ -1954,6 +2031,16 @@ service worker remains network-only for HTML, RSC, API, private and token
 requests; only immutable images/assets are cached. Do not reintroduce sell-form
 localStorage drafts or add private data to this store. Full architecture and
 remaining real-device QA notes: `docs/design/pwa-app-shell.md`.
+
+**Browser audit changes (2026-12-21).** Desktop Community is opt-in and lazy
+after a fresh wide buying-focus load: the pre-paint split script defaults
+`data-split-collapsed='true'` when no stored preference exists, and
+`SplitWorkspace` unmounts `FeedClient` while the Community pane is hidden.
+Explicit stored `true`/`false` choices and Community-focused routes still win;
+restoring the pane mounts the feed and persists `'false'`. The browser-mobile
+single Menu removes the install-strip/FAB collision and restores one primary
+navigation surface. The hidden PWA dashboard heading uses `role="heading"
+aria-level="1"` rather than a second `<h1>` in browser HTML.
 
 ---
 

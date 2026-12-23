@@ -4,10 +4,10 @@ import { ZohoBooksService } from './zoho-books.service';
  * ────────────────────────────────────────────────────────────────────────────
  * ONE BUYER INVOICE FOR A MULTI-ITEM ORDER (2026-11-27).
  *
- * Item line per item, ONE delivery line per seller courier booking, ONE Platform
- * Fee line, and the total must equal order.buyerTotal. Order children are
- * explicitly excluded from the single-transaction buyer-invoice path so the
- * buyer is never billed twice.
+ * Item line per item, ONE gross delivery line per seller courier booking, and
+ * the total must equal order.buyerTotal. Seller-paid Marketplace sales have no
+ * buyer fee line. Order children are explicitly excluded from the
+ * single-transaction buyer-invoice path so the buyer is never billed twice.
  * ────────────────────────────────────────────────────────────────────────────
  */
 
@@ -30,10 +30,14 @@ function makeService(order?: Record<string, unknown> | null) {
     prisma,
     isEnabled: () => true,
     ensureContact: jest.fn().mockResolvedValue('CONTACT-1'),
-    resolveAccountId: jest
-      .fn()
-      .mockResolvedValueOnce('ACCOUNT-CFP')
-      .mockResolvedValueOnce('ACCOUNT-FEE'),
+    resolveAccountId: jest.fn(async (names: string[]) => {
+      if (names.includes('Client Funds Payable (Trust)')) return 'ACCOUNT-CFP';
+      if (names.includes('Success Fee Revenue')) return 'ACCOUNT-FEE';
+      if (names.includes('Shipping Handling Revenue')) {
+        return 'ACCOUNT-HANDLING';
+      }
+      return null;
+    }),
     request: jest.fn(async (method: string, path: string, payload: unknown) => {
       requests.push({ method, path, payload });
       if (path === '/invoices') {
@@ -48,8 +52,8 @@ function makeService(order?: Record<string, unknown> | null) {
 const ORDER = {
   id: 'O1',
   orderReference: 'GG-ORD-1',
-  buyerTotal: 42_000, // 10,000 + 20,000 items + 9,000 delivery + 3,000 fee
-  processingFee: 3_000,
+  buyerTotal: 39_900, // 10,000 + 20,000 items + 9,000 carrier + 900 delivery margin
+  processingFee: 0,
   zohoBuyerInvoiceId: null,
   buyer: { id: 'BUYER', email: 'buyer@example.co.za' },
   transactions: [
@@ -57,7 +61,7 @@ const ORDER = {
       id: 'TX1',
       listingPrice: 10_000,
       shippingCost: 9_000,
-      shippingHandlingCents: 0,
+      shippingHandlingCents: 900,
       listing: { title: 'Rifle scope' },
     },
     {
@@ -71,8 +75,11 @@ const ORDER = {
 };
 
 describe('createOrderBuyerInvoice', () => {
-  it('raises ONE invoice with item, delivery and fee lines that foot to buyerTotal', async () => {
+  it('raises ONE seller-paid Marketplace invoice with item and gross delivery lines only, and journals the delivery margin', async () => {
     const { svc, requests, orderUpdates } = makeService(ORDER);
+    const handling = jest
+      .spyOn(svc, 'createHandlingJournal')
+      .mockResolvedValue(undefined);
 
     await svc.createOrderBuyerInvoice('O1');
 
@@ -83,10 +90,11 @@ describe('createOrderBuyerInvoice', () => {
     const payload = create!.payload as {
       line_items: { name: string; rate: number }[];
     };
-    // 2 items + 1 per-seller courier delivery + 1 Platform Fee.
-    expect(payload.line_items).toHaveLength(4);
+    // 2 items + 1 per-seller gross delivery (carrier + margin). There is no
+    // buyer Platform Fee under the seller-paid Success Fee model.
+    expect(payload.line_items).toHaveLength(3);
     const rates = payload.line_items.map((l) => l.rate);
-    expect(rates).toEqual([100, 200, 90, 30]); // R100 + R200 + R90 + R30 = R420
+    expect(rates).toEqual([100, 200, 99]); // R100 + R200 + R99 = R399
     expect(rates.reduce((sum, r) => sum + Math.round(r * 100), 0)).toBe(
       ORDER.buyerTotal,
     );
@@ -94,7 +102,9 @@ describe('createOrderBuyerInvoice', () => {
     expect(
       payload.line_items.filter((l) => /delivery/i.test(l.name)),
     ).toHaveLength(1);
-    expect(payload.line_items.at(-1)!.name).toMatch(/Platform Fee/i);
+    expect(payload.line_items.some((l) => /fee/i.test(l.name))).toBe(false);
+    expect(handling).toHaveBeenCalledTimes(1);
+    expect(handling).toHaveBeenCalledWith('TX1');
 
     // The order stores the invoice id, then the emailed-once stamp.
     expect(orderUpdates[0]).toEqual({
@@ -109,6 +119,7 @@ describe('createOrderBuyerInvoice', () => {
     expect(requests.map((r) => r.path)).toEqual(
       expect.arrayContaining(['/invoices', '/invoices/INV-1/status/sent', '/invoices/INV-1/email']),
     );
+    handling.mockRestore();
   });
 
   it('is idempotent: an order that already has an invoice is not re-created', async () => {
@@ -118,6 +129,41 @@ describe('createOrderBuyerInvoice', () => {
     });
     await svc.createOrderBuyerInvoice('O1');
     expect(requests).toHaveLength(0);
+  });
+
+  it('keeps rendering the old buyer-paid Platform Fee for a legacy order snapshot', async () => {
+    const legacy = {
+      ...ORDER,
+      buyerTotal: 42_000,
+      processingFee: 3_000,
+      transactions: ORDER.transactions.map((tx) => ({
+        ...tx,
+        shippingHandlingCents: 0,
+      })),
+    };
+    const { svc, requests } = makeService(legacy);
+    const handling = jest
+      .spyOn(svc, 'createHandlingJournal')
+      .mockResolvedValue(undefined);
+
+    await svc.createOrderBuyerInvoice('O1');
+
+    const create = requests.find(
+      (r) => r.method === 'POST' && r.path === '/invoices',
+    );
+    const payload = create!.payload as {
+      line_items: { name: string; rate: number; account_id: string }[];
+      notes: string;
+    };
+    expect(payload.line_items).toHaveLength(4);
+    expect(payload.line_items.at(-1)).toMatchObject({
+      name: 'Platform Fee **',
+      rate: 30,
+      account_id: 'ACCOUNT-FEE',
+    });
+    expect(payload.notes).toContain('Principal supply');
+    expect(handling).not.toHaveBeenCalled();
+    handling.mockRestore();
   });
 
   it('fails closed when the invoice lines do not foot to order.buyerTotal', async () => {

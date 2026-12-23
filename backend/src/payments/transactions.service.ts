@@ -15,7 +15,7 @@ import {
 } from '../common/shipment-failure-policy';
 import {
   FeeCalculator,
-  platformFeeRateBpsForCategorySlug,
+  successFeeRateBpsForCategorySlug,
   shippingHandlingCentsFor,
 } from './fee.calculator';
 import { RemittanceService } from './remittance.service';
@@ -25,7 +25,7 @@ import {
   sellerBreakdown,
 } from './fee-presentation';
 import { OzowService, OzowPaymentResult, ozowErrorDetail } from './ozow.service';
-import { PeachService } from './peach.service';
+import { PeachService, type PeachCardRecoveryMatch } from './peach.service';
 import { PaymentRailsService } from './payment-rails.service';
 import { isOpenPeachPreauth } from './peach-preauth';
 import { evaluateBanvMatches, banvFlagsSummary } from './peach-banks';
@@ -57,7 +57,7 @@ import {
 } from '../orders/order-math';
 import { DeliveryOption, ListingStatus, PaymentProvider, Prisma, Province, ShippingMethod } from '@prisma/client';
 import { planShippingGroups } from '../shipping/consolidation';
-import { allocateOrderFee } from './order-fee';
+import { allocateSellerSuccessFee } from './order-fee';
 import { KycService } from '../kyc/kyc.service';
 import { markProfileCompleteIfEligible } from '../users/profile-completion';
 import { ShippingService } from '../shipping/shipping.service';
@@ -558,13 +558,13 @@ export class TransactionsService {
     // Marketplace fee rates are category-specific. The leaf's top-level
     // parent carries the rate; the helper resolves `root--child` and falls
     // back to the standard band for an unknown/new root.
-    const marketplaceRateBps = platformFeeRateBpsForCategorySlug(
+    const marketplaceRateBps = successFeeRateBpsForCategorySlug(
       listing.category?.slug,
     );
 
     // A straight Marketplace purchase (a fixed-price sale, or an offer
     // accepted on a Marketplace listing): the seller receives the agreed price
-    // and the buyer pays the Platform Fee. Auctions use the flat 5% / 5% split
+    // less the seller-paid Success Fee. Auctions use the flat 5% / 5% split
     // instead.
     const isMarkedUpBuyNow = !isAuctionListing;
 
@@ -574,11 +574,10 @@ export class TransactionsService {
     // describe the sale truthfully — and five of them described it three
     // different ways. Snapshotted here, beside the money they explain.
     const feeModel = feeModelFor({ isExperience: false, isMarkedUpBuyNow });
-    // Operator 2026-09: the buyer ALWAYS carries the buyer-side Platform Fee,
-    // on every rail. The old listing-level choice is retired; the column is
-    // kept (and stored true) so historical rows and every consumer still read
-    // a meaningful value.
-    const buyerPaysProcessingFee = true;
+    // Auctions still charge their buyer-side 5% share. Marketplace no longer
+    // charges the buyer a fee: the old flag is snapshotted false and the fee is
+    // the seller-paid Success Fee stored in commissionZar.
+    const buyerPaysProcessingFee = isAuctionListing;
 
     // Accepted-offer reservation. OffersService.accept/acceptCounter reserves
     // the offer's units the moment the seller accepts: a single-item listing
@@ -688,7 +687,10 @@ export class TransactionsService {
           declaredValueCents: agreedPrice * quantity,
         },
       );
-      shippingCostCents = quote.priceCents;
+      // priceCents is the all-in buyer price (carrier + 10% margin).
+      // Persist only the pure carrier cost here; the margin is derived once
+      // below on that pure-carrier base and stored in shippingHandlingCents.
+      shippingCostCents = quote.carrierRateCents ?? quote.priceCents;
       shippingServiceCode = quote.serviceCode;
       shippingProviderSlug = quote.providerSlug ?? null;
       shippingServiceLevelCode = quote.serviceLevelCode ?? null;
@@ -697,8 +699,7 @@ export class TransactionsService {
       pickupPointSnapshot = quote.pickupPointSnapshot ?? null;
     }
 
-    // P6.4 — handling margin (retired 2026-10-23; always 0) charged ONCE per
-    // waybill GG creates.
+    // 10% delivery margin, charged once per waybill the platform creates.
     // A line produces its own waybill iff it's a courier line that is
     // NOT a zero-cost consolidated sibling (siblings ship free inside the
     // carrier's single parcel). Firearm DEALER_TRANSFER / PRIVATE_ARRANGE and
@@ -709,8 +710,8 @@ export class TransactionsService {
     const producesWaybill =
       dto.shippingMethod === 'COURIER' &&
       !isConsolidatedSibling;
-    // Retired 2026-10-23: the buyer pays the courier's live rate.
-    // Kept as 0 so the snapshot column stays consistent for historical rows.
+    // Derived from the pure carrier cost, never from a price that already
+    // includes the margin. Siblings and non-courier routes carry no margin.
     const handlingFeeCents = producesWaybill
       ? shippingHandlingCentsFor(shippingCostCents)
       : 0;
@@ -2109,7 +2110,7 @@ export class TransactionsService {
         }
         const carrier = grouped[0];
         shipOverride.set(carrier.listingId, {
-          costCents: combined.priceCents,
+          costCents: combined.carrierRateCents ?? combined.priceCents,
           serviceCode: combined.serviceCode,
           providerSlug: combined.providerSlug ?? null,
           serviceLevelCode: combined.serviceLevelCode ?? null,
@@ -2261,24 +2262,29 @@ export class TransactionsService {
       // guard is intentionally gone.
       const sellerCount = new Set(created.map((c) => c.listing.sellerId)).size;
 
-      /**
-       * ⚠️ ONE PLATFORM FEE FOR THE WHOLE CART (operator, 2026-11-27).
-       *
-       * The FeeCalculator bands + R10 floor run ONCE on the aggregate base
-       * Σ(line item + shipping + handling), then the total is allocated back to
-       * the lines (largest remainder, deterministic, exact sum). Each child
-       * Transaction is rewritten to base_i + fee_i so a single-line refund
-       * returns the correct share; seller payout/commission are untouched (the
-       * fee is buyer-paid on BUY_NOW). The Order snapshot is B + F.
-       */
-      const allocation = allocateOrderFee(
-        created.map((c) => ({
-          listingPrice: c.breakdown.listingPrice,
-          shippingCost: c.breakdown.shippingCost,
-          shippingHandlingCents: c.breakdown.shippingHandlingCents,
-          rateBps: c.rateBps,
-        })),
-      );
+      // Seller-paid Success Fee: one fee per seller per order, on that
+      // seller's item subtotal only. Allocate the seller-level fee back to
+      // their child rows; buyers pay item + delivery with NO marketplace fee.
+      const bySeller = new Map<string, number[]>();
+      created.forEach((c, index) => {
+        const ids = bySeller.get(c.listing.sellerId) ?? [];
+        ids.push(index);
+        bySeller.set(c.listing.sellerId, ids);
+      });
+      for (const indices of bySeller.values()) {
+        const sellerAllocation = allocateSellerSuccessFee(
+          indices.map((i) => ({
+            listingPrice: created[i].breakdown.listingPrice,
+            rateBps: created[i].rateBps,
+          })),
+        );
+        indices.forEach((createdIndex, i) => {
+          const fee = sellerAllocation.lines[i];
+          created[createdIndex].commissionZar = fee;
+          created[createdIndex].sellerPayout =
+            created[createdIndex].breakdown.listingPrice - fee;
+        });
+      }
       const itemsSubtotal = created.reduce(
         (sum, c) => sum + c.breakdown.listingPrice,
         0,
@@ -2292,12 +2298,12 @@ export class TransactionsService {
         0,
       );
 
+      const orderBuyerTotal = itemsSubtotal + shippingSubtotal + handlingSubtotal;
       if (
-        itemsSubtotal + shippingSubtotal + handlingSubtotal !==
-          allocation.base ||
-        allocation.buyerTotal !== allocation.base + allocation.processingFee
+        orderBuyerTotal !==
+        created.reduce((sum, c) => sum + c.breakdown.buyerTotal, 0)
       ) {
-        throw new Error('order fee allocation does not reconcile to the cart');
+        throw new Error('order totals do not reconcile to the cart');
       }
 
       // An accepted-offer line carries its original hard payment deadline.
@@ -2325,14 +2331,16 @@ export class TransactionsService {
       );
 
       const order = await this.prisma.$transaction(async (txc) => {
-        // Rewrite every child to its allocated share — ONE fee for the cart,
-        // fairly split back onto the rows refunds/presentation read.
+        // Rewrite every child's seller Success Fee allocation. Buyer totals
+        // stay item + delivery (the fee is not charged to the buyer).
         for (let i = 0; i < created.length; i++) {
           await txc.transaction.update({
             where: { id: created[i].tx.id },
             data: {
-              processingFee: allocation.lines[i].fee,
-              buyerTotal: allocation.lines[i].buyerTotal,
+              commissionZar: created[i].commissionZar,
+              sellerPayout: created[i].sellerPayout,
+              processingFee: 0,
+              buyerTotal: created[i].breakdown.buyerTotal,
               // The rail is LOCKED at checkout: every child refunds/pays out
               // on the provider that captured the one order payment.
               paymentProvider: provider,
@@ -2348,8 +2356,8 @@ export class TransactionsService {
             itemsSubtotal,
             shippingSubtotal,
             handlingSubtotal,
-            processingFee: allocation.processingFee,
-            buyerTotal: allocation.buyerTotal,
+            processingFee: 0,
+            buyerTotal: orderBuyerTotal,
             // 15 minutes to complete the hosted payment. The every-5-minute
             // sweep cancels + restocks anything still unpaid after this.
             paymentAttemptExpiresAt: orderExpiresAt,
@@ -2417,7 +2425,7 @@ export class TransactionsService {
       });
 
       this.logger.log(
-        `Order ${order.id} created — ${created.length} lines across ${sellerCount} seller(s), total ${allocation.buyerTotal}c (fee ${allocation.processingFee}c)`,
+        `Order ${order.id} created — ${created.length} lines across ${sellerCount} seller(s), total ${orderBuyerTotal}c (seller Success Fee ${created.reduce((s, c) => s + c.commissionZar, 0)}c)`,
       );
       createdOrderId = order.id;
 
@@ -2430,7 +2438,7 @@ export class TransactionsService {
       let gatewayCheckout;
       try {
         gatewayCheckout = await this.createGatewayCheckout(provider, {
-          amountZarCents: allocation.buyerTotal,
+          amountZarCents: orderBuyerTotal,
           merchantTransactionId: this.orderMerchantRef(order.id),
           returnUrl: resultUrl,
           // Never outlive an accepted offer. orderExpiresAt already includes
@@ -2463,7 +2471,7 @@ export class TransactionsService {
         unwound = true;
         this.logger.error(
           `${provider} createPayment failed for order ${order.id} (amount R${(
-            allocation.buyerTotal / 100
+            orderBuyerTotal / 100
           ).toFixed(2)}): ${ozowErrorDetail((err as Error).message)}`,
         );
         throw new BadRequestException(
@@ -2510,15 +2518,15 @@ export class TransactionsService {
         paymentId: gatewayCheckout.checkoutId,
         redirectUrl: gatewayCheckout.redirectUrl,
         provider: provider.toLowerCase(),
-        amountCents: allocation.buyerTotal,
+        amountCents: orderBuyerTotal,
         itemCount: created.length,
         breakdown: {
           listingPrice: itemsSubtotal,
           shippingCost: shippingSubtotal,
           shippingHandlingCents: handlingSubtotal,
           commissionZar: created.reduce((s, c) => s + c.commissionZar, 0),
-          processingFee: allocation.processingFee,
-          buyerTotal: allocation.buyerTotal,
+          processingFee: 0,
+          buyerTotal: orderBuyerTotal,
           sellerPayout: created.reduce((s, c) => s + c.sellerPayout, 0),
         },
       };
@@ -2923,24 +2931,10 @@ export class TransactionsService {
       },
     });
     if (!order) throw new NotFoundException('Order not found');
-    // Pre-authorisation is implemented for single-item checkouts only. An
-    // order-level PA would need per-line captures/reversals; fail closed rather
-    // than mark children "paid" against money that was never captured.
-    if (result.paymentType === 'PA') {
-      await this.prisma.adminAlert
-        .create({
-          data: {
-            type: 'ORDER_PREAUTH_UNSUPPORTED',
-            referenceId: order.id,
-            urgent: true,
-            context: `A pre-authorisation (PA) was reported for multi-item order ${order.id}, which this release does not support. The order was NOT marked paid; capture/reverse the authorisation manually.`,
-          },
-        })
-        .catch(() => undefined);
-      throw new BadRequestException(
-        'Card pre-authorisation is not available for multi-item orders.',
-      );
-    }
+    // A multi-item Peach order is ONE PA for the whole cart. On a verified PA
+    // result each child is stamped as authorised (not captured); seller
+    // acceptance later captures ONLY that child's buyerTotal, and decline /
+    // expiry reverses only its remaining share. No money moves on this fan-out.
     if (result.amount !== order.buyerTotal) {
       this.logger.error(
         `markOrderPaid REJECTED: gateway amount=${result.amount}c != order total ${order.buyerTotal}c for ${order.id}`,
@@ -3064,6 +3058,9 @@ export class TransactionsService {
             currency: 'ZAR',
             merchantTransactionId: child.id,
             isSuccess: true,
+            // The child inherits the order-level payment type so markPaid
+            // stamps peachPreauthAuthorisedAt instead of treating PA as DB.
+            paymentType: result.paymentType,
           },
           child.listing,
           child.buyerTotal,
@@ -3090,9 +3087,12 @@ export class TransactionsService {
     // lost; no-ops when the order is not fully paid yet.
     await this.maybeConfirmWholeOrder(order.id);
     void this.syncOrderStatus(order.id);
-    // One invoice for the whole cart, emailed once (children are guarded in
-    // ZohoBooksService.createBuyerInvoice so they never raise their own).
-    void this.zohoBooks.createOrderBuyerInvoice(order.id);
+    // Immediate-charge order (DB): one invoice for the whole cart, emailed
+    // once. A PA order is invoiced per CAPTURED child at seller acceptance;
+    // declined shares are reversed before any invoice exists.
+    if (result.paymentType !== 'PA') {
+      void this.zohoBooks.createOrderBuyerInvoice(order.id);
+    }
     return { success: failedLines === 0, orderId: order.id, failedLines };
   }
 
@@ -3611,7 +3611,7 @@ export class TransactionsService {
       requotes.set(sellerId, {
         carrier: carrier.transactionId!,
         transactionIds: group.map((l) => l.transactionId!),
-        priceCents: quote.priceCents,
+        priceCents: quote.carrierRateCents ?? quote.priceCents,
         serviceCode: quote.serviceCode,
         providerSlug: quote.providerSlug ?? null,
         serviceLevelCode: quote.serviceLevelCode ?? null,
@@ -3701,6 +3701,9 @@ export class TransactionsService {
           where: { id: l.transaction.id },
           data: {
             shippingCost: isCarrier ? quote.priceCents : 0,
+            shippingHandlingCents: isCarrier
+              ? shippingHandlingCentsFor(quote.priceCents)
+              : 0,
             // The carrier line owns the WHOLE rate key; a promoted survivor
             // (the old carrier was the removed line) gets it too.
             shippingServiceCode: isCarrier ? quote.serviceCode : null,
@@ -3718,20 +3721,41 @@ export class TransactionsService {
       where: { orderId: order.id, refundOfId: null },
       select: {
         id: true,
+        sellerId: true,
         listingPrice: true,
         shippingCost: true,
         shippingHandlingCents: true,
         listing: { select: { category: { select: { slug: true } } } },
       },
     });
-    const allocation = allocateOrderFee(
-      fresh.map((t) => ({
-        listingPrice: t.listingPrice,
-        shippingCost: t.shippingCost,
-        shippingHandlingCents: t.shippingHandlingCents,
-        rateBps: platformFeeRateBpsForCategorySlug(t.listing.category?.slug),
-      })),
+    const freshRateBps = fresh.map((t) =>
+      successFeeRateBpsForCategorySlug(t.listing.category?.slug),
     );
+    const freshSuccessFees = fresh.map(() => 0);
+    const freshBySeller = new Map<string, number[]>();
+    fresh.forEach((t, i) => {
+      const ids = freshBySeller.get(t.sellerId) ?? [];
+      ids.push(i);
+      freshBySeller.set(t.sellerId, ids);
+    });
+    for (const indices of freshBySeller.values()) {
+      const sellerAllocation = allocateSellerSuccessFee(
+        indices.map((i) => ({
+          listingPrice: fresh[i].listingPrice,
+          rateBps: freshRateBps[i],
+        })),
+      );
+      indices.forEach((freshIndex, i) => {
+        freshSuccessFees[freshIndex] = sellerAllocation.lines[i];
+      });
+    }
+    const freshBuyerTotals = fresh.map(
+      (t) => t.listingPrice + t.shippingCost + t.shippingHandlingCents,
+    );
+    const freshOrderBuyerTotal = freshBuyerTotals.reduce((s, n) => s + n, 0);
+    if (freshOrderBuyerTotal <= 0) {
+      throw new BadRequestException('No payable total remains on this order.');
+    }
     const nextPaymentDeadline = new Date(
       Math.min(
         Date.now() + CHECKOUT_HOLD_MS,
@@ -3743,8 +3767,10 @@ export class TransactionsService {
         await txc.transaction.update({
           where: { id: fresh[i].id },
           data: {
-            processingFee: allocation.lines[i].fee,
-            buyerTotal: allocation.lines[i].buyerTotal,
+            commissionZar: freshSuccessFees[i],
+            sellerPayout: fresh[i].listingPrice - freshSuccessFees[i],
+            processingFee: 0,
+            buyerTotal: freshBuyerTotals[i],
           },
         });
       }
@@ -3757,8 +3783,8 @@ export class TransactionsService {
             (s, t) => s + t.shippingHandlingCents,
             0,
           ),
-          processingFee: allocation.processingFee,
-          buyerTotal: allocation.buyerTotal,
+          processingFee: 0,
+          buyerTotal: freshOrderBuyerTotal,
           paymentAttemptExpiresAt: nextPaymentDeadline,
         },
       });
@@ -3770,7 +3796,7 @@ export class TransactionsService {
     // amount guard in markOrderPaid turns it into an alert + refund.
     const provider = order.paymentProvider ?? PaymentProvider.OZOW;
     const checkout = await this.createGatewayCheckout(provider, {
-      amountZarCents: allocation.buyerTotal,
+      amountZarCents: freshOrderBuyerTotal,
       merchantTransactionId: this.orderMerchantRef(order.id),
       returnUrl: `${frontendUrl}/checkout/complete?orderId=${order.id}`,
       expirySeconds: Math.max(
@@ -3794,7 +3820,7 @@ export class TransactionsService {
         redirectUrl: checkout.redirectUrl,
         paymentId: checkout.checkoutId,
       },
-      amountCents: allocation.buyerTotal,
+      amountCents: freshOrderBuyerTotal,
     };
   }
 
@@ -4351,7 +4377,7 @@ export class TransactionsService {
       merchantTransactionId: string;
       returnUrl: string;
       expirySeconds?: number;
-      /** Single-item Peach checkout: authorise now, capture at seller accept. */
+      /** Peach (single-item or whole multi-item order): authorise now, capture accepted shares at seller accept. Ignored by Ozow. */
       preauth?: boolean;
     },
   ) {
@@ -4404,6 +4430,7 @@ export class TransactionsService {
   async refundOnRail(
     tx: {
       id?: string;
+      orderId?: string | null;
       paymentProvider?: PaymentProvider | null;
       gatewayPaymentId: string;
       gatewayMerchantRef?: string | null;
@@ -4421,7 +4448,10 @@ export class TransactionsService {
   }> {
     const provider = tx.paymentProvider ?? PaymentProvider.OZOW;
     if (isOpenPeachPreauth(tx)) {
-      const res = await this.reversePreauthAndStamp(tx);
+      // An open multi-item PA has no captured funds yet. Reverse ONLY the
+      // amount this child is owed (for a rejected line its full buyerTotal
+      // share) and leave every sibling's authorised share intact.
+      const res = await this.reversePreauthAndStamp(tx, amountZarCents);
       return {
         success: res.success,
         resultCode: res.resultCode,
@@ -4456,8 +4486,102 @@ export class TransactionsService {
   // called from refundOnRail, the 48h stale-accept sweep and admin/cancel
   // paths. Both may recover from a lost response by querying the Card API for
   // the successful CP/RV against the minted merchant reference.
+  /**
+   * Minimal recovery call shape. `match` is passed only for order children;
+   * single-item PA recovery keeps its original two-argument lookup (there is
+   * exactly one capture/reversal for that authorisation).
+   */
+  private async findRecoveredPreauthTransaction(
+    merchantReference: string,
+    paymentType: 'CP' | 'RV',
+    match?: PeachCardRecoveryMatch,
+  ): Promise<{ id: string; referencedId?: string } | null> {
+    if (this.rails) {
+      return match
+        ? this.rails.findSuccessfulPreauthTransaction(
+            merchantReference,
+            paymentType,
+            match,
+          )
+        : this.rails.findSuccessfulPreauthTransaction(
+            merchantReference,
+            paymentType,
+          );
+    }
+    const recovered = match
+      ? await this.peach?.findSuccessfulCardTransaction(
+          merchantReference,
+          paymentType,
+          match,
+        )
+      : await this.peach?.findSuccessfulCardTransaction(
+          merchantReference,
+          paymentType,
+        );
+    return recovered ? { id: recovered.id, referencedId: recovered.referencedId } : null;
+  }
+
+  /**
+   * Recovery targeting for a multi-item PA.
+   *
+   * Order children have no gatewayMerchantRef of their own (their shared
+   * gatewayPaymentId is the parent PA id); the Card API query is keyed by the
+   * Order's current session reference. Sibling records already recorded on
+   * other child rows are excluded, and the amount + referencedId narrow the
+   * lookup to THIS child's partial capture/reversal. Without these filters a
+   * retry could claim an earlier sibling's CP/RV id.
+   */
+  private async preauthRecoveryContext(
+    tx: {
+      id?: string;
+      orderId?: string | null;
+      gatewayPaymentId: string | null;
+      gatewayMerchantRef?: string | null;
+    },
+    paymentType: 'CP' | 'RV',
+    amountCents: number,
+  ): Promise<{ merchantReference: string | null; match?: PeachCardRecoveryMatch }> {
+    if (!tx.orderId) {
+      return { merchantReference: tx.gatewayMerchantRef ?? null };
+    }
+    let merchantReference = tx.gatewayMerchantRef ?? null;
+    if (!merchantReference) {
+      const order = await this.prisma.order.findUnique({
+        where: { id: tx.orderId },
+        select: { gatewayMerchantRef: true },
+      });
+      merchantReference = order?.gatewayMerchantRef ?? null;
+    }
+    const siblings = await this.prisma.transaction.findMany({
+      where: {
+        orderId: tx.orderId,
+        ...(tx.id ? { id: { not: tx.id } } : {}),
+      },
+      select: {
+        peachPreauthCaptureId: true,
+        peachPreauthReverseId: true,
+      },
+    });
+    const excludeIds = siblings
+      .map((s) =>
+        paymentType === 'CP'
+          ? s.peachPreauthCaptureId
+          : s.peachPreauthReverseId,
+      )
+      .filter((id): id is string => typeof id === 'string' && id.length > 0);
+    return {
+      merchantReference,
+      match: {
+        amountCents,
+        referencedId: tx.gatewayPaymentId ?? undefined,
+        excludeIds,
+      },
+    };
+  }
+
   private async capturePreauthOnAccept(tx: {
     id: string;
+    orderId?: string | null;
     paymentProvider?: PaymentProvider | null;
     gatewayPaymentId: string | null;
     gatewayMerchantRef?: string | null;
@@ -4500,24 +4624,28 @@ export class TransactionsService {
               resultCode: 'PEACH_NOT_CONFIGURED',
               message: 'Peach is not configured on this instance.',
             };
-    if (!res.success && tx.gatewayMerchantRef) {
+    if (!res.success) {
       // A retry can be rejected because an earlier attempt actually captured
-      // the PA but its response was lost. Recover the capture id by reference.
-      const recovered = this.rails
-        ? await this.rails.findSuccessfulPreauthTransaction(
-            tx.gatewayMerchantRef,
-            'CP',
-          )
-        : await this.peach?.findSuccessfulCardTransaction(
-            tx.gatewayMerchantRef,
-            'CP',
-          );
-      if (recovered?.id) {
-        res = {
-          success: true,
-          resultCode: 'RECOVERED',
-          id: recovered.id,
-        };
+      // THIS share but its response was lost. Recover only this child's CP:
+      // same PA id, exact buyerTotal share, never a sibling's known capture.
+      const recovery = await this.preauthRecoveryContext(
+        tx,
+        'CP',
+        tx.buyerTotal,
+      );
+      if (recovery.merchantReference) {
+        const recovered = await this.findRecoveredPreauthTransaction(
+          recovery.merchantReference,
+          'CP',
+          recovery.match,
+        );
+        if (recovered?.id) {
+          res = {
+            success: true,
+            resultCode: 'RECOVERED',
+            id: recovered.id,
+          };
+        }
       }
     }
     if (!res.success) {
@@ -4567,10 +4695,12 @@ export class TransactionsService {
   }
 
   private async reversePreauthWithRecovery(tx: {
+    id?: string;
+    orderId?: string | null;
     paymentProvider?: PaymentProvider | null;
     gatewayPaymentId: string;
     gatewayMerchantRef?: string | null;
-  }): Promise<{
+  }, amountZarCents: number): Promise<{
     success: boolean;
     resultCode?: string;
     message?: string;
@@ -4581,26 +4711,32 @@ export class TransactionsService {
         ? await this.rails.reversePreauth(
             PaymentProvider.PEACH,
             tx.gatewayPaymentId,
+            amountZarCents,
           )
         : this.peach
-          ? await this.peach.reversePreauth(tx.gatewayPaymentId)
+          ? await this.peach.reversePreauth(tx.gatewayPaymentId, amountZarCents)
           : {
               success: false,
               resultCode: 'PEACH_NOT_CONFIGURED',
               message: 'Peach is not configured on this instance.',
             };
-    if (!res.success && tx.gatewayMerchantRef) {
-      const recovered = this.rails
-        ? await this.rails.findSuccessfulPreauthTransaction(
-            tx.gatewayMerchantRef,
-            'RV',
-          )
-        : await this.peach?.findSuccessfulCardTransaction(
-            tx.gatewayMerchantRef,
-            'RV',
-          );
-      if (recovered?.id) {
-        res = { success: true, resultCode: 'RECOVERED', id: recovered.id };
+    if (!res.success) {
+      // Lost/ambiguous partial RV: match only this child's own share by PA id
+      // + amount + excluding ids already recorded on siblings.
+      const recovery = await this.preauthRecoveryContext(
+        tx,
+        'RV',
+        amountZarCents,
+      );
+      if (recovery.merchantReference) {
+        const recovered = await this.findRecoveredPreauthTransaction(
+          recovery.merchantReference,
+          'RV',
+          recovery.match,
+        );
+        if (recovered?.id) {
+          res = { success: true, resultCode: 'RECOVERED', id: recovered.id };
+        }
       }
     }
     return res;
@@ -4608,16 +4744,17 @@ export class TransactionsService {
 
   private async reversePreauthAndStamp(tx: {
     id?: string;
+    orderId?: string | null;
     paymentProvider?: PaymentProvider | null;
     gatewayPaymentId: string;
     gatewayMerchantRef?: string | null;
-  }): Promise<{
+  }, amountZarCents: number): Promise<{
     success: boolean;
     resultCode?: string;
     message?: string;
     id?: string;
   }> {
-    const res = await this.reversePreauthWithRecovery(tx);
+    const res = await this.reversePreauthWithRecovery(tx, amountZarCents);
     if (!res.success) return res;
     if (tx.id) {
       try {
@@ -6548,6 +6685,18 @@ export class TransactionsService {
     this.logger.log(
       `Transaction ${transactionId} accepted by seller ${seller.id}; dispatch deadline ${stamp.dispatchDeadlineAt.toISOString()}`,
     );
+    // A multi-item PA is invoiced per captured seller share, AFTER the
+    // acceptance stamps succeed. Immediate-charge order children never reach
+    // here with a captured PA timestamp: their order-level invoice is issued
+    // once when the whole order is paid. zohoBooks.createBuyerInvoice is
+    // idempotent on the child's own zohoBuyerInvoiceId.
+    if (
+      tx.orderId &&
+      updated.peachPreauthCapturedAt &&
+      !updated.peachPreauthReversedAt
+    ) {
+      void this.zohoBooks.createBuyerInvoice(transactionId);
+    }
     /**
      * Dealer-transfer sale: the seller nominated a gunshop and the buyer chose
      * dealer transfer. Send the dealer the one-time portal link now. The
@@ -6846,6 +6995,7 @@ export class TransactionsService {
         : await this.refundOnRail(
             {
               id: tx.id,
+              orderId: tx.orderId,
               paymentProvider: tx.paymentProvider,
               gatewayPaymentId: tx.gatewayPaymentId!,
               gatewayMerchantRef: tx.gatewayMerchantRef,
@@ -6927,6 +7077,10 @@ export class TransactionsService {
     // The child is now REFUNDED — roll a multi-item order's status up NOW, not
     // on the next 30-minute sweep. Never throws.
     if (tx.orderId) void this.syncOrderStatus(tx.orderId);
+    // State flip committed: raise the refund credit note(s) now. An uncaptured
+    // multi-item PA child has no invoice, so this is a harmless no-op for it;
+    // a captured/DB order child reverses its own share immediately.
+    void this.zohoBooks.retryRefundCreditNotes(transactionId);
 
     // Seller-standing policy (operator 2026-07-23). The picker sends
     // "CODE: label" (or free text for legacy/OTHER); the CODE decides the
@@ -7290,6 +7444,7 @@ export class TransactionsService {
     const refundRes = await this.refundOnRail(
       {
         id: tx.id,
+        orderId: tx.orderId,
         paymentProvider: tx.paymentProvider,
         gatewayPaymentId: tx.gatewayPaymentId,
         gatewayMerchantRef: tx.gatewayMerchantRef,
@@ -7575,6 +7730,7 @@ export class TransactionsService {
    */
   private async releaseStalePreauth(tx: {
     id: string;
+    orderId?: string | null;
     listingId: string;
     buyerTotal: number;
     quantity: number | null;
@@ -7623,10 +7779,12 @@ export class TransactionsService {
       return false;
     }
     const res = await this.reversePreauthWithRecovery({
+      id: tx.id,
+      orderId: tx.orderId,
       paymentProvider: PaymentProvider.PEACH,
       gatewayPaymentId: tx.gatewayPaymentId,
       gatewayMerchantRef: tx.gatewayMerchantRef,
-    });
+    }, tx.buyerTotal);
     if (!res.success) {
       await stopRetry(
         `reversal failed: ${res.message ?? 'unknown error'}`,
@@ -7661,6 +7819,7 @@ export class TransactionsService {
       // Another sweep/accept/admin action closed the row first. Nothing to do.
       return false;
     }
+    if (tx.orderId) void this.syncOrderStatus(tx.orderId);
 
     try {
       await this.prisma.listing.update({

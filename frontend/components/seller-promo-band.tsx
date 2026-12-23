@@ -6,12 +6,9 @@
 // mobile-only (`md:hidden`), headline-only, and carries no buttons or fee
 // explainer — those were removed with the desktop band.
 //
-// ⚠️ "ON BUY NOW" IS LOAD-BEARING, NOT PADDING. The seller receives their full
-// asking price on a Marketplace sale (backend/src/payments/fee.calculator.ts: the
-// buyer pays the Platform Fee, `sellerPayout: item`, "the seller pays no
-// commission on a Marketplace sale"). On an AUCTION the seller pays 5% of the hammer
-// out of the payout (AUCTION_SPLIT_RATE; /fees §3). Dropping the qualifier would
-// make this headline contradict the published fee schedule.
+// The promise is about when fees apply: sellers list FREE, and the seller-paid
+// Marketplace Success Fee applies only when an item sells. It is not a "full
+// payout" claim.
 //
 // THE HEADLINE IS A CLIENT ISLAND for its once-per-launch word animation; the
 // rest of the strip is server-rendered. On desktop the hero owns the entrance

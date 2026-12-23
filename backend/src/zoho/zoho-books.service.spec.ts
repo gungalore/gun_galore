@@ -1,6 +1,7 @@
 import { ZohoBooksService } from './zoho-books.service';
 
 const ACCOUNTS = [
+  { account_id: 'acc-success', account_name: 'Success Fee Revenue' },
   { account_id: 'acc-fee', account_name: 'Processing Fee Revenue' },
   { account_id: 'acc-bobgo', account_name: 'Bob Go Prepaid Balance' },
   { account_id: 'acc-handling', account_name: 'Shipping Handling Revenue' },
@@ -80,14 +81,20 @@ describe('ZohoBooksService buyer paperwork', () => {
     jest.restoreAllMocks();
   });
 
-  it('posts item + delivery to CFP, the fee to revenue, and strips the handling margin by journal', async () => {
+  it('posts item + delivery to CFP for a seller-paid Marketplace sale (no buyer fee) and strips the handling margin by journal', async () => {
     const calls: FetchCall[] = [];
+    const marketplaceTx = buyerTx({
+      processingFee: 0,
+      commissionZar: 8_000,
+      sellerPayout: 92_000,
+      buyerTotal: 115_950,
+    });
     const db = {
       transaction: {
         findUnique: jest
           .fn()
-          .mockResolvedValueOnce(buyerTx())
-          .mockResolvedValue(buyerTx({ zohoBuyerInvoiceId: 'inv1' })),
+          .mockResolvedValueOnce(marketplaceTx)
+          .mockResolvedValue({ ...marketplaceTx, zohoBuyerInvoiceId: 'inv1' }),
         update: jest.fn().mockResolvedValue({}),
       },
       user: {
@@ -124,7 +131,7 @@ describe('ZohoBooksService buyer paperwork', () => {
         return response({
           invoice: {
             status: invoiceReads === 1 ? 'draft' : 'sent',
-            balance: 1_275.45,
+            balance: 1_159.5,
           },
         });
       }
@@ -148,10 +155,10 @@ describe('ZohoBooksService buyer paperwork', () => {
     const body = JSON.parse(String(invoicePost?.init?.body));
     expect(body.reference_number).toBeUndefined();
     expect(body.notes).toContain('Agent collections');
-    expect(body.notes).toContain('Principal supply');
+    expect(body.notes).not.toContain('Principal supply');
     expect(body.notes).toContain('not ALL Outdoor supplies');
     expect(body.notes).toContain('Ref: GG-BN-1234');
-    expect(body.line_items).toHaveLength(3);
+    expect(body.line_items).toHaveLength(2);
     // The * marker says "collected on behalf of someone else". Item price and
     // the whole delivery figure are third-party money.
     expect(body.line_items[0]).toMatchObject({
@@ -166,20 +173,19 @@ describe('ZohoBooksService buyer paperwork', () => {
       rate: 159.5,
       account_id: 'acc-trust',
     });
-    // The ** marker says "ALL Outdoor's own supply". Only our platform fee is
-    // revenue.
-    expect(body.line_items[2]).toMatchObject({
-      name: 'Platform Fee **',
-      description: '',
-      rate: 115.95,
-      account_id: 'acc-fee',
-    });
+    // A seller-paid Marketplace sale has no buyer fee: the seller Success Fee
+    // is invoiced separately. The buyer's invoice is only agent collections.
+    expect(
+      body.line_items.some((line: { name: string }) =>
+        /fee/i.test(line.name),
+      ),
+    ).toBe(false);
     expect(
       body.line_items.reduce(
         (t: number, l: { rate: number }) => t + l.rate,
         0,
       ),
-    ).toBe(1_275.45);
+    ).toBe(1_159.5);
 
     expect(
       calls.some(
@@ -189,7 +195,7 @@ describe('ZohoBooksService buyer paperwork', () => {
 
     const payment = calls.find((c) => c.url.includes('/customerpayments'));
     const paymentBody = JSON.parse(String(payment?.init?.body));
-    expect(paymentBody.amount).toBe(1_275.45);
+    expect(paymentBody.amount).toBe(1_159.5);
     expect(paymentBody.account_id).toBe('acc-bank');
     expect(paymentBody.invoices[0].invoice_id).toBe('inv1');
 
@@ -428,7 +434,7 @@ describe('ZohoBooksService buyer paperwork', () => {
     expect(db.transaction.update).not.toHaveBeenCalled();
   });
 
-  it("marks the seller's fee as a principal supply on their invoice", async () => {
+  it("raises a seller Success Fee invoice from the preferred Success Fee Revenue account", async () => {
     const calls: FetchCall[] = [];
     const tx = {
       id: 'tx-fee',
@@ -439,7 +445,10 @@ describe('ZohoBooksService buyer paperwork', () => {
         username: 'scope_seller',
       },
       listing: { title: 'Test item', referenceNumber: 'GG-1' },
+      feeModel: 'SELLER_DEDUCT',
       commissionZar: 5_000,
+      processingFee: 0,
+      shippingHandlingCents: 0,
       listingPrice: 100_000,
       sellerPayout: 95_000,
       zohoCommissionInvoiceId: null,
@@ -494,12 +503,14 @@ describe('ZohoBooksService buyer paperwork', () => {
     // Only a principal supply lands on a seller invoice: ALL Outdoor's own fee.
     expect(body.line_items).toEqual([
       expect.objectContaining({
-        name: 'Platform Fee **',
+        name: 'Success Fee **',
         description: 'All Outdoor principal supply',
         rate: 50,
+        account_id: 'acc-success',
       }),
     ]);
     expect(body.notes).toContain('Principal supply');
+    expect(body.notes).toContain('(Success Fee)');
     expect(body.notes).toContain('ALL Outdoor transaction reference: GG-1');
   });
 
@@ -640,5 +651,3 @@ describe('ZohoBooksService buyer paperwork', () => {
     );
   });
 });
-
-

@@ -39,18 +39,18 @@ describe('SellerPromoHeadline', () => {
     expect(heading).toHaveAttribute('id', 'seller-promo-heading');
     expect(
       heading.textContent?.replace(/\s+/g, ' ').trim(),
-    ).toBe('Sellers list for FREE. 100% payout on Marketplace.');
+    ).toBe('Sellers list for FREE. Success Fee only when you sell.');
 
     const words = container.querySelectorAll('.gg-word');
-    expect(words).toHaveLength(8);
+    expect(words).toHaveLength(10);
   });
 
-  it('keeps "100% payout" in brand red and the qualifier in ink', () => {
+  it('keeps "Success Fee" in brand red and the rest in ink', () => {
     const { container } = render(<SellerPromoHeadline />);
     const redWords = Array.from(container.querySelectorAll('.gg-word')).filter(
       (el) => (el.getAttribute('style') ?? '').includes('--red'),
     );
 
-    expect(redWords.map((el) => el.textContent)).toEqual(['100%', 'payout']);
+    expect(redWords.map((el) => el.textContent)).toEqual(['Success', 'Fee']);
   });
 });

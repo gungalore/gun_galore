@@ -19,7 +19,7 @@ import {
 // /orders/[id]'s pure half. The approved order page must show:
 //   • seller-grouped lines, each with its delivery class/method;
 //   • ONE shipping row per seller accessories group;
-//   • totals with the ONE aggregated Platform Fee;
+//   • new totals without a buyer Platform Fee; historical fee snapshots still shown;
 //   • partial/complete status on a paid order, and no removal once paid.
 // The cleanup/sync path (remove a line → sync the cart to the returned
 // order) is asserted here too.
@@ -318,7 +318,7 @@ describe('one shipping row per seller accessories group', () => {
   });
 });
 
-describe('order totals include the ONE aggregated platform fee', () => {
+describe('order totals: new seller-paid orders and historical buyer-paid snapshots', () => {
   it('uses the recorded processingFee and foots', () => {
     const detail = order();
     const totals = orderTotals(detail);
@@ -327,6 +327,20 @@ describe('order totals include the ONE aggregated platform fee', () => {
       totals.itemsCents + totals.shippingCents + totals.platformFeeCents,
     ).toBe(totals.totalCents);
     expect(totals.totalCents).toBe(detail.buyerTotal);
+  });
+
+  it('shows no buyer Platform Fee on a new seller-paid order', () => {
+    const detail = order({
+      processingFee: 0,
+      itemsSubtotal: 10_000,
+      shippingSubtotal: 12_500,
+      handlingSubtotal: 1_250,
+      buyerTotal: 23_750,
+    });
+    const totals = orderTotals(detail);
+    expect(totals.platformFeeCents).toBe(0);
+    expect(totals.shippingCents).toBe(13_750);
+    expect(totals.itemsCents + totals.shippingCents).toBe(totals.totalCents);
   });
 
   it('folds the legacy handlingSubtotal into Delivery', () => {

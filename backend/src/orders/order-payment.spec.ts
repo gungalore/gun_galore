@@ -93,6 +93,9 @@ function makeService(order: OrderRow = fullOrder()) {
     },
     adminAlert: { create: jest.fn().mockResolvedValue({}) },
   };
+  const zohoBooks = {
+    createOrderBuyerInvoice: jest.fn().mockResolvedValue(undefined),
+  };
   const service = new TransactionsService(
     prisma as never,
     {} as never,
@@ -105,7 +108,7 @@ function makeService(order: OrderRow = fullOrder()) {
     {} as never,
     {} as never,
     {} as never,
-    { createOrderBuyerInvoice: jest.fn() } as never,
+    zohoBooks as never,
     {} as never,
     {} as never,
   );
@@ -142,7 +145,7 @@ function makeService(order: OrderRow = fullOrder()) {
       currency: 'ZAR',
       isSuccess: true,
     });
-  return { service, prisma, markPaid, maybeConfirm, sync, gatewayStatus };
+  return { service, prisma, markPaid, maybeConfirm, sync, gatewayStatus, zohoBooks };
 }
 
 const callMarkOrderPaid = (
@@ -330,5 +333,55 @@ describe('superseded sessions and amount mismatch', () => {
       }),
     );
     expect(markPaid).not.toHaveBeenCalled();
+  });
+});
+
+describe('multi-item Peach PA fan-out', () => {
+  it('accepts a PA result, stamps every child as PA, and skips the one order invoice', async () => {
+    const { service, markPaid, zohoBooks } = makeService(
+      fullOrder({ paymentProvider: 'PEACH' }),
+    );
+
+    const result = await callMarkOrderPaid(service, {
+      paymentId: 'PA-SHARED',
+      resultCode: '000.100.110',
+      amount: 20_000,
+      currency: 'ZAR',
+      merchantTransactionId: CURRENT_REF,
+      isSuccess: true,
+      paymentType: 'PA',
+    });
+
+    expect(result).toMatchObject({ success: true, orderId: 'O1', failedLines: 0 });
+    expect(markPaid).toHaveBeenCalledTimes(2);
+    for (const call of markPaid.mock.calls) {
+      expect((call as unknown[])[1]).toEqual({
+        paymentId: 'PA-SHARED',
+        resultCode: '000.100.110',
+        amount: 10_000,
+        currency: 'ZAR',
+        merchantTransactionId: (call as unknown[])[0],
+        isSuccess: true,
+        paymentType: 'PA',
+      });
+    }
+    // Captured children raise their own invoices at acceptance; there must be
+    // no order-level buyer invoice that charges the whole basket up front.
+    expect(zohoBooks.createOrderBuyerInvoice).not.toHaveBeenCalled();
+  });
+
+  it('keeps the single order-level invoice for an immediate DB payment', async () => {
+    const { service, markPaid, zohoBooks } = makeService();
+    await callMarkOrderPaid(service, {
+      paymentId: 'DB-PAY',
+      resultCode: 'success',
+      amount: 20_000,
+      currency: 'ZAR',
+      merchantTransactionId: CURRENT_REF,
+      isSuccess: true,
+      paymentType: 'DB',
+    });
+    expect(markPaid).toHaveBeenCalledTimes(2);
+    expect(zohoBooks.createOrderBuyerInvoice).toHaveBeenCalledWith('O1');
   });
 });

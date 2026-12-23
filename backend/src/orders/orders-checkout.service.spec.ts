@@ -15,7 +15,10 @@ jest.mock('../payments/payment-mode', () => ({
 
 import { BadRequestException } from '@nestjs/common';
 import { TransactionsService } from '../payments/transactions.service';
-import { FeeCalculator } from '../payments/fee.calculator';
+import {
+  FeeCalculator,
+  marketplacePlatformFeeCents,
+} from '../payments/fee.calculator';
 
 // Build a TransactionsService with the minimal mocks the order-checkout path
 // touches. Positional ctor args mirror the existing cancel-by-buyer spec.
@@ -165,7 +168,7 @@ function makeService(
 
 // A fake shared-core result for one line.
 function core(over: Record<string, unknown> = {}) {
-  return {
+  const base = {
     tx: { id: 'TX' + Math.round(Number(over.n ?? 1)), buyerId: 'BUYER' },
     listing: {
       id: 'L' + Math.round(Number(over.n ?? 1)),
@@ -181,14 +184,23 @@ function core(over: Record<string, unknown> = {}) {
     listingPrice: 10_000,
     shippingCost: 5_000,
     shippingHandlingCents: 0,
-    commissionZar: 0,
-    // Single-line illustration on the approved card: R100 + R50 at the
-    // ordinary 8% = R12 Platform Fee; seller receives the full ask.
     marketplaceRateBps: 800,
-    processingFee: 1_200,
-    buyerTotal: 16_200,
-    sellerPayout: 10_000,
     ...over,
+  };
+  const listingPrice = Number(base.listingPrice);
+  const shippingCost = Number(base.shippingCost);
+  const shippingHandlingCents = Number(base.shippingHandlingCents);
+  const rateBps = Number(base.marketplaceRateBps);
+  const commissionZar = marketplacePlatformFeeCents(
+    [{ itemSubtotalCents: listingPrice, rateBps }],
+    0,
+  );
+  return {
+    ...base,
+    commissionZar,
+    processingFee: 0,
+    buyerTotal: listingPrice + shippingCost + shippingHandlingCents,
+    sellerPayout: listingPrice - commissionZar,
   };
 }
 
@@ -198,7 +210,7 @@ const lineDto = (id: string) => ({
 });
 
 describe('TransactionsService.createOrderCheckout', () => {
-  it('creates one order, allocates ONE platform fee, and mints one gateway capture', async () => {
+  it('creates one order, allocates a Success Fee per seller, and mints one gateway capture', async () => {
     const { service, txcMock, gateway } = makeService();
     jest
       .spyOn(service as never, 'reserveAndCreateLine')
@@ -211,21 +223,22 @@ describe('TransactionsService.createOrderCheckout', () => {
       'https://x',
     );
 
-    // bases 15,000 + 15,000 = 30,000; ONE fee at ordinary 8% = 2,400.
+    // Buyers pay 30,000 (item + delivery); each seller pays 8% Success Fee.
     expect(res.itemCount).toBe(2);
-    expect(res.amountCents).toBe(32_400);
+    expect(res.amountCents).toBe(30_000);
     expect(res.breakdown).toMatchObject({
       listingPrice: 20_000,
       shippingCost: 10_000,
-      processingFee: 2_400,
-      buyerTotal: 32_400,
+      processingFee: 0,
+      buyerTotal: 30_000,
+      commissionZar: 1_600,
     });
     // ONE capture for the ORDER, with a unique per-attempt ORD- reference.
     expect(gateway).toHaveBeenCalledTimes(1);
     expect(gateway).toHaveBeenCalledWith(
       'OZOW',
       expect.objectContaining({
-        amountZarCents: 32_400,
+        amountZarCents: 30_000,
         merchantTransactionId: expect.stringMatching(/^ORD-O1-/),
         returnUrl: 'https://x/checkout/complete?orderId=O1',
       }),
@@ -261,7 +274,7 @@ describe('TransactionsService.createOrderCheckout', () => {
     );
 
     expect(res.itemCount).toBe(2);
-    expect(res.amountCents).toBe(32_400);
+    expect(res.amountCents).toBe(30_000);
     expect(prisma.listing.update).not.toHaveBeenCalled();
     expect(prisma.transaction.delete).not.toHaveBeenCalled();
   });
@@ -393,11 +406,11 @@ describe('TransactionsService.createOrderCheckout', () => {
     expect(res.itemCount).toBe(2);
     // Firearm excluded from grouping: the one courier line is a solo group.
     expect(shipping.quoteCombined).not.toHaveBeenCalled();
-    // bases 10,000 + 16,500 = 26,500; ordinary 8% = 2,120 → total 28,620.
+    // Buyer pays item + delivery only: 10,000 + 16,500 = 26,500.
     expect(res.breakdown).toMatchObject({
       shippingHandlingCents: 1_500,
-      processingFee: 2_120,
-      buyerTotal: 28_620,
+      processingFee: 0,
+      buyerTotal: 26_500,
     });
     expect(spy).toHaveBeenCalledTimes(2);
   });
@@ -429,11 +442,11 @@ describe('TransactionsService.createOrderCheckout', () => {
       'https://x',
     );
 
-    // base = 2 × (10,000 + 5,000 + 1,500) = 33,000; ordinary 8% = 2,640.
+    // Buyer base = 2 × (10,000 + 5,000 + 1,500) = 33,000.
     expect(res.breakdown.shippingHandlingCents).toBe(3_000);
     expect(res.breakdown.shippingCost).toBe(10_000);
-    expect(res.breakdown.processingFee).toBe(2_640);
-    expect(res.breakdown.buyerTotal).toBe(35_640);
+    expect(res.breakdown.processingFee).toBe(0);
+    expect(res.breakdown.buyerTotal).toBe(33_000);
   });
 
   it('unwinds every reservation when the gateway checkout cannot be created (unpaid order)', async () => {

@@ -644,7 +644,7 @@ describe('PeachService pre-authorisation + Card API (fetch mocked)', () => {
     const r = await svc().findSuccessfulCardTransaction('GGREF123', 'CP');
     expect(r).toMatchObject({ id: 'cp-ok', amountCents: 15_000 });
     const url = String(fetchMock.mock.calls[0][0]);
-    expect(url).toContain('/v3/query?');
+    expect(url).toContain('/v3/query/?');
     expect(url).toContain('merchantTransactionId=GGREF123');
   });
 
@@ -664,5 +664,111 @@ describe('PeachService pre-authorisation + Card API (fetch mocked)', () => {
     const r = await svc().getPaymentStatus('chk-1');
     expect(r.paymentType).toBe('PA');
     expect(r.isSuccess).toBe(true);
+  });
+
+  it('sends amount + currency for a partial reversal of a seller share', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          id: 'rv-share',
+          referencedId: 'pa-shared',
+          paymentType: 'RV',
+          result: { code: '000.100.110', description: 'ok' },
+        }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const r = await svc().reversePreauth('pa-shared', 62_500);
+
+    expect(r).toMatchObject({ success: true, id: 'rv-share' });
+    const [url, init] = fetchMock.mock.calls[0] as [string, any];
+    expect(url).toBe('https://card.example/v1/payments/pa-shared');
+    const body = new URLSearchParams(init.body);
+    expect(body.get('paymentType')).toBe('RV');
+    expect(body.get('amount')).toBe('625.00');
+    expect(body.get('currency')).toBe('ZAR');
+  });
+
+  it('recovers only the matching partial CP record on a shared PA', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        records: [
+          {
+            // Correct amount and PA, but already claimed by a sibling.
+            id: 'cp-sibling',
+            referencedId: 'pa-shared',
+            paymentType: 'CP',
+            amount: '625.00',
+            result: { code: '000.100.110' },
+          },
+          {
+            // Wrong amount: another seller's share.
+            id: 'cp-wrong-amount',
+            referencedId: 'pa-shared',
+            paymentType: 'CP',
+            amount: '375.00',
+            result: { code: '000.100.110' },
+          },
+          {
+            // Wrong PA id: a different order at the same merchant reference.
+            id: 'cp-wrong-pa',
+            referencedId: 'pa-other',
+            paymentType: 'CP',
+            amount: '625.00',
+            result: { code: '000.100.110' },
+          },
+          {
+            id: 'cp-this-share',
+            referencedId: 'pa-shared',
+            paymentType: 'CP',
+            amount: '625.00',
+            result: { code: '000.100.110' },
+          },
+        ],
+      }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const r = await svc().findSuccessfulCardTransaction('GGORDER123', 'CP', {
+      amountCents: 62_500,
+      referencedId: 'pa-shared',
+      excludeIds: ['cp-sibling'],
+    });
+
+    expect(r).toMatchObject({
+      id: 'cp-this-share',
+      referencedId: 'pa-shared',
+      amountCents: 62_500,
+    });
+  });
+
+  it('returns null rather than guessing when no recovery record matches the child', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        records: [
+          {
+            id: 'cp-sibling',
+            referencedId: 'pa-shared',
+            paymentType: 'CP',
+            amount: '625.00',
+            result: { code: '000.100.110' },
+          },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    expect(
+      await svc().findSuccessfulCardTransaction('GGORDER123', 'CP', {
+        amountCents: 62_500,
+        referencedId: 'pa-shared',
+        excludeIds: ['cp-sibling'],
+      }),
+    ).toBeNull();
   });
 });

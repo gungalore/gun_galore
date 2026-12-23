@@ -207,9 +207,10 @@ describe('removeOrderLine — re-quote the remaining parcel', () => {
     prisma.transaction.findMany.mockResolvedValueOnce([
       {
         id: 'TX2',
+        sellerId: 'S1',
         listingPrice: 10_000,
         shippingCost: 7_000,
-        shippingHandlingCents: 0,
+        shippingHandlingCents: 700,
         listing: { category: { slug: 'camping-outdoor--tents' } },
       },
     ]);
@@ -240,14 +241,14 @@ describe('removeOrderLine — re-quote the remaining parcel', () => {
         shipsWithId: null,
       },
     });
-    // Old combined 9,000 is gone; new total is base 17,000 + ordinary 8%
-    // (R1,360) = R18,360. This is a category-fee recalculation, not a 10% fee.
+    // Buyer pays item 10,000 + carrier 7,000 + 10% delivery margin 700 = 17,700.
+    // The seller Success Fee is a deduction, not added to the buyer total.
     expect(result.cancelled).toBe(false);
-    expect(result.amountCents).toBe(18_360);
+    expect(result.amountCents).toBe(17_700);
     expect(gateway).toHaveBeenCalledWith(
       'OZOW',
       expect.objectContaining({
-        amountZarCents: 18_360,
+        amountZarCents: 17_700,
         merchantTransactionId: expect.stringMatching(/^ORD-O1-/),
       }),
     );

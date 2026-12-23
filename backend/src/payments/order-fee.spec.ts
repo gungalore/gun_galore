@@ -2,6 +2,7 @@ import {
   MarketplaceOrderLine,
   allocateFee,
   allocateOrderFee,
+  allocateSellerSuccessFee,
   orderFeeBase,
 } from './order-fee';
 
@@ -25,6 +26,34 @@ const line = (
   rateBps,
   shippingCost,
   shippingHandlingCents,
+});
+
+describe('allocateSellerSuccessFee — item-only, once per seller', () => {
+  it('prices the item subtotal only and allocates the fee by category contribution', () => {
+    const result = allocateSellerSuccessFee([
+      { listingPrice: R(300), rateBps: 700 }, // camping 7%
+      { listingPrice: R(1_800), rateBps: 800 }, // clothing 8%
+    ]);
+    expect(result.successFee).toBe(R(21) + R(144));
+    expect(result.lines).toEqual([R(21), R(144)]);
+    expect(result.lines.reduce((a, b) => a + b, 0)).toBe(result.successFee);
+  });
+
+  it('uses one R10 minimum for a seller basket rather than one per line', () => {
+    const result = allocateSellerSuccessFee([
+      { listingPrice: R(50), rateBps: 800 },
+      { listingPrice: R(50), rateBps: 900 },
+    ]);
+    expect(result.successFee).toBe(R(10));
+    expect(result.lines.reduce((a, b) => a + b, 0)).toBe(R(10));
+  });
+
+  it('is zero on a zero item subtotal and never uses delivery as a base', () => {
+    expect(allocateSellerSuccessFee([])).toEqual({ successFee: 0, lines: [] });
+    expect(
+      allocateSellerSuccessFee([{ listingPrice: 0, rateBps: 800 }]),
+    ).toEqual({ successFee: 0, lines: [0] });
+  });
 });
 
 describe('orderFeeBase', () => {

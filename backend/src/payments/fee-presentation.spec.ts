@@ -1,5 +1,8 @@
-﻿import { FeeModel } from '@prisma/client';
-import { FeeCalculator } from './fee.calculator';
+import { FeeModel } from '@prisma/client';
+import {
+  FeeCalculator,
+  marketplacePlatformFeeCents,
+} from './fee.calculator';
 import {
   buyerBreakdown,
   feeModelFor,
@@ -10,23 +13,41 @@ import {
 // ────────────────────────────────────────────────────────────────────
 // HOW A SALE'S MONEY IS SHOWN.
 //
-// Operator 2026-10: the buyer pays a single Platform Fee at checkout. On a
-// marketplace sale the seller receives their full ask and pays nothing; on an
-// auction the seller's 5% comes off the hammer. Every fixture is built by the
-// REAL FeeCalculator, so these tests fail if the arithmetic and the
-// presentation ever drift apart.
+// New Marketplace sales are seller-paid Success Fee rows: the buyer pays
+// item + delivery and the seller's payout is item − Success Fee. Historical
+// BUYNOW_MARKUP rows keep their buyer-paid Platform Fee presentation, and
+// auctions keep their 5% / 5% split.
 // ────────────────────────────────────────────────────────────────────
 
 const fees = new FeeCalculator();
+const SHIP = 7_744;
+const HANDLING = 774;
 
-const SHIP = 7_744; // a real Bob Go door rate, R77.44
-const HANDLING = 774; // our 10% delivery margin on it
-
-/** A marketplace BUY NOW: seller asks R450 and receives R450. */
-function markupFacts(askCents = 45_000, quantity = 1): FeeFacts {
-  const b = fees.breakdownBuyNow(askCents, SHIP, HANDLING, quantity);
+/** Historical buyer-paid Marketplace row, constructed from the old formula. */
+function legacyBuyerFacts(askCents = 45_000, quantity = 1): FeeFacts {
+  const listingPrice = askCents * quantity;
+  const oldFee = marketplacePlatformFeeCents(
+    [{ itemSubtotalCents: listingPrice, rateBps: 800 }],
+    SHIP + HANDLING,
+  );
   return {
     feeModel: FeeModel.BUYNOW_MARKUP,
+    listingPrice,
+    shippingCost: SHIP,
+    shippingHandlingCents: HANDLING,
+    commissionZar: 0,
+    processingFee: oldFee,
+    buyerTotal: listingPrice + SHIP + HANDLING + oldFee,
+    sellerPayout: listingPrice,
+    passFeeToBuyer: true,
+  };
+}
+
+/** New Marketplace sale: seller pays the Success Fee on the item only. */
+function successFacts(askCents = 45_000, quantity = 1): FeeFacts {
+  const b = fees.breakdownBuyNow(askCents, SHIP, HANDLING, quantity, 800);
+  return {
+    feeModel: FeeModel.SELLER_DEDUCT,
     listingPrice: b.listingPrice,
     shippingCost: b.shippingCost,
     shippingHandlingCents: b.shippingHandlingCents,
@@ -34,12 +55,11 @@ function markupFacts(askCents = 45_000, quantity = 1): FeeFacts {
     processingFee: b.processingFee,
     buyerTotal: b.buyerTotal,
     sellerPayout: b.sellerPayout,
-    passFeeToBuyer: true,
+    passFeeToBuyer: false,
   };
 }
 
-/** An auction win. */
-function deductFacts(hammerCents = 45_000): FeeFacts {
+function auctionFacts(hammerCents = 45_000): FeeFacts {
   const b = fees.breakdownAuction(hammerCents, SHIP, HANDLING);
   return {
     feeModel: FeeModel.SELLER_DEDUCT,
@@ -58,13 +78,14 @@ const labels = (ls: { label: string }[]) => ls.map((l) => l.label);
 const total = (ls: { cents: number }[]) => ls.reduce((t, l) => t + l.cents, 0);
 
 describe('what the buyer is shown', () => {
-  it('⚠️ foots exactly, under BOTH models — the whole point of this file', () => {
+  it('foots exactly for new, legacy and auction rows', () => {
     for (const f of [
-      markupFacts(),
-      markupFacts(45_000, 3),
-      markupFacts(5_000), // small ticket, where the R10 fee floor bites
-      deductFacts(45_000),
-      deductFacts(2_500_000), // crosses three fee bands
+      successFacts(),
+      successFacts(45_000, 3),
+      successFacts(5_000),
+      legacyBuyerFacts(),
+      auctionFacts(45_000),
+      auctionFacts(2_500_000),
     ]) {
       const b = buyerBreakdown(f);
       expect(b.balances).toBe(true);
@@ -73,17 +94,20 @@ describe('what the buyer is shown', () => {
     }
   });
 
-  it('⚠️ shows one Platform Fee line — under BOTH models', () => {
-    for (const f of [markupFacts(), deductFacts()]) {
-      const b = buyerBreakdown(f);
-      expect(labels(b.lines)).toContain('Platform Fee');
-      expect(labels(b.lines)).not.toContain('Buyer Protection Fee');
-      expect(total(b.lines)).toBe(f.buyerTotal);
-    }
+  it('shows no Marketplace fee to the buyer; legacy buyers and auctions keep theirs', () => {
+    const fresh = buyerBreakdown(successFacts());
+    expect(labels(fresh.lines)).toEqual(['Item price', 'Delivery']);
+
+    const legacy = buyerBreakdown(legacyBuyerFacts());
+    expect(labels(legacy.lines)).toContain('Platform Fee');
+
+    const auction = buyerBreakdown(auctionFacts());
+    expect(labels(auction.lines)).toContain('Platform Fee');
+    expect(labels(auction.lines)).not.toContain('Buyer Protection Fee');
   });
 
-  it('⚠️ shows delivery as ONE figure, never splitting out our margin', () => {
-    const f = markupFacts();
+  it('shows delivery as ONE figure, never splitting out our margin', () => {
+    const f = successFacts();
     const b = buyerBreakdown(f);
     expect(labels(b.lines)).not.toContain('Handling');
     const delivery = b.lines.find((l) => l.label === 'Delivery');
@@ -91,19 +115,30 @@ describe('what the buyer is shown', () => {
   });
 
   it('drops the delivery line entirely when there is none', () => {
-    // A firearm dealer transfer or a collection books no waybill. The
-    // Platform Fee still applies — it is on the item.
-    const f = { ...markupFacts(), shippingCost: 0, shippingHandlingCents: 0 };
-    f.buyerTotal = f.listingPrice + f.processingFee;
+    const f = successFacts();
+    f.shippingCost = 0;
+    f.shippingHandlingCents = 0;
+    f.buyerTotal = f.listingPrice;
     const b = buyerBreakdown(f);
-    expect(labels(b.lines)).toEqual(['Item price', 'Platform Fee']);
+    expect(labels(b.lines)).toEqual(['Item price']);
     expect(b.balances).toBe(true);
   });
 });
 
 describe('what the seller is shown', () => {
-  it('shows NO deduction on a marketplace sale', () => {
-    const f = markupFacts();
+  it('shows the Success Fee deduction on a new Marketplace sale', () => {
+    const f = successFacts();
+    const s = sellerBreakdown(f);
+    expect(labels(s.deductions)).toEqual(['Success Fee']);
+    expect(s.deductions[0].cents).toBe(f.commissionZar);
+    expect(s.net).toBe(f.sellerPayout);
+    expect(s.balances).toBe(true);
+    expect(s.note).toBe('Our Success Fee comes off the sale price.');
+    expect(s.note).not.toContain('full asking price');
+  });
+
+  it('keeps historical buyer-paid Marketplace rows free of seller deductions', () => {
+    const f = legacyBuyerFacts();
     const s = sellerBreakdown(f);
     expect(s.deductions).toEqual([]);
     expect(s.gross).toBe(f.listingPrice);
@@ -112,8 +147,8 @@ describe('what the seller is shown', () => {
     expect(s.note).toContain('full asking price');
   });
 
-  it('shows the 5% commission deduction on an auction', () => {
-    const f = deductFacts();
+  it('keeps the auction seller deduction labelled Platform Fee', () => {
+    const f = auctionFacts();
     const s = sellerBreakdown(f);
     expect(labels(s.deductions)).toEqual(['Platform Fee']);
     expect(s.deductions[0].cents).toBe(f.commissionZar);
@@ -121,14 +156,14 @@ describe('what the seller is shown', () => {
     expect(s.balances).toBe(true);
   });
 
-  it('⚠️ foots under both models across the band range', () => {
+  it('foots for every seller-paid row across the price range', () => {
     for (const f of [
-      markupFacts(5_000),
-      markupFacts(45_000),
-      markupFacts(2_500_000),
-      deductFacts(5_000),
-      deductFacts(45_000),
-      deductFacts(2_500_000),
+      successFacts(5_000),
+      successFacts(45_000),
+      successFacts(2_500_000),
+      auctionFacts(5_000),
+      auctionFacts(45_000),
+      auctionFacts(2_500_000),
     ]) {
       const s = sellerBreakdown(f);
       expect(s.balances).toBe(true);
@@ -136,8 +171,8 @@ describe('what the seller is shown', () => {
     }
   });
 
-  it('⚠️ answers a row with no seller side instead of failing the invariant', () => {
-    const f = { ...deductFacts(), commissionZar: 0, sellerPayout: 0 };
+  it('answers a row with no seller side instead of failing the invariant', () => {
+    const f = { ...auctionFacts(), commissionZar: 0, sellerPayout: 0 };
     const s = sellerBreakdown(f);
     expect(s.net).toBe(0);
     expect(s.balances).toBe(true);
@@ -145,7 +180,7 @@ describe('what the seller is shown', () => {
   });
 
   it('handles the auction commission swallowing a tiny sale whole', () => {
-    const f = deductFacts(800);
+    const f = auctionFacts(800);
     const s = sellerBreakdown(f);
     expect(s.balances).toBe(true);
     expect(s.note).not.toBe('This sale has no seller payout.');
@@ -153,16 +188,13 @@ describe('what the seller is shown', () => {
 });
 
 describe('choosing the model', () => {
-  it('marks a marketplace sale as the buyer-paid model', () => {
+  it('records every new sale as seller-deducted; legacy rows keep their stored snapshot', () => {
     expect(feeModelFor({ isExperience: false, isMarkedUpBuyNow: true })).toBe(
-      FeeModel.BUYNOW_MARKUP,
+      FeeModel.SELLER_DEDUCT,
     );
     expect(feeModelFor({ isExperience: false, isMarkedUpBuyNow: false })).toBe(
       FeeModel.SELLER_DEDUCT,
     );
-  });
-
-  it('⚠️ keeps an experience on the deduct model', () => {
     expect(feeModelFor({ isExperience: true, isMarkedUpBuyNow: true })).toBe(
       FeeModel.SELLER_DEDUCT,
     );

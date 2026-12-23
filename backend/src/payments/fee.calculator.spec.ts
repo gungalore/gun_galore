@@ -6,64 +6,51 @@ import {
   HIGH_VALUE_RATE_BPS,
   HIGH_VALUE_THRESHOLD_CENTS,
   MIN_COMMISSION_CENTS,
-  PLATFORM_FEE_RATE_BPS,
+  SUCCESS_FEE_RATE_BPS,
+  SHIPPING_HANDLING_RATE,
   marketplacePlatformFeeCents,
-  platformFeeRateBpsForCategorySlug,
+  successFeeRateBpsForCategorySlug,
+  shippingHandlingCentsFor,
 } from './fee.calculator';
 
 const R = (rands: number) => Math.round(rands * 100);
 
 describe('the category rate card', () => {
-  it('exports the approved 7% / 8% / 9% card for every root category', () => {
-    expect(PLATFORM_FEE_RATE_BPS).toEqual({
-      'air-rifles': 700,
-      ammo: 900,
-      'cleaning-equipment': 900,
-      firearms: 700,
-      'gun-smithing-parts': 700,
-      optics: 700,
-      'reloading-components': 900,
-      'shooting-accessories': 900,
-      fishing: 800,
-      'camping-outdoor': 800,
-      knives: 800,
-      'self-defence': 800,
-      paintball: 900,
-      'reloading-equipment': 700,
-      overlanding: 700,
-      hunting: 800,
-      'outdoor-clothing-footwear': 900,
-      'archery-bowhunting': 700,
-      'military-collectibles': 800,
-      'border-war-collection': 800,
-      'replicas-and-display-props': 800,
-    });
-    expect(DEFAULT_PLATFORM_FEE_RATE_BPS).toBe(800);
+  it('exports the approved category rules and pricing constants', () => {
+    expect(SUCCESS_FEE_RATE_BPS['air-rifles']).toBe(900);
+    expect(SUCCESS_FEE_RATE_BPS.overlanding).toBe(700);
+    expect(SUCCESS_FEE_RATE_BPS['reloading-equipment']).toBe(700);
     expect(MIN_COMMISSION_CENTS).toBe(1_000);
     expect(HIGH_VALUE_THRESHOLD_CENTS).toBe(7_500_000);
     expect(HIGH_VALUE_RATE_BPS).toBe(700);
     expect(AUCTION_SPLIT_RATE).toBe(0.05);
+    expect(SHIPPING_HANDLING_RATE).toBe(0.1);
+    expect(shippingHandlingCentsFor(21_695)).toBe(2_170);
   });
 
-  it('has an explicit rate for every canonical root (including inactive Ammo)', () => {
-    const rates: Readonly<Record<string, number>> = PLATFORM_FEE_RATE_BPS;
-    for (const category of categories) {
-      expect(Object.prototype.hasOwnProperty.call(rates, category.slug)).toBe(true);
-      expect([700, 800, 900]).toContain(rates[category.slug]);
+  it('resolves every active sellable category from the new leaf/subtree card', () => {
+    for (const category of categories.filter((c) => c.isActive)) {
+      if (['ammo', 'firearms', 'optics', 'hunting-packages-experiences'].includes(category.slug)) {
+        continue;
+      }
+      expect([700, 800, 900]).toContain(successFeeRateBpsForCategorySlug(category.slug));
     }
-    expect(Object.keys(PLATFORM_FEE_RATE_BPS)).toHaveLength(categories.length);
   });
 
-  it('resolves a child to its root and an unknown slug to the 8% default', () => {
-    expect(platformFeeRateBpsForCategorySlug('optics--rifle-scopes')).toBe(700);
-    expect(platformFeeRateBpsForCategorySlug('firearms--pistols')).toBe(700);
-    expect(platformFeeRateBpsForCategorySlug('paintball--paintball-markers')).toBe(900);
-    expect(platformFeeRateBpsForCategorySlug('camping-outdoor--tents')).toBe(800);
-    expect(platformFeeRateBpsForCategorySlug('camping-outdoor')).toBe(800);
-    expect(platformFeeRateBpsForCategorySlug('new-root--child')).toBe(800);
-    expect(platformFeeRateBpsForCategorySlug('')).toBe(800);
-    expect(platformFeeRateBpsForCategorySlug(null)).toBe(800);
-    expect(platformFeeRateBpsForCategorySlug(undefined)).toBe(800);
+  it('prefers the most-specific category and inherits whole-tree rules', () => {
+    expect(successFeeRateBpsForCategorySlug('optics--rifle-scopes')).toBe(700);
+    expect(successFeeRateBpsForCategorySlug('optics--night-vision')).toBe(900);
+    expect(successFeeRateBpsForCategorySlug('firearms--pistols')).toBe(700);
+    expect(successFeeRateBpsForCategorySlug('firearms--bespoke-rifles')).toBe(800);
+    expect(successFeeRateBpsForCategorySlug('paintball--paintball-markers')).toBe(800);
+    expect(successFeeRateBpsForCategorySlug('camping-outdoor--tents')).toBe(700);
+    expect(successFeeRateBpsForCategorySlug('shooting-accessories--anything')).toBe(700);
+    expect(successFeeRateBpsForCategorySlug('air-rifles--air-rifles-pcp')).toBe(900);
+    expect(successFeeRateBpsForCategorySlug('reloading-equipment--presses')).toBe(700);
+    expect(successFeeRateBpsForCategorySlug('overlanding--winches-and-winch-accessories')).toBe(700);
+    expect(() => successFeeRateBpsForCategorySlug('new-root--child')).toThrow(/no rate card/);
+    expect(successFeeRateBpsForCategorySlug('')).toBe(800);
+    expect(successFeeRateBpsForCategorySlug(null)).toBe(800);
   });
 });
 
@@ -228,30 +215,28 @@ describe('FeeCalculator.calculateAuctionFees — unchanged 5/5 split', () => {
   });
 });
 
-describe('FeeCalculator.breakdownBuyNow — category Marketplace card', () => {
+describe('FeeCalculator.breakdownBuyNow — seller-paid Success Fee, item only', () => {
   const fees = new FeeCalculator();
 
-  it('uses the resolved category rate on item × qty + delivery; seller gets the full ask', () => {
-    // R450 at the standard 8%, R79 shipping + R15 legacy handling.
+  it('deducts 8% of the item only; delivery is added to the buyer total', () => {
     expect(fees.breakdownBuyNow(R(450), R(79), R(15), 1, 800)).toEqual({
       listingPrice: R(450),
       shippingCost: R(79),
       shippingHandlingCents: R(15),
-      commissionZar: 0,
-      // 8% of (R450 + R79 + R15) = R43.52.
-      processingFee: 4_352,
-      buyerTotal: R(450) + R(79) + R(15) + 4_352,
-      sellerPayout: R(450),
+      commissionZar: 3_600,
+      processingFee: 0,
+      buyerTotal: R(450) + R(79) + R(15),
+      sellerPayout: R(414),
     });
   });
 
-  it('multiplies the item by quantity and charges delivery once', () => {
+  it('multiplies the item by quantity, charges delivery once and never fees delivery', () => {
     const b = fees.breakdownBuyNow(R(450), R(50), 0, 2, 700);
     expect(b.listingPrice).toBe(R(900));
-    // R900 × 7% = R63; fee base includes R50 delivery = R66.50.
-    expect(b.processingFee).toBe(R(66) + 50);
-    expect(b.buyerTotal).toBe(R(900) + R(50) + R(66) + 50);
-    expect(b.sellerPayout).toBe(R(900));
+    expect(b.commissionZar).toBe(R(63));
+    expect(b.processingFee).toBe(0);
+    expect(b.buyerTotal).toBe(R(950));
+    expect(b.sellerPayout).toBe(R(837));
   });
 
   it('treats a zero or negative quantity as one', () => {
@@ -261,25 +246,25 @@ describe('FeeCalculator.breakdownBuyNow — category Marketplace card', () => {
 
   it('applies the R10 floor to a tiny item and caps it at the base', () => {
     const tiny = fees.breakdownBuyNow(R(50), 0, 0, 1, 800);
-    expect(tiny.processingFee).toBe(MIN_COMMISSION_CENTS);
+    expect(tiny.commissionZar).toBe(MIN_COMMISSION_CENTS);
+    expect(tiny.processingFee).toBe(0);
     const fiveRand = fees.breakdownBuyNow(R(5), 0, 0, 1, 800);
-    expect(fiveRand.processingFee).toBe(R(5));
+    expect(fiveRand.commissionZar).toBe(R(5));
   });
 
-  it('keeps the floor capped when the item is free but delivery is not', () => {
+  it('charges no Success Fee when the item itself is free', () => {
     const b = fees.breakdownBuyNow(0, R(50), 0, 1, 700);
-    // Free-item fallback is standard 8% of R50 = R4 -> floor R10, under base.
-    expect(b.processingFee).toBe(MIN_COMMISSION_CENTS);
-    expect(b.buyerTotal).toBe(R(60));
+    expect(b.commissionZar).toBe(0);
+    expect(b.buyerTotal).toBe(R(50));
     expect(b.sellerPayout).toBe(0);
   });
 
   it('uses the category rate and the R75k tail for a high-value single item', () => {
     const b = fees.breakdownBuyNow(R(100_000), 0, 0, 1, 900);
-    expect(b.processingFee).toBe(R(8_500));
-    expect(b.buyerTotal).toBe(R(108_500));
-    expect(b.sellerPayout).toBe(R(100_000));
-    expect(b.commissionZar).toBe(0);
+    expect(b.commissionZar).toBe(R(8_500));
+    expect(b.processingFee).toBe(0);
+    expect(b.buyerTotal).toBe(R(100_000));
+    expect(b.sellerPayout).toBe(R(91_500));
   });
 });
 

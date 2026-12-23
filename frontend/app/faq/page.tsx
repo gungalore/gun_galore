@@ -43,7 +43,7 @@ const FAQS: { q: string; a: string }[] = [
     q: 'How does payment protection work?',
     // Payout trigger, not funds-holding: per the operator rule, public copy says
     // when the SELLER IS PAID. It covers non-delivery only.
-    a: 'The seller is only paid after you confirm you have received the item. If the item is never delivered — the seller never dispatches or hands it over, or the courier records no delivery — we refund you in full, including delivery and the Platform Fee. That is what the Platform Fee funds. It does not cover the condition of an item: condition, description, fit and change of mind are between you and the seller.',
+    a: 'The seller is only paid after you confirm you have received the item. If the item is never delivered — the seller never dispatches or hands it over, or the courier records no delivery — we refund you in full, including delivery. It does not cover the condition of an item: condition, description, fit and change of mind are between you and the seller.',
   },
   {
     q: 'Do I need to verify my identity?',
@@ -63,9 +63,9 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'What does it cost to buy or sell?',
-    // Operator decision 2026-10: one buyer-paid Platform Fee, calculated last
-    // on item + delivery. Full detail (category rates, worked example) on /fees.
-    a: 'Listing is free, and browsing and bidding cost nothing. On a Marketplace listing your asking price is the listed price and you receive it in full — the buyer pays the Platform Fee on top at checkout, so nothing is deducted from you. On an auction the Platform Fee is a flat 10%, split 5% buyer / 5% seller. The buyer always pays delivery at checkout. Marketplace Platform Fees depend on the listing category: 7% for firearms, optics and other high-value equipment; 8% for core outdoor gear; 9% for clothing, consumables and accessories. The category rate applies to the first R75,000 of item + delivery and 7% applies above that, with a R10 minimum per order. See the Fees page for worked examples.',
+    // Seller-paid Marketplace Success Fee on the item subtotal only. Auctions
+    // keep their separate split. Full detail and worked examples on /fees.
+    a: 'Listing is free, and browsing and bidding cost nothing. On a Marketplace sale the buyer pays the item price plus the delivery price shown at checkout. The seller pays a Success Fee, based on the item category, calculated on the item price only and deducted from the payout when the item sells. Marketplace rates range from 7% to 9%, with a R10 minimum and 7% on the portion above R75,000. On an auction the Platform Fee remains a flat 10%, split 5% buyer / 5% seller. See the Fees page for the full category schedule and worked examples.',
   },
   {
     q: 'How can I pay?',
@@ -77,7 +77,7 @@ const FAQS: { q: string; a: string }[] = [
     // Regulated Items Annex rather than the public FAQ. Nothing here is
     // softened — it simply describes the catalogue this page's reader can buy.
     q: 'How is my order delivered?',
-    a: 'Most items ship by courier — to your door or to a pickup point near you — with live rate quotes at checkout and tracking on the order page. Bulky items are collected, or you can arrange your own transporter; either way the seller is only paid once you confirm you have the item.',
+    a: 'Most items ship by courier — to your door or to a pickup point near you — with the final delivery price shown for each option at checkout and tracking on the order page. Bulky items are collected, or you can arrange your own transporter; either way the seller is only paid once you confirm you have the item.',
   },
   {
     q: 'How do I sell on ALL Outdoor?',

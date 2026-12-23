@@ -83,7 +83,8 @@ describe('deliveryOptions is door-only', () => {
     const { svc, bobgo } = makeService({ rates: [DOOR_RATE, CHEAPER_DOOR_RATE] });
     const opts = await svc.deliveryOptions('L1', DELIVERY);
 
-    expect(opts.door?.priceCents).toBe(9999);
+    expect(opts.door?.carrierRateCents).toBe(9999);
+    expect(opts.door?.priceCents).toBe(10999); // +10%, rounded to cents
     expect(opts.door?.serviceCode).toBe('bobgo_3083_34_0');
     expect(bobgo.getRates).toHaveBeenCalled();
   });
@@ -103,20 +104,19 @@ describe('deliveryOptions is door-only', () => {
   });
 });
 
-describe('the buyer is quoted the courier rate with no delivery margin', () => {
-  it('shows the carrier rate itself in the door price', async () => {
+describe('the buyer option includes the 10% delivery margin', () => {
+  it('shows the carrier rate plus the rounded 10% margin in the door price', async () => {
     const { svc } = makeService({ rates: [DOOR_RATE] });
     const opts = await svc.deliveryOptions('L1', DELIVERY);
-    // The 10% delivery margin was retired on 2026-10-23. The buyer pays the
-    // courier's live rate; the Platform Fee is calculated on item + rate.
-    expect(opts.door?.priceCents).toBe(11495);
+    expect(opts.door?.priceCents).toBe(12645);
   });
 
-  it('exposes the same carrier rate as the buyer price', async () => {
+  it('keeps the pure carrier rate alongside the marked-up buyer price', async () => {
     const { svc } = makeService({ rates: [DOOR_RATE] });
     const opts = await svc.deliveryOptions('L1', DELIVERY);
     expect(opts.door?.carrierRateCents).toBe(11495);
-    expect(opts.door?.priceCents).toBe(opts.door!.carrierRateCents);
+    expect(opts.door?.priceCents).toBe(12645);
+    expect(opts.door?.priceCents).toBeGreaterThan(opts.door!.carrierRateCents!);
   });
 });
 
@@ -203,7 +203,8 @@ describe('three buyer options', () => {
       pickupPointLocationId: 7,
       providerSlug: 'pargo',
       serviceCode: 'bobgo_PP_7',
-      priceCents: 9839,
+      priceCents: 10823,
+      carrierRateCents: 9839,
     });
   });
 

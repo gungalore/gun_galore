@@ -110,11 +110,12 @@ describe('cart delivery menu', () => {
 
     expect(menu.door).not.toBeNull();
     expect(charged).not.toBeNull();
-    // No delivery margin since 2026-10-23: the menu and the charged quote are
-    // the same carrier rate for the same parcel.
-    expect(menu.door!.carrierRateCents).toBe(charged!.priceCents);
+    // The menu and the charge use the same pure carrier quote and apply the
+    // same 10% margin to reach the buyer-facing price.
+    expect(menu.door!.carrierRateCents).toBe(charged!.carrierRateCents);
+    expect(menu.door!.priceCents).toBe(charged!.priceCents);
+    expect(charged!.priceCents).toBeGreaterThan(charged!.carrierRateCents!);
     expect(menu.door!.serviceCode).toBe(charged!.serviceCode);
-    expect(menu.door!.priceCents).toBe(menu.door!.carrierRateCents);
   });
 
   it('reports a group it cannot courier instead of failing the whole cart', async () => {

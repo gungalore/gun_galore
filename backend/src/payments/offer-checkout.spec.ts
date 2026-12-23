@@ -246,7 +246,9 @@ describe('accepted-offer checkout', () => {
     expect(createData.listingPrice).toBe(400_000);
     // Auction split: seller pays 5% of the hammer.
     expect(createData.commissionZar).toBe(20_000);
-    expect(createData.processingFee).toBe(20_250);
+    // Buyer's 5% also applies to the quoted delivery amount including the
+    // new 10% delivery margin on the R50.00 carrier quote: R5,500 base -> R275.
+    expect(createData.processingFee).toBe(20_275);
   });
 
   it('refuses an auction offer that has not been promoted to the winner state', async () => {

@@ -88,7 +88,7 @@ export function DeliveryMethodCards({
                   'Seller books it in at their dealer, you collect from yours')
                 : isFirearm
                   ? 'Meet at a dealer to do the licence transfer'
-                  : 'Meet the seller in person. Payment is held until you confirm; the Platform Fee is non-refundable.';
+                  : 'Meet the seller in person. Payment is held until you confirm receipt.';
           const active = selected === m;
           return (
             <button

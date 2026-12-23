@@ -29,18 +29,19 @@ const POP_GAP_MS = 120;
 const POP_DURATION_MS = 380;
 
 // The copy, split into the two display lines. `red` marks the words that carry
-// the brand accent; the whole phrase "100% payout" stays red, the qualifier
-// after it stays ink.
+// the brand accent. Sellers list free; the seller-paid Success Fee applies only
+// when an item sells.
 const WORD_ROWS: { text: string; red?: boolean }[][] = [
   // "FREE." in caps so the phone band and the desktop h1 say the same words
   // (operator, 2026-12-07).
   [{ text: 'Sellers' }, { text: 'list' }, { text: 'for' }, { text: 'FREE.' }],
   [
-    { text: '100%', red: true },
-    { text: 'payout', red: true },
-    { text: 'on' },
-    // One word now, not "Buy" + "Now." — the surface is Marketplace.
-    { text: 'Marketplace.' },
+    { text: 'Success', red: true },
+    { text: 'Fee', red: true },
+    { text: 'only' },
+    { text: 'when' },
+    { text: 'you' },
+    { text: 'sell.' },
   ],
 ];
 

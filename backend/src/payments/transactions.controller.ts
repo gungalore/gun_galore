@@ -39,11 +39,10 @@ import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { CreateHoldDto } from './dto/create-hold.dto';
 import {
   AUCTION_SPLIT_RATE,
-  DEFAULT_PLATFORM_FEE_RATE_BPS,
   HIGH_VALUE_RATE_BPS,
   HIGH_VALUE_THRESHOLD_CENTS,
   MIN_COMMISSION_CENTS,
-  PLATFORM_FEE_RATE_BPS,
+  SUCCESS_FEE_RATE_BPS,
 } from './fee.calculator';
 import { PaymentRailsService } from './payment-rails.service';
 import { PaymentProvider } from '@prisma/client';
@@ -64,26 +63,26 @@ export class TransactionsController {
     private readonly rails?: PaymentRailsService,
   ) {}
 
-  // Public — exposes the Platform Fee schedule for the Sell form and fee
+  // Public — exposes the Success Fee schedule for the Sell form and fee
   // explainer. Everything comes from the fee.calculator constants so there
   // is one source of truth across the codebase.
   //
-  // Marketplace is category-based and buyer-paid; auctions keep their
-  // separate flat split. The old top-level `bands` shape is intentionally
-  // gone — those four Marketplace bands no longer exist.
+  // Marketplace is category-based and seller-paid on the item subtotal;
+  // auctions keep their separate flat split.
   @Get('fees/schedule')
   feeSchedule() {
     const auctionSplitBps = Math.round(AUCTION_SPLIT_RATE * 10_000);
     return {
       marketplace: {
+        name: 'Success Fee',
+        payer: 'SELLER',
+        basis: 'ITEM_SUBTOTAL',
         /** Root category slug -> rate in basis points (700 = 7%). */
-        categoryRatesBps: PLATFORM_FEE_RATE_BPS,
-        /** Used for a new/unmapped root and the all-free-item fallback. */
-        defaultRateBps: DEFAULT_PLATFORM_FEE_RATE_BPS,
+        categoryRatesBps: SUCCESS_FEE_RATE_BPS,
         minimumFeeCents: MIN_COMMISSION_CENTS,
-        /** The first slice is charged the blended category rate... */
+        /** The first slice is charged the category rate... */
         highValueThresholdCents: HIGH_VALUE_THRESHOLD_CENTS,
-        /** ...and the portion above it is charged this rate. */
+        /** ...and the item-subtotal portion above it is charged this rate. */
         highValueRateBps: HIGH_VALUE_RATE_BPS,
       },
       auction: {

@@ -58,7 +58,7 @@ import {
  *       entityId, paymentType=CP|RV, amount + currency for a partial or full
  *       capture / partial reversal (a full RV needs neither).
  *       → { id, referencedId, paymentType, result: { code, description } }
- *     GET  {card}/v3/query?entityId=…&merchantTransactionId=…
+ *     GET  {card}/v3/query/?entityId=…&merchantTransactionId=…
  *       → { records: [...] } — the recovery path when a CP/RV response is lost.
  *     A pre-authorisation has a 7-day capture/reverse window and cannot be
  *     refunded; once captured it is refunded through the normal refund path.
@@ -113,6 +113,23 @@ export interface PeachCardTransactionSummary {
   paymentType?: string;
   resultCode?: string;
   amountCents?: number;
+}
+
+/**
+ * Extra matching for the Card API recovery lookup.
+ *
+ * A multi-item order has ONE pre-authorisation covering the whole cart, then
+ * one partial CP (or RV) per seller share under the SAME merchant reference.
+ * The API can return several successful records of the same paymentType, so
+ * recovery must select the record belonging to THIS child:
+ *   - amountCents: the child's captured/reversed share
+ *   - referencedId: the shared pre-authorisation/payment id
+ *   - excludeIds: record ids already claimed by sibling transactions
+ */
+export interface PeachCardRecoveryMatch {
+  amountCents?: number;
+  referencedId?: string;
+  excludeIds?: readonly string[];
 }
 
 export type PeachRefundReason =
@@ -633,7 +650,10 @@ export class PeachService {
 
   /**
    * Reverse (void) an uncaptured pre-authorisation. A full reversal needs no
-   * amount; pass one only for a partial reversal (acquirer-dependent).
+   * amount; a partial reversal (multi-item order: reverse this seller's share
+   * only) carries the amount + currency. The orchestrator always sends the
+   * amount it actually intends to reverse so a sibling's share can never be
+   * released by accident.
    */
   async reversePreauth(
     paId: string,
@@ -653,16 +673,24 @@ export class PeachService {
    * merchantTransactionId max is 16 chars, which mintMerchantRef respects).
    * Returns the successful transaction of the requested type, or null.
    *
+   * `match` is essential for a multi-item PA: several successful CP/RV rows
+   * share one merchant reference. Without the child's amount, the PA id and
+   * the ids already claimed by siblings, "first successful CP" could book a
+   * sibling's capture against the wrong transaction on retry.
+   *
    * Rate limit: Peach allows 2 queries per minute per transaction, so this is
    * only called on failure paths, never on the happy path.
    */
   async findSuccessfulCardTransaction(
     merchantReference: string,
     paymentType: 'CP' | 'RV',
+    match: PeachCardRecoveryMatch = {},
   ): Promise<PeachCardTransactionSummary | null> {
     if (!this.cardApiConfigured || !merchantReference) return null;
     try {
-      const url = new URL(`${this.cardHost}/v3/query`);
+      // Peach's reporting endpoint is directory-style: the trailing slash is
+      // required (without it sandbox returns 404 and recovery silently misses).
+      const url = new URL(`${this.cardHost}/v3/query/`);
       url.searchParams.set('entityId', this.s2sEntityId);
       url.searchParams.set('merchantTransactionId', merchantReference);
       const res = await fetch(url, {
@@ -674,26 +702,33 @@ export class PeachService {
         payments?: Record<string, unknown>[];
       };
       const rows = json.records ?? json.payments ?? [];
+      const excluded = new Set(match.excludeIds ?? []);
       for (const row of rows) {
         const type = typeof row.paymentType === 'string' ? row.paymentType : '';
         const result = row.result as { code?: string } | undefined;
+        const id = typeof row.id === 'string' ? row.id : undefined;
+        const rowAmountCents =
+          row.amount !== undefined
+            ? this.decimalToCents(row.amount as string | number)
+            : undefined;
+        const rowReferencedId =
+          typeof row.referencedId === 'string' ? row.referencedId : undefined;
         if (
           type === paymentType &&
           classifyResultCode(result?.code) === 'success' &&
-          typeof row.id === 'string'
+          id !== undefined &&
+          !excluded.has(id) &&
+          (match.amountCents === undefined ||
+            rowAmountCents === match.amountCents) &&
+          (match.referencedId === undefined ||
+            rowReferencedId === match.referencedId)
         ) {
           return {
-            id: row.id,
-            referencedId:
-              typeof row.referencedId === 'string'
-                ? row.referencedId
-                : undefined,
+            id,
+            referencedId: rowReferencedId,
             paymentType: type,
             resultCode: result?.code,
-            amountCents:
-              row.amount !== undefined
-                ? this.decimalToCents(row.amount as string | number)
-                : undefined,
+            amountCents: rowAmountCents,
           };
         }
       }

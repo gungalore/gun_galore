@@ -131,7 +131,7 @@ export default function AcceptableUsePage() {
 
       <h2>6. Behaviour we will not tolerate</h2>
       <ul>
-        <li><strong>Fee bypass</strong> — coordinating a sale off-platform to avoid commission, in any form.</li>
+        <li><strong>Fee bypass</strong> — coordinating a sale off-platform to avoid our fees, including the Success Fee or Platform Fee.</li>
         <li><strong>Sock-puppet accounts</strong> — running multiple accounts for the same natural person.</li>
         <li><strong>Bid manipulation</strong> — bidding on your own auctions, coordinating with another bidder to inflate prices, retracting bids without good cause.</li>
         <li><strong>Rating manipulation</strong> — soliciting fake positive ratings, threatening users with negative ratings to extract concessions, sock-puppet positive ratings on your own listings.</li>

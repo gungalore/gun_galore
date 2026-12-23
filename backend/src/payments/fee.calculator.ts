@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 
 // ────────────────────────────────────────────────────────────────────
-// THE MARKETPLACE PLATFORM FEE — CATEGORY-BASED, BUYER-PAID.
+// THE MARKETPLACE SUCCESS FEE — CATEGORY-BASED, SELLER-PAID.
 //
-// The seller asks for a price and receives it in full. At checkout the
-// buyer pays ONE Platform Fee on (item subtotal + delivery). The rate is
-// set by the listing's TOP-LEVEL category; every child inherits its root
-// (for example `optics--rifle-scopes` uses the `optics` rate).
+// The seller asks for a price and receives it minus ONE Success Fee. The
+// fee is calculated on the item subtotal only (never on delivery) and is
+// deducted from the seller's payout. The rate is set by the listing's
+// category; an explicit category entry covers its descendants unless a more
+// specific child entry exists (for example most optics leaves override the
+// generic optics tree).
 //
 // Rates are integer basis points (700 = 7%) so the weighted calculation
 // can stay exact until the one final cents rounding step. See
@@ -14,44 +16,83 @@ import { Injectable } from '@nestjs/common';
 // ────────────────────────────────────────────────────────────────────
 
 /**
- * Marketplace rate by ROOT category slug, in basis points.
+ * Seller Success Fee card by category slug, in basis points.
  *
- * The rate card is deliberately grouped by the economics of the category:
- *   7% — higher-ticket, price-sensitive equipment;
- *   8% — the standard core outdoor range;
- *   9% — accessories, consumables and apparel.
+ * A key applies to that category and its descendants unless a longer,
+ * more-specific key matches. This is the category-level card supplied by
+ * the operator on 2026-12-23. `ammo` and the retired experiences category
+ * are intentionally absent; unmapped active categories are a release-blocking
+ * configuration error rather than a silent fallback.
  *
- * `ammo` is inactive today (live ammunition cannot be listed). Its entry
- * keeps the whole root tree mapped so reactivating it cannot silently give
- * it a cheaper/default rate.
+ * Category names marked "(All)" in that card are represented by their root
+ * slug here (for example `air-rifles`, `hunting`, `shooting-accessories`).
  */
-export const PLATFORM_FEE_RATE_BPS = {
-  'air-rifles': 700,
-  ammo: 900,
+export const SUCCESS_FEE_RATE_BPS = {
+  // 9%
+  'air-rifles': 900,
   'cleaning-equipment': 900,
-  firearms: 700,
-  'gun-smithing-parts': 700,
-  optics: 700,
-  'reloading-components': 900,
-  'shooting-accessories': 900,
+  hunting: 900,
+  'optics--drones': 900,
+  'optics--gps-and-comms': 900,
+  'optics--handgun-scopes': 900,
+  'optics--magnifiers-and-prism-scopes': 900,
+  'optics--night-vision': 900,
+  'optics--spotting-scopes': 900,
+  'optics--thermal-imaging': 900,
+  'self-defence': 900,
+  // 8%
+  'archery-bowhunting': 800,
+  'firearms--bespoke-rifles': 800,
+  'firearms--combination-guns-and-drillings': 800,
+  'firearms--lever-action-rifles': 800,
+  'firearms--over-and-under-shotguns': 800,
+  'firearms--single-shot-rifles-and-shotguns': 800,
   fishing: 800,
-  'camping-outdoor': 800,
+  'gun-smithing-parts': 800,
   knives: 800,
-  'self-defence': 800,
-  paintball: 900,
-  'reloading-equipment': 700,
-  overlanding: 700,
-  hunting: 800,
-  'outdoor-clothing-footwear': 900,
-  'archery-bowhunting': 700,
-  'military-collectibles': 800,
-  'border-war-collection': 800,
+  'optics--binoculars': 800,
+  'optics--optical-cleaning-equipment': 800,
+  'optics--optical-tripods-and-window-mounts': 800,
+  'optics--rangefinder-binoculars': 800,
+  'optics--rangefinders': 800,
+  'optics--rangefinding-rifle-scopes': 800,
+  'optics--red-dots-reflex-and-holographic-sights': 800,
+  'optics--trail-cameras': 800,
+  'outdoor-clothing-footwear': 800,
+  paintball: 800,
   'replicas-and-display-props': 800,
+  // 7%
+  'border-war-collection': 700,
+  'camping-outdoor': 700,
+  'firearms--centerfire-rifles': 700,
+  'firearms--double-rifles': 700,
+  'firearms--pistol-calibre-carbines-pcc': 700,
+  'firearms--pistols': 700,
+  'firearms--pump-action-shotguns': 700,
+  'firearms--revolvers': 700,
+  'firearms--rimfire-rifles': 700,
+  'firearms--semi-automatic-rifles': 700,
+  'firearms--semi-automatic-shotguns': 700,
+  'firearms--side-by-side-shotguns': 700,
+  'military-collectibles': 700,
+  'optics--air-rifle-scopes': 700,
+  'optics--lens-covers-sunshades-and-throw-levers': 700,
+  'optics--optical-accessories': 700,
+  'optics--rifle-scopes': 700,
+  'optics--rimfire-rifle-scopes': 700,
+  'optics--scope-mounts': 700,
+  overlanding: 700,
+  'reloading-components': 700,
+  'reloading-equipment': 700,
+  'shooting-accessories': 700,
 } as const satisfies Readonly<Record<string, number>>;
 
-export type PlatformFeeCategorySlug = keyof typeof PLATFORM_FEE_RATE_BPS;
+export type SuccessFeeCategorySlug = keyof typeof SUCCESS_FEE_RATE_BPS;
 
-/** Standard rate for an unmapped/new root and the all-free-items fallback. */
+/**
+ * Legacy name retained for code that still asks for the default card rate.
+ * The seller Success Fee lookup never silently falls back to it.
+ */
 export const DEFAULT_PLATFORM_FEE_RATE_BPS = 800;
 
 /** Floor on the Platform Fee, applied ONCE per order and never above its base. */
@@ -69,11 +110,12 @@ export const HIGH_VALUE_RATE_BPS = 700; // 7%
 // Auctions keep their separate flat 10% Platform Fee, split 5% / 5%.
 export const AUCTION_SPLIT_RATE = 0.05;
 
-// P6.4 — GG shipping handling margin. RETIRED 2026-10-23.
+// Delivery margin reintroduced by the operator on 2026-12-23.
 //
-// Retained so historical Transaction.shippingHandlingCents rows still read
-// correctly (old rows carry their margin; new rows are zero).
-export const SHIPPING_HANDLING_RATE = 0;
+// The buyer sees one final delivery price per Bob Go option. The margin is
+// calculated on the pure carrier quote and stored separately so the carrier
+// can be paid its actual charge while the remainder is delivery income.
+export const SHIPPING_HANDLING_RATE = 0.1;
 
 /**
  * The delivery margin in cents. Always 0 for sales priced after 2026-10-23.
@@ -95,19 +137,29 @@ export function displayShippingCents(carrierRateCents: number): number {
  * `--`. A root slug is returned as-is. An unknown/new category uses the
  * standard 8% fallback rather than accidentally getting a discounted rate.
  */
-export function platformFeeRateBpsForCategorySlug(
+export function successFeeRateBpsForCategorySlug(
   categorySlug: string | null | undefined,
 ): number {
-  if (!categorySlug) return DEFAULT_PLATFORM_FEE_RATE_BPS;
-  const normalized = categorySlug.trim().toLowerCase();
-  if (!normalized) return DEFAULT_PLATFORM_FEE_RATE_BPS;
-  const separator = normalized.indexOf('--');
-  const root = separator === -1 ? normalized : normalized.slice(0, separator);
-  const rates: Readonly<Record<string, number>> = PLATFORM_FEE_RATE_BPS;
-  return Object.prototype.hasOwnProperty.call(rates, root)
-    ? rates[root]
-    : DEFAULT_PLATFORM_FEE_RATE_BPS;
+  let current = categorySlug?.trim().toLowerCase() ?? '';
+  // Legacy/test rows without a category keep the standard card rate. A real
+  // sellable category is always present; a non-empty UNKNOWN category throws
+  // below rather than silently using this fallback.
+  if (!current) return DEFAULT_PLATFORM_FEE_RATE_BPS;
+  const rates: Readonly<Record<string, number>> = SUCCESS_FEE_RATE_BPS;
+  while (current) {
+    if (Object.prototype.hasOwnProperty.call(rates, current)) {
+      return rates[current];
+    }
+    const separator = current.lastIndexOf('--');
+    current = separator === -1 ? '' : current.slice(0, separator);
+  }
+  throw new Error(
+    `Success Fee rate: no rate card entry for listing category "${categorySlug}"`,
+  );
 }
+
+/** @deprecated Use successFeeRateBpsForCategorySlug. */
+export const platformFeeRateBpsForCategorySlug = successFeeRateBpsForCategorySlug;
 
 /**
  * One Marketplace line as the fee calculator needs it.
@@ -241,10 +293,10 @@ export function marketplacePlatformFeeCents(
 
 export interface FeeBreakdown {
   listingPrice: number; // ZAR cents — item price × qty
-  shippingCost: number; // ZAR cents — courier rate at checkout time (remitted to carrier)
-  shippingHandlingCents: number; // legacy delivery margin (0 for new sales)
-  commissionZar: number; // ZAR cents — SELLER-paid Platform Fee (auction only)
-  processingFee: number; // ZAR cents — BUYER-paid Platform Fee
+  shippingCost: number; // ZAR cents — pure carrier rate (remitted to carrier)
+  shippingHandlingCents: number; // ZAR cents — delivery margin inside the buyer price
+  commissionZar: number; // ZAR cents — seller-paid Success Fee (or auction seller share)
+  processingFee: number; // ZAR cents — buyer-paid auction share; 0 on Marketplace
   buyerTotal: number; // ZAR cents — what the buyer pays
   sellerPayout: number; // ZAR cents — what the seller actually receives
 }
@@ -312,7 +364,7 @@ export class FeeCalculator {
     return {
       sellerAsk,
       commissionZar,
-      // The seller's ask IS the listed price; the fee is added at checkout.
+      // The seller's ask IS the listed price; the fee comes off the payout.
       listPrice: sellerAsk,
     };
   }
@@ -321,9 +373,9 @@ export class FeeCalculator {
    * BUY NOW (or an accepted Marketplace offer) breakdown for one line.
    *
    * The caller must pass the resolved category rate in basis points as the
-   * fifth argument. `listingPrice` is price × quantity; delivery is added to
-   * the fee base but is never a category weight. The single line uses its
-   * category rate through the R75,000 threshold and 7% above it.
+   * fifth argument. `listingPrice` is price × quantity. The Success Fee is
+   * calculated on that item subtotal only; delivery is never part of the
+   * seller's fee base. The buyer pays item + delivery in full.
    */
   breakdownBuyNow(
     sellerAskZarCents: number,
@@ -337,20 +389,21 @@ export class FeeCalculator {
     const shippingCost = Math.max(0, Math.round(shippingCostZarCents));
     const shippingHandlingCents = Math.max(0, Math.round(handlingFeeCents));
     const delivery = shippingCost + shippingHandlingCents;
-    const processingFee = marketplacePlatformFeeCents(
+    const successFee = marketplacePlatformFeeCents(
       [{ itemSubtotalCents: item, rateBps: rateBpsForCategory }],
-      delivery,
+      0,
     );
 
     return {
       listingPrice: item,
       shippingCost,
       shippingHandlingCents,
-      // The seller pays no commission on a Marketplace sale.
-      commissionZar: 0,
-      processingFee,
-      buyerTotal: item + delivery + processingFee,
-      sellerPayout: item,
+  // Marketplace Success Fee: seller-paid, item subtotal only. Delivery is a
+  // pass-through charge and is not part of the seller's fee base.
+  commissionZar: successFee,
+  processingFee: 0,
+  buyerTotal: item + delivery,
+  sellerPayout: Math.max(0, item - successFee),
     };
   }
 

@@ -46,8 +46,8 @@ export interface CartDeliveryOption {
   label: string;
   detail?: string;
   priceCents: number;
-  /** Bare carrier rate — the processing-fee base; margin excluded. */
-  carrierRateCents: number;
+  /** Internal carrier cost — never displayed. The buyer pays priceCents. */
+  carrierRateCents?: number;
   pickupPointLocationId?: number;
   pickupPointDistanceKm?: number;
   description?: string;
@@ -55,7 +55,7 @@ export interface CartDeliveryOption {
 
 interface ApiRate {
   priceCents: number;
-  carrierRateCents: number;
+  carrierRateCents?: number;
   serviceName: string;
   serviceCode: string;
   providerSlug: string;

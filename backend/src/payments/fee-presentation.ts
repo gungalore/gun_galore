@@ -5,13 +5,14 @@ import { FeeModel } from '@prisma/client';
 //
 // We run two fee models that write IDENTICAL columns:
 //
-//   BUYNOW_MARKUP  — the seller receives their full ask and pays nothing.
-//                    The buyer pays the Platform Fee at checkout on
-//                    (item + delivery). (The enum name is historical: the
-//                    fee is no longer baked into the listed price.)
-//   SELLER_DEDUCT  — auctions (and legacy/experience rows). The seller pays
-//                    a commission off the sale price, and the buyer pays a
-//                    buyer-side Platform Fee on top.
+//   BUYNOW_MARKUP  — historical only: the buyer paid the Platform Fee at
+//                    checkout on (item + delivery) and the seller received
+//                    their full ask. (The enum name is historical: the fee
+//                    was no longer baked into the listed price.)
+//   SELLER_DEDUCT  — auctions (and legacy/experience rows), plus the new
+//                    Marketplace Success Fee. New Marketplace rows have
+//                    processingFee 0 and the fee in commissionZar; auctions
+//                    additionally have the buyer's 5% processingFee.
 //
 // Because the columns look the same, every surface that rendered them was
 // left to guess, and five of them guessed differently. The receipt printed
@@ -151,7 +152,15 @@ export function sellerBreakdown(f: FeeFacts): SellerBreakdown {
   // appears as one deduction.
   const deductions: MoneyLine[] = [];
   if (f.feeModel === FeeModel.SELLER_DEDUCT && f.commissionZar > 0) {
-    deductions.push({ label: 'Platform Fee', cents: f.commissionZar });
+    // New Marketplace Success Fee rows have no buyer processingFee. Auction
+    // seller commission keeps its established Platform Fee wording.
+    const isSellerSuccessFee =
+      f.processingFee === 0 &&
+      f.buyerTotal === f.listingPrice + f.shippingCost + f.shippingHandlingCents;
+    deductions.push({
+      label: isSellerSuccessFee ? 'Success Fee' : 'Platform Fee',
+      cents: f.commissionZar,
+    });
   }
 
   return {
@@ -161,10 +170,19 @@ export function sellerBreakdown(f: FeeFacts): SellerBreakdown {
     netLabel: 'You receive',
     net: f.sellerPayout,
     feesInPrice: f.feeModel === FeeModel.BUYNOW_MARKUP,
-    note:
-      f.feeModel === FeeModel.BUYNOW_MARKUP
-        ? 'The buyer paid the Platform Fee; you receive your full asking price.'
-        : 'Our platform fee comes off the sale price.',
+    note: (() => {
+      if (f.feeModel === FeeModel.BUYNOW_MARKUP) {
+        return 'The buyer paid the Platform Fee; you receive your full asking price.';
+      }
+      const isSellerSuccessFee =
+        f.processingFee === 0 &&
+        f.commissionZar > 0 &&
+        f.buyerTotal ===
+          f.listingPrice + f.shippingCost + f.shippingHandlingCents;
+      return isSellerSuccessFee
+        ? 'Our Success Fee comes off the sale price.'
+        : 'Our platform fee comes off the sale price.';
+    })(),
     balances: f.listingPrice - sum(deductions) === f.sellerPayout,
   };
 }
@@ -193,7 +211,7 @@ export function feeModelFor(args: {
   isExperience: boolean;
   isMarkedUpBuyNow: boolean;
 }): FeeModel {
-  return !args.isExperience && args.isMarkedUpBuyNow
-    ? FeeModel.BUYNOW_MARKUP
-    : FeeModel.SELLER_DEDUCT;
+  // Historical rows keep their stored BUYNOW_MARKUP snapshot. Every new
+  // Marketplace sale is now seller-deducted, like auctions.
+  return FeeModel.SELLER_DEDUCT;
 }

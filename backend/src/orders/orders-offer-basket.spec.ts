@@ -400,7 +400,7 @@ function mixedListingsAndOffer() {
 }
 
 describe('accepted BUY_NOW offer lines in a basket', () => {
-  it('checks out an ordinary line plus a countered offer as ONE order, fee and capture', async () => {
+  it('checks out an ordinary line plus a countered offer as ONE order, seller Success Fee and capture', async () => {
     const h = makeHarness(mixedListingsAndOffer());
 
     const result = await h.service.createOrderCheckout(
@@ -409,20 +409,22 @@ describe('accepted BUY_NOW offer lines in a basket', () => {
       'https://x.test',
     );
 
-    // Ordinary line: R300 at camping's 8% = R24.
+    // Ordinary line: R300 at camping's 7% = R21.
     // Offer line: R900 counter × accepted quantity 2 = R1,800 at clothing's
-    // 9% = R162. The client sent quantity 99 and is ignored.
-    // ONE order fee = R24 + R162 = R186 on R2,100 items.
-    expect(result.amountCents).toBe(228_600);
+    // 8% = R144. The client sent quantity 99 and is ignored.
+    // One Success Fee for the seller = R165, deducted from the R2,100 payout;
+    // the buyer pays only the R2,100 item total.
+    expect(result.amountCents).toBe(210_000);
     expect(result.breakdown).toMatchObject({
       listingPrice: 210_000,
       shippingCost: 0,
-      processingFee: 18_600,
-      buyerTotal: 228_600,
+      processingFee: 0,
+      buyerTotal: 210_000,
+      commissionZar: 16_500,
     });
     expect(h.gateway).toHaveBeenCalledTimes(1);
     expect(h.gateway.mock.calls[0][1]).toEqual(
-      expect.objectContaining({ amountZarCents: 228_600 }),
+      expect.objectContaining({ amountZarCents: 210_000 }),
     );
 
     const state = h.getState();
@@ -431,8 +433,8 @@ describe('accepted BUY_NOW offer lines in a basket', () => {
       itemsSubtotal: 210_000,
       shippingSubtotal: 0,
       handlingSubtotal: 0,
-      processingFee: 18_600,
-      buyerTotal: 228_600,
+      processingFee: 0,
+      buyerTotal: 210_000,
     });
     expect(state.transactions).toHaveLength(2);
 
@@ -445,21 +447,24 @@ describe('accepted BUY_NOW offer lines in a basket', () => {
     expect(offerTx).toMatchObject({
       quantity: 2,
       listingPrice: 180_000,
-      processingFee: 16_200,
-      buyerTotal: 196_200,
-      sellerPayout: 180_000,
+      commissionZar: 14_400,
+      processingFee: 0,
+      buyerTotal: 180_000,
+      sellerPayout: 165_600,
       orderId: state.orders[0].id,
     });
     expect(ordinaryTx).toMatchObject({
       quantity: 1,
       listingPrice: 30_000,
-      processingFee: 2_400,
-      buyerTotal: 32_400,
+      commissionZar: 2_100,
+      processingFee: 0,
+      buyerTotal: 30_000,
+      sellerPayout: 27_900,
       orderId: state.orders[0].id,
     });
-    // Both children use the settled amounts, and neither is charged a second
-    // per-line R10 floor.
-    expect(offerTx!.processingFee + ordinaryTx!.processingFee).toBe(18_600);
+    // Both children use the settled amounts. The seller's two Success Fees add
+    // exactly to the seller-level fee (one fee, not one R10 floor per line).
+    expect(offerTx!.commissionZar + ordinaryTx!.commissionZar).toBe(16_500);
 
     expect(state.orderLineItems).toEqual(
       expect.arrayContaining([
@@ -541,15 +546,17 @@ describe('accepted BUY_NOW offer lines in a basket', () => {
       'https://x.test',
     );
 
-    // 2 × R800 = R1,600; 9% clothing fee = R144; buyer pays R1,744.
+    // 2 × R800 = R1,600; 8% clothing Success Fee = R128; seller gets
+    // R1,472 and the buyer pays the R1,600 item total.
     const state = h.getState();
     expect(state.transactions).toHaveLength(1);
     expect(state.transactions[0]).toMatchObject({
       quantity: 2,
       listingPrice: 160_000,
-      processingFee: 14_400,
-      buyerTotal: 174_400,
-      sellerPayout: 160_000,
+      commissionZar: 12_800,
+      processingFee: 0,
+      buyerTotal: 160_000,
+      sellerPayout: 147_200,
     });
     expect(state.orderLineItems[0]).toMatchObject({
       unitPrice: 80_000,
@@ -558,7 +565,7 @@ describe('accepted BUY_NOW offer lines in a basket', () => {
     });
     expect(h.gateway).toHaveBeenCalledWith(
       'OZOW',
-      expect.objectContaining({ amountZarCents: 174_400 }),
+      expect.objectContaining({ amountZarCents: 160_000 }),
     );
   });
 

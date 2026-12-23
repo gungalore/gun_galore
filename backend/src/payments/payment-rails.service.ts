@@ -6,7 +6,7 @@ import {
 import { PaymentProvider } from '@prisma/client';
 import { SettingsService, FLAGS } from '../settings/settings.service';
 import { OzowService } from './ozow.service';
-import { PeachService } from './peach.service';
+import { PeachService, type PeachCardRecoveryMatch } from './peach.service';
 import { YocoService } from './yoco.service';
 
 export interface NormalizedCheckout {
@@ -43,7 +43,7 @@ export interface PaymentMethodOption {
   provider: PaymentProvider;
   label: string;
   description: string;
-  /** Peach PA is active for single-item checkouts: authorise now, capture at accept. */
+  /** Peach PA is active: authorise now, capture each accepted seller share later. */
   preauth?: boolean;
 }
 
@@ -410,15 +410,18 @@ export class PaymentRailsService {
 
   /**
    * Recovery lookup for a lost/ambiguous Card API capture/reversal response.
-   * Returns the successful transaction of that type, or null.
+   * Returns the successful transaction of that type, or null. Optional match
+   * criteria isolate one seller's partial CP/RV on a shared multi-item PA.
    */
   async findSuccessfulPreauthTransaction(
     merchantReference: string,
     paymentType: 'CP' | 'RV',
+    match?: PeachCardRecoveryMatch,
   ): Promise<{ id: string; referencedId?: string } | null> {
     return this.peach.findSuccessfulCardTransaction(
       merchantReference,
       paymentType,
+      match,
     );
   }
 

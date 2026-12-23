@@ -102,8 +102,8 @@ export interface DeliveryQuoteOptions {
 }
 
 /**
- * One door option as the buyer sees it. `priceCents` already carries our 10%
- * margin; `carrierRateCents` is the pure remittance (the fee maths runs on it).
+ * One door option as the buyer sees it. `priceCents` already carries the 10%
+ * delivery margin; `carrierRateCents` is the pure remittance.
  * `deliveryDays*` come from the static service-level lookup so the UI can label
  * speed without another call.
  */
@@ -214,14 +214,10 @@ const TRACKING_RECONCILE_BATCH = 200;
 
 
 /**
- * What a courier option COSTS THE BUYER: the carrier's live rate.
- *
- * The 10% delivery margin was retired on 2026-10-23 (operator decision). The
- * buyer now pays exactly what the courier quotes; the Platform Fee is then
- * calculated on the item price plus that rate. No markup is hidden in delivery.
- *
- * The Transaction still carries shippingHandlingCents for historical rows; new
- * sales store 0.
+ * What a courier option COSTS THE BUYER: the carrier's live rate plus the
+ * operator's 10% delivery margin. The all-in option price is what the buyer
+ * chooses and the checkout charges. Internally the Transaction keeps the pure
+ * carrier quote and the margin separate.
  */
 function withHandling(carrierRateCents: number): number {
   return displayShippingCents(carrierRateCents);
@@ -272,6 +268,9 @@ export class ShippingService {
     declaredValueCents: number;
     description?: string;
     selection?: DeliverySelection;
+    /** Why: Marketplace quotes include the buyer-facing 10% delivery margin;
+     * the separate motivation-print delivery does not. Defaults to true. */
+    deliveryMargin?: boolean;
   }): Promise<{ quote: ShippingQuote | null; outage: boolean }> {
     const toBobGo = (a: {
       streetAddress: string;
@@ -319,7 +318,11 @@ export class ShippingService {
       return { quote: null, outage: true };
     }
 
-    const quote = this.quoteFromMenu(this.menuFromRates(rates), input.selection ?? {});
+    const quote = this.quoteFromMenu(
+      this.menuFromRates(rates),
+      input.selection ?? {},
+      input.deliveryMargin !== false,
+    );
     return { quote, outage: false };
   }
 
@@ -635,6 +638,7 @@ export class ShippingService {
       parcel: input.parcel,
       declaredValueCents: input.declaredValueCents,
       ...(input.description ? { description: input.description } : {}),
+      deliveryMargin: false,
     });
     if (outage) {
       throw new ServiceUnavailableException(
@@ -735,6 +739,7 @@ export class ShippingService {
   private quoteFromMenu(
     menu: DeliveryMenu,
     selection: DeliverySelection = {},
+    includeDeliveryMargin = true,
   ): ShippingQuote | null {
     const kind = selection.deliveryOption ?? 'DOOR_CHEAPEST';
     if (kind === 'STORE_PICKUP') {
@@ -746,7 +751,10 @@ export class ShippingService {
       return {
         serviceCode: point.serviceCode,
         serviceName: point.serviceName,
-        priceCents: point.carrierRateCents,
+        priceCents: includeDeliveryMargin
+          ? point.priceCents
+          : point.carrierRateCents,
+        carrierRateCents: point.carrierRateCents,
         providerSlug: point.providerSlug,
         serviceLevelCode: point.serviceLevelCode,
         deliveryOption: kind,
@@ -766,9 +774,8 @@ export class ShippingService {
     return {
       serviceCode: door.serviceCode,
       serviceName: door.serviceName,
-      // ShippingQuote.priceCents is the pure carrier rate. The legacy
-      // shippingHandlingCents column is 0 for new sales.
-      priceCents: door.carrierRateCents,
+      priceCents: includeDeliveryMargin ? door.priceCents : door.carrierRateCents,
+      carrierRateCents: door.carrierRateCents,
       providerSlug: door.providerSlug,
       serviceLevelCode: door.serviceLevelCode,
       deliveryOption: kind,

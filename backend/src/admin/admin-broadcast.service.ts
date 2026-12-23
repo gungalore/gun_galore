@@ -1,4 +1,4 @@
-﻿import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AdminAuditService } from './admin-audit.service';
@@ -153,6 +153,56 @@ export class AdminBroadcastService {
       `Broadcast ${dto.channel} → ${this.describeAudience(dto.audience)}: ${sent} sent, ${skipped} skipped`,
     );
     return { sent, skipped, total: recipients.length };
+  }
+
+  /**
+   * Send the contractual seller-paid Success Fee notice to every current
+   * lister. "Current" means a non-banned, open account with at least one
+   * ACTIVE listing at send time; one email per seller, never per listing.
+   * The per-user Notification row makes a retry skip anyone already sent.
+   * The caller supplies the effective instant. The change has already been
+   * announced 14 days earlier, so this endpoint may be used on the switch day.
+   */
+  async sendSuccessFeeChangeNotice(adminId: string, effectiveDateIso: string) {
+    const effectiveAt = new Date(effectiveDateIso);
+    if (Number.isNaN(effectiveAt.getTime())) {
+      throw new BadRequestException('effectiveDate must be a valid date');
+    }
+    const recipients = await this.prisma.user.findMany({
+      where: {
+        isBanned: false,
+        accountClosedAt: null,
+        email: { not: '' },
+        listings: { some: { status: 'ACTIVE' } },
+      },
+      select: { id: true, email: true, firstName: true },
+    });
+    let sent = 0;
+    for (const u of recipients) {
+      const delivered = await this.notifications.sellerSuccessFeeChangeNotice({
+        userId: u.id,
+        email: u.email,
+        firstName: u.firstName,
+        effectiveDateIso,
+      });
+      if (delivered) sent += 1;
+    }
+    const skipped = recipients.length - sent;
+    await this.audit.record({
+      adminUserId: adminId,
+      action: 'SUCCESS_FEE_NOTICE_SENT',
+      resourceType: 'FeeNotice',
+      resourceId: effectiveDateIso.slice(0, 10),
+      newValue: {
+        effectiveAt: effectiveAt.toISOString(),
+        audience: 'all-active-sellers',
+        recipientCount: recipients.length,
+        sent,
+        skipped,
+      },
+      reason: `Seller Success Fee change notice — ${sent} sent, ${skipped} already sent`,
+    });
+    return { total: recipients.length, sent, skipped };
   }
 
   // -------------------------------------------------------------------

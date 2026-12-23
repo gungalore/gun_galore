@@ -42,8 +42,8 @@ interface Statement {
     listingTitle: string;
     buyerUsername: string | null;
     status: string;
-    /** What the buyer was charged for the item. On a marketplace sale this is
-     *  the same as the seller's price; the buyer pays the Platform Fee on top. */
+    /** What the buyer was charged for the item. On a Marketplace sale this is
+     *  the same as the seller's price; the buyer pays no Success Fee. */
     buyerPaid: number;
     /** The seller's own figure, which any deduction comes off. */
     yourPrice: number;
@@ -210,7 +210,7 @@ export default function EarningsPage() {
                   <th className="p-3">Date</th>
                   <th className="p-3 text-right">Buyer paid</th>
                   <th className="p-3 text-right">Your price</th>
-                  <th className="p-3 text-right">Fees</th>
+                  <th className="p-3 text-right">Success Fee</th>
                   <th className="p-3 text-right">Net</th>
                   <th className="p-3 text-right">Remittance</th>
                 </tr>
@@ -231,14 +231,13 @@ export default function EarningsPage() {
                     <td className="p-3 text-[var(--text-tertiary)]">{o.date.slice(0, 10)}</td>
                     <td className="p-3 text-right text-[var(--text-tertiary)]">{rand(o.buyerPaid)}</td>
                     <td className="p-3 text-right text-[var(--text-secondary)]">{rand(o.yourPrice)}</td>
-                    {/* ⚠️ THE ROW HAS TO SUBTRACT. On a marketplace sale the
-                        buyer pays the Platform Fee, so nothing is deducted from
-                        the seller. On an auction the seller's 5% is deducted.
-                        Shipping is buyer-paid and remitted to the carrier,
-                        never a seller deduction. "Your price" − "Fees" = "Net". */}
+                    {/* ⚠️ THE ROW HAS TO SUBTRACT. A new Marketplace sale has
+                        its Success Fee deducted from the seller's payout. The
+                        historical buyer-paid model (feesInPrice) still says who
+                        paid. Shipping is never a seller deduction. */}
                     <td className="p-3 text-right text-[var(--text-secondary)]">
                       {o.feesInPrice ? (
-                        <span className="text-[var(--text-tertiary)]" title="The buyer paid the Platform Fee, so nothing is deducted from you.">
+                        <span className="text-[var(--text-tertiary)]" title="This historical sale used the buyer-paid fee model, so no fee was deducted from you.">
                           buyer-paid
                         </span>
                       ) : (

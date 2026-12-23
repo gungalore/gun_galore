@@ -14,7 +14,7 @@ import {
   CheckoutHold,
 } from '@/lib/types';
 import { formatPrice, CONDITION_LABELS } from '@/lib/utils';
-import { platformFeeForCents } from '@/lib/platform-fee';
+import { auctionBuyerFeeCents } from '@/lib/platform-fee';
 import { useCountdown } from '@/lib/use-countdown';
 import { DeliveryAddressSummary } from '@/components/delivery-address-summary';
 import { DeliveryAddressDialog } from '@/components/delivery-address-dialog';
@@ -279,8 +279,8 @@ export function CheckoutForm({
   //
   // MEET IN PERSON IS ALWAYS OFFERED. A handover books no courier and costs
   // the seller nothing, so the buyer may choose it on any listing class. Its
-  // held-funds, contact-sharing and non-refundable Platform Fee terms are in
-  // the Terms of Service and accepted at sign-up.
+  // held-funds and contact-sharing terms are in the Terms of Service and
+  // accepted at sign-up.
   const legalForClass: ShippingMethod[] = listing.isFirearm
     ? ['DEALER_TRANSFER', 'PRIVATE_ARRANGE']
     : ['COURIER', 'PRIVATE_ARRANGE'];
@@ -794,9 +794,8 @@ export function CheckoutForm({
     // a dealerId (DealerVerificationService gates payout instead).
     if (method === 'DEALER_TRANSFER') return base;
     if (method === 'PRIVATE_ARRANGE') {
-      // The in-person handover terms (payment held until confirmation,
-      // contact sharing and the non-refundable Platform Fee) are accepted
-      // with the Terms at sign-up. This flag tells the backend to set
+      // The in-person handover terms (payment held until confirmation and
+      // contact sharing) are accepted with the Terms at sign-up. This flag tells the backend to set
       // Transaction.privateArrangeAcceptedAt and unlocks the payout branch
       // in markPaid(); the server refuses PRIVATE_ARRANGE without it.
       return { ...base, privateArrangeConsent: true };
@@ -892,22 +891,15 @@ export function CheckoutForm({
     return null;
   }
 
-  // ─── Fee preview ──────────────────────────────────────────────────
-  // The listing price is the seller's raw ask. The buyer pays ONE Platform
-  // Fee, calculated LAST on (item + delivery). Marketplace fees use the
-  // listing's category rate (7/8/9%) with the 7% high-value tail; auctions
-  // keep their flat 5% buyer share.
-  // The actual numbers are re-computed server-side on Pay; this is display.
-  //
-  // ⚠️ THE MATHS LIVES IN lib/platform-fee.ts NOW, NOT HERE. It was copied
-  // into this file, the offer checkout, the listing page and the sell form;
-  // they agreed by luck rather than by construction, and this copy had already
-  // drifted from the backend on the auction floor. `scripts/fee-sync.cjs` fails
-  // the build if the shared copy and fee.calculator.ts ever disagree.
+  // ─── Buyer total preview ─────────────────────────────────────────
+  // Marketplace: the buyer pays the item price plus the all-in delivery
+  // price (the quote already includes any delivery margin). The Success Fee
+  // belongs to the seller and is not part of the buyer's total. Auctions
+  // keep their unchanged 5% buyer Platform Fee on hammer + delivery.
+  // The numbers are re-computed server-side on Pay; this is display only.
   function previewBreakdown(): {
     listing: number;
     shipping: number;
-    handling: number;
     platform: number;
     total: number;
   } | null {
@@ -915,21 +907,16 @@ export function CheckoutForm({
     const item = listing.price * (listing.trackInventory ? quantity : 1);
     const shipping =
       quoteState.kind === 'ready' ? quoteState.quote.priceCents : 0;
-    // Delivery is quoted at the courier's live rate (no margin since 2026-10-23).
-    const handling = 0;
-    const delivery = shipping + handling;
+    const delivery = shipping;
     // Auctions: 5% of (hammer + delivery), floored at R10 and capped at the
-    // base. Marketplace: category rate on (item + delivery), with 7% on the
-    // portion above R75,000 and one R10 floor.
-    const platform = platformFeeForCents(
-      item + delivery,
-      listing.listingType === 'AUCTION',
-      listing.category?.slug,
-    );
+    // base. Marketplace adds no fee to the buyer's total.
+    const platform =
+      listing.listingType === 'AUCTION'
+        ? auctionBuyerFeeCents(item + delivery)
+        : 0;
     return {
       listing: item,
       shipping,
-      handling,
       platform,
       total: item + delivery + platform,
     };
@@ -1350,7 +1337,7 @@ export function CheckoutForm({
           seller. The verification flow lives at
           /transactions/[id]/dealer-verification (built in D1–D6). */}
       {/* Private arrangement — the handover terms (payment held until
-          confirmation, contact sharing, non-refundable Platform Fee) are in
+          confirmation and contact sharing) are in
           the Terms of Service and accepted at sign-up, so there is no
           per-checkout consent block. The payload still carries the consent
           flag the backend requires. */}

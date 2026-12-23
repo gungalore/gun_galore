@@ -45,7 +45,9 @@ export type NotificationLinkedType =
   | 'tracked_application'
   // Private listing inquiry ("Contact seller") — linkedId is the
   // ListingInquiry id. Dismissible; the conversation lives in the dashboard.
-  | 'listing_inquiry';
+  | 'listing_inquiry'
+  // One-time seller Success Fee change notice — linkedId is the campaign key.
+  | 'success_fee_change';
 
 interface PersistOpts {
   userId: string;
@@ -221,9 +223,9 @@ function renderEmail(c: EmailContent, logoUrl: string): string {
         <!-- Logo header. Image + MSO-only text fallback. Alt text
              shows when the recipient's client blocks remote images. -->
         <tr>
-          <td align="center" style="background-color:${TOKEN.bgPage} !important;padding:28px 32px;border-bottom:1px solid ${TOKEN.border};">
+          <td align="center" bgcolor="#ffffff" style="background-color:#ffffff !important;padding:28px 32px;border-bottom:1px solid ${TOKEN.border};">
             <!--[if mso]>
-            <span style="font-family:Arial,sans-serif;font-size:20px;font-weight:700;color:#ffffff;letter-spacing:0.12em;">ALL OUTDOOR</span>
+            <span style="font-family:Arial,sans-serif;font-size:20px;font-weight:700;color:#111111;letter-spacing:0.12em;">ALL OUTDOOR</span>
             <![endif]-->
             <!--[if !mso]><!-->
             <img src="${logoUrl}" alt="ALL Outdoor" width="180" height="43"
@@ -790,7 +792,7 @@ export class NotificationsService {
       // pre-rebrand domain, so every transactional email was fetching its
       // header logo from the retired host — which is a redirect at best and a
       // broken image the day that host stops answering.
-      'https://alloutdoor.co.za/brand/email-logo-dark.png?v=20261219';
+      'https://alloutdoor.co.za/brand/email-logo-light.png?v=20261223';
     return renderEmail(content, logoUrl);
   }
 
@@ -5410,6 +5412,68 @@ export class NotificationsService {
   // services (admin comms) can use them without re-implementing the
   // Resend / SMSPortal client wiring.
   // ---------------------------------------------------------------
+  /**
+   * One-time contractual notice to a current Marketplace seller about the
+   * seller-paid Success Fee. The notification row is the idempotency marker:
+   * re-running the send skips that seller instead of mailing them twice.
+   */
+  async sellerSuccessFeeChangeNotice(d: {
+    userId: string;
+    email: string;
+    firstName?: string | null;
+    effectiveDateIso: string;
+  }): Promise<boolean> {
+    const noticeKey = `success-fee-change-${d.effectiveDateIso.slice(0, 10)}`;
+    const already = await this.prisma.notification.findFirst({
+      where: { userId: d.userId, type: 'success_fee_change', linkedId: noticeKey },
+      select: { id: true },
+    });
+    if (already) return false;
+
+    const when = new Date(d.effectiveDateIso);
+    const dateLabel = new Intl.DateTimeFormat('en-ZA', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'Africa/Johannesburg',
+    }).format(when);
+    const feesUrl = `${this.appUrl}/fees`;
+    const greeting = d.firstName?.trim() ? `Hi ${b(d.firstName.trim())},` : 'Hi,';
+    const html = this.email({
+      status: { tone: 'pending', label: 'Marketplace fee update' },
+      headline: 'Marketplace fee change — effective today',
+      body:
+        `${greeting}<br><br>` +
+        `According to the email notice sent 14 days ago, the Marketplace fee changes take effect today, ${b(dateLabel)}.<br><br>` +
+        'Our fees have been lowered and adjusted. The fee now falls to the seller instead of the buyer and is called the <strong>Success Fee</strong>.<br><br>' +
+        '• Listings remain free.<br>' +
+        '• The Success Fee is calculated on the item price only and deducted from your payout when your item sells.<br>' +
+        '• Your existing listings are included automatically. No relist or edit is needed.<br>' +
+        '• The revised category rates are available on our Fees page.<br><br>' +
+        'Thank you for selling with ALL Outdoor.',
+      cta: { label: 'View Fees', url: feesUrl },
+      preheader: `Marketplace fee change effective ${dateLabel}`,
+    });
+    // Contractual fee-change notice: not optional marketing. Still persist the
+    // inbox row so a member who muted optional email receives the notice there.
+    await this.send(d.email, 'Marketplace fee change — effective today', html, undefined, {
+      bypassPreferences: true,
+    });
+    await this.persist({
+      userId: d.userId,
+      category: 'ACCOUNT',
+      type: 'success_fee_change',
+      title: 'Marketplace fee change — effective today',
+      body: `Our fees have been lowered and adjusted. The Success Fee now falls to the seller instead of the buyer.`,
+      url: '/fees',
+      iconKey: 'broadcast',
+      linkedType: 'success_fee_change',
+      linkedId: noticeKey,
+      dismissible: true,
+    });
+    return true;
+  }
+
   async sendBroadcastEmail(to: string, subject: string, html: string) {
     return this.send(to, subject, html);
   }
@@ -5909,9 +5973,10 @@ export class NotificationsService {
     subject: string,
     html: string,
     attachments?: { filename: string; content: Buffer }[],
+    opts?: { bypassPreferences?: boolean },
   ) {
     if (!this.resend) return;
-    if (await this.emailMuted(to)) {
+    if (!opts?.bypassPreferences && (await this.emailMuted(to))) {
       this.logger.debug(`Email muted by preference → ${to} "${subject}"`);
       return;
     }

@@ -2638,8 +2638,8 @@ export class AdminService {
     const header = [
       'Order ref', 'Created', 'Paid', 'Released', 'Status', 'Payment provider', 'Item',
       'Buyer', 'Buyer email', 'Seller', 'Seller email',
-      'Item price', 'Gross (buyer paid)', 'Commission', 'Processing fee',
-      'Shipping', 'Shipping handling (GG)', 'Net payout', 'Refunded',
+      'Item price', 'Gross (buyer paid)', 'Success Fee / commission', 'Buyer processing fee',
+      'Courier cost', 'Delivery margin', 'Net payout', 'Refunded',
       // ⚠️ WITHOUT THIS COLUMN THE EXPORT CANNOT BE EXPLAINED. The columns are
       // identical under both fee models but mean different things: under
       // BUYNOW_MARKUP the processing fee is the buyer-paid Platform Fee and the
@@ -2669,7 +2669,11 @@ export class AdminService {
       r(t.shippingHandlingCents),
       r(t.sellerPayout),
       r(t.refundedAmount),
-      t.feeModel === 'BUYNOW_MARKUP' ? 'Marketplace (fees in price)' : 'Deducted from seller',
+      t.feeModel === 'BUYNOW_MARKUP'
+        ? 'Legacy Marketplace (buyer paid)'
+        : t.processingFee === 0
+          ? 'Marketplace Success Fee (seller paid)'
+          : 'Auction split',
     ]);
 
     await this.audit.record({

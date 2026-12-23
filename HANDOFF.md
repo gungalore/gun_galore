@@ -5,185 +5,34 @@ pick up. **Rules do not live here — they live in `AGENTS.md` and
 `docs/project-reference.md`.** This file is state, and it is meant to be
 overwritten.
 
-Last updated: **2026-12-21**.
+Last updated: **2026-12-22**.
 
-## 2026-12-22 - DEPLOYED 709af5d7: FULLSCREEN PHOTO CONTROLS + SWIPE
+## 2026-12-22 — PEACH ORCHESTRATION SANDBOX TEST: manual_multiple unsupported on aci
 
-- **Deployed frontend-only release `709af5d777eae58548f55b1862c36e76344b0acd`** to
-  `alloutdoor` on `feat/takealot-ux-parity` (commit + push complete). Rollback
-  point: `alloutdoor-20261222-085006.dump` (43,223,310 bytes). Backend and
-  Warden were not rebuilt/reloaded; frontend rebuilt and reloaded, backend and
-  frontend health returned 200 twice, public site/robots/sitemap checks passed.
-  PM2 backend, frontend and Warden all online.
-- **Root cause:** the fullscreen photo `<img>` carries `will-change: transform`,
-  making it a stacking context that painted above the absolutely-positioned
-  prev/next buttons at their auto z-index. On a 390px phone the 90vw image
-  overlapped both controls' centres, so they existed but were hidden/unhittable;
-  the old translucent white styling also had poor contrast over bright photos.
-- **Fix in `frontend/components/image-lightbox.tsx`:** wrapper now
-  `position:relative; z-index:1`; close, counter, prev/next, hint and thumbnail
-  bar are `z-index:4`. Prev/next have a dark translucent scrim, visible border,
-  safe-area left/right insets, 48px round targets. Counter moved to top-centre
-  in a dark pill. Added horizontal pointer swipe (48px minimum, direction ratio
-  1.2, wraps) for unzoomed photos; zoomed drags remain pan-only and never
-  navigate. Trailing click after a swipe is suppressed; pointercancel resets.
-  Hints are pointer-aware (touch: swipe/tap; desktop copy unchanged). Also fixed
-  a dev StrictMode history double-push/unwind issue in the same effect.
-- **Verification (clean release clone):** frontend `npx tsc --noEmit` clean;
-  targeted `components/image-lightbox.spec.tsx` + `image-gallery-autoplay.spec.tsx`
-  **18 tests passed**; full Vitest **256 files / 2,767 tests passed, 1 skipped**;
-  foreground production build passed (theme-sync + fee-sync + TS + 81 static
-  pages); `git diff --check` clean. New spec covers button clicks/wrap, stacking
-  regression, safe-area styling, keyboard/Escape, swipe threshold/direction,
-  vertical ignore, click suppression, pointercancel, and zoomed pan-vs-swipe.
-- **Production spot-check after deploy** on nine-photo listing
-  `cmxrbgkz70188hdvnycruaig1` at 390×844 touch/mobile: previous and next both
-  visible, hit test on Next returned the button, click changed `1 / 9` →
-  `2 / 9`, left drag/swipe changed to `3 / 9`; zero page errors. Locally the
-  agent also verified real CDP touch events, dark/light, standalone emulation,
-  browser mobile and desktop zoomed pan.
-- **Remaining manual check:** physical notched device safe-area values were not
-  measured under Chromium emulation (`env()` is 0); CSS uses
-  `max(16px, env(safe-area-inset-left/right))`. Community uses the same shared
-  lightbox; component tests and desktop/mobile runs covered it, but no separate
-  community post modal E2E run.
+Fresh merchant API-key test on Peach Orchestration sandbox (`app.sandbox-next.peachpayments.com/api`, profile `pro_FTNq9zd29tL42foMahH8`, connector `aci`). Full report: `docs/history/peach-orchestration-api-retest-2026-12-22.md`; raw calls: `.dsh/peach-orchestration-retest/calls.jsonl`.
 
-## 2026-12-21 - DEPLOYED b3fac751: CATEGORY PRICING + OFFER BASKET + BROWSER UX AUDIT (NO PEACH PA)
+- **Setup:** temporary sandbox merchant API key created; all API calls worked with `api-key` header and explicit profile_id. Key revoked afterwards and local key file deleted.
+- **`manual_multiple` rejected:** R327.00 create with `capture_method:"manual_multiple"` → HTTP 400 `IR_19`: `manual_multiple is not supported by aci`.
+- **`manual` works only for one partial capture:** created R327.00 card payment → `requires_capture`, `amount_capturable:32700`. Captured R218.00 → `partially_captured`, `amount_received:21800`, **`amount_capturable:0`**. Second capture R109.00 → 400 `IR_14` (status partially_captured; expected requires_capture/partially_captured_and_capturable/processing). Test payment `pay_8yxzmEb0vzEiXavNJBmZ`.
+- **`cancel_post_capture` unavailable on aci:** HTTP 501 `IR_00` “Cancel post capture not implemented for this connector…”. Normal `/cancel` after partial capture returned 200 with `status:cancelled`, `amount_received:21800`, `amount_capturable:0`, `refunds:null`; may only close the remainder but must be confirmed with Peach/settlement — it does not solve multiple partial captures.
+- **Conclusion:** Orchestration is not yet a solution for multi-seller baskets on our current sandbox connector. Ask Peach which connector supports `manual_multiple` for our merchant / enable it; confirm `/cancel` after partial capture doesn't refund captured funds and why amount_capturable is 0 after first partial. Legacy Checkout V2 remains blocked and production unchanged.
 
-- **Deployed full release `b3fac75108b19d40fff2b97e9f0036e1d9fe1aa0`** to
-  `alloutdoor` on `feat/takealot-ux-parity`; code commit `16f82dbb` contains the
-  66-file non-Peach-PA package and `b3fac751` drops the server-local SMS script
-  from the commit so the deploy pull could proceed. Rollback point:
-  `alloutdoor-20261221-211253.dump` (43,096,796 bytes). Full backend + frontend
-  rebuild, Warden reload; Prisma reported no pending migrations. Backend and
-  frontend health returned 200 twice; public `/`, `/fees`, robots/sitemap and
-  manifest checks passed; `/fees` shows the category-rate wording and the
-  homepage no longer carries the desktop payout proof badge. PM2 backend,
-  frontend and Warden online.
-- **Included:** category-based Marketplace Platform Fees (backend calculator,
-  order-fee allocation, pricing DTO/controller, frontend mirror and fee-sync,
-  legal/FAQ/help copy); accepted BUY_NOW offer basket (offer-cart, cart store,
-  totals, backend offer validation/checkout/unwind); Field Guide money-path
-  styling for cart/listing/offer checkout; the full 2026-12-21 browser audit
-  (single-button browser-mobile Menu, removed second member-tools rail,
-  collapsed/lazy fresh-desktop Community, heading cleanup); PWA menu updates;
-  the hero payout-badge removal and the listing-detail right-pane 24px inset
-  fix. 66 files (58 modified + 8 new) committed.
-- **Explicitly excluded — multi-seller Peach PA/Zoho work:** main-only migration
-  `20261218230000_shared_order_payment_id` and schema gatewayPaymentId
-  non-unique change; admin PA hint; payment-rails partial-recovery changes;
-  peach.service partial CP/RV recovery; peach-preauth-flow and order-payment PA
-  specs; Zoho PA per-child invoice / parent credit changes and new PA credit
-  spec. `backend/src/payments/transactions.service.ts` is a hybrid: all
-  category-pricing and offer-basket changes kept, while multi-item PA remains
-  fail-closed (`ORDER_PREAUTH_UNSUPPORTED`) and the existing single-item PA
-  helper blocks are release-identical. No schema change or new migration.
-  `backend/scripts/sms-batch-campaign.mjs` existed on the box untracked and was
-  removed from the release commit; it remains a server-local file.
-- **Gate in clean release clone:** backend `npx tsc --noEmit` clean, Prisma
-  generate OK, full Jest **482 suites / 7,008 tests passed**, backend build OK;
-  frontend `npx tsc --noEmit` clean, full Vitest **255 files / 2,751 tests
-  passed, 1 skipped** (one transient worker timeout passed in a clean rerun),
-  foreground production build OK incl. theme-sync and category fee-sync.
-  `git diff --check` clean. First deploy attempt stopped before any change
-  because the box had the untracked sms script; after dropping it from the
-  release commit the redeploy completed successfully.
-- **Docs note:** `docs/project-reference.md` and `docs/ARCHITECTURE.md` were NOT
-  replaced from main because those copies also describe the excluded multi-seller
-  PA/Zoho flow. The deployed code/docs in `COMPLIANCE-RULES.md`, Field Guide and
-  PWA notes are updated; sync the main reference fee wording later without the
-  PA paragraphs. Real-device/menu signed-in QA and a live money-path smoke for
-  category fee + accepted-offer basket remain manual follow-ups.
+## 2026-12-22 — PEACH SANDBOX MULTI-SELLER PA RETEST: STILL BLOCKED
 
-## 2026-12-21 - DEPLOYED ccaca24b: PWA SINGLE-BUTTON MENU, CONTINUITY, OFFLINE SHELF
+**Do not deploy multi-seller Peach PA.** Fresh sandbox retest after Peach Support said partial reversal was enabled and suggested whole-rand amounts. Full dated report: `docs/history/peach-sandbox-multi-pa-retest-2026-12-22.md`; raw fixtures/responses/gateway rows: `.dsh/peach-retest-20261222/`.
 
-- **Deployed full release `ccaca24beb9fdb6261cc0a67c67aaf5cae3ae57b`** to
-  `alloutdoor` on `feat/takealot-ux-parity` (commit + push complete). This was
-  a FULL deploy because the activity allowlist touched backend code; Prisma
-  migrate reported **no pending migrations**, backend + frontend rebuilt and
-  Warden reloaded. Rollback point: `alloutdoor-20261221-162032.dump`
-  (43,086,016 bytes). PM2 shows backend, frontend and warden online. Backend
-  and frontend health each returned 200 twice after deploy. Public `/` 200,
-  `/gate` 308 -> `/`, robots/sitemap 200. Public manifest returns orientation
-  `any` and six shortcuts (Browse, Sell, Auctions, My Orders, Messages, Saved);
-  public `/` and `/offline` contain the new PWA markup.
-- **What shipped:** installed-PWA-only single bottom **Menu** launcher replacing
-  the five-tab row, accessible rolled-up menu (destination tiles, shortcuts,
-  account row, report/suggest), quieter standalone ROOT/PUSH headers, shared
-  alert-badge provider, PWA app-first home dashboard + safe last-route and
-  pane-scroll continuity; contextual push-permission trigger instead of
-  first-launch popup; manifest extra shortcuts + `orientation: any`; browser
-  Get-the-app rail/Account discovery plus two allowlisted install tracking
-  surfaces; opt-in public-listing IndexedDB offline shelf with listing Save/
-  Remove and `/offline` shelf UI (read-only offline, no mutations), SW offline
-  precache bumped to `offline-v2`. Browser mobile five-tab bar, admin, sell-flow
-  and vendored scanner remain unchanged.
-- **Clean release gate before commit:** backend `npx tsc --noEmit` clean and
-  full Jest **480 suites / 6,970 tests passed** (after `npm ci` and
-  `npx prisma generate` in the release clone); frontend `npx tsc --noEmit`
-  clean and full Vitest **252 files / 2,722 tests passed, 1 skipped**;
-  foreground frontend `npm run build` passed (theme-sync + fee-sync, TS, 81
-  static pages) and backend `npm run build` passed. Commit ccaca24b (42 files).
-- **Porting discipline:** the original `C:\dev\gun-galore` worktree still holds
-  unrelated WIP (local category pricing, multi-seller/offer-basket work, full
-  local Field Guide incl cart/checkout forms). Only the PWA implementation was
-  copied to the clean release branch. The unrelated `categorySlug` WIP prop in
-  the listing page was explicitly removed again after copying. Do not bulk-copy
-  main into production.
-- **Still manual/real-device QA:** signed-in menu/account rows and live counts,
-  real offline save → close → reopen cycle, disabled open-links while offline,
-  actual iOS/Android install + safe-area/home-screen badge/back behaviour, push
-  prompt after a successful intent event. Automated coverage: frontend unit +
-  DOM tests, backend controller allowlist spec, SSR smoke, Chrome standalone
-  emulation at 390/320/1440 light/dark. No automated notification action
-  buttons added (payload has no reliable semantic kind).
+- **What passed:** Whole-rand basket R109.00 + R218.00 → both partial **captures** succeeded against one R327.00 PA. Cents basket R130.80 + R87.20 → both partial captures also succeeded. Duplicate accept was idempotent (same capture id/timestamp).
+- **What failed:** Amount-bearing partial RV for R109.00 returned `800.100.174 — transaction declined (invalid amount)` **after** a sibling R218.00 capture succeeded, and also **before any capture existed**; R218.00 partial RV failed the same way; R109.00 failed again with unformatted `109`. So the cents hypothesis is disproved; partial reversal is not working on this sandbox merchant/PAs. App fail-safe behaved correctly: declining share never captured / not marked rejected; accepted sibling capture stayed intact; 400 “Refund failed — support has been alerted…” returned.
+- **Full reversal works only on untouched PA:** direct gateway probe after failed partials on an uncaptured PA succeeded with amount-bearing RV `327.00` (exact original) and separately with no-amount RV. These were diagnostic cleanup probes, not app path; app DB remains HELD for those synthetic rows. A safe all-decline fallback (single full reversal when no captures exist) is possible but not implemented. Do **not** use no-amount RV after any capture; prior observation remains unsafe/ambiguous and was not retested.
+- **Environment restored:** local `FRONTEND_URL` restored, temporary `peach_preauth_enabled=true` Setting row deleted (prior absent), temporary quick tunnel stopped, and temporary checkout allowlist domain deleted from Peach sandbox (original entries left). No production changes/deploy; synthetic local fixtures remain.
+- **Next:** send Peach the counterexample (`PA 8ac7a4a0a295808701a29eb8b7d176a2`: partial RV 109.00 fails 800.100.174 before any capture; CP 109.00 and full RV 327.00 succeed) and ask technical to confirm actual partial-reversal enablement. Not tested: 48h/7-day expiry timing, concurrency, Zoho (disabled locally), real live credentials.
 
-## 2026-12-21 - DEPLOYED 2757b48b: FIELD GUIDE ROLLOUT + HOW-TO ANIMATION TEMPLATE
+## 2026-12-20 - SITE-WIDE FIELD GUIDE SKIN (LOCAL, UNCOMMITTED)
 
-- **Deployed frontend-only release `2757b48bf9ddb5d9a465e7c4ad0f5113b3af03f7`** to
-  `alloutdoor` on `feat/takealot-ux-parity` (commit + push complete). Rollback
-  point: `alloutdoor-20261221-132322.dump` (43,081,935 bytes). Backend and
-  Warden were deliberately not rebuilt/reloaded because the diff is frontend and
-  docs only; backend remained online throughout. PM2 shows
-  `alloutdoor-backend`, `alloutdoor-frontend`, `warden` all online. Local
-  backend `/api/health` 200 x2 and local frontend 200 x2; public `/`, `/faq`
-  and `/sign-in` returned 200 with the Field Guide markers; public `/` 200 twice,
-  `/gate` 308 -> `/` twice, robots/sitemap 200 twice.
-- **What shipped:** the customer-facing Field Guide rollout on the clean
-  `feat/takealot-ux-parity` commit, including opt-in `.fg-page-title` /
-  compact task-title rules (replacing the overreaching global `h1 !important`),
-  shared tokens/primitives, surface sheets for chrome, discovery, commerce,
-  member, Armory, community and auth; refreshed nav/footer/PWA chrome, listing
-  cards, listing detail/edit, account/profile and member lists, community feed
-  and help pages, auth/coming-soon/offline, and the Order/Transaction reading
-  screens. Admin, `/listings/new` sell-flow, Bench internals and vendored scanner
-  remain excluded.
-- **New docs:** `docs/design/animations/ANIMATION-BRIEF-TEMPLATE.md` (reusable
-  code-rendered how-to animation brief with real-UI/source-map/golden-frame rules)
-  and `docs/design/FIELD-GUIDE-ROLLOUT.md` (surface map, route coverage,
-  verification record and known gaps). Both linked from `docs/INDEX.md`; project
-  reference updated.
-- **Verified on clean release before commit:** frontend `npx tsc --noEmit` clean;
-  full Vitest **244 files / 2,598 passed, 1 skipped**; foreground
-  `npm run build` passed incl. theme-sync + fee-sync and 81 static pages; the
-  deployed commit was pushed by `deploy.sh` and the box HEAD matched.
-- **Important branch-port caveat:** the original `C:\dev\gun-galore` worktree
-  still has the large unrelated WIP (category pricing, multi-seller Peach PA/
-  Zoho, offer basket, onboarding etc.) plus the local full Field Guide work.
-  Only independently safe theme files were ported to the clean release branch.
-  The release deliberately does **not** carry cart-page/checkout-form theme
-  edits or related local WIP; `/cart`, the checkout forms and offer-checkout
-  page remain on the branch's pre-existing pricing/offer-basket implementation.
-  FAQ/how-selling received theme class hooks only, not the local category-rate
-  copy. Do not bulk-copy the main worktree into production later.
-- **Deploy-script note:** invoke `infra/deploy/deploy.sh` via Git for Windows
-  Bash (`C:\Program Files\Git\bin\bash.exe`), not WSL `bash`; WSL git sees
-  Windows CRLF checkout as dirty files and stopped at the preflight before
-  touching production. The successful deploy used Git Bash.
-- **Still recommended before next deploy:** authenticated visual QA for account/
-  checkout/Armory/token pages (tests + typecheck passed; those states were not
-  captured signed-in), and a dedicated follow-up for the cart/checkout-form theme
-  once the unrelated pricing/offer-basket WIP is reconciled.
+- Started the site-wide visual alignment with the `/listings/new` Field Guide flow. New `frontend/app/field-guide.css` is imported by `frontend/app/layout.tsx`; `<html>` now carries `data-design="field-guide"`.
+- The CSS is additive and deliberately excludes `.admin-os` and `.sell-flow`, so admin keeps its console chrome and the create-listing flow remains the pixel reference. It restyles customer-facing page titles (heavy, tight League Spartan via `!important` over legacy inline heading styles), warm/outlined form fields, `.gg-tile` cards (warm border, 30px radius, no pop transform), selection surfaces, plus reusable `.fg-*` primitives (eyebrow, lead, accent, card, panel, button).
+- Verified in the clean release clone (same frontend files copied into `C:\dev\gun-galore`): `npx tsc --noEmit` clean, full Vitest **244 files / 2,598 passed, 1 skipped**, production build clean including theme-sync and fee-sync. Local preview at 390/desktop-only spot-check: FAQ title computed weight 800 and no horizontal overflow. This is the foundation wave, not yet a page-by-page migration: many pages still use legacy utility markup and need visual review/refinement before deploy. No backend, API, schema or copy changes.
+- No commit, push or deployment for this UI work. Original main worktree remains detached with the earlier pricing/PA WIP; the clean release clone is `C:\dev\gun-galore-release`.
 
 ## 2026-12-19 - DEPLOYED 905e2109: ONBOARDING EMAILS, WHATSAPP SHARE, BRAND PACK
 
