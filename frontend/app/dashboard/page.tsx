@@ -12,6 +12,8 @@ import { RatingReply } from './rating-reply';
 import { PageReveal } from '@/components/page-reveal';
 import { DashboardProfileProgress } from '@/components/dashboard-profile-progress';
 import { SellerQuestionsCard } from './seller-questions-card';
+import { SaleDeadlines } from '@/components/sale-deadlines';
+import { fetchSaleDeadlines } from '@/lib/sale-deadlines-server';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -55,24 +57,28 @@ export default async function DashboardPage() {
   if (!userId) redirect('/sign-in?redirect_url=/dashboard');
 
   const token = await getToken();
+  const headers = { Authorization: `Bearer ${token}` };
   // Guard BOTH the fetch (backend unreachable) and the json() parse (a 200
   // with an empty/partial body → "Unexpected end of JSON input") so a
   // transient blip or a zero-data brand-new account never 500s this
   // post-sign-up landing page. (The name + completeness bar in the header
   // self-fetch client-side — see DashboardProfileProgress.)
-  let data: TrustDashboard | null = null;
-  try {
-    const res = await fetch(`${API_URL}/ratings/dashboard`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-    if (res.ok) {
-      const text = await res.text();
-      data = text ? (JSON.parse(text) as TrustDashboard) : null;
-    }
-  } catch {
-    data = null;
-  }
+  const [data, saleDeadlines] = await Promise.all([
+    (async (): Promise<TrustDashboard | null> => {
+      try {
+        const res = await fetch(`${API_URL}/ratings/dashboard`, {
+          headers,
+          cache: 'no-store',
+        });
+        if (!res.ok) return null;
+        const text = await res.text();
+        return text ? (JSON.parse(text) as TrustDashboard) : null;
+      } catch {
+        return null;
+      }
+    })(),
+    fetchSaleDeadlines(token),
+  ]);
 
   /**
    * The six real score components and the whole-history rating count, mapped
@@ -117,6 +123,10 @@ export default async function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* The shared time-critical board, above the trust-score content. It
+          still renders (with its own honest states) if the trust fetch failed. */}
+      <SaleDeadlines initialData={saleDeadlines} />
 
       {!data ? (
         <div className="fg-m-state fg-m-state--error" style={{ padding: '24px 20px' }}>

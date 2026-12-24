@@ -28,6 +28,10 @@ import { OzowService, OzowPaymentResult, ozowErrorDetail } from './ozow.service'
 import { PeachService, type PeachCardRecoveryMatch } from './peach.service';
 import { PaymentRailsService } from './payment-rails.service';
 import { isOpenPeachPreauth } from './peach-preauth';
+import {
+  COURIER_DELIVERY_AUTO_RELEASE_HOURS,
+  PRIVATE_ARRANGE_AUTO_RELEASE_DAYS,
+} from './sale-deadline-policy';
 import { evaluateBanvMatches, banvFlagsSummary } from './peach-banks';
 import { decryptSaIdNumber } from '../common/id-crypto';
 import { FraudRiskService } from './fraud-risk.service';
@@ -8722,10 +8726,9 @@ export class TransactionsService {
     scanned: number;
     released: number;
   }> {
-    const AUTO_RELEASE_AFTER_HOURS = 48;
     const now = new Date();
     const cutoff = new Date(
-      now.getTime() - AUTO_RELEASE_AFTER_HOURS * 60 * 60 * 1000,
+      now.getTime() - COURIER_DELIVERY_AUTO_RELEASE_HOURS * 60 * 60 * 1000,
     );
     const due = await this.prisma.transaction.findMany({
       where: {
@@ -10000,7 +10003,12 @@ export class TransactionsService {
         paidAt: { not: null },
         // Never auto-release a sale the seller never accepted; once accepted,
         // the five-day clock runs from that acceptance.
-        acceptedAt: { not: null, lt: new Date(now.getTime() - 5 * 86400_000) },
+        acceptedAt: {
+          not: null,
+          lt: new Date(
+            now.getTime() - PRIVATE_ARRANGE_AUTO_RELEASE_DAYS * 86400_000,
+          ),
+        },
       },
       select: { id: true },
       take: 50,

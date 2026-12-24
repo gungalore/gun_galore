@@ -4,6 +4,7 @@ import { ContentAccessGuard } from '../auth/content-access.guard';
 import { UsersService } from './users.service';
 import { VaultConsentService } from './vault-consent.service';
 import { AccountClosureService } from './account-closure.service';
+import { SaleDeadlinesService } from './sale-deadlines.service';
 import { UsersController } from './users.controller';
 import { UsersPublicController } from './users-public.controller';
 import { SellersPublicController } from './sellers-public.controller';
@@ -60,6 +61,9 @@ import { KycModule } from '../kyc/kyc.module';
     // admin module and the KYC duplicate-ID check can both reach it —
     // the second is where a returning member is relinked to their record.
     AccountClosureService,
+    // Read-only GET /users/me/sale-deadlines projection (pure logic is
+    // exported from the same file and unit-tested without Nest).
+    SaleDeadlinesService,
   ],
   // SellerToolsService exported for the Ask GG account tools (W5) —
   // UsersModule is @Global, so both are injectable app-wide.
@@ -68,6 +72,7 @@ import { KycModule } from '../kyc/kyc.module';
     SellerToolsService,
     VaultConsentService,
     AccountClosureService,
+    SaleDeadlinesService,
   ],
 })
 export class UsersModule {}

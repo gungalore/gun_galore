@@ -73,6 +73,8 @@ function statFor(href: string, s: AccountSummary | null): string | null {
 }
 import { PageReveal } from '@/components/page-reveal';
 import { AccountWishlistCount } from './wishlist-count';
+import { SaleDeadlines } from '@/components/sale-deadlines';
+import { fetchSaleDeadlines } from '@/lib/sale-deadlines-server';
 
 // Server-rendered account hub (UX-2). One landing page that orients the buyer/
 // seller: identity + GG+ tier + KYC status, then every account task grouped as
@@ -350,8 +352,14 @@ export default async function AccountPage() {
   const token = await getToken();
   const headers = { Authorization: `Bearer ${token}` };
 
-  const [meRes, alertsRes, moduleCountsRes, summaryRes, notificationsRes] =
-    await Promise.all([
+  const [
+    meRes,
+    alertsRes,
+    moduleCountsRes,
+    summaryRes,
+    notificationsRes,
+    saleDeadlines,
+  ] = await Promise.all([
       fetch(`${API_URL}/users/me`, { headers, cache: 'no-store' }).catch(() => null),
       fetch(`${API_URL}/notifications/me/active-count`, { headers, cache: 'no-store' }).catch(() => null),
       // Same per-module notification counts the dropdown / drawer / PWA More
@@ -369,6 +377,9 @@ export default async function AccountPage() {
         headers,
         cache: 'no-store',
       }).catch(() => null),
+      // One central, time-critical board shared with /dashboard. Null is an
+      // honest failure state, never an empty "all caught up" snapshot.
+      fetchSaleDeadlines(token),
     ]);
 
   // Distinguish "the backend answered and this is your real state" from
@@ -526,7 +537,11 @@ export default async function AccountPage() {
           <AccountSignOut />
         </div>
 
-        {/* The action queue, immediately under the identity card. */}
+        {/* Active sale countdowns — the shared time-critical board sits above
+            the general action queue and is the target of the bell's link. */}
+        <SaleDeadlines id="sale-deadlines" initialData={saleDeadlines} />
+
+        {/* The action queue, immediately under the sale-deadlines board. */}
         <ActionRequiredCard items={actionItems} total={unread} />
 
         {/* Theme — the phone/PWA's ONLY theme control. The nav's icon

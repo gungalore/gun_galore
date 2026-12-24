@@ -15,6 +15,7 @@ import {
   MaxFileSizeValidator,
   FileTypeValidator,
   BadRequestException,
+  Header,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -26,6 +27,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { AccountClosureService } from './account-closure.service';
+import { SaleDeadlinesService } from './sale-deadlines.service';
 import { ACTIVE_SALE_PAYMENT_STATUSES } from './profile-completion';
 import {
   UsersService,
@@ -46,6 +48,7 @@ export class UsersController {
     private readonly cloudinary: CloudinaryService,
     private readonly users: UsersService,
     private readonly closure: AccountClosureService,
+    private readonly saleDeadlines: SaleDeadlinesService,
   ) {}
 
   // ─────────────────── Read /users/me ────────────────────────────────
@@ -219,6 +222,19 @@ export class UsersController {
   @UseGuards(AuthGuard)
   async accountSummary(@CurrentUser() userId: string) {
     return this.users.getAccountSummary(userId);
+  }
+
+  // ─────────────────── Sale deadlines board ───────────────────────────
+  // Read-only projection of the caller's active sale clocks (offers, payments,
+  // acceptance, dispatch, delivery confirmation, handover). AuthGuard only —
+  // never reachable via a checkout action token. `private, no-store` because
+  // the payload is viewer-varying and carries transaction/offer identifiers.
+  // The handler takes the userId from the authenticated session only.
+  @Get('me/sale-deadlines')
+  @UseGuards(AuthGuard)
+  @Header('Cache-Control', 'private, no-store')
+  async saleDeadlinesForMe(@CurrentUser() userId: string) {
+    return this.saleDeadlines.getForUser(userId);
   }
 
   // ─────────────────── Profile photo ─────────────────────────────────

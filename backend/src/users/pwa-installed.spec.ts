@@ -26,6 +26,7 @@ describe('UsersController.markPwaInstalled', () => {
       {} as never,
       users as never,
       {} as never,
+      {} as never,
     );
     return { controller, users };
   }

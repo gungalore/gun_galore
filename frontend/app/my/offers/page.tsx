@@ -139,8 +139,13 @@ function OfferCard({ offer }: { offer: Offer }) {
 
   return (
     <div
+      id={`offer-${offer.id}`}
       className="fg-m-card rounded-[8px] p-4"
-      style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
+      style={{
+        background: 'var(--bg-card)',
+        border: '0.5px solid var(--border)',
+        scrollMarginTop: 80,
+      }}
     >
       <div className="flex items-center justify-between mb-3">
         <span

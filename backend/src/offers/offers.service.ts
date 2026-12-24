@@ -24,12 +24,13 @@ import { AuctionsService } from '../auctions/auctions.service';
 import { CreateOfferDto } from './dto/create-offer.dto';
 import { CounterOfferDto } from './dto/counter-offer.dto';
 import { OfferStatus, Prisma } from '@prisma/client';
-
-const OFFER_TTL_HOURS = 48;
-// ⚠️ Frontend copy mirrors this value — keep in sync when changing:
-//   frontend/app/my/offers/page.tsx ("24 hours to act on a counter" +
-//   the ExpiryCountdown on COUNTERED cards).
-const COUNTER_TTL_HOURS = 24;
+import {
+  OFFER_TTL_HOURS,
+  COUNTER_TTL_HOURS,
+} from './offer-timing';
+// Kept re-exported from here so every existing importer still resolves; the
+// dependency-free module lets lightweight tests read the same numbers.
+export { OFFER_TTL_HOURS, COUNTER_TTL_HOURS } from './offer-timing';
 // eBay-style attempt cap — a buyer gets this many offers per listing
 // across the row's lifetime (re-offers re-use the row; see submit()).
 // ⚠️ ONE. Operator, 2026-08-27: "Buyer gets One chance to make a reasonable

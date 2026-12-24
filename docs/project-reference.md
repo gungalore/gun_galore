@@ -1579,6 +1579,39 @@ identity header. It is fed by active notifications, keeps sale actions visible
 even when the inbox row is dismissible, and links each row to its action. The
 account menu puts **Notifications** and **Messages** in a first `Inbox` group.
 
+- **Sale deadlines board:** directly under the identity card (above the general
+  `Action required` notification card), `/account` renders a full-width **Sale
+  deadlines** board (eyebrow `Time-critical sales`) showing every active sale
+  clock involving the member, with both buyer and seller views. The same board
+  is at the top of `/dashboard`, and the urgent-bell dropdown links to
+  `/account#sale-deadlines`. Two groups: **Needs your action**, then **Waiting
+  on the other party**, each earliest deadline first. Rows show listing title,
+  clock kind/role, live tabular countdown, absolute SAST deadline, primary CTA
+  and consequence. It is an aggregation view only: CTAs deep-link to the
+  existing offer, transaction or checkout action (anchors `#offer-{id}`,
+  `#accept-sale`, `#dispatch-sale`, `#confirm-delivery`,
+  `#private-handover`); no money-moving mutation lives in the board.
+- **Sale deadlines aggregation:** `GET /users/me/sale-deadlines` (AuthGuard,
+  `Cache-Control: private, no-store`, no new schema fields) returns
+  `{ serverNow, items[] }` for the authenticated member only. Each item has
+  stable `id`, one of eight kinds (`offer_response`, `counter_offer_response`,
+  `accepted_offer_payment`, `auction_winner_payment`,
+  `seller_acceptance_window`, `seller_dispatch_deadline`,
+  `courier_delivery_confirmation`, `private_arrange_auto_release`), `label`,
+  `viewerRole`, `needsYou`, listing/offer/transaction ids, `deadlineAt`,
+  `action {label,href}` and `consequence`. `sale-deadlines.service.ts` uses
+  stored deadlines (`Offer.expiresAt`, `Listing.expiresAt`,
+  `acceptDeadlineAt`, `dispatchDeadlineAt`) and shared duration helpers for
+  the two computed ones (courier delivered + 48h, private accepted + 5d).
+  Checkout-in-progress rows stay visible via the linked unpaid transaction's
+  `manualPayByAt`; an accepted offer on an auction is represented once under
+  `accepted_offer_payment`. Overdue rows stay until the state advances.
+  `offer-timing.ts` and `sale-deadline-policy.ts` are the single duration
+  sources shared with the sweeps. Client board uses one 1s clock for all rows
+  (server-clock corrected), 30s/focus refresh while visible, no `aria-live`
+  on ticking numbers, and a distinct unavailable state so a failed fetch is
+  never shown as “all clear”.
+
 **Shipping comms are Bob Go's end to end.** Bob Go emails the seller the PDF
 waybill at booking, then sends both parties the tracking updates (email, plus
 WhatsApp with SMS fallback for buyers — Bob Go is a third party and may send

@@ -601,10 +601,22 @@ export default async function TransactionPage({
 
           {/* Shipping (or Collection) — for a collection order there's no
               courier, so the tracking/waybill/POD/timeline sub-blocks
-              below stay hidden; only the method row surfaces. */}
+              below stay hidden; only the method row surfaces. When there is
+              no confirm-delivery panel for this viewer (e.g. the seller's
+              "View order" href), this card carries the #confirm-delivery
+              anchor so the link still lands on the relevant order status. */}
           <div
+            id={
+              !canConfirmDelivery && !canConfirmCollection
+                ? 'confirm-delivery'
+                : undefined
+            }
             className="rounded-[8px] p-4 text-sm"
-            style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
+            style={{
+              background: 'var(--bg-card)',
+              border: '0.5px solid var(--border)',
+              scrollMarginTop: 80,
+            }}
           >
             <p className="text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
               {isOnSiteBooking ? 'Booking' : isCollection ? 'Shipping' : 'Shipping'}
@@ -790,20 +802,22 @@ export default async function TransactionPage({
               into it. A condition/description problem is not a dispute: it is
               between the buyer and the seller (message + complaint). */}
           {canConfirmDelivery && (
-            <div
-              className="rounded-[8px] p-4 space-y-3"
-              style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-            >
-              <div>
-                <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-                  Have you received the item?
-                </p>
-                <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)' }}>
-                  Confirming releases payment to the seller and is final. If it has not arrived, raise a dispute instead — payment stays held while we review the tracking. If you don&apos;t confirm or raise a dispute within 48 hours of delivery, payment is released automatically.
-                </p>
-                <ConfirmDeliveryButton transactionId={tx.id} />
+            <div id="confirm-delivery" style={{ scrollMarginTop: 80 }}>
+              <div
+                className="rounded-[8px] p-4 space-y-3"
+                style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
+              >
+                <div>
+                  <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
+                    Have you received the item?
+                  </p>
+                  <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)' }}>
+                    Confirming releases payment to the seller and is final. If it has not arrived, raise a dispute instead — payment stays held while we review the tracking. If you don&apos;t confirm or raise a dispute within 48 hours of delivery, payment is released automatically.
+                  </p>
+                  <ConfirmDeliveryButton transactionId={tx.id} />
+                </div>
+                <RaiseDisputeButton transactionId={tx.id} />
               </div>
-              <RaiseDisputeButton transactionId={tx.id} />
             </div>
           )}
 
@@ -813,20 +827,22 @@ export default async function TransactionPage({
               final; the non-delivery dispute path stays available as the
               escape hatch when the handover never happened. */}
           {canConfirmCollection && (
-            <div
-              className="rounded-[8px] p-4 space-y-3"
-              style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-            >
-              <div>
-                <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-                  Have you collected the item?
-                </p>
-                <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)' }}>
-                  Confirming releases payment to the seller and is final. If the handover never happened, raise a dispute instead.
-                </p>
-                <ConfirmDeliveryButton transactionId={tx.id} variant="collection" />
+            <div id="confirm-delivery" style={{ scrollMarginTop: 80 }}>
+              <div
+                className="rounded-[8px] p-4 space-y-3"
+                style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
+              >
+                <div>
+                  <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
+                    Have you collected the item?
+                  </p>
+                  <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)' }}>
+                    Confirming releases payment to the seller and is final. If the handover never happened, raise a dispute instead.
+                  </p>
+                  <ConfirmDeliveryButton transactionId={tx.id} variant="collection" />
+                </div>
+                <RaiseDisputeButton transactionId={tx.id} />
               </div>
-              <RaiseDisputeButton transactionId={tx.id} />
             </div>
           )}
 
@@ -879,14 +895,16 @@ export default async function TransactionPage({
           {isPrivateArrange &&
             (tx.paymentStatus === 'HELD' || tx.paymentStatus === 'DISPUTED') &&
             !!tx.acceptedAt && (
-              <PrivateArrangePanel
-                txId={tx.id}
-                isBuyer={isBuyer}
-                isSeller={isSeller}
-                delivered={tx.privateArrangeDeliveredAt}
-                received={tx.privateArrangeReceivedAt}
-                disputed={tx.paymentStatus === 'DISPUTED'}
-              />
+              <div id="private-handover" style={{ scrollMarginTop: 80 }}>
+                <PrivateArrangePanel
+                  txId={tx.id}
+                  isBuyer={isBuyer}
+                  isSeller={isSeller}
+                  delivered={tx.privateArrangeDeliveredAt}
+                  received={tx.privateArrangeReceivedAt}
+                  disputed={tx.paymentStatus === 'DISPUTED'}
+                />
+              </div>
             )}
 
           {/* Buyer ↔ seller messages (Jev-moderated). Once the order is paid. */}
@@ -1043,26 +1061,31 @@ export default async function TransactionPage({
               The same panel is the canonical entry point for the
               non-SMS path; the /a/<token> page does the SMS version. */}
           {canAccept && (
-            <AcceptRejectPanel
-              transactionId={tx.id}
-              acceptDeadlineAt={tx.acceptDeadlineAt}
-              isDealerTransfer={tx.shippingMethod === 'DEALER_TRANSFER'}
-              isCollection={isCollection}
-              isPrivateArrange={isPrivateArrange}
-            />
+            <div id="accept-sale" style={{ scrollMarginTop: 80 }}>
+              <AcceptRejectPanel
+                transactionId={tx.id}
+                acceptDeadlineAt={tx.acceptDeadlineAt}
+                isDealerTransfer={tx.shippingMethod === 'DEALER_TRANSFER'}
+                isCollection={isCollection}
+                isPrivateArrange={isPrivateArrange}
+              />
+            </div>
           )}
 
           {/* Buyer-side "Awaiting seller accept" chip — counterpart
               to the seller's AcceptRejectPanel. Live countdown to
               acceptDeadlineAt. Reassures the buyer that their card
-              has been charged but the order isn't locked in yet. */}
+              has been charged but the order isn't locked in yet. It also
+              carries #accept-sale for the buyer's backend "View order" href. */}
           {/* FLOW-F4 (M14) — the buyer sees "awaiting seller accept"
               for every rail, including PRIVATE_ARRANGE:
               contact details follow acceptance. */}
           {/* The countdown itself lives in a client component so it ticks —
               rendered here it froze at the server-render timestamp. */}
           {isBuyer && isPaidAwaitingAccept && !isOnSiteBooking && tx.acceptDeadlineAt && (
-            <AwaitingAcceptChip acceptDeadlineAt={tx.acceptDeadlineAt} />
+            <div id="accept-sale" style={{ scrollMarginTop: 80 }}>
+              <AwaitingAcceptChip acceptDeadlineAt={tx.acceptDeadlineAt} />
+            </div>
           )}
 
           {/* Rejected state — final, both buyer and seller see this. */}
@@ -1161,11 +1184,13 @@ export default async function TransactionPage({
                   : `${hoursLeft}h left`;
               return (
                 <div
+                  id={!canDispatch ? 'dispatch-sale' : undefined}
                   className="rounded-[8px] px-4 py-3"
                   style={{
                     background: tone.bg,
                     border: `0.5px solid ${tone.border}`,
                     lineHeight: 1.55,
+                    scrollMarginTop: !canDispatch ? 80 : undefined,
                   }}
                 >
                   <p
@@ -1290,8 +1315,13 @@ export default async function TransactionPage({
           {/* Seller dispatch */}
           {canDispatch && (
             <div
+              id="dispatch-sale"
               className="rounded-[8px] p-4"
-              style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
+              style={{
+                background: 'var(--bg-card)',
+                border: '0.5px solid var(--border)',
+                scrollMarginTop: 80,
+              }}
             >
               {!(tx.shipmentBookedAt && tx.trackingReference) && (
                 <>

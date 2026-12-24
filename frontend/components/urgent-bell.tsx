@@ -229,6 +229,21 @@ export function UrgentBell() {
           >
             View all notifications →
           </Link>
+
+          <Link
+            href="/account#sale-deadlines"
+            onClick={() => setOpen(false)}
+            className="flex items-center px-3 text-sm transition-opacity hover:opacity-80"
+            style={{
+              minHeight: 44,
+              color: 'var(--text-secondary)',
+              textDecoration: 'none',
+              borderTop: '0.5px solid var(--border)',
+            }}
+            role="menuitem"
+          >
+            Sale deadlines →
+          </Link>
         </div>
       )}
     </div>
