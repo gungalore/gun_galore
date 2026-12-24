@@ -245,6 +245,26 @@ describe('LlmService', () => {
     expect(gemini.calls[1].model).toBe('gemini-3.1-flash-lite');
   });
 
+  it('pins seller-triggered parcel-size research to Gemini at 3.1-flash-lite', async () => {
+    process.env.LLM_PROVIDER = 'deepseek';
+    process.env.LLM_MODEL = 'gemini-3.8-flash';
+    const { svc, gemini, deepseek } = build();
+    await svc.complete({
+      messages: [],
+      maxTokens: 10,
+      purpose: 'listing.parcel-research.search',
+    });
+    await svc.complete({
+      messages: [],
+      maxTokens: 10,
+      purpose: 'listing.parcel-research.extract',
+    });
+    expect(deepseek.calls).toHaveLength(0);
+    expect(gemini.calls).toHaveLength(2);
+    expect(gemini.calls[0].model).toBe('gemini-3.1-flash-lite');
+    expect(gemini.calls[1].model).toBe('gemini-3.1-flash-lite');
+  });
+
   // ⚠️ VALUATION IS PINNED TO GEMINI NOW, retiring Qwen.
   it('⚠️ PINS VALUATION TO GEMINI, NOT QWEN, UNDER LLM_PROVIDER=deepseek', async () => {
     process.env.LLM_PROVIDER = 'deepseek';

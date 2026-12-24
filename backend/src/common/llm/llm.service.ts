@@ -303,6 +303,10 @@ export class LlmService {
     // provider the operator did not choose. The model is pinned to the cheap
     // flash-lite in modelFor below.
     if (purpose.startsWith('listing.faq.')) return this.gemini;
+    // Parcel-size research is a seller-triggered grounded web lookup. Pin it
+    // to Gemini too, so a global provider switch cannot make the search route
+    // silently disappear.
+    if (purpose.startsWith('listing.parcel-research.')) return this.gemini;
     const name = process.env.LLM_PROVIDER ?? 'gemini';
     if (name === 'anthropic') return this.anthropic;
     if (name === 'deepseek') return this.deepseek;
@@ -403,6 +407,9 @@ export class LlmService {
     // them to Gemini; without this a global LLM_MODEL of gemini-3.8-flash
     // would pull them onto the bigger model.
     if (purpose.startsWith('listing.faq.')) return FAST_GEMINI_MODEL;
+    // Parcel-size research runs on the same cheap Gemini tier; the call sites
+    // explicitly request web grounding for the search turn.
+    if (purpose.startsWith('listing.parcel-research.')) return FAST_GEMINI_MODEL;
     return undefined;
   }
 

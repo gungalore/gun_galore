@@ -9,6 +9,16 @@ import { auctionStartingBidCents } from '@/lib/auction-minimums';
 import { AddressAutocomplete } from '@/components/address-autocomplete';
 import { VideoDropzone } from '@/components/video-dropzone';
 import { VideoDecisionModal } from '@/components/media/video-decision-modal';
+import {
+  applyParcelCorrection,
+  emptyParcelDraft,
+  normaliseParcelDraft,
+  parcelWarnings,
+  parseParcelDraft,
+  sanitiseParcelInput,
+  type ParcelDraft,
+} from '@/lib/parcel-size';
+import { ParcelSizeResearch } from '@/components/parcel-size-research';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -134,6 +144,8 @@ export default function EditListingPage() {
     // Swop-specific
     declaredValue: '',
   });
+  const [parcel, setParcel] = useState<ParcelDraft>(() => emptyParcelDraft());
+  const [parcelConfirmed, setParcelConfirmed] = useState(false);
   // Existing images that have been queued for delete. We hide them
   // from the visible thumbnail strip but only call DELETE on save —
   // gives the user a chance to back out before clicking Save.
@@ -259,6 +271,16 @@ export default function EditListingPage() {
             ? String(l.declaredValueCents / 100)
             : '',
         });
+        const loadedSides = [l.lengthCm, l.widthCm, l.heightCm]
+          .filter((v): v is number => typeof v === 'number' && v > 0)
+          .sort((a, b) => b - a);
+        setParcel({
+          weightKg: l.weightGrams ? String(l.weightGrams / 1000) : '',
+          lengthCm: loadedSides[0] ? String(loadedSides[0]) : '',
+          widthCm: loadedSides[1] ? String(loadedSides[1]) : '',
+          heightCm: loadedSides[2] ? String(loadedSides[2]) : '',
+        });
+        setParcelConfirmed(false);
       } finally {
         setLoading(false);
       }
@@ -268,6 +290,11 @@ export default function EditListingPage() {
 
   function set(key: string, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
+  }
+
+  function setParcelField(field: keyof ParcelDraft, value: string) {
+    setParcel((p) => ({ ...p, [field]: value }));
+    setParcelConfirmed(false);
   }
 
   async function checkNewVideo(file: File, audioEnabled = effectiveVideoAudio) {
@@ -358,6 +385,26 @@ export default function EditListingPage() {
         condition: form.condition,
         province: form.province,
       };
+      if (listing && !listing.category.isFirearm && !listing.collectionOnly) {
+        const parcelForSave = normaliseParcelDraft(parcel);
+        if (!parcelForSave) {
+          throw new Error(
+            'Add the packed parcel weight and all three box dimensions before saving.',
+          );
+        }
+        if (
+          parcelWarnings(parseParcelDraft(parcel)).length > 0 &&
+          !parcelConfirmed
+        ) {
+          throw new Error(
+            'Check the packed parcel warnings and confirm the measurements before saving.',
+          );
+        }
+        body.weightGrams = parcelForSave.weightGrams;
+        body.lengthCm = parcelForSave.lengthCm;
+        body.widthCm = parcelForSave.widthCm;
+        body.heightCm = parcelForSave.heightCm;
+      }
       // Price exists only on a priced, editable type. TAKE_A_SHOT and SWOP
       // listings are price-less (buyer names a price / declared value
       // instead), and an AUCTION's opening bid is DERIVED from its reserve and
@@ -712,6 +759,25 @@ export default function EditListingPage() {
   }
 
   const isFirearm = listing.category.isFirearm;
+  const parcelNeedsMeasurements = !isFirearm && !listing.collectionOnly;
+  const editParcelWarnings = parcelNeedsMeasurements
+    ? parcelWarnings(parseParcelDraft(parcel))
+    : [];
+  const editResearchDetails = [
+    form.make.trim() ? `Make: ${form.make.trim()}` : '',
+    form.model.trim() ? `Model: ${form.model.trim()}` : '',
+    form.calibre.trim() ? `Calibre: ${form.calibre.trim()}` : '',
+    ...attrDefs.flatMap((def) => {
+      const raw = attrValues[def.key];
+      return typeof raw === 'string' && raw.trim()
+        ? [`${def.label}: ${raw.trim()}`]
+        : [];
+    }),
+  ]
+    .filter(Boolean)
+    .slice(0, 16)
+    .join(' · ')
+    .slice(0, 600);
 
   // Auction opening bid — read-only, never edited here. For a listing created
   // under the current rules the opening bid is DERIVED as floor(reserve *
@@ -880,6 +946,143 @@ export default function EditListingPage() {
             ))}
           </select>
         </Field>
+
+        {parcelNeedsMeasurements && (
+          <Field label="Packed parcel measurements">
+            <p className="le-note">
+              Measure the outer box at its widest points — include packaging and
+              padding. Weight is the packed parcel in kg; dimensions are in cm,
+              never millimetres. We sort the sides longest-first and round each
+              side up before quoting.
+            </p>
+            <div className="grid grid-cols-2 gap-4">
+              <label className="le-label">
+                Packed weight (kg)
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={parcel.weightKg}
+                  onChange={(e) => setParcelField('weightKg', sanitiseParcelInput(e.target.value))}
+                  className="le-input"
+                  placeholder="2.5"
+                />
+              </label>
+              <label className="le-label">
+                Longest side (cm)
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={parcel.lengthCm}
+                  onChange={(e) => setParcelField('lengthCm', sanitiseParcelInput(e.target.value))}
+                  className="le-input"
+                  placeholder="40"
+                />
+              </label>
+              <label className="le-label">
+                Second-longest side (cm)
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={parcel.widthCm}
+                  onChange={(e) => setParcelField('widthCm', sanitiseParcelInput(e.target.value))}
+                  className="le-input"
+                  placeholder="30"
+                />
+              </label>
+              <label className="le-label">
+                Shortest side (cm)
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={parcel.heightCm}
+                  onChange={(e) => setParcelField('heightCm', sanitiseParcelInput(e.target.value))}
+                  className="le-input"
+                  placeholder="10"
+                />
+              </label>
+            </div>
+            {editParcelWarnings.length > 0 && (
+              <div
+                role="status"
+                className="mt-3 rounded-md px-3 py-3 text-xs"
+                style={{
+                  background: 'var(--warning-bg)',
+                  border: '1px solid var(--warning)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <strong style={{ color: 'var(--text-primary)' }}>
+                  Check these measurements before saving
+                </strong>
+                <ul className="mt-2 space-y-1">
+                  {editParcelWarnings.map((warning) => (
+                    <li key={warning.code}>{warning.message}</li>
+                  ))}
+                </ul>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {editParcelWarnings.map(
+                    (warning) =>
+                      warning.correction && (
+                        <button
+                          key={`${warning.code}-fix`}
+                          type="button"
+                          className="rounded-md px-3 py-2 font-semibold"
+                          style={{
+                            border: '1px solid var(--border-visible)',
+                            background: 'var(--surface)',
+                            color: 'var(--text-primary)',
+                            cursor: 'pointer',
+                          }}
+                          onClick={() => {
+                            setParcel((current) =>
+                              applyParcelCorrection(current, warning.correction!),
+                            );
+                            setParcelConfirmed(false);
+                          }}
+                        >
+                          Use {warning.correction.valueCm} cm instead
+                        </button>
+                      ),
+                  )}
+                  {parcelConfirmed ? (
+                    <span role="status" style={{ color: 'var(--success)' }}>
+                      Measurements confirmed ✓
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="rounded-md px-3 py-2 font-semibold"
+                      style={{
+                        border: 'none',
+                        background: 'var(--action-primary-bg)',
+                        color: '#fff',
+                        cursor: 'pointer',
+                      }}
+                      onClick={() => setParcelConfirmed(true)}
+                    >
+                      Yes, these measurements are correct
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            <ParcelSizeResearch
+              title={form.title}
+              categoryId={listing.category.id}
+              details={editResearchDetails}
+              attention={editParcelWarnings.length > 0}
+              onApply={(suggestion) => {
+                setParcel({
+                  weightKg: String(suggestion.weightGrams / 1000),
+                  lengthCm: String(suggestion.lengthCm),
+                  widthCm: String(suggestion.widthCm),
+                  heightCm: String(suggestion.heightCm),
+                });
+                setParcelConfirmed(false);
+              }}
+            />
+          </Field>
+        )}
 
         {isFirearm && (
           <>

@@ -8,6 +8,11 @@ import { PROVINCE_LABELS } from '@/lib/utils';
 import { safeJson } from '@/lib/safe-json';
 import { usePush } from '@/lib/use-push';
 import CloseAccountSection from '@/components/close-account';
+import {
+  normaliseParcelDraft,
+  parcelWarnings,
+  parseParcelDraft,
+} from '@/lib/parcel-size';
 
 const API_URL =
   process.env.INTERNAL_API_URL ??
@@ -79,6 +84,7 @@ export default function SettingsPage() {
   // weight shown in kg, dims in cm.
   const [ship, setShip] = useState({ weightKg: '', lengthCm: '', widthCm: '', heightCm: '' });
   const [shipSaved, setShipSaved] = useState(false);
+  const [shipSizeConfirmed, setShipSizeConfirmed] = useState(false);
   // Push lives on the DEVICE, not on the user record â€” so it isn't part of
   // the /users/me notification prefs above. Same hook the /notifications
   // banner and the PWA More-sheet toggle use, so all three stay in sync
@@ -124,6 +130,7 @@ export default function SettingsPage() {
         widthCm: me?.defaultWidthCm ? String(me.defaultWidthCm) : '',
         heightCm: me?.defaultHeightCm ? String(me.defaultHeightCm) : '',
       });
+      setShipSizeConfirmed(false);
       setAddresses(Array.isArray(addrs) ? addrs : []);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load settings');
@@ -213,18 +220,29 @@ export default function SettingsPage() {
     setError(null);
     setShipSaved(false);
     try {
-      const num = (s: string) => {
-        const n = parseFloat(s);
-        return Number.isFinite(n) && n > 0 ? n : null;
-      };
-      const kg = num(ship.weightKg);
+      const parsed = parseParcelDraft(ship);
+      const warnings = parcelWarnings(parsed);
+      if (warnings.length > 0 && !shipSizeConfirmed) {
+        setError(
+          'Check the parcel warnings below and confirm these are the saved packed-parcel measurements.',
+        );
+        return;
+      }
+      const normalised = normaliseParcelDraft(ship);
+      const sides = [parsed.lengthCm, parsed.widthCm, parsed.heightCm];
+      const sortedSides =
+        sides.every((side) => side != null)
+          ? sides.map((side) => Math.ceil(side!)).sort((a, b) => b - a)
+          : sides.map((side) => (side != null ? Math.ceil(side) : null));
       await authed('/users/me/shipping-defaults', {
         method: 'PATCH',
         body: JSON.stringify({
-          weightGrams: kg != null ? Math.round(kg * 1000) : null,
-          lengthCm: num(ship.lengthCm) != null ? Math.round(num(ship.lengthCm)!) : null,
-          widthCm: num(ship.widthCm) != null ? Math.round(num(ship.widthCm)!) : null,
-          heightCm: num(ship.heightCm) != null ? Math.round(num(ship.heightCm)!) : null,
+          weightGrams:
+            normalised?.weightGrams ??
+            (parsed.weightKg != null ? Math.ceil(parsed.weightKg * 1000) : null),
+          lengthCm: sortedSides[0],
+          widthCm: sortedSides[1],
+          heightCm: sortedSides[2],
         }),
       });
       setShipSaved(true);
@@ -346,6 +364,8 @@ export default function SettingsPage() {
       />
     </button>
   );
+
+  const shipSizeWarnings = parcelWarnings(parseParcelDraft(ship));
 
   return (
     <main className="fg-member max-w-[640px] mx-auto px-4 py-8">
@@ -495,60 +515,90 @@ export default function SettingsPage() {
           {/* â”€â”€â”€ Default parcel size (Phase 6 P6.3) â”€â”€â”€ */}
           <section style={card} className="p-4 mb-6">
             <h2 className="fg-m-card-title text-base mb-1" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-              Default parcel size
+              Default packed parcel size
             </h2>
             <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
-              Selling items of a similar size? Set defaults here and the sell
-              form will pre-fill them, so you can get a shipping quote without
-              re-typing every time. You can still change them per listing.
+              Selling items packed in a similar box? Save those outer-box
+              measurements here and the sell form will show them as a starting
+              point. Use the packed parcel at its widest points, including
+              padding — weight in kg, dimensions in cm, never millimetres.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <label className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                Weight (kg)
+                Packed weight (kg)
                 <input
                   type="number"
-                  min="0"
+                  min="0.001"
                   step="0.1"
                   value={ship.weightKg}
-                  onChange={(e) => { setShip((s) => ({ ...s, weightKg: e.target.value })); setShipSaved(false); }}
+                  onChange={(e) => { setShip((s) => ({ ...s, weightKg: e.target.value })); setShipSaved(false); setShipSizeConfirmed(false); }}
                   style={input}
                   className="mt-1"
                 />
               </label>
               <label className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                Length (cm)
+                Longest side (cm)
                 <input
                   type="number"
-                  min="0"
+                  min="1"
                   value={ship.lengthCm}
-                  onChange={(e) => { setShip((s) => ({ ...s, lengthCm: e.target.value })); setShipSaved(false); }}
+                  onChange={(e) => { setShip((s) => ({ ...s, lengthCm: e.target.value })); setShipSaved(false); setShipSizeConfirmed(false); }}
                   style={input}
                   className="mt-1"
                 />
               </label>
               <label className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                Width (cm)
+                Second-longest side (cm)
                 <input
                   type="number"
-                  min="0"
+                  min="1"
                   value={ship.widthCm}
-                  onChange={(e) => { setShip((s) => ({ ...s, widthCm: e.target.value })); setShipSaved(false); }}
+                  onChange={(e) => { setShip((s) => ({ ...s, widthCm: e.target.value })); setShipSaved(false); setShipSizeConfirmed(false); }}
                   style={input}
                   className="mt-1"
                 />
               </label>
               <label className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                Height (cm)
+                Shortest side (cm)
                 <input
                   type="number"
-                  min="0"
+                  min="1"
                   value={ship.heightCm}
-                  onChange={(e) => { setShip((s) => ({ ...s, heightCm: e.target.value })); setShipSaved(false); }}
+                  onChange={(e) => { setShip((s) => ({ ...s, heightCm: e.target.value })); setShipSaved(false); setShipSizeConfirmed(false); }}
                   style={input}
                   className="mt-1"
                 />
               </label>
             </div>
+            {shipSizeWarnings.length > 0 && (
+              <div
+                className="mt-3 rounded-md px-3 py-3 text-xs"
+                role="status"
+                style={{
+                  background: 'var(--warning-bg)',
+                  border: '1px solid var(--warning)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <strong style={{ color: 'var(--text-primary)' }}>
+                  Check these saved measurements
+                </strong>
+                <ul className="mt-2 space-y-1">
+                  {shipSizeWarnings.map((warning) => (
+                    <li key={warning.code}>{warning.message}</li>
+                  ))}
+                </ul>
+                <label className="mt-3 flex items-start gap-2 cursor-pointer" style={{ color: 'var(--text-primary)' }}>
+                  <input
+                    type="checkbox"
+                    checked={shipSizeConfirmed}
+                    onChange={(e) => setShipSizeConfirmed(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>Yes, these are my usual packed-parcel measurements.</span>
+                </label>
+              </div>
+            )}
             <div className="flex items-center gap-3 mt-4">
               <button
                 type="button"

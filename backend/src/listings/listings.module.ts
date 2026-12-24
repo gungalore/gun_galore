@@ -4,6 +4,7 @@ import { ListingsService } from './listings.service';
 import { ListingsController } from './listings.controller';
 import { FirearmLicenceService } from './firearm-licence.service';
 import { PriceEstimateService } from './price-estimate.service';
+import { ParcelResearchService } from './parcel-research.service';
 import { GooglePlacesService } from './google-places.service';
 import { ListingQuestionsService } from './listing-questions.service';
 import {
@@ -53,6 +54,7 @@ import { ContentAccessGuard } from '../auth/content-access.guard';
     ListingInquiriesService,
     FirearmLicenceService,
     PriceEstimateService,
+    ParcelResearchService,
     GooglePlacesService,
     // Optional-auth guard for the public-but-owner-aware GET /listings/:id.
     OptionalAuthGuard,

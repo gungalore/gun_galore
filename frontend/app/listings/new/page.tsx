@@ -20,6 +20,16 @@ import {
   AUCTION_SPLIT_RATE,
   categorySuccessFeeCents,
 } from '@/lib/platform-fee';
+import {
+  emptyParcelDraft,
+  parseParcelDraft,
+  normaliseParcelDraft,
+  parcelWarnings,
+  applyParcelCorrection,
+  sanitiseParcelInput,
+  type ParcelDraft,
+} from '@/lib/parcel-size';
+import { ParcelSizeResearch } from '@/components/parcel-size-research';
 import { CategoryPicker } from '@/components/category-picker';
 import { useViewerFetch } from '@/lib/use-viewer-fetch';
 import { PillGroup, MultiSelectPillGroup } from '@/components/pill';
@@ -279,7 +289,7 @@ function SmallNumberField({
         inputMode="decimal"
         value={value}
         onChange={(e) =>
-          onChange(e.target.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'))
+          onChange(sanitiseParcelInput(e.target.value))
         }
         placeholder={placeholder}
         style={{ ...inputStyle, padding: '11px 13px' }}
@@ -737,12 +747,10 @@ export default function NewListingPage() {
   // input UX, parsed to numbers on submit. Weight in kilograms (the unit a
   // seller intuits), dimensions in centimetres. Empty for firearm listings
   // (the courier API isn't used).
-  const [parcel, setParcel] = useState({
-    weightKg: '',
-    lengthCm: '',
-    widthCm: '',
-    heightCm: '',
-  });
+  const [parcel, setParcel] = useState<ParcelDraft>(() => emptyParcelDraft());
+  // An extreme-looking parcel needs an explicit "yes, these are correct" before
+  // Continue unlocks. Any edit to a measurement clears the acknowledgement.
+  const [parcelConfirmed, setParcelConfirmed] = useState(false);
 
   // Stock / quantity (Phase 8a). Only meaningful for BUY_NOW non-firearm
   // listings — a value > 1 opts the listing into inventory tracking so it
@@ -1218,6 +1226,19 @@ export default function NewListingPage() {
   }, [isLoaded, isSignedIn, getToken]);
 
   const selectedCategory = categories.find((c) => c.id === form.categoryId);
+  // Only structured, public item specs go to size research — never the
+  // description (which can be long and is not needed to identify the model).
+  const parcelResearchDetails = useMemo(() => {
+    const parts: string[] = [];
+    for (const def of attrDefs) {
+      const raw = attrValues[def.key];
+      if (typeof raw === 'string' && raw.trim()) {
+        parts.push(`${def.label}: ${raw.trim()}`);
+      }
+      if (parts.length >= 12) break;
+    }
+    return parts.join(' · ').slice(0, 600);
+  }, [attrDefs, attrValues]);
   // Live Marketplace quote. `form.price` is the seller's ASK and is also the
   // listed price. The Success Fee uses the selected category's item-only rate.
   const buyNowQuote = listPriceFromSellerAsk(
@@ -1401,21 +1422,17 @@ export default function NewListingPage() {
       .map((def) => def.label);
   }, [attrDefs, attrValues, collectedAttributes]);
 
-  // Parsed parcel as numbers — null if not yet entered. Used by oversize
-  // check + by buildListingPayload. Empty / NaN values stay null so the
-  // step-3 completion gate refuses to advance.
-  const parsedParcel = useMemo(() => {
-    const num = (s: string) => {
-      const n = parseFloat(s);
-      return Number.isFinite(n) && n > 0 ? n : null;
-    };
-    return {
-      weightKg: num(parcel.weightKg),
-      lengthCm: num(parcel.lengthCm),
-      widthCm: num(parcel.widthCm),
-      heightCm: num(parcel.heightCm),
-    };
-  }, [parcel]);
+  // Parsed parcel as numbers — null if not yet entered. Used by the
+  // plausibility warnings + buildListingPayload, and by the step-4 gate.
+  const parsedParcel = useMemo(() => parseParcelDraft(parcel), [parcel]);
+  const parcelSizeWarnings = useMemo(
+    () => parcelWarnings(parsedParcel),
+    [parsedParcel],
+  );
+  const setParcelField = (field: keyof ParcelDraft, value: string) => {
+    setParcel((p) => ({ ...p, [field]: value }));
+    setParcelConfirmed(false);
+  };
 
   // Non-firearm listings always offer the Bob Go door-to-door rail; the
   // seller may also opt into a private handover. Keep COURIER present, drop
@@ -1624,13 +1641,16 @@ export default function NewListingPage() {
     // PRIVATE_ARRANGE don't use the courier API. Collection-only listings skip
     // it too: there's no courier, so no parcel to quote.
     if (!isFirearm && !effectiveCollectionOnly) {
-      if (parsedParcel.weightKg == null) step4.push('Parcel weight');
+      if (parsedParcel.weightKg == null) step4.push('Packed parcel weight');
       if (
         parsedParcel.lengthCm == null ||
         parsedParcel.widthCm == null ||
         parsedParcel.heightCm == null
       ) {
-        step4.push('Parcel size — length, width and height');
+        step4.push('Packed parcel — longest, second-longest and shortest side');
+      }
+      if (parcelSizeWarnings.length > 0 && !parcelConfirmed) {
+        step4.push('Confirm the packed parcel measurements');
       }
     }
     // Collection papers attestation — required checkbox for requiresPapers
@@ -1675,6 +1695,8 @@ export default function NewListingPage() {
     pickupAddress,
     shippingMethods,
     parsedParcel,
+    parcelSizeWarnings,
+    parcelConfirmed,
     isFirearm,
     plannedDealerName,
     plannedDealerProvince,
@@ -1971,6 +1993,7 @@ export default function NewListingPage() {
     // TAKE_A_SHOT is price-less — the buyer names a price, so it never sends
     // a `price` field.
     const isPriceless = form.listingType === 'TAKE_A_SHOT';
+    const parcelForSave = normaliseParcelDraft(parcel);
     // Province comes from the pickup address now (not a separate field on
     // Step 1). Fall back to the form's default if the seller somehow
     // didn't fill an address (shouldn't happen because step 3 gates it).
@@ -2031,21 +2054,13 @@ export default function NewListingPage() {
       pickupPostalCode: pickupAddress.postalCode.trim() || undefined,
       pickupLat: pickupLat ?? undefined,
       pickupLng: pickupLng ?? undefined,
-      // Parcel dimensions + weight — required to quote the door courier rate.
-      // Sent as integers in the units the schema stores (grams + cm). Skipped
-      // for firearms since dealer transfers don't use the courier API.
-      weightGrams: parsedParcel.weightKg
-        ? Math.round(parsedParcel.weightKg * 1000)
-        : undefined,
-      lengthCm: parsedParcel.lengthCm
-        ? Math.round(parsedParcel.lengthCm)
-        : undefined,
-      widthCm: parsedParcel.widthCm
-        ? Math.round(parsedParcel.widthCm)
-        : undefined,
-      heightCm: parsedParcel.heightCm
-        ? Math.round(parsedParcel.heightCm)
-        : undefined,
+      // Packed parcel measurements — required to quote the door courier rate.
+      // Sent as integers in the units the schema stores (grams + cm), rounded
+      // up and sorted longest-first. Skipped for firearms/collection-only
+      // because those never use the courier API.
+      ...(parcelForSave && !isFirearm && !effectiveCollectionOnly
+        ? parcelForSave
+        : {}),
       // Stock (Phase 8a) — only for BUY_NOW non-firearm + >1; backend
       // ignores it otherwise and keeps the listing a single item.
       ...(form.listingType === 'BUY_NOW' && !isFirearm && Math.floor(Number(stock)) > 1
@@ -3766,43 +3781,139 @@ export default function NewListingPage() {
             <div className="sell-step4-logistics">
             {!isFirearm && !effectiveCollectionOnly && (
               <Field
-                label="Parcel weight & size"
+                label="Packed parcel measurements"
                 required
-                hint="We use this to quote a real courier rate at checkout."
+                hint="Measure the outer box at its widest points — include packaging and padding. Weight is the packed parcel in kg; dimensions are in cm."
                 tip={
                   <>
                     Used to quote the door courier in real time. Weight and
-                    dimensions have to be right — a wrong size can get the
-                    booking rejected or re-charged after collection.
+                    dimensions must be for the box as it will be handed to the
+                    courier — not the bare item or a manufacturer spec sheet.
+                    Do not enter millimetres. A wrong size can get the booking
+                    rejected or re-charged after collection.
                   </>
                 }
               >
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <SmallNumberField
-                    label="Weight (kg)"
+                    label="Packed weight (kg)"
                     value={parcel.weightKg}
-                    onChange={(v) => setParcel((p) => ({ ...p, weightKg: v }))}
+                    onChange={(v) => setParcelField('weightKg', v)}
                     placeholder="2.5"
                   />
                   <SmallNumberField
-                    label="Length (cm)"
+                    label="Longest side (cm)"
                     value={parcel.lengthCm}
-                    onChange={(v) => setParcel((p) => ({ ...p, lengthCm: v }))}
+                    onChange={(v) => setParcelField('lengthCm', v)}
                     placeholder="40"
                   />
                   <SmallNumberField
-                    label="Width (cm)"
+                    label="Second-longest side (cm)"
                     value={parcel.widthCm}
-                    onChange={(v) => setParcel((p) => ({ ...p, widthCm: v }))}
+                    onChange={(v) => setParcelField('widthCm', v)}
                     placeholder="30"
                   />
                   <SmallNumberField
-                    label="Height (cm)"
+                    label="Shortest side (cm)"
                     value={parcel.heightCm}
-                    onChange={(v) => setParcel((p) => ({ ...p, heightCm: v }))}
+                    onChange={(v) => setParcelField('heightCm', v)}
                     placeholder="10"
                   />
                 </div>
+                <p
+                  className="mt-2 text-xs"
+                  style={{ color: 'var(--text-tertiary)' }}
+                >
+                  Measure the packed box at its widest points. We sort the
+                  sides longest-first and round each side up to the next whole
+                  centimetre before quoting.
+                </p>
+                {parcelSizeWarnings.length > 0 && (
+                  <div
+                    role="status"
+                    className="mt-3 rounded-md px-3 py-3 text-xs"
+                    style={{
+                      background: 'var(--warning-bg)',
+                      border: '1px solid var(--warning)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    <strong style={{ color: 'var(--text-primary)' }}>
+                      Check these measurements before you continue
+                    </strong>
+                    <ul className="mt-2 space-y-1">
+                      {parcelSizeWarnings.map((warning) => (
+                        <li key={warning.code}>{warning.message}</li>
+                      ))}
+                    </ul>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      {parcelSizeWarnings.map(
+                        (warning) =>
+                          warning.correction && (
+                            <button
+                              key={`${warning.code}-fix`}
+                              type="button"
+                              className="rounded-md px-3 py-2 font-semibold"
+                              style={{
+                                border: '1px solid var(--border-visible)',
+                                background: 'var(--surface)',
+                                color: 'var(--text-primary)',
+                                cursor: 'pointer',
+                              }}
+                              onClick={() => {
+                                setParcel((current) =>
+                                  applyParcelCorrection(
+                                    current,
+                                    warning.correction!,
+                                  ),
+                                );
+                                setParcelConfirmed(false);
+                              }}
+                            >
+                              Use {warning.correction.valueCm} cm instead
+                            </button>
+                          ),
+                      )}
+                      {parcelConfirmed ? (
+                        <span
+                          role="status"
+                          style={{ color: 'var(--success)' }}
+                        >
+                          Measurements confirmed ✓
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="rounded-md px-3 py-2 font-semibold"
+                          style={{
+                            border: 'none',
+                            background: 'var(--action-primary-bg)',
+                            color: '#fff',
+                            cursor: 'pointer',
+                          }}
+                          onClick={() => setParcelConfirmed(true)}
+                        >
+                          Yes, these measurements are correct
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+                <ParcelSizeResearch
+                  title={form.title}
+                  categoryId={form.categoryId}
+                  details={parcelResearchDetails}
+                  attention={parcelSizeWarnings.length > 0}
+                  onApply={(suggestion) => {
+                    setParcel({
+                      weightKg: String(suggestion.weightGrams / 1000),
+                      lengthCm: String(suggestion.lengthCm),
+                      widthCm: String(suggestion.widthCm),
+                      heightCm: String(suggestion.heightCm),
+                    });
+                    setParcelConfirmed(false);
+                  }}
+                />
               </Field>
             )}
 

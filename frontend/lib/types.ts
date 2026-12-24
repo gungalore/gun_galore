@@ -346,6 +346,13 @@ export interface Listing {
   // platform policy 2026-05-26 + SAPS regs); PRIVATE_ARRANGE is the
   // optional additional offer the seller can include.
   shippingMethods: ShippingMethod[];
+  // Packed parcel weight and outer-box dimensions used for courier quotes.
+  // Null on firearms/collection-only rows and legacy listings that predate
+  // the sell-form measurement fields.
+  weightGrams?: number | null;
+  lengthCm?: number | null;
+  widthCm?: number | null;
+  heightCm?: number | null;
   // Optional consent to include the full pickup address with the normal
   // PRIVATE_ARRANGE contact reveal. Only populated on the private order
   // detail response after payment + acceptance; never on public listings.

@@ -22,6 +22,10 @@ import {
   markProfileCompleteIfEligible,
 } from './profile-completion';
 import { BanvService } from '../payments/banv.service';
+import {
+  MAX_PARCEL_SIDE_CM,
+  MAX_PARCEL_WEIGHT_GRAMS,
+} from '../listings/parcel-measurements';
 
 /**
  * The profile address (User.addr*) joins GET /users/me/addresses as a
@@ -1749,7 +1753,9 @@ export class UsersService {
   }
 
   // Seller default parcel size (Phase 6 P6.3). Each field is independently
-  // settable; passing null clears it. Non-negative ints only.
+  // settable; passing null clears it. Positive ints only, rounded UP to whole
+  // grams/cm, and dimensions stored longest-first. The same limits as a real
+  // listing apply so a saved default cannot prefill an invalid parcel forever.
   async updateShippingDefaults(
     userId: string,
     dims: {
@@ -1762,16 +1768,45 @@ export class UsersService {
     const clean = (v: number | null | undefined): number | null | undefined => {
       if (v === undefined) return undefined;
       if (v === null) return null;
-      const n = Math.floor(Number(v));
+      const n = Math.ceil(Number(v));
       return Number.isFinite(n) && n > 0 ? n : null;
     };
+    const next = {
+      weightGrams: clean(dims.weightGrams),
+      lengthCm: clean(dims.lengthCm),
+      widthCm: clean(dims.widthCm),
+      heightCm: clean(dims.heightCm),
+    };
+    if (
+      (next.weightGrams ?? 0) > MAX_PARCEL_WEIGHT_GRAMS ||
+      Math.max(next.lengthCm ?? 0, next.widthCm ?? 0, next.heightCm ?? 0) >
+        MAX_PARCEL_SIDE_CM
+    ) {
+      throw new BadRequestException(
+        'Parcel defaults are out of range — weight must be in kg (max 100 kg) and sides in cm (max 300 cm each).',
+      );
+    }
+    if (
+      typeof next.lengthCm === 'number' &&
+      typeof next.widthCm === 'number' &&
+      typeof next.heightCm === 'number'
+    ) {
+      const [lengthCm, widthCm, heightCm] = [
+        next.lengthCm,
+        next.widthCm,
+        next.heightCm,
+      ].sort((a, b) => b - a);
+      next.lengthCm = lengthCm;
+      next.widthCm = widthCm;
+      next.heightCm = heightCm;
+    }
     return this.prisma.user.update({
       where: { id: userId },
       data: {
-        defaultWeightGrams: clean(dims.weightGrams),
-        defaultLengthCm: clean(dims.lengthCm),
-        defaultWidthCm: clean(dims.widthCm),
-        defaultHeightCm: clean(dims.heightCm),
+        defaultWeightGrams: next.weightGrams,
+        defaultLengthCm: next.lengthCm,
+        defaultWidthCm: next.widthCm,
+        defaultHeightCm: next.heightCm,
       },
       select: {
         defaultWeightGrams: true,

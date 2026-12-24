@@ -38,6 +38,10 @@ import { CategoriesService } from '../categories/categories.service';
 import { WishlistAlertsService } from '../wishlist-alerts/wishlist-alerts.service';
 import { ActivityService } from '../activity/activity.service';
 import { validateAndCleanAttributes } from './attribute-validation';
+import {
+  normaliseParcelMeasurements,
+  parcelMeasurementError,
+} from './parcel-measurements';
 import { toPublicLocality } from './locality';
 import { resolvePostalArea } from './postal-locality';
 import { Prisma } from '@prisma/client';
@@ -1662,41 +1666,17 @@ export class ListingsService {
     // the form enforced it) could publish one anyway. Refuse it here, where the
     // seller is still standing in front of the form and can fix it.
     if (dto.shippingMethods?.includes('COURIER')) {
-      const measurements: Array<[string, number | undefined]> = [
-        ['weight', dto.weightGrams],
-        ['length', dto.lengthCm],
-        ['width', dto.widthCm],
-        ['height', dto.heightCm],
-      ];
-      const missing = measurements
-        .filter(
-          ([, value]) =>
-            typeof value !== 'number' || !Number.isFinite(value) || value <= 0,
-        )
-        .map(([label]) => label);
-      if (missing.length > 0) {
-        throw new BadRequestException(
-          `Courier delivery needs the packed parcel's weight and dimensions — missing or invalid: ${missing.join(
-            ', ',
-          )}. The courier prices on them, so a buyer cannot be quoted without them.`,
-        );
-      }
-      // A sanity ceiling, not a carrier limit: it catches a unit mix-up (25
-      // typed where 25 kg was meant, i.e. 25 grams) and a stray keystroke, both
-      // of which produce a quote wrong by orders of magnitude rather than
-      // merely mistyped.
-      const heaviest = dto.weightGrams ?? 0;
-      const longest = Math.max(
-        dto.lengthCm ?? 0,
-        dto.widthCm ?? 0,
-        dto.heightCm ?? 0,
-      );
-      if (heaviest > 100_000 || longest > 300) {
-        throw new BadRequestException(
-          'One of the parcel measurements is out of range — weight is in grams (25 kg = 25000) and dimensions in centimetres. Nothing we courier is over 100 kg or 300 cm on a side.',
-        );
-      }
+      const parcelError = parcelMeasurementError(dto);
+      if (parcelError) throw new BadRequestException(parcelError);
     }
+    // Courier-API order is longest → shortest; dimensions arrived from the
+    // form may be in any order. Round up so a decimal never shrinks a quote.
+    const normalisedParcel = normaliseParcelMeasurements({
+      weightGrams: dto.weightGrams,
+      lengthCm: dto.lengthCm,
+      widthCm: dto.widthCm,
+      heightCm: dto.heightCm,
+    });
     if (effectiveCollectionOnly && category.isFirearm) {
       // Defensive: a category is never both firearm + collection-only (and a
       // firearm category has no battery_wh attribute, so DG can't fire here).
@@ -2029,10 +2009,10 @@ export class ListingsService {
         pickupLat: dto.pickupLat ?? null,
         pickupLng: dto.pickupLng ?? null,
         // Parcel dimensions for the courier rate API (Bob Go).
-        weightGrams: dto.weightGrams ?? null,
-        lengthCm: dto.lengthCm ?? null,
-        widthCm: dto.widthCm ?? null,
-        heightCm: dto.heightCm ?? null,
+        weightGrams: normalisedParcel?.weightGrams ?? dto.weightGrams ?? null,
+        lengthCm: normalisedParcel?.lengthCm ?? dto.lengthCm ?? null,
+        widthCm: normalisedParcel?.widthCm ?? dto.widthCm ?? null,
+        heightCm: normalisedParcel?.heightCm ?? dto.heightCm ?? null,
         // Claude moderation fields
         claudeDecision: forceReview
           ? ClaudeDecision.HUMAN_REVIEW
@@ -3701,6 +3681,54 @@ export class ListingsService {
     void _omitPdArea;
     void _omitPdLocation;
 
+    // Parcel measurements are an ordinary edit: a seller must be able to fix a
+    // mistyped box size after publishing. Validate the effective four values
+    // whenever a parcel field or the delivery method changes, and store them
+    // longest-first with fractions rounded up.
+    const parcelTouched =
+      dto.weightGrams !== undefined ||
+      dto.lengthCm !== undefined ||
+      dto.widthCm !== undefined ||
+      dto.heightCm !== undefined;
+    const shippingTouched = dto.shippingMethods !== undefined;
+    const effectiveShippingMethods =
+      dto.shippingMethods ?? listing.shippingMethods ?? [];
+    const effectiveCourier =
+      !listing.isFirearm &&
+      !listing.collectionOnly &&
+      effectiveShippingMethods.includes(ShippingMethod.COURIER);
+    let parcelUpdate:
+      | {
+          weightGrams: number;
+          lengthCm: number;
+          widthCm: number;
+          heightCm: number;
+        }
+      | undefined;
+    if ((parcelTouched || shippingTouched) && effectiveCourier) {
+      const effectiveParcel = {
+        weightGrams:
+          dto.weightGrams !== undefined ? dto.weightGrams : listing.weightGrams,
+        lengthCm:
+          dto.lengthCm !== undefined ? dto.lengthCm : listing.lengthCm,
+        widthCm: dto.widthCm !== undefined ? dto.widthCm : listing.widthCm,
+        heightCm: dto.heightCm !== undefined ? dto.heightCm : listing.heightCm,
+      };
+      const parcelError = parcelMeasurementError(effectiveParcel);
+      if (parcelError) throw new BadRequestException(parcelError);
+      parcelUpdate = normaliseParcelMeasurements(effectiveParcel) ?? undefined;
+    } else if (parcelTouched) {
+      const normalised = normaliseParcelMeasurements({
+        weightGrams:
+          dto.weightGrams !== undefined ? dto.weightGrams : listing.weightGrams,
+        lengthCm:
+          dto.lengthCm !== undefined ? dto.lengthCm : listing.lengthCm,
+        widthCm: dto.widthCm !== undefined ? dto.widthCm : listing.widthCm,
+        heightCm: dto.heightCm !== undefined ? dto.heightCm : listing.heightCm,
+      });
+      if (normalised) parcelUpdate = normalised;
+    }
+
     // P4.2 — validate attributes against the EXISTING listing's category (a
     // category change can't cross the firearm/collection boundary, so the def
     // set is stable). Only set the cleaned object when the client supplied one;
@@ -3856,6 +3884,7 @@ export class ListingsService {
       where: { id },
       data: {
         ...listingUpdate,
+        ...(parcelUpdate ?? {}),
         // The ask and the listed price are the same number on a Marketplace
         // listing (operator 2026-10); keep the mirror in step on a price edit.
         ...(dto.price !== undefined && listing.listingType === 'BUY_NOW'

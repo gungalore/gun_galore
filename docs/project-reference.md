@@ -1346,6 +1346,29 @@ cannot recover. A tracking reconcile that is not registered in
 
 ## Listings, offers, auctions, moderation
 
+- **Packed parcel measurements:** courier listings require the packed parcel's
+  weight and outer-box dimensions. The sell/edit forms label the sides longest,
+  second-longest and shortest, accept comma decimals without turning `25,5`
+  into `255`, round UP to whole grams/cm, sort dims longest-first, and store
+  them through `parcel-measurements.ts` (backend ceiling 100 kg / 300 cm per
+  side). `PATCH /listings/:id` now exposes and validates these fields too, so a
+  seller can correct a live listing; saved shipping defaults use the same
+  limits, rounding and sorting. Soft UI warnings trigger at a side >200 cm,
+  volume >80 L, packed weight >10 kg or density >2 kg/L; the seller must
+  explicitly confirm before Continue/Save. A >200 cm longest side also offers
+  a one-click mm→cm correction (255 → 25.5).
+- **Optional size research:** `POST /listings/research-parcel` (AuthGuard,
+  6/min IP throttle, 10 per user per UTC day, 24 h normalised-title cache) is
+  seller-triggered only and never writes a listing. `ParcelResearchService`
+  sends only the public title, category and structured specs via `LlmService`;
+  both purposes (`listing.parcel-research.search` with `grounding: {web:true}`,
+  then `listing.parcel-research.extract` with JSON schema, no grounding) are
+  pinned to Gemini `gemini-3.1-flash-lite`. With no grounding source the result
+  is "no-result", never model recall. A bare-product result only seeds the UI
+  suggestion: +4 cm on each side, +25% weight +200 g (round up 100 g); a
+  source reporting retail-package size is used directly. Suggested values are
+  applied only on an explicit seller click and still pass the normal
+  confirmation gate.
 - Required firearm fields per the listing schema. One seller may not post
   duplicate listings of the same item. Every listing needs real seller-supplied
   photos — no stock or watermarked images.

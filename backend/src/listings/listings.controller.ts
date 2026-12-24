@@ -24,6 +24,7 @@ import { FileInterceptor, FileFieldsInterceptor } from '@nestjs/platform-express
 import { memoryStorage } from 'multer';
 import { ListingsService } from './listings.service';
 import { PriceEstimateService } from './price-estimate.service';
+import { ParcelResearchService } from './parcel-research.service';
 import { GooglePlacesService } from './google-places.service';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
@@ -40,6 +41,7 @@ export class ListingsController {
   constructor(
     private readonly listingsService: ListingsService,
     private readonly priceEstimate: PriceEstimateService,
+    private readonly parcelResearch: ParcelResearchService,
     private readonly googlePlaces: GooglePlacesService,
   ) {}
 
@@ -413,6 +415,31 @@ export class ListingsController {
       // Per-user daily web-anchor cap key (IP throttling is defeatable).
       userId: userId,
     });
+  }
+
+  // POST /listings/research-parcel — optional, seller-triggered size research
+  // for the "Not sure? Research this item's size" control. Uses grounded web
+  // search through LlmService (Gemini 3.1 Flash-Lite route) and returns a
+  // suggestion only; it never changes a listing. Auth-gated + throttled because
+  // each call can trigger a provider-hosted search. The service additionally
+  // caps each seller's daily research count and caches by normalised item.
+  @Post('research-parcel')
+  @UseGuards(AuthGuard)
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  @HttpCode(200)
+  researchParcel(
+    @CurrentUser() userId: string,
+    @Body()
+    body: { title?: string; categoryId?: string; details?: string },
+  ) {
+    return this.parcelResearch.research(
+      {
+        title: body.title,
+        categoryId: body.categoryId,
+        details: body.details,
+      },
+      userId,
+    );
   }
 
   // POST /listings/preview — dry-run the moderation pipeline against draft
