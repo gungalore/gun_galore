@@ -1754,8 +1754,8 @@ export class UsersService {
 
   // Seller default parcel size (Phase 6 P6.3). Each field is independently
   // settable; passing null clears it. Positive ints only, rounded UP to whole
-  // grams/cm, and dimensions stored longest-first. The same limits as a real
-  // listing apply so a saved default cannot prefill an invalid parcel forever.
+  // grams/cm; Length / Width / Height keep that stated order. The same limits
+  // as a real listing apply so a saved default cannot prefill an invalid parcel.
   async updateShippingDefaults(
     userId: string,
     dims: {
@@ -1785,20 +1785,6 @@ export class UsersService {
       throw new BadRequestException(
         'Parcel defaults are out of range — weight must be in kg (max 100 kg) and sides in cm (max 300 cm each).',
       );
-    }
-    if (
-      typeof next.lengthCm === 'number' &&
-      typeof next.widthCm === 'number' &&
-      typeof next.heightCm === 'number'
-    ) {
-      const [lengthCm, widthCm, heightCm] = [
-        next.lengthCm,
-        next.widthCm,
-        next.heightCm,
-      ].sort((a, b) => b - a);
-      next.lengthCm = lengthCm;
-      next.widthCm = widthCm;
-      next.heightCm = heightCm;
     }
     return this.prisma.user.update({
       where: { id: userId },

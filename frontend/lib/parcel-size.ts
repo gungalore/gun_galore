@@ -64,8 +64,9 @@ export function parseParcelDraft(draft: ParcelDraft): ParsedParcel {
 }
 
 /**
- * Convert draft input to the API's integer units: kg → grams, dimensions in
- * whole cm, sides sorted longest → shortest. Round UP, never down.
+ * Convert draft input to the API's integer units: kg → grams and whole cm.
+ * Length, Width and Height keep the order the seller entered (matching the
+ * L / W / H drawing). Round UP, never down.
  */
 export function normaliseParcelDraft(draft: ParcelDraft): StoredParcel | null {
   const p = parseParcelDraft(draft);
@@ -77,9 +78,11 @@ export function normaliseParcelDraft(draft: ParcelDraft): StoredParcel | null {
   ) {
     return null;
   }
-  const [lengthCm, widthCm, heightCm] = [p.lengthCm, p.widthCm, p.heightCm]
-    .map((value) => Math.ceil(value))
-    .sort((a, b) => b - a);
+  const [lengthCm, widthCm, heightCm] = [
+    p.lengthCm,
+    p.widthCm,
+    p.heightCm,
+  ].map((value) => Math.ceil(value));
   return {
     // Subtract a tiny epsilon so binary float noise on inputs like 1.1 kg
     // does not round 1100.0000000000001 up to 1101 g.
@@ -159,24 +162,5 @@ export function applyParcelCorrection(
   draft: ParcelDraft,
   correction: NonNullable<ParcelWarning['correction']>,
 ): ParcelDraft {
-  const corrected = { ...draft, [correction.field]: fmt(correction.valueCm) };
-  const parsed = parseParcelDraft(corrected);
-  if (
-    parsed.lengthCm == null ||
-    parsed.widthCm == null ||
-    parsed.heightCm == null
-  ) {
-    return corrected;
-  }
-  const sides = [
-    { raw: corrected.lengthCm, n: parsed.lengthCm },
-    { raw: corrected.widthCm, n: parsed.widthCm },
-    { raw: corrected.heightCm, n: parsed.heightCm },
-  ].sort((a, b) => b.n - a.n);
-  return {
-    ...corrected,
-    lengthCm: sides[0].raw,
-    widthCm: sides[1].raw,
-    heightCm: sides[2].raw,
-  };
+  return { ...draft, [correction.field]: fmt(correction.valueCm) };
 }

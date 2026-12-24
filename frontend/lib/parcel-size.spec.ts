@@ -9,7 +9,7 @@ import {
 } from './parcel-size';
 
 describe('parcel-size helpers', () => {
-  it('normalises dims longest-first and rounds up to whole cm and grams', () => {
+  it('keeps Length / Width / Height order and rounds up to whole cm and grams', () => {
     expect(
       normaliseParcelDraft({
         weightKg: '2.5001',
@@ -19,8 +19,8 @@ describe('parcel-size helpers', () => {
       }),
     ).toEqual({
       weightGrams: 2501,
-      lengthCm: 46,
-      widthCm: 21,
+      lengthCm: 21,
+      widthCm: 46,
       heightCm: 11,
     });
     expect(normaliseParcelDraft(emptyParcelDraft())).toBeNull();
@@ -76,8 +76,8 @@ describe('parcel-size helpers', () => {
     expect(applyParcelCorrection(draft, oversized!.correction!)).toEqual({
       weightKg: '2.6',
       lengthCm: '45',
-      widthCm: '25.5',
-      heightCm: '10',
+      widthCm: '10',
+      heightCm: '25.5',
     });
   });
 

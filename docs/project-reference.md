@@ -1347,16 +1347,18 @@ cannot recover. A tracking reconcile that is not registered in
 ## Listings, offers, auctions, moderation
 
 - **Packed parcel measurements:** courier listings require the packed parcel's
-  weight and outer-box dimensions. The sell/edit forms label the sides longest,
-  second-longest and shortest, accept comma decimals without turning `25,5`
-  into `255`, round UP to whole grams/cm, sort dims longest-first, and store
-  them through `parcel-measurements.ts` (backend ceiling 100 kg / 300 cm per
-  side). `PATCH /listings/:id` now exposes and validates these fields too, so a
-  seller can correct a live listing; saved shipping defaults use the same
-  limits, rounding and sorting. Soft UI warnings trigger at a side >200 cm,
-  volume >80 L, packed weight >10 kg or density >2 kg/L; the seller must
-  explicitly confirm before Continue/Save. A >200 cm longest side also offers
-  a one-click mm→cm correction (255 → 25.5).
+  weight and outer-box dimensions. The sell/edit forms label them **Length
+  (L)**, **Width (W)** and **Height (H)** — using the operator-supplied box
+  drawing `/help/parcel-measurements.png` (cropped to 655×449) as a visual
+  measuring guide. They accept comma decimals without turning `25,5` into
+  `255`, round UP to whole grams/cm, keep the stated L/W/H order (no sorting),
+  and store them through `parcel-measurements.ts` (backend ceiling 100 kg /
+  300 cm per side). `PATCH /listings/:id` now exposes and validates these
+  fields too, so a seller can correct a live listing; saved shipping defaults
+  use the same limits, rounding and order. Soft UI warnings trigger at a side
+  >200 cm, volume >80 L, packed weight >10 kg or density >2 kg/L; the seller
+  must explicitly confirm before Continue/Save. A side >200 cm also offers a
+  one-click mm→cm correction for that field (255 → 25.5).
 - **Optional size research:** `POST /listings/research-parcel` (AuthGuard,
   6/min IP throttle, 10 per user per UTC day, 24 h normalised-title cache) is
   seller-triggered only and never writes a listing. `ParcelResearchService`

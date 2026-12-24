@@ -271,14 +271,11 @@ export default function EditListingPage() {
             ? String(l.declaredValueCents / 100)
             : '',
         });
-        const loadedSides = [l.lengthCm, l.widthCm, l.heightCm]
-          .filter((v): v is number => typeof v === 'number' && v > 0)
-          .sort((a, b) => b - a);
         setParcel({
           weightKg: l.weightGrams ? String(l.weightGrams / 1000) : '',
-          lengthCm: loadedSides[0] ? String(loadedSides[0]) : '',
-          widthCm: loadedSides[1] ? String(loadedSides[1]) : '',
-          heightCm: loadedSides[2] ? String(loadedSides[2]) : '',
+          lengthCm: l.lengthCm ? String(l.lengthCm) : '',
+          widthCm: l.widthCm ? String(l.widthCm) : '',
+          heightCm: l.heightCm ? String(l.heightCm) : '',
         });
         setParcelConfirmed(false);
       } finally {
@@ -950,11 +947,19 @@ export default function EditListingPage() {
         {parcelNeedsMeasurements && (
           <Field label="Packed parcel measurements">
             <p className="le-note">
-              Measure the outer box at its widest points — include packaging and
-              padding. Weight is the packed parcel in kg; dimensions are in cm,
-              never millimetres. We sort the sides longest-first and round each
-              side up before quoting.
+              Use the drawing: L = length, W = width, H = height. Measure the
+              outer box at its widest points — include packaging and padding.
+              Weight is the packed parcel in kg; dimensions are in cm, never
+              millimetres. We round each side up before quoting.
             </p>
+            <img
+              src="/help/parcel-measurements.png?v=20261224"
+              alt="Parcel measuring guide: L marks Length, W marks Width and H marks Height."
+              width={655}
+              height={449}
+              className="mb-3 h-auto w-full max-w-[320px]"
+              style={{ display: 'block' }}
+            />
             <div className="grid grid-cols-2 gap-4">
               <label className="le-label">
                 Packed weight (kg)
@@ -968,7 +973,8 @@ export default function EditListingPage() {
                 />
               </label>
               <label className="le-label">
-                Longest side (cm)
+                <span style={{ color: 'var(--red)', fontWeight: 700 }}>L</span>{' '}
+                Length (cm)
                 <input
                   type="text"
                   inputMode="decimal"
@@ -979,7 +985,8 @@ export default function EditListingPage() {
                 />
               </label>
               <label className="le-label">
-                Second-longest side (cm)
+                <span style={{ color: 'var(--red)', fontWeight: 700 }}>W</span>{' '}
+                Width (cm)
                 <input
                   type="text"
                   inputMode="decimal"
@@ -990,7 +997,8 @@ export default function EditListingPage() {
                 />
               </label>
               <label className="le-label">
-                Shortest side (cm)
+                <span style={{ color: 'var(--red)', fontWeight: 700 }}>H</span>{' '}
+                Height (cm)
                 <input
                   type="text"
                   inputMode="decimal"

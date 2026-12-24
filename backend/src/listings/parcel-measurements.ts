@@ -1,10 +1,10 @@
 /**
  * Shared parcel-measurement rules for listing create and edit.
  *
- * Dimensions are stored as whole centimetres in the order longest → shortest.
- * The seller may type the three sides in any order; the UI and this server
- * normalise them before quoting. We round up (never down) so a fractional
- * centimetre or gram can never make the parcel smaller than the seller stated.
+ * Dimensions are stored as Length, Width and Height in exactly that order,
+ * matching the L / W / H measuring drawing. We round up (never down) so a
+ * fractional centimetre or gram can never make the parcel smaller than the
+ * seller stated.
  */
 
 export const MAX_PARCEL_WEIGHT_GRAMS = 100_000; // 100 kg
@@ -25,7 +25,7 @@ export interface NormalisedParcelMeasurements {
 }
 
 /**
- * Return the parcel in canonical longest-first order, rounded up to whole
+ * Return the parcel in Length / Width / Height order, rounded up to whole
  * centimetres/grams. Returns null when any of the four values is absent or
  * not a positive finite number.
  */
@@ -44,8 +44,7 @@ export function normaliseParcelMeasurements(
     return null;
   }
   const [lengthCm, widthCm, heightCm] = sides
-    .map((v) => Math.ceil(v))
-    .sort((a, b) => b - a);
+    .map((v) => Math.ceil(v));
   return {
     weightGrams: Math.ceil(weight),
     lengthCm,

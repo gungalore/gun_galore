@@ -230,19 +230,18 @@ export default function SettingsPage() {
       }
       const normalised = normaliseParcelDraft(ship);
       const sides = [parsed.lengthCm, parsed.widthCm, parsed.heightCm];
-      const sortedSides =
-        sides.every((side) => side != null)
-          ? sides.map((side) => Math.ceil(side!)).sort((a, b) => b - a)
-          : sides.map((side) => (side != null ? Math.ceil(side) : null));
+      const roundedSides = sides.map((side) =>
+        side != null ? Math.ceil(side) : null,
+      );
       await authed('/users/me/shipping-defaults', {
         method: 'PATCH',
         body: JSON.stringify({
           weightGrams:
             normalised?.weightGrams ??
             (parsed.weightKg != null ? Math.ceil(parsed.weightKg * 1000) : null),
-          lengthCm: sortedSides[0],
-          widthCm: sortedSides[1],
-          heightCm: sortedSides[2],
+          lengthCm: roundedSides[0],
+          widthCm: roundedSides[1],
+          heightCm: roundedSides[2],
         }),
       });
       setShipSaved(true);
@@ -523,6 +522,14 @@ export default function SettingsPage() {
               point. Use the packed parcel at its widest points, including
               padding — weight in kg, dimensions in cm, never millimetres.
             </p>
+            <img
+              src="/help/parcel-measurements.png?v=20261224"
+              alt="Parcel measuring guide: L marks Length, W marks Width and H marks Height."
+              width={655}
+              height={449}
+              className="mb-4 h-auto w-full max-w-[280px]"
+              style={{ display: 'block' }}
+            />
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <label className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
                 Packed weight (kg)
@@ -537,7 +544,8 @@ export default function SettingsPage() {
                 />
               </label>
               <label className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                Longest side (cm)
+                <span style={{ color: 'var(--red)', fontWeight: 700 }}>L</span>{' '}
+                Length (cm)
                 <input
                   type="number"
                   min="1"
@@ -548,7 +556,8 @@ export default function SettingsPage() {
                 />
               </label>
               <label className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                Second-longest side (cm)
+                <span style={{ color: 'var(--red)', fontWeight: 700 }}>W</span>{' '}
+                Width (cm)
                 <input
                   type="number"
                   min="1"
@@ -559,7 +568,8 @@ export default function SettingsPage() {
                 />
               </label>
               <label className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                Shortest side (cm)
+                <span style={{ color: 'var(--red)', fontWeight: 700 }}>H</span>{' '}
+                Height (cm)
                 <input
                   type="number"
                   min="1"

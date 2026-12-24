@@ -271,17 +271,27 @@ function SmallNumberField({
   value,
   onChange,
   placeholder,
+  symbol,
 }: {
   label: string;
   value: string;
   onChange: (next: string) => void;
   placeholder?: string;
+  symbol?: string;
 }) {
   return (
     <label className="sell-number-field">
       <span
         className="sell-field-label sell-number-label"
       >
+        {symbol && (
+          <span
+            aria-hidden="true"
+            style={{ color: 'var(--red)', fontWeight: 700, marginRight: 5 }}
+          >
+            {symbol}
+          </span>
+        )}
         {label}
       </span>
       <input
@@ -1647,7 +1657,7 @@ export default function NewListingPage() {
         parsedParcel.widthCm == null ||
         parsedParcel.heightCm == null
       ) {
-        step4.push('Packed parcel — longest, second-longest and shortest side');
+        step4.push('Packed parcel — Length, Width and Height');
       }
       if (parcelSizeWarnings.length > 0 && !parcelConfirmed) {
         step4.push('Confirm the packed parcel measurements');
@@ -2056,8 +2066,8 @@ export default function NewListingPage() {
       pickupLng: pickupLng ?? undefined,
       // Packed parcel measurements — required to quote the door courier rate.
       // Sent as integers in the units the schema stores (grams + cm), rounded
-      // up and sorted longest-first. Skipped for firearms/collection-only
-      // because those never use the courier API.
+      // up and in Length / Width / Height order. Skipped for
+      // firearms/collection-only because those never use the courier API.
       ...(parcelForSave && !isFirearm && !effectiveCollectionOnly
         ? parcelForSave
         : {}),
@@ -3783,7 +3793,7 @@ export default function NewListingPage() {
               <Field
                 label="Packed parcel measurements"
                 required
-                hint="Measure the outer box at its widest points — include packaging and padding. Weight is the packed parcel in kg; dimensions are in cm."
+                hint="Use the drawing: L = length, W = width, H = height. Measure the outer box at its widest points, including packaging and padding. Weight in kg; dimensions in cm."
                 tip={
                   <>
                     Used to quote the door courier in real time. Weight and
@@ -3794,40 +3804,45 @@ export default function NewListingPage() {
                   </>
                 }
               >
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <SmallNumberField
-                    label="Packed weight (kg)"
-                    value={parcel.weightKg}
-                    onChange={(v) => setParcelField('weightKg', v)}
-                    placeholder="2.5"
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                  <img
+                    src="/help/parcel-measurements.png?v=20261224"
+                    alt="Parcel measuring guide: L marks Length, W marks Width and H marks Height."
+                    width={655}
+                    height={449}
+                    className="h-auto w-full max-w-[250px] shrink-0 self-center"
+                    style={{ display: 'block' }}
                   />
-                  <SmallNumberField
-                    label="Longest side (cm)"
-                    value={parcel.lengthCm}
-                    onChange={(v) => setParcelField('lengthCm', v)}
-                    placeholder="40"
-                  />
-                  <SmallNumberField
-                    label="Second-longest side (cm)"
-                    value={parcel.widthCm}
-                    onChange={(v) => setParcelField('widthCm', v)}
-                    placeholder="30"
-                  />
-                  <SmallNumberField
-                    label="Shortest side (cm)"
-                    value={parcel.heightCm}
-                    onChange={(v) => setParcelField('heightCm', v)}
-                    placeholder="10"
-                  />
+                  <div className="grid flex-1 grid-cols-2 gap-3">
+                    <SmallNumberField
+                      label="Packed weight (kg)"
+                      value={parcel.weightKg}
+                      onChange={(v) => setParcelField('weightKg', v)}
+                      placeholder="2.5"
+                    />
+                    <SmallNumberField
+                      symbol="L"
+                      label="Length (cm)"
+                      value={parcel.lengthCm}
+                      onChange={(v) => setParcelField('lengthCm', v)}
+                      placeholder="40"
+                    />
+                    <SmallNumberField
+                      symbol="W"
+                      label="Width (cm)"
+                      value={parcel.widthCm}
+                      onChange={(v) => setParcelField('widthCm', v)}
+                      placeholder="30"
+                    />
+                    <SmallNumberField
+                      symbol="H"
+                      label="Height (cm)"
+                      value={parcel.heightCm}
+                      onChange={(v) => setParcelField('heightCm', v)}
+                      placeholder="10"
+                    />
+                  </div>
                 </div>
-                <p
-                  className="mt-2 text-xs"
-                  style={{ color: 'var(--text-tertiary)' }}
-                >
-                  Measure the packed box at its widest points. We sort the
-                  sides longest-first and round each side up to the next whole
-                  centimetre before quoting.
-                </p>
                 {parcelSizeWarnings.length > 0 && (
                   <div
                     role="status"

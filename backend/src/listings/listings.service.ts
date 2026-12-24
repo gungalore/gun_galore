@@ -1669,8 +1669,8 @@ export class ListingsService {
       const parcelError = parcelMeasurementError(dto);
       if (parcelError) throw new BadRequestException(parcelError);
     }
-    // Courier-API order is longest → shortest; dimensions arrived from the
-    // form may be in any order. Round up so a decimal never shrinks a quote.
+    // Length / Width / Height keep the seller's labelled order (matching the
+    // L / W / H illustrated guide). Round up so a decimal never shrinks a quote.
     const normalisedParcel = normaliseParcelMeasurements({
       weightGrams: dto.weightGrams,
       lengthCm: dto.lengthCm,
@@ -3683,8 +3683,8 @@ export class ListingsService {
 
     // Parcel measurements are an ordinary edit: a seller must be able to fix a
     // mistyped box size after publishing. Validate the effective four values
-    // whenever a parcel field or the delivery method changes, and store them
-    // longest-first with fractions rounded up.
+    // whenever a parcel field or the delivery method changes, and round
+    // fractional values up. Length, Width and Height keep their stated order.
     const parcelTouched =
       dto.weightGrams !== undefined ||
       dto.lengthCm !== undefined ||

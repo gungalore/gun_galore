@@ -4,7 +4,7 @@ import {
 } from './parcel-measurements';
 
 describe('parcel measurements', () => {
-  it('normalises sides longest-first and rounds up to whole cm/grams', () => {
+  it('keeps Length / Width / Height order and rounds up to whole cm/grams', () => {
     expect(
       normaliseParcelMeasurements({
         weightGrams: 2500.1,
@@ -14,8 +14,8 @@ describe('parcel measurements', () => {
       }),
     ).toEqual({
       weightGrams: 2501,
-      lengthCm: 46,
-      widthCm: 21,
+      lengthCm: 21,
+      widthCm: 46,
       heightCm: 11,
     });
   });
