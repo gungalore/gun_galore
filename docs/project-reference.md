@@ -120,6 +120,10 @@ token-bearing URLs to the sitemap.
   their backend endpoints. Never cache viewer-varying data: use
   `viewerFetch` (server) / `useViewerFetch` (client), which force `no-store`.
   `viewerFetch` forwards only the member session token when present.
+- Breadcrumb JSON-LD (`frontend/components/breadcrumbs.tsx`) must emit
+  **absolute** `item` URLs, resolved from `SITE_URL`. Root-relative values make
+  Search Console report "Invalid URL in field 'id' (in
+  'itemListElement.item')". The visible Next.js links stay relative.
 - `findById` still returns **404** for missing or hidden listings, never 403.
 - The old `assertNoWeaponWordInPublic` seed guard stays as defence in depth.
 - `Category.publicVisible` / `Listing.publicVisible` remain untouched legacy

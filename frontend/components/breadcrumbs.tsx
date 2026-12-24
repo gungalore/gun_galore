@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SITE_URL } from '@/lib/brand';
 
 // Breadcrumbs — one component, every surface that has a place in a hierarchy.
 //
@@ -18,6 +19,11 @@ import Link from 'next/link';
 // The trail is JSON-LD'd as well as rendered: a listing reached from Google
 // wants its position in the site's structure stated in a form the crawler
 // reads, and doing it here means no page has to remember to.
+//
+// Google resolves a BreadcrumbList `item` as a URL. A root-relative href like
+// "/category/..." fails its Rich Results check with "Invalid URL in field 'id'
+// (in 'itemListElement.item')", so the structured-data copy MUST be absolute
+// even though the visible Next.js links stay relative.
 
 export type Crumb = {
   label: string;
@@ -35,6 +41,7 @@ export function Breadcrumbs({
   // One crumb is just the page's own name, which the heading already says.
   if (trail.length < 2) return null;
 
+  const siteBase = `${SITE_URL.replace(/\/+$/, '')}/`;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -42,7 +49,7 @@ export function Breadcrumbs({
       '@type': 'ListItem',
       position: i + 1,
       name: c.label,
-      ...(c.href ? { item: c.href } : {}),
+      ...(c.href ? { item: new URL(c.href, siteBase).toString() } : {}),
     })),
   };
 
