@@ -7,6 +7,11 @@ overwritten.
 
 Last updated: **2026-12-24**.
 
+## 2026-12-24 — DEPLOYED 8bdf10d3: ORIGINAL VECTOR PARCEL ILLUSTRATION (OPERATOR SKETCH REMOVED)
+
+- **Operator direction:** the supplied hand-drawn `MEASURE.png` was only a rough reference, not production art. Removed `frontend/public/help/parcel-measurements.png` from the repo and replaced it with our own original vector illustration `frontend/public/help/parcel-measurements.svg` (760×470, 2,148 bytes): a clean perspective box on a warm card with subtle face fills, dotted extension lines and Outdoor Red dimension arrows/symbols **L / W / H**. Sell, Edit listing and Settings now load the `.svg` asset only (same layout; sell shows it beside the fields, edit/settings above).
+- **Checks/deploy:** full frontend **259 files / 2,776 passed + 1 skipped** plus type-check and foreground build after the replacement; backend unchanged from full **485 suites / 7,042 tests** pass and build. Frontend-only deploy **8bdf10d3**; backup `alloutdoor-20261224-165616.dump` (43,498,938 bytes); frontend health twice; public site/robots/sitemap 200; PM2 all online. Live `/help/parcel-measurements.svg?v=20261224` returns 200 (2,148 bytes, local SHA-256 matches); old `/help/parcel-measurements.png` now 404 on the server; production listing chunks reference only the SVG.
+
 ## 2026-12-24 — DEPLOYED 09f91c0b: PARCEL FIELDS USE L / W / H + MEASURING DRAWING
 
 - **Operator direction:** keep the fields named **Length, Width and Height**, give each its drawing symbol, and show the supplied measuring drawing beside the fillable fields. The source `MEASURE.png` was cropped to its visible content + 18 px white margin and saved as `frontend/public/help/parcel-measurements.png` (655×449, 3,490 bytes, SHA-256 begins `5829B5EA…`). Sell form: drawing left of the four fields on desktop; Edit listing and Settings: drawing above the fields.
