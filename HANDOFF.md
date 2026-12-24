@@ -5,7 +5,14 @@ pick up. **Rules do not live here — they live in `AGENTS.md` and
 `docs/project-reference.md`.** This file is state, and it is meant to be
 overwritten.
 
-Last updated: **2026-12-23**.
+Last updated: **2026-12-24**.
+
+## 2026-12-24 — FRONTEND-ONLY DEPLOY e5bf9452: BREADCRUMB STRUCTURED DATA ABSOLUTE URLS
+
+- **Google Search Console issue fixed:** Breadcrumbs → “Invalid URL in field 'id' (in 'itemListElement.item')”, non-critical, first detected 21/12/2026, one affected listing `https://alloutdoor.co.za/listings/cmxrbgkz70188hdvnycruaig1` (last crawled 21 Dec 2026). Cause: `frontend/components/breadcrumbs.tsx` emitted root-relative `item` values (`/`, `/category/...`) in the `BreadcrumbList` JSON-LD; Google treats `item` as a URL and reports relative values as an invalid `id`. The fix resolves every linked crumb against `SITE_URL`, leaving the visible Next.js hrefs relative and the last crumb's `item` omitted (Google uses the containing page URL).
+- **Tests:** new `frontend/components/breadcrumbs.spec.tsx` (3 tests) covers the affected listing trail, the relative visible links and an already-absolute URL. Frontend typecheck and full Vitest **257 files / 2,768 passed + 1 skipped**; backend typecheck and full Jest **483 suites / 7,031 tests** passed; foreground frontend build passed. `git diff --check` clean.
+- **Deployed frontend-only** `e5bf9452` to `alloutdoor` on `feat/takealot-ux-parity`. Rollback point: `alloutdoor-20261224-024800.dump` (43,386,262 bytes). Pre-deploy check found no `GENERATING` or `QUALITY_REVIEW` motivations. Frontend health OK twice; site 200, robots and sitemap 200; PM2 backend, frontend and Warden all online. Backend untouched.
+- **Live verification:** the affected listing returns 200 and now emits `BreadcrumbList` item 1 `https://alloutdoor.co.za/`, item 2 `https://alloutdoor.co.za/category/firearms--semi-automatic-rifles`, and no `item` for the final crumb. Search Console was not clicked to Validate Fix after the browser tabs were closed; click **Validate Fix** and allow Google to re-crawl.
 
 ## 2026-12-23 — DEPLOYED 739c508c: SELLER SUCCESS FEES + 10% DELIVERY MARGIN + WHITE EMAIL LOGO
 
