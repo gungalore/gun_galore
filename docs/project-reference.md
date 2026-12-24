@@ -721,6 +721,13 @@ carrier cost. One margin applies per consolidated parcel; no margin on dealer
 transfer, private arrangement or collection. Fee amounts are snapshotted on the
 Transaction/Order; existing rows are never backfilled or recalculated.
 
+**Zoho Books chart (live):** the dedicated income accounts **Success Fee
+Revenue** and **Shipping Handling Revenue** were created on 2026-12-24. The
+preferred-name resolvers now select them for new seller Success Fee invoices and
+delivery-margin journals. The old Processing Fee Revenue and Shipping Charge
+accounts stay untouched for historical documents. Account IDs are cached in
+memory, so reload the backend after changing the chart.
+
 **Seller change notice:** a material fee change needs at least 14 days'
 notice under the Terms. Current listers (open accounts with at least one
 ACTIVE listing) receive one contractual email/inbox notice per seller via
@@ -1037,9 +1044,12 @@ change.
   per item and one gross delivery line per seller courier booking (no buyer
   Platform Fee on new Marketplace sales); it fails closed if the lines do not
   equal `order.buyerTotal`, stores
-  `zohoBuyerInvoiceId`, and emails once (`zohoBuyerInvoiceEmailedAt`). Child
-  transactions never raise their own buyer invoice (`createBuyerInvoice` returns
-  early when `tx.orderId` is set).
+  `zohoBuyerInvoiceId`, and emails once via `emailOrderBuyerInvoiceIfNeeded`
+  (`send_from_org_email_id:false` + explicit buyer address) before stamping
+  `zohoBuyerInvoiceEmailedAt`. A rejected send leaves the stamp null;
+  `retryFailedRevenueDocs` retries un-emailed order invoices. Child transactions
+  never raise their own buyer invoice (`createBuyerInvoice` returns early when
+  `tx.orderId` is set).
 - **Shipping toggles.** The checkout uses the same `planShippingGroups` as the
   cart delivery menu (seller + courier parcel + destination); one combined
   `quoteCombined` per same-seller courier goods group, carrier charged the rate
