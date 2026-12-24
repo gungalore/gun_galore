@@ -1348,9 +1348,9 @@ cannot recover. A tracking reconcile that is not registered in
 
 - **Packed parcel measurements:** courier listings require the packed parcel's
   weight and outer-box dimensions. The sell/edit forms label them **Length
-  (L)**, **Width (W)** and **Height (H)** — using the operator-supplied box
-  drawing `/help/parcel-measurements.png` (cropped to 655×449) as a visual
-  measuring guide. They accept comma decimals without turning `25,5` into
+  (L)**, **Width (W)** and **Height (H)** — using our own vector measuring
+  illustration `/help/parcel-measurements.svg` (760×470, L/W/H convention) as
+  a visual guide. They accept comma decimals without turning `25,5` into
   `255`, round UP to whole grams/cm, keep the stated L/W/H order (no sorting),
   and store them through `parcel-measurements.ts` (backend ceiling 100 kg /
   300 cm per side). `PATCH /listings/:id` now exposes and validates these

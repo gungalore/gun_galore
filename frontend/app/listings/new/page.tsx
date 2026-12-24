@@ -3806,11 +3806,11 @@ export default function NewListingPage() {
               >
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                   <img
-                    src="/help/parcel-measurements.png?v=20261224"
+                    src="/help/parcel-measurements.svg?v=20261224"
                     alt="Parcel measuring guide: L marks Length, W marks Width and H marks Height."
-                    width={655}
-                    height={449}
-                    className="h-auto w-full max-w-[250px] shrink-0 self-center"
+                    width={760}
+                    height={470}
+                    className="h-auto w-full max-w-[275px] shrink-0 self-center"
                     style={{ display: 'block' }}
                   />
                   <div className="grid flex-1 grid-cols-2 gap-3">

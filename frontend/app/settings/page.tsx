@@ -523,11 +523,11 @@ export default function SettingsPage() {
               padding — weight in kg, dimensions in cm, never millimetres.
             </p>
             <img
-              src="/help/parcel-measurements.png?v=20261224"
+              src="/help/parcel-measurements.svg?v=20261224"
               alt="Parcel measuring guide: L marks Length, W marks Width and H marks Height."
-              width={655}
-              height={449}
-              className="mb-4 h-auto w-full max-w-[280px]"
+              width={760}
+              height={470}
+              className="mb-4 h-auto w-full max-w-[300px]"
               style={{ display: 'block' }}
             />
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
