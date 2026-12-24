@@ -14,13 +14,17 @@ import { ZohoBooksService } from './zoho-books.service';
 function makeService(order?: Record<string, unknown> | null) {
   const requests: { method: string; path: string; payload: unknown }[] = [];
   const orderUpdates: { id: string; data: Record<string, unknown> }[] = [];
+  let orderState: Record<string, unknown> | null = order ? { ...order } : null;
   const prisma = {
     order: {
-      findUnique: jest.fn().mockResolvedValue(order ?? null),
-      update: jest.fn(async (args: { where: { id: string }; data: Record<string, unknown> }) => {
-        orderUpdates.push({ id: args.where.id, data: args.data });
-        return {};
-      }),
+      findUnique: jest.fn(async () => orderState),
+      update: jest.fn(
+        async (args: { where: { id: string }; data: Record<string, unknown> }) => {
+          orderUpdates.push({ id: args.where.id, data: args.data });
+          if (orderState) orderState = { ...orderState, ...args.data };
+          return {};
+        },
+      ),
     },
     transaction: { findUnique: jest.fn().mockResolvedValue(null) },
   };
@@ -119,6 +123,13 @@ describe('createOrderBuyerInvoice', () => {
     expect(requests.map((r) => r.path)).toEqual(
       expect.arrayContaining(['/invoices', '/invoices/INV-1/status/sent', '/invoices/INV-1/email']),
     );
+    const email = requests.find((r) => r.path === '/invoices/INV-1/email');
+    expect(email?.payload).toEqual({
+      send_from_org_email_id: false,
+      to_mail_ids: ['buyer@example.co.za'],
+      subject: 'Your ALL Outdoor invoice',
+      body: 'Thank you for your order GG-ORD-1. Your invoice is attached.',
+    });
     handling.mockRestore();
   });
 
@@ -170,6 +181,95 @@ describe('createOrderBuyerInvoice', () => {
     const { svc, requests } = makeService({ ...ORDER, buyerTotal: 41_999 });
     await svc.createOrderBuyerInvoice('O1');
     expect(requests.filter((r) => r.path === '/invoices')).toHaveLength(0);
+  });
+
+  it('leaves an order invoice unstamped when Zoho rejects the email, then sends it on retry', async () => {
+    const { svc, requests, orderUpdates } = makeService({
+      ...ORDER,
+      zohoBuyerInvoiceId: 'INV-1',
+    });
+    const request = (svc as unknown as { request: jest.Mock }).request;
+    request.mockImplementationOnce(
+      async (method: string, path: string, payload: unknown) => {
+        requests.push({ method, path, payload });
+        throw new Error('sender not verified');
+      },
+    );
+
+    await svc.emailOrderBuyerInvoiceIfNeeded('O1');
+    expect(
+      requests.filter((r) => r.path === '/invoices/INV-1/email'),
+    ).toHaveLength(1);
+    expect(orderUpdates).toHaveLength(0);
+
+    await svc.emailOrderBuyerInvoiceIfNeeded('O1');
+    expect(
+      requests.filter((r) => r.path === '/invoices/INV-1/email'),
+    ).toHaveLength(2);
+    expect(orderUpdates.at(-1)).toEqual({
+      id: 'O1',
+      data: { zohoBuyerInvoiceEmailedAt: expect.any(Date) },
+    });
+
+    await svc.emailOrderBuyerInvoiceIfNeeded('O1');
+    expect(
+      requests.filter((r) => r.path === '/invoices/INV-1/email'),
+    ).toHaveLength(2);
+  });
+
+  it('retries a paid order invoice that never got its email stamp', async () => {
+    const requests: { method: string; path: string; payload: unknown }[] = [];
+    const order: Record<string, unknown> = {
+      ...ORDER,
+      zohoBuyerInvoiceId: 'INV-1',
+      zohoBuyerInvoiceEmailedAt: null,
+      paidAt: new Date(),
+    };
+    const orderUpdate = jest.fn(async (args: { data: Record<string, unknown> }) => {
+      Object.assign(order, args.data);
+      return {};
+    });
+    const db = {
+      transaction: { findMany: jest.fn().mockResolvedValue([]) },
+      sellerCharge: { findMany: jest.fn().mockResolvedValue([]) },
+      order: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'O1' }]),
+        findUnique: jest.fn(async () => order),
+        update: orderUpdate,
+      },
+    };
+    const svc = Object.create(ZohoBooksService.prototype) as ZohoBooksService;
+    Object.assign(svc as unknown as Record<string, unknown>, {
+      logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() },
+      prisma: db,
+      isEnabled: () => true,
+      request: jest.fn(async (method: string, path: string, payload: unknown) => {
+        requests.push({ method, path, payload });
+        return {};
+      }),
+    });
+
+    await svc.retryFailedRevenueDocs();
+
+    expect(db.order.findMany).toHaveBeenCalledWith({
+      where: {
+        paidAt: { not: null },
+        zohoBuyerInvoiceId: { not: null },
+        zohoBuyerInvoiceEmailedAt: null,
+      },
+      select: { id: true },
+      take: 25,
+    });
+    const email = requests.find((r) => r.path === '/invoices/INV-1/email');
+    expect(email?.payload).toEqual(
+      expect.objectContaining({ to_mail_ids: ['buyer@example.co.za'] }),
+    );
+    expect(orderUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'O1' },
+        data: { zohoBuyerInvoiceEmailedAt: expect.any(Date) },
+      }),
+    );
   });
 });
 

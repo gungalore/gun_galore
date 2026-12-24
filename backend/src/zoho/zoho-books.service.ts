@@ -1375,17 +1375,10 @@ export class ZohoBooksService {
           await this.createHandlingJournal(tx.id);
         }
       }
-      try {
-        await this.request('POST', `/invoices/${invoiceId}/email`, {});
-        await this.prisma.order.update({
-          where: { id: order.id },
-          data: { zohoBuyerInvoiceEmailedAt: new Date() },
-        });
-      } catch (err) {
-        this.logger.warn(
-          `Order invoice ${invoiceId} created but not emailed: ${(err as Error).message}`,
-        );
-      }
+      // Use the same explicit-recipient Zoho mail path as transaction
+      // invoices. A bare `{}` email call uses the organisation sender, which
+      // is an unverified legacy address on the live Books org and fails.
+      await this.emailOrderBuyerInvoiceIfNeeded(order.id);
       this.logger.log(
         `Created order buyer invoice ${resp.invoice?.invoice_number ?? invoiceId} for ${orderId} (R${(order.buyerTotal / 100).toFixed(2)})`,
       );
@@ -1945,6 +1938,22 @@ export class ZohoBooksService {
         await this.emailSellerInvoiceIfNeeded(t.id);
       }
 
+      // Cart orders are invoiced on the parent Order, not on their child
+      // Transactions. Their buyer invoice email has its own delivery stamp and
+      // therefore its own retry path.
+      const unemailedOrders = await this.prisma.order.findMany({
+        where: {
+          paidAt: { not: null },
+          zohoBuyerInvoiceId: { not: null },
+          zohoBuyerInvoiceEmailedAt: null,
+        },
+        select: { id: true },
+        take: limit,
+      });
+      for (const o of unemailedOrders) {
+        await this.emailOrderBuyerInvoiceIfNeeded(o.id);
+      }
+
       if (
         missingCommission.length ||
         missingBuyerInvoices.length ||
@@ -1952,10 +1961,11 @@ export class ZohoBooksService {
         missingShippingJournals.length ||
         missingHandlingJournals.length ||
         unemailedBuyer.length ||
-        unemailedSeller.length
+        unemailedSeller.length ||
+        unemailedOrders.length
       ) {
         this.logger.log(
-          `retryFailedRevenueDocs: re-fired ${missingCommission.length} Success Fee invoice(s) + ${missingBuyerInvoices.length} new buyer + ${unsettledBuyerInvoices.length} unsettled buyer + ${missingShippingJournals.length} carrier expense(s) + ${missingHandlingJournals.length} delivery margin journal(s) + ${unemailedBuyer.length} buyer email(s) + ${unemailedSeller.length} seller email(s)`,
+          `retryFailedRevenueDocs: re-fired ${missingCommission.length} Success Fee invoice(s) + ${missingBuyerInvoices.length} new buyer + ${unsettledBuyerInvoices.length} unsettled buyer + ${missingShippingJournals.length} carrier expense(s) + ${missingHandlingJournals.length} delivery margin journal(s) + ${unemailedBuyer.length} buyer email(s) + ${unemailedSeller.length} seller email(s) + ${unemailedOrders.length} order buyer email(s)`,
         );
       }
     } catch (err) {
@@ -3194,6 +3204,65 @@ export class ZohoBooksService {
       );
     } catch (err) {
       await this.markFailed(transactionId, err as Error, 'buyer');
+    }
+  }
+
+  /**
+   * Sends the buyer the single invoice for a cart Order, once.
+   *
+   * Order-level invoices live on `Order.zohoBuyerInvoiceId`, not on the child
+   * transactions. Use Zoho's own sender (`send_from_org_email_id: false`) and
+   * an explicit recipient, exactly like transaction invoices: the legacy
+   * organisation sender is unverified on the live Books org. A failed send
+   * leaves `zohoBuyerInvoiceEmailedAt` null for `retryFailedRevenueDocs`.
+   *
+   * Idempotent via zohoBuyerInvoiceEmailedAt. Never throws.
+   */
+  async emailOrderBuyerInvoiceIfNeeded(orderId: string): Promise<void> {
+    if (!this.isEnabled()) return;
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: {
+        id: true,
+        orderReference: true,
+        zohoBuyerInvoiceId: true,
+        zohoBuyerInvoiceEmailedAt: true,
+        buyer: { select: { email: true } },
+      },
+    });
+    if (
+      !order ||
+      !order.zohoBuyerInvoiceId ||
+      order.zohoBuyerInvoiceEmailedAt
+    ) {
+      return;
+    }
+    if (!order.buyer?.email) {
+      this.logger.warn(
+        `Order invoice ${order.zohoBuyerInvoiceId} not emailed — buyer has no email`,
+      );
+      return;
+    }
+    const orderRef =
+      order.orderReference ?? order.id.slice(-8).toUpperCase();
+    try {
+      await this.emailInvoiceDocument(
+        order.zohoBuyerInvoiceId,
+        order.buyer.email,
+        'Your ALL Outdoor invoice',
+        `Thank you for your order ${orderRef}. Your invoice is attached.`,
+      );
+      await this.prisma.order.update({
+        where: { id: orderId },
+        data: { zohoBuyerInvoiceEmailedAt: new Date() },
+      });
+      this.logger.log(
+        `Emailed order buyer invoice ${order.zohoBuyerInvoiceId} for order ${orderId}`,
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Order invoice ${order.zohoBuyerInvoiceId} not emailed: ${(err as Error).message}`,
+      );
     }
   }
 
