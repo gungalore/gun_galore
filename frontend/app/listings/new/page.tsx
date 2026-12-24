@@ -30,6 +30,7 @@ import {
   type ParcelDraft,
 } from '@/lib/parcel-size';
 import { ParcelSizeResearch } from '@/components/parcel-size-research';
+import { ParcelMeasuringDiagram } from '@/components/parcel-measuring-diagram';
 import { CategoryPicker } from '@/components/category-picker';
 import { useViewerFetch } from '@/lib/use-viewer-fetch';
 import { PillGroup, MultiSelectPillGroup } from '@/components/pill';
@@ -262,10 +263,9 @@ function Field({
   );
 }
 
-// Compact number input used by the parcel weight + dimensions grid in
-// step 3. Accepts digits + a single decimal point (whole + tenth-of-a-cm
-// is enough precision for box-fit calcs). Empty string is a valid state
-// while the seller is typing.
+// Compact number input used by the quantity field in step 3. Accepts digits
+// plus a single decimal point; empty string is a valid state while typing.
+// Parcel measurements use ParcelMeasuringDiagram in step 4.
 function SmallNumberField({
   label,
   value,
@@ -3804,45 +3804,11 @@ export default function NewListingPage() {
                   </>
                 }
               >
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                  <img
-                    src="/help/parcel-measurements.svg?v=20261224"
-                    alt="Parcel measuring guide: L marks Length, W marks Width and H marks Height."
-                    width={760}
-                    height={470}
-                    className="h-auto w-full max-w-[275px] shrink-0 self-center"
-                    style={{ display: 'block' }}
-                  />
-                  <div className="grid flex-1 grid-cols-2 gap-3">
-                    <SmallNumberField
-                      label="Packed weight (kg)"
-                      value={parcel.weightKg}
-                      onChange={(v) => setParcelField('weightKg', v)}
-                      placeholder="2.5"
-                    />
-                    <SmallNumberField
-                      symbol="L"
-                      label="Length (cm)"
-                      value={parcel.lengthCm}
-                      onChange={(v) => setParcelField('lengthCm', v)}
-                      placeholder="40"
-                    />
-                    <SmallNumberField
-                      symbol="W"
-                      label="Width (cm)"
-                      value={parcel.widthCm}
-                      onChange={(v) => setParcelField('widthCm', v)}
-                      placeholder="30"
-                    />
-                    <SmallNumberField
-                      symbol="H"
-                      label="Height (cm)"
-                      value={parcel.heightCm}
-                      onChange={(v) => setParcelField('heightCm', v)}
-                      placeholder="10"
-                    />
-                  </div>
-                </div>
+                <ParcelMeasuringDiagram
+                  value={parcel}
+                  onChange={setParcelField}
+                  idPrefix="sell-parcel"
+                />
                 {parcelSizeWarnings.length > 0 && (
                   <div
                     role="status"

@@ -8,6 +8,7 @@ import { PROVINCE_LABELS } from '@/lib/utils';
 import { safeJson } from '@/lib/safe-json';
 import { usePush } from '@/lib/use-push';
 import CloseAccountSection from '@/components/close-account';
+import { ParcelMeasuringDiagram } from '@/components/parcel-measuring-diagram';
 import {
   normaliseParcelDraft,
   parcelWarnings,
@@ -522,64 +523,15 @@ export default function SettingsPage() {
               point. Use the packed parcel at its widest points, including
               padding — weight in kg, dimensions in cm, never millimetres.
             </p>
-            <img
-              src="/help/parcel-measurements.svg?v=20261224"
-              alt="Parcel measuring guide: L marks Length, W marks Width and H marks Height."
-              width={760}
-              height={470}
-              className="mb-4 h-auto w-full max-w-[300px]"
-              style={{ display: 'block' }}
+            <ParcelMeasuringDiagram
+              value={ship}
+              onChange={(field, value) => {
+                setShip((s) => ({ ...s, [field]: value }));
+                setShipSaved(false);
+                setShipSizeConfirmed(false);
+              }}
+              idPrefix="settings-parcel"
             />
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <label className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                Packed weight (kg)
-                <input
-                  type="number"
-                  min="0.001"
-                  step="0.1"
-                  value={ship.weightKg}
-                  onChange={(e) => { setShip((s) => ({ ...s, weightKg: e.target.value })); setShipSaved(false); setShipSizeConfirmed(false); }}
-                  style={input}
-                  className="mt-1"
-                />
-              </label>
-              <label className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                <span style={{ color: 'var(--red)', fontWeight: 700 }}>L</span>{' '}
-                Length (cm)
-                <input
-                  type="number"
-                  min="1"
-                  value={ship.lengthCm}
-                  onChange={(e) => { setShip((s) => ({ ...s, lengthCm: e.target.value })); setShipSaved(false); setShipSizeConfirmed(false); }}
-                  style={input}
-                  className="mt-1"
-                />
-              </label>
-              <label className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                <span style={{ color: 'var(--red)', fontWeight: 700 }}>W</span>{' '}
-                Width (cm)
-                <input
-                  type="number"
-                  min="1"
-                  value={ship.widthCm}
-                  onChange={(e) => { setShip((s) => ({ ...s, widthCm: e.target.value })); setShipSaved(false); setShipSizeConfirmed(false); }}
-                  style={input}
-                  className="mt-1"
-                />
-              </label>
-              <label className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                <span style={{ color: 'var(--red)', fontWeight: 700 }}>H</span>{' '}
-                Height (cm)
-                <input
-                  type="number"
-                  min="1"
-                  value={ship.heightCm}
-                  onChange={(e) => { setShip((s) => ({ ...s, heightCm: e.target.value })); setShipSaved(false); setShipSizeConfirmed(false); }}
-                  style={input}
-                  className="mt-1"
-                />
-              </label>
-            </div>
             {shipSizeWarnings.length > 0 && (
               <div
                 className="mt-3 rounded-md px-3 py-3 text-xs"

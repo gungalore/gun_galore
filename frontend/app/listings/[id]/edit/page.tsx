@@ -15,10 +15,10 @@ import {
   normaliseParcelDraft,
   parcelWarnings,
   parseParcelDraft,
-  sanitiseParcelInput,
   type ParcelDraft,
 } from '@/lib/parcel-size';
 import { ParcelSizeResearch } from '@/components/parcel-size-research';
+import { ParcelMeasuringDiagram } from '@/components/parcel-measuring-diagram';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -952,63 +952,11 @@ export default function EditListingPage() {
               Weight is the packed parcel in kg; dimensions are in cm, never
               millimetres. We round each side up before quoting.
             </p>
-            <img
-              src="/help/parcel-measurements.svg?v=20261224"
-              alt="Parcel measuring guide: L marks Length, W marks Width and H marks Height."
-              width={760}
-              height={470}
-              className="mb-3 h-auto w-full max-w-[340px]"
-              style={{ display: 'block' }}
+            <ParcelMeasuringDiagram
+              value={parcel}
+              onChange={setParcelField}
+              idPrefix="edit-parcel"
             />
-            <div className="grid grid-cols-2 gap-4">
-              <label className="le-label">
-                Packed weight (kg)
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={parcel.weightKg}
-                  onChange={(e) => setParcelField('weightKg', sanitiseParcelInput(e.target.value))}
-                  className="le-input"
-                  placeholder="2.5"
-                />
-              </label>
-              <label className="le-label">
-                <span style={{ color: 'var(--red)', fontWeight: 700 }}>L</span>{' '}
-                Length (cm)
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={parcel.lengthCm}
-                  onChange={(e) => setParcelField('lengthCm', sanitiseParcelInput(e.target.value))}
-                  className="le-input"
-                  placeholder="40"
-                />
-              </label>
-              <label className="le-label">
-                <span style={{ color: 'var(--red)', fontWeight: 700 }}>W</span>{' '}
-                Width (cm)
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={parcel.widthCm}
-                  onChange={(e) => setParcelField('widthCm', sanitiseParcelInput(e.target.value))}
-                  className="le-input"
-                  placeholder="30"
-                />
-              </label>
-              <label className="le-label">
-                <span style={{ color: 'var(--red)', fontWeight: 700 }}>H</span>{' '}
-                Height (cm)
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={parcel.heightCm}
-                  onChange={(e) => setParcelField('heightCm', sanitiseParcelInput(e.target.value))}
-                  className="le-input"
-                  placeholder="10"
-                />
-              </label>
-            </div>
             {editParcelWarnings.length > 0 && (
               <div
                 role="status"

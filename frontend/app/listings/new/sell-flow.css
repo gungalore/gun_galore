@@ -400,6 +400,22 @@ html[data-theme="light"] .sell-flow {
   font-size: 15px !important;
 }
 
+/* The measuring plate paints its own field edges and focus ring on each
+   label, so the inputs inside stay chrome-free at every sell-flow density. */
+.sell-flow .sell-card .ao-parcel-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 .sell-flow .sell-price-input {
   min-height: 62px;
   padding-left: 44px !important;
@@ -1492,7 +1508,8 @@ html[data-theme="light"] .sell-flow {
   }
 
   .sell-flow .sell-card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-  .sell-flow .sell-card .sell-select {
+  .sell-flow .sell-card .sell-select,
+  .sell-flow .sell-card .sell-manual-address select {
     min-height: 44px;
     padding-top: 9px !important;
     padding-bottom: 9px !important;
@@ -1808,6 +1825,14 @@ html[data-theme="light"] .sell-flow {
 
   .sell-manual-address > div {
     display: contents !important;
+  }
+
+  /* space-y-2.5 on the component sets margin-top on the direct input
+     children. In the 4-column desktop grid that pushed street/line 2 down
+     and left building/suburb stretched to a taller row (54px vs 44px).
+     Grid gap owns spacing here so every address control is the same size. */
+  .sell-manual-address > * {
+    margin-top: 0 !important;
   }
 
   .sell-flow .sell-manual-address input,

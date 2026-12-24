@@ -1,0 +1,382 @@
+/* Interactive packed-parcel measuring plate. Scoped with CSS Modules so it
+   works in the sell flow, listing edit and Settings without depending on
+   those pages' form skins. */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 460px;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  container-type: inline-size;
+}
+
+.sketch {
+  position: relative;
+  order: 1;
+  width: 100%;
+  aspect-ratio: 720 / 640;
+  background: color-mix(in srgb, var(--bg-inset) 55%, var(--bg-card));
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Technical sketch strokes ------------------------------------------------ */
+
+.box {
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-width: 4.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.boxFront {
+  fill: color-mix(in srgb, var(--bg-card) 92%, var(--bg-inset));
+}
+
+.boxTop {
+  fill: color-mix(in srgb, var(--bg-card) 82%, var(--bg-inset));
+}
+
+.boxRight {
+  fill: color-mix(in srgb, var(--bg-card) 68%, var(--bg-inset));
+}
+
+.shadow {
+  fill: var(--text-primary);
+  opacity: 0.07;
+}
+
+.extensions {
+  fill: none;
+  stroke: var(--border-visible);
+  stroke-width: 2;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.arrows {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.leader {
+  stroke: var(--red);
+  stroke-width: 2.4;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+
+.arrowHead {
+  fill: var(--red);
+}
+
+.symbols {
+  fill: var(--red);
+  font-family: var(--font-body);
+  font-size: 25px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+/* Fill-in fields placed inside the measuring plate ----------------------- */
+
+.field {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 4px 7px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-hover);
+  border-radius: 12px;
+  background: var(--field-bg);
+  color: var(--text-primary);
+  cursor: text;
+  transition:
+    border-color var(--dur-fast, 140ms) var(--ease-out, ease),
+    background-color var(--dur-fast, 140ms) var(--ease-out, ease);
+}
+
+.field:hover {
+  border-color: var(--border-visible);
+}
+
+.field:focus-within {
+  outline: 2px solid var(--action-primary-bg) !important;
+  outline-offset: 2px !important;
+  border-color: var(--action-primary-bg) !important;
+}
+
+.fieldLength {
+  top: 2.6%;
+  left: 2.2%;
+  width: 32.5%;
+}
+
+.fieldHeight {
+  top: 47.7%;
+  left: 2.2%;
+  width: 32.5%;
+  transform: translateY(-50%);
+}
+
+.fieldWidth {
+  top: 77%;
+  left: 40%;
+  width: 32.5%;
+}
+
+.fieldName {
+  display: block;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 22px;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
+  outline: none !important;
+  box-shadow: none !important;
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+
+.input::-webkit-inner-spin-button,
+.input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.input:focus-visible {
+  outline: none !important;
+}
+
+.input::placeholder {
+  color: var(--field-placeholder) !important;
+  font-weight: 500 !important;
+  opacity: 1 !important;
+}
+
+.unit {
+  flex: 0 0 auto;
+  color: var(--text-tertiary);
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Weight lives outside the sketch in a compact title-block footer. -------- */
+
+.footer {
+  display: flex;
+  order: 2;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 9px 12px;
+  box-sizing: border-box;
+  border-top: 1px dashed var(--border);
+  background: var(--bg-inset);
+}
+
+.weight {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+  cursor: text;
+}
+
+.weightLabel {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.weightBox {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 108px;
+  height: 48px;
+  padding: 0 10px;
+  border: 1.5px solid var(--border-hover);
+  border-radius: 12px;
+  background: var(--field-bg);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color var(--dur-fast, 140ms) var(--ease-out, ease),
+    background-color var(--dur-fast, 140ms) var(--ease-out, ease);
+}
+
+.weight:hover .weightBox {
+  border-color: var(--border-visible);
+}
+
+.weight:focus-within .weightBox {
+  outline: 2px solid var(--action-primary-bg) !important;
+  outline-offset: 2px !important;
+  border-color: var(--action-primary-bg) !important;
+}
+
+.weightInput {
+  text-align: right;
+}
+
+/* Small screens: keep 46px touch targets and give the label room to breathe. */
+@container (max-width: 300px) {
+  .field {
+    height: 46px;
+    padding: 4px 4px;
+    border-radius: 10px;
+  }
+
+  .fieldLength,
+  .fieldHeight {
+    left: 3%;
+    width: 32.5%;
+  }
+
+  .fieldWidth {
+    left: 40%;
+    width: 32.5%;
+  }
+
+  .fieldName {
+    font-size: 10px;
+    letter-spacing: 0.01em;
+  }
+
+  .control {
+    gap: 3px;
+    height: 21px;
+    line-height: 21px;
+  }
+
+  .symbol {
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    font-size: 9px;
+  }
+
+  .unit {
+    font-size: 9.5px;
+  }
+
+  .footer {
+    padding: 8px 9px;
+  }
+
+  .weightLabel {
+    font-size: 10.5px;
+  }
+
+  .weightBox {
+    width: 98px;
+    height: 46px;
+    padding: 0 8px;
+    border-radius: 10px;
+  }
+}
+
+@container (max-width: 275px) {
+  .fieldWidth {
+    top: auto;
+    bottom: 2.2%;
+  }
+}
