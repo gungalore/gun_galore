@@ -55,6 +55,13 @@ import {
   type ClosureBlocker,
 } from '../users/account-closure.service';
 import { toCsv } from '../common/csv.util';
+import {
+  ADMIN_SEARCH_DEFAULT_LIMIT,
+  mergeAdminSearchRows,
+  normalizeAdminSearchLimit,
+  shapeSupportMessage,
+  type SupportMessageSender,
+} from './admin-support.util';
 
 @Injectable()
 export class AdminService {
@@ -1854,134 +1861,328 @@ export class AdminService {
   }
 
   // ---------------------------------------------------------------
-  // Global admin search — typed in the header bar. Searches users
-  // (email/username), listings (title/ref/make+model), transactions
-  // (id/gateway IDs/ref number) in parallel. Returns a small mixed
-  // result set so the type-ahead can render quickly.
+  // Global admin search — powers both the header type-ahead and the full
+  // Support search page. Returns only narrow summary rows; message bodies
+  // (and other dossier-only data) never belong in this response.
+  //
+  // Support looks people up by contact details and finds an order through
+  // any of its child transactions, so the predicates deliberately reach
+  // through seller / buyer / transactions. Those joins are ADMIN-ONLY: the
+  // result rows still carry usernames/reference numbers rather than leaking
+  // seller emails or phones into listing summaries.
+  //
+  // Exact id/reference hits are queried separately from contains hits. That
+  // keeps an exact GG-ORD / listing reference at the top even when a newer
+  // row merely contains the same text, and every group uses `take: limit`.
+  //
+  // ⚠️ THE FULL OR QUERY MUST NOT EXCLUDE EXACT HITS WITH `NOT`. Several
+  // exact predicates test nullable columns (orderReference, gateway IDs,
+  // ...). In SQL's three-valued logic `NOT (nullable_col = q)` is NULL, not
+  // TRUE, so `AND [full OR, NOT exact OR]` silently drops ordinary contact,
+  // name, title and make/model matches. Run both queries and let
+  // mergeAdminSearchRows dedupe the overlap and slice to `take` instead.
   // ---------------------------------------------------------------
-  async globalSearch(query: string) {
+  async globalSearch(
+    query: string,
+    limit: number = ADMIN_SEARCH_DEFAULT_LIMIT,
+  ) {
     const q = (query ?? '').trim();
     if (q.length < 2) {
       return { users: [], listings: [], transactions: [], orders: [] };
     }
+    const take = normalizeAdminSearchLimit(limit);
     const insensitive = { contains: q, mode: 'insensitive' as const };
     const upper = q.toUpperCase();
 
-    const [users, listings, transactions, orders] = await Promise.all([
-      this.prisma.user.findMany({
-        where: {
+    const userOr: Prisma.UserWhereInput[] = [
+      { id: q },
+      { email: insensitive },
+      { username: insensitive },
+      { firstName: insensitive },
+      { lastName: insensitive },
+      { phone: insensitive },
+      // ⚠️ AND THE PEOPLE WHO HAVE LEFT. A closure releases username,
+      // email and phone back into the uniqueness namespaces so the
+      // member can register again — which means the five predicates
+      // above stop matching them the moment they close.
+      //
+      // That is precisely backwards for the one case this whole feature
+      // exists to serve. Operator, 2026-08-22: "if a user commited a
+      // crime or something they cant just vanish by deleting and wiping
+      // evidence." A police or dispute request arrives as a NAME or a
+      // PHONE NUMBER, never as a cuid — so without this the record is
+      // preserved and unfindable, which is the same as not having it.
+      { closure: { closedUsername: insensitive } },
+      { closure: { closedEmail: insensitive } },
+      { closure: { closedPhone: insensitive } },
+      { closure: { closedFirstName: insensitive } },
+      { closure: { closedLastName: insensitive } },
+    ];
+    const userExactOr: Prisma.UserWhereInput[] = [
+      { id: q },
+      { email: { equals: q, mode: 'insensitive' } },
+      { username: { equals: q, mode: 'insensitive' } },
+      { phone: { equals: q, mode: 'insensitive' } },
+    ];
+
+    const listingSellerOr: Prisma.UserWhereInput[] = [
+      { username: insensitive },
+      { email: insensitive },
+      { phone: insensitive },
+      { firstName: insensitive },
+      { lastName: insensitive },
+    ];
+    const listingOr: Prisma.ListingWhereInput[] = [
+      { title: insensitive },
+      { referenceNumber: { equals: upper } },
+      { make: insensitive },
+      { model: insensitive },
+      { id: q }, // exact ID match
+      { seller: { OR: listingSellerOr } },
+    ];
+    const listingExactOr: Prisma.ListingWhereInput[] = [
+      { id: q },
+      { referenceNumber: { equals: upper } },
+    ];
+
+    const transactionOr: Prisma.TransactionWhereInput[] = [
+      { id: q },
+      { orderReference: insensitive },
+      { gatewayCheckoutId: q },
+      { gatewayPaymentId: q },
+      { gatewayMerchantRef: q },
+      { gatewayPayoutId: q },
+      { trackingReference: insensitive },
+      {
+        buyer: {
           OR: [
-            { email: insensitive },
             { username: insensitive },
+            { email: insensitive },
             { firstName: insensitive },
             { lastName: insensitive },
-            { phone: insensitive },
-            // ⚠️ AND THE PEOPLE WHO HAVE LEFT. A closure releases username,
-            // email and phone back into the uniqueness namespaces so the
-            // member can register again — which means the five predicates
-            // above stop matching them the moment they close.
-            //
-            // That is precisely backwards for the one case this whole feature
-            // exists to serve. Operator, 2026-08-22: "if a user commited a
-            // crime or something they cant just vanish by deleting and wiping
-            // evidence." A police or dispute request arrives as a NAME or a
-            // PHONE NUMBER, never as a cuid — so without this the record is
-            // preserved and unfindable, which is the same as not having it.
-            { closure: { closedUsername: insensitive } },
-            { closure: { closedEmail: insensitive } },
-            { closure: { closedPhone: insensitive } },
-            { closure: { closedFirstName: insensitive } },
-            { closure: { closedLastName: insensitive } },
           ],
         },
-        take: 8,
-        select: {
-          id: true,
-          username: true,
-          email: true,
-          sellerTier: true,
-          isBanned: true,
-          accountClosedAt: true,
-          // So the result can say WHO this was, rather than showing an admin a
-          // row called closed+cmsq…@accounts.invalid and leaving them to guess.
-          closure: {
-            select: {
-              closedUsername: true,
-              closedEmail: true,
-              closedFirstName: true,
-              closedLastName: true,
-              closedAt: true,
-            },
-          },
+      },
+      {
+        seller: {
+          OR: [{ username: insensitive }, { email: insensitive }],
         },
-      }),
-      this.prisma.listing.findMany({
-        where: {
+      },
+      {
+        listing: {
           OR: [
             { title: insensitive },
             { referenceNumber: { equals: upper } },
-            { make: insensitive },
-            { model: insensitive },
-            { id: q }, // exact ID match
           ],
         },
-        take: 8,
-        select: {
-          id: true,
-          referenceNumber: true,
-          title: true,
-          status: true,
-          listingType: true,
-          price: true,
-          seller: { select: { username: true } },
+      },
+    ];
+    const transactionExactOr: Prisma.TransactionWhereInput[] = [
+      { id: q },
+      { orderReference: { equals: q, mode: 'insensitive' } },
+      { gatewayCheckoutId: q },
+      { gatewayPaymentId: q },
+      { gatewayMerchantRef: q },
+      { gatewayPayoutId: q },
+      { trackingReference: { equals: q, mode: 'insensitive' } },
+      { listing: { referenceNumber: { equals: upper } } },
+    ];
+
+    const orderOr: Prisma.OrderWhereInput[] = [
+      { id: q },
+      { orderReference: insensitive },
+      { gatewayCheckoutId: q },
+      { gatewayPaymentId: q },
+      { gatewayMerchantRef: q },
+      {
+        buyer: {
+          OR: [
+            { username: insensitive },
+            { email: insensitive },
+            { phone: insensitive },
+            { firstName: insensitive },
+            { lastName: insensitive },
+          ],
         },
+      },
+      // FLOW-F3 (H11) — the buyer-quoted GG-ORD reference lives on the
+      // Order, not the child transactions. Reach the order from anything
+      // a support operator can see on a child transaction too.
+      {
+        transactions: {
+          some: {
+            OR: [
+              { id: q },
+              { orderReference: insensitive },
+              { trackingReference: insensitive },
+              { gatewayCheckoutId: q },
+              { gatewayPaymentId: q },
+              { gatewayMerchantRef: q },
+              { gatewayPayoutId: q },
+              {
+                listing: {
+                  OR: [
+                    { title: insensitive },
+                    { referenceNumber: { equals: upper } },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      },
+    ];
+    const orderExactOr: Prisma.OrderWhereInput[] = [
+      { id: q },
+      { orderReference: { equals: q, mode: 'insensitive' } },
+      { gatewayCheckoutId: q },
+      { gatewayPaymentId: q },
+      { gatewayMerchantRef: q },
+    ];
+
+    const userSelect = {
+      id: true,
+      username: true,
+      email: true,
+      sellerTier: true,
+      isBanned: true,
+      accountClosedAt: true,
+      // So the result can say WHO this was, rather than showing an admin a
+      // row called closed+cmsq…@accounts.invalid and leaving them to guess.
+      closure: {
+        select: {
+          closedUsername: true,
+          closedEmail: true,
+          closedFirstName: true,
+          closedLastName: true,
+          closedAt: true,
+        },
+      },
+    } satisfies Prisma.UserSelect;
+    const listingSelect = {
+      id: true,
+      referenceNumber: true,
+      title: true,
+      status: true,
+      listingType: true,
+      price: true,
+      createdAt: true,
+      seller: { select: { id: true, username: true } },
+      images: {
+        // Primary first, then gallery order; the card gets one stable thumb.
+        orderBy: [
+          { isPrimary: 'desc' as const },
+          { order: 'asc' as const },
+          { createdAt: 'asc' as const },
+          { id: 'asc' as const },
+        ],
+        take: 1,
+        select: { id: true, url: true, isPrimary: true, order: true },
+      },
+    } satisfies Prisma.ListingSelect;
+    const transactionSelect = {
+      id: true,
+      paymentStatus: true,
+      buyerTotal: true,
+      createdAt: true,
+      listing: {
+        select: { id: true, title: true, referenceNumber: true },
+      },
+      buyer: { select: { id: true, username: true } },
+      seller: { select: { id: true, username: true } },
+    } satisfies Prisma.TransactionSelect;
+    const orderSelect = {
+      id: true,
+      orderReference: true,
+      status: true,
+      buyerTotal: true,
+      paidAt: true,
+      paymentMethod: true,
+      createdAt: true,
+      buyer: { select: { id: true, username: true } },
+      _count: { select: { transactions: true, lineItems: true } },
+    } satisfies Prisma.OrderSelect;
+
+    const orderBy = [{ createdAt: 'desc' as const }, { id: 'asc' as const }];
+    const [
+      usersExact,
+      usersRest,
+      listingsExact,
+      listingsRest,
+      transactionsExact,
+      transactionsRest,
+      ordersExact,
+      ordersRest,
+    ] = await Promise.all([
+      this.prisma.user.findMany({
+        where: { OR: userExactOr },
+        orderBy,
+        take,
+        select: userSelect,
+      }),
+      this.prisma.user.findMany({
+        // Full OR only — no NOT-exact (see the three-valued-logic warning
+        // above). This may overlap the exact query; merge dedupes.
+        where: { OR: userOr },
+        orderBy,
+        take,
+        select: userSelect,
+      }),
+      this.prisma.listing.findMany({
+        where: { OR: listingExactOr },
+        orderBy,
+        take,
+        select: listingSelect,
+      }),
+      this.prisma.listing.findMany({
+        where: { OR: listingOr },
+        orderBy,
+        take,
+        select: listingSelect,
       }),
       this.prisma.transaction.findMany({
-        where: {
-          OR: [
-            { id: q },
-            { orderReference: insensitive },
-            { gatewayCheckoutId: q },
-            { gatewayPaymentId: q },
-            { gatewayPayoutId: q },
-            { trackingReference: insensitive },
-          ],
-        },
-        take: 8,
-        select: {
-          id: true,
-          paymentStatus: true,
-          buyerTotal: true,
-          createdAt: true,
-          listing: { select: { title: true, referenceNumber: true } },
-        },
+        where: { OR: transactionExactOr },
+        orderBy,
+        take,
+        select: transactionSelect,
       }),
-      // FLOW-F3 (H11) — the buyer-quoted GG-ORD reference lives on the
-      // Order, not the child transactions. Match it so an operator can
-      // paste the single EFT memo and land on the parcel.
+      this.prisma.transaction.findMany({
+        where: { OR: transactionOr },
+        orderBy,
+        take,
+        select: transactionSelect,
+      }),
       this.prisma.order.findMany({
-        where: {
-          OR: [
-            { id: q },
-            { orderReference: insensitive },
-            { gatewayCheckoutId: q },
-            { gatewayPaymentId: q },
-          ],
-        },
-        take: 8,
-        select: {
-          id: true,
-          orderReference: true,
-          status: true,
-          buyerTotal: true,
-          createdAt: true,
-          buyer: { select: { username: true } },
-          _count: { select: { transactions: true } },
-        },
+        where: { OR: orderExactOr },
+        orderBy,
+        take,
+        select: orderSelect,
+      }),
+      this.prisma.order.findMany({
+        where: { OR: orderOr },
+        orderBy,
+        take,
+        select: orderSelect,
       }),
     ]);
 
-    return { users, listings, transactions, orders };
+    return {
+      users: mergeAdminSearchRows(usersExact, usersRest, take),
+      listings: mergeAdminSearchRows(
+        listingsExact,
+        listingsRest,
+        take,
+      ).map(({ images, ...listing }) => {
+        const thumbnailUrl = images[0]?.url ?? null;
+        return { ...listing, thumbnailUrl, primaryImageUrl: thumbnailUrl };
+      }),
+      transactions: mergeAdminSearchRows(
+        transactionsExact,
+        transactionsRest,
+        take,
+      ),
+      orders: mergeAdminSearchRows(ordersExact, ordersRest, take),
+    };
   }
 
   // ---------------------------------------------------------------
@@ -2106,12 +2307,26 @@ export class AdminService {
   }
 
   // ---------------------------------------------------------------
-  // Listing dossier — full admin view of one listing.
-  // Powers /admin/listings/[id]. Includes Claude moderation details,
-  // every offer + bid + watcher + transaction, audit trail of admin
-  // actions on this listing.
+  // Listing dossier — the complete read-only Admin Support report for one
+  // listing. Every retained row is returned (no take caps): moderation data,
+  // private inquiries with their FAQ state and raw moderated originals,
+  // legacy questions, offers, bids, watchers, transactions + grouped message
+  // threads, complaints/evidence and the audit trail.
+  //
+  // ADMIN-ONLY: `inquiries[].messages[].originalContent` is pre-moderation
+  // text (contact details etc.) and must never be copied into a public DTO.
+  // FAQ state is attached per thread as `inquiries[].faq` rather than as a
+  // second root list; it is null until a public FAQ has been derived.
   // ---------------------------------------------------------------
   async getListingDossier(listingId: string) {
+    const inquiryPartySelect = {
+      id: true,
+      username: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+    } satisfies Prisma.UserSelect;
+
     const listing = await this.prisma.listing.findUnique({
       where: { id: listingId },
       include: {
@@ -2119,45 +2334,126 @@ export class AdminService {
           select: {
             id: true,
             username: true,
+            firstName: true,
+            lastName: true,
             email: true,
+            phone: true,
             sellerTier: true,
             kycStatus: true,
             trustScore: true,
+            isBanned: true,
+            bannedAt: true,
+            accountClosedAt: true,
+            sellingBannedAt: true,
+            // For a closed account the live identity columns are released;
+            // the closure snapshot is the only way Support can still tell
+            // who this seller was (same admin-only record as people search).
+            closure: {
+              select: {
+                closedUsername: true,
+                closedEmail: true,
+                closedPhone: true,
+                closedFirstName: true,
+                closedLastName: true,
+                closedAt: true,
+                closedBy: true,
+              },
+            },
           },
         },
         category: { select: { id: true, name: true, isFirearm: true } },
         images: {
-          orderBy: { order: 'asc' },
-          select: { id: true, url: true, order: true, isPrimary: true },
+          // Show the cover first, then the seller's saved gallery order.
+          orderBy: [
+            { isPrimary: 'desc' },
+            { order: 'asc' },
+            { createdAt: 'asc' },
+            { id: 'asc' },
+          ],
+          select: {
+            id: true,
+            url: true,
+            publicId: true,
+            order: true,
+            isPrimary: true,
+            createdAt: true,
+          },
+        },
+        video: {
+          select: {
+            id: true,
+            url: true,
+            publicId: true,
+            thumbnailUrl: true,
+            durationSeconds: true,
+            width: true,
+            height: true,
+            audioEnabled: true,
+            isHero: true,
+            status: true,
+            moderationReasons: true,
+            reviewedAt: true,
+            reviewedById: true,
+            createdAt: true,
+          },
         },
         // adminReviewedById is a free FK string — no relation defined
         // in the schema, so we just expose the ID. If we ever need the
         // reviewer's email, we'd add a relation in a separate change.
-        _count: { select: { offers: true, bids: true, watchers: true } },
+        _count: {
+          select: {
+            offers: true,
+            bids: true,
+            watchers: true,
+            wishlistedBy: true,
+            inquiries: true,
+            questions: true,
+            faqEntries: true,
+            transactions: true,
+          },
+        },
       },
     });
     if (!listing) throw new NotFoundException('Listing not found');
 
-    const [offers, bids, watchers, transactions, auditEvents, questions] = await Promise.all([
+    const [
+      offers,
+      bids,
+      watchers,
+      transactions,
+      auditEvents,
+      questions,
+      inquiries,
+      complaints,
+      transactionMessages,
+    ] = await Promise.all([
       this.prisma.offer.findMany({
         where: { listingId },
-        orderBy: { createdAt: 'desc' },
-        take: 50,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         select: {
           id: true,
           offerAmount: true,
           counterAmount: true,
+          quantity: true,
           buyerNote: true,
           sellerNote: true,
           status: true,
+          attemptCount: true,
+          metAutoAccept: true,
+          rejectReason: true,
+          rejectNote: true,
+          expiresAt: true,
+          transactionId: true,
+          sellerRemindedAt: true,
+          buyerPayRemindedAt: true,
           createdAt: true,
+          updatedAt: true,
           buyer: { select: { id: true, username: true } },
         },
       }),
       this.prisma.bid.findMany({
         where: { listingId },
-        orderBy: { createdAt: 'desc' },
-        take: 50,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         select: {
           id: true,
           amount: true,
@@ -2177,8 +2473,7 @@ export class AdminService {
       // here so the dossier shape is stable if/when the feature lands.
       this.prisma.auctionWatch.findMany({
         where: { listingId },
-        orderBy: { createdAt: 'desc' },
-        take: 50,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         select: {
           id: true,
           createdAt: true,
@@ -2187,25 +2482,51 @@ export class AdminService {
       }),
       this.prisma.transaction.findMany({
         where: { listingId },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         select: {
           id: true,
+          orderId: true,
+          orderReference: true,
           paymentStatus: true,
+          paymentProvider: true,
+          feeModel: true,
+          quantity: true,
+          listingPrice: true,
+          commissionZar: true,
+          processingFee: true,
+          shippingCost: true,
+          shippingHandlingCents: true,
           shippingStatus: true,
+          shippingMethod: true,
+          trackingReference: true,
           buyerTotal: true,
           sellerPayout: true,
+          refundedAmount: true,
           createdAt: true,
           paidAt: true,
+          acceptedAt: true,
           releasedAt: true,
           dispatchedAt: true,
           deliveredAt: true,
+          cancelledByBuyerAt: true,
           buyer: { select: { id: true, username: true } },
+          seller: { select: { id: true, username: true } },
+          order: {
+            select: {
+              id: true,
+              orderReference: true,
+              status: true,
+              paymentMethod: true,
+              buyerTotal: true,
+              paidAt: true,
+              createdAt: true,
+            },
+          },
         },
       }),
       this.prisma.adminAuditEvent.findMany({
         where: { resourceType: 'Listing', resourceId: listingId },
-        orderBy: { createdAt: 'desc' },
-        take: 50,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         select: {
           id: true,
           action: true,
@@ -2218,21 +2539,197 @@ export class AdminService {
       }),
       this.prisma.listingQuestion.findMany({
         where: { listingId },
-        orderBy: { createdAt: 'desc' },
-        take: 50,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         select: {
           id: true,
+          askerId: true,
           question: true,
           answer: true,
+          answeredByUserId: true,
+          answeredAt: true,
+          autoAnsweredFromQuestionId: true,
+          invalidatedAt: true,
           status: true,
           questionDecision: true,
           questionReason: true,
           reportedCount: true,
+          isPublic: true,
           createdAt: true,
-          asker: { select: { username: true } },
+          updatedAt: true,
+          asker: { select: { id: true, username: true } },
+          answeredByUser: { select: { id: true, username: true } },
+        },
+      }),
+      this.prisma.listingInquiry.findMany({
+        where: { listingId },
+        orderBy: [{ lastMessageAt: 'desc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          listingId: true,
+          buyerId: true,
+          sellerId: true,
+          buyer: { select: inquiryPartySelect },
+          seller: { select: inquiryPartySelect },
+          createdAt: true,
+          updatedAt: true,
+          lastMessageAt: true,
+          sellerFirstReplyAt: true,
+          faq: {
+            select: {
+              id: true,
+              question: true,
+              answer: true,
+              hiddenAt: true,
+              generatedAt: true,
+              updatedAt: true,
+            },
+          },
+          messages: {
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+            select: {
+              id: true,
+              senderId: true,
+              sender: { select: { id: true, username: true } },
+              content: true,
+              // ADMIN-ONLY raw pre-moderation copy.
+              originalContent: true,
+              wasModerated: true,
+              readAt: true,
+              createdAt: true,
+              media: {
+                orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+                select: {
+                  id: true,
+                  kind: true,
+                  url: true,
+                  publicId: true,
+                  thumbnailUrl: true,
+                  durationSeconds: true,
+                  width: true,
+                  height: true,
+                  createdAt: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.complaint.findMany({
+        // Only cases attached to this listing's transactions are part of its
+        // report. Evidence media is admin-visible only and stays on the case.
+        where: { transaction: { listingId } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          referenceNumber: true,
+          category: true,
+          subject: true,
+          body: true,
+          status: true,
+          outcome: true,
+          drovePayoutHold: true,
+          role: true,
+          createdAt: true,
+          updatedAt: true,
+          resolvedAt: true,
+          transactionId: true,
+          user: { select: { id: true, username: true } },
+          photos: {
+            orderBy: [
+              { order: 'asc' },
+              { createdAt: 'asc' },
+              { id: 'asc' },
+            ],
+            select: {
+              id: true,
+              url: true,
+              mediaType: true,
+              thumbnailUrl: true,
+              durationSeconds: true,
+              order: true,
+              createdAt: true,
+            },
+          },
+        },
+      }),
+      this.prisma.message.findMany({
+        // One batched read for every transaction on the listing, grouped in
+        // memory below. No per-transaction queries and no message cap.
+        where: { transaction: { listingId } },
+        orderBy: [
+          { transactionId: 'asc' },
+          { createdAt: 'asc' },
+          { id: 'asc' },
+        ],
+        select: {
+          id: true,
+          transactionId: true,
+          senderId: true,
+          content: true,
+          originalContent: true,
+          wasModerated: true,
+          readAt: true,
+          createdAt: true,
         },
       }),
     ]);
+
+    // Message.senderId has no Prisma relation. The transaction's buyer and
+    // seller are the normal senders; resolve any legacy/other sender ids in
+    // one batch rather than per message.
+    const supportSenders = new Map<string, SupportMessageSender>();
+    for (const tx of transactions) {
+      supportSenders.set(tx.buyer.id, {
+        id: tx.buyer.id,
+        username: tx.buyer.username,
+      });
+      supportSenders.set(tx.seller.id, {
+        id: tx.seller.id,
+        username: tx.seller.username,
+      });
+    }
+    const missingSenderIds = [
+      ...new Set(
+        transactionMessages
+          .map((message) => message.senderId)
+          .filter((senderId) => !supportSenders.has(senderId)),
+      ),
+    ];
+    if (missingSenderIds.length > 0) {
+      const missingSenders = await this.prisma.user.findMany({
+        where: { id: { in: missingSenderIds } },
+        select: { id: true, username: true },
+      });
+      for (const sender of missingSenders) {
+        supportSenders.set(sender.id, {
+          id: sender.id,
+          username: sender.username,
+        });
+      }
+    }
+
+    const messagesByTransaction = new Map<
+      string,
+      typeof transactionMessages
+    >();
+    for (const message of transactionMessages) {
+      const bucket = messagesByTransaction.get(message.transactionId);
+      if (bucket) bucket.push(message);
+      else messagesByTransaction.set(message.transactionId, [message]);
+    }
+
+    // Include every transaction (even with an empty message list) so the
+    // Support report can render its "no messages" state without guessing.
+    const transactionThreads = transactions.map((tx) => ({
+      transactionId: tx.id,
+      orderId: tx.orderId,
+      orderReference: tx.order?.orderReference ?? tx.orderReference ?? null,
+      buyer: { id: tx.buyer.id, username: tx.buyer.username },
+      seller: { id: tx.seller.id, username: tx.seller.username },
+      messages: (messagesByTransaction.get(tx.id) ?? []).map((message) =>
+        shapeSupportMessage(message, supportSenders),
+      ),
+    }));
 
     return {
       listing,
@@ -2242,13 +2739,20 @@ export class AdminService {
       transactions,
       auditEvents,
       questions,
+      // Per-thread `faq` is the derived public Q&A state for that inquiry.
+      inquiries,
+      transactionThreads,
+      complaints,
+      // Convenience alias for the real wishlist relation count on `_count`.
+      wishlistCount: listing._count.wishlistedBy,
     };
   }
 
   // ---------------------------------------------------------------
   // Transaction dossier — everything about one transaction. Powers
   // /admin/transactions/[id]. Pulls parties, listing, payment data,
-  // shipping events, audit, rating.
+  // shipping events, audit, rating, complaints and the full buyer/seller
+  // message thread.
   // ---------------------------------------------------------------
   async getTransactionDossier(txId: string) {
     const tx = await this.prisma.transaction.findUnique({
@@ -2263,9 +2767,17 @@ export class AdminService {
             listingType: true,
             isFirearm: true,
             images: {
-              where: { isPrimary: true },
+              // Primary cover first, falling back to the first gallery image
+              // when no row is flagged primary. Keeps the existing `.images[0].url`
+              // contract while giving the report a usable thumbnail.
+              orderBy: [
+                { isPrimary: 'desc' },
+                { order: 'asc' },
+                { createdAt: 'asc' },
+                { id: 'asc' },
+              ],
               take: 1,
-              select: { url: true },
+              select: { id: true, url: true, isPrimary: true, order: true },
             },
           },
         },
@@ -2338,9 +2850,18 @@ export class AdminService {
             id: true,
             orderReference: true,
             status: true,
+            paymentMethod: true,
+            paymentProvider: true,
+            gatewayCheckoutId: true,
+            gatewayPaymentId: true,
+            gatewayMerchantRef: true,
+            gatewayResultCode: true,
+            paymentAttemptExpiresAt: true,
+            cancelledAt: true,
             paidAt: true,
             buyerTotal: true,
             createdAt: true,
+            updatedAt: true,
             _count: { select: { lineItems: true } },
             transactions: {
               select: {
@@ -2365,55 +2886,107 @@ export class AdminService {
             createdAt: true,
           },
         },
-        // `messages` include intentionally dropped — buyer/seller
-        // chat was never built. The Prisma Message model is kept
-        // dormant for any legacy rows, but querying + rendering them
-        // in the dossier was misleading screen real estate.
+        // Buyer/seller messaging IS live (MessagesService). The thread is
+        // loaded separately below because Message.senderId has no Prisma
+        // relation; `originalContent` is ADMIN-ONLY pre-moderation text.
       },
     });
     if (!tx) throw new NotFoundException('Transaction not found');
 
-    const auditEvents = await this.prisma.adminAuditEvent.findMany({
-      where: { resourceType: 'Transaction', resourceId: txId },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        action: true,
-        oldValue: true,
-        newValue: true,
-        reason: true,
-        createdAt: true,
-        adminUser: { select: { email: true } },
-      },
-    });
-
-    // Complaints driving this order. A complaint can flip the order to
-    // DISPUTED, and THIS page is where the admin holds the release/refund
-    // buttons — but the case itself lived only on /admin/complaints, so the
-    // adjudicator had to eyeball-match the case in another tab and decide
-    // without the evidence photos in front of them. Ship the whole case here.
-    const complaints = await this.prisma.complaint.findMany({
-      where: { transactionId: txId },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        referenceNumber: true,
-        category: true,
-        subject: true,
-        body: true,
-        status: true,
-        outcome: true,
-        drovePayoutHold: true,
-        createdAt: true,
-        resolvedAt: true,
-        user: { select: { id: true, username: true } },
-        photos: {
-          select: { id: true, url: true, mediaType: true, thumbnailUrl: true, durationSeconds: true },
+    const [auditEvents, complaints, messageRows] = await Promise.all([
+      this.prisma.adminAuditEvent.findMany({
+        where: { resourceType: 'Transaction', resourceId: txId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          action: true,
+          oldValue: true,
+          newValue: true,
+          reason: true,
+          createdAt: true,
+          adminUser: { select: { email: true } },
         },
-      },
-    });
+      }),
+      // Complaints driving this order. A complaint can flip the order to
+      // DISPUTED, and THIS page is where the admin holds the release/refund
+      // buttons — but the case itself lived only on /admin/complaints, so the
+      // adjudicator had to eyeball-match the case in another tab and decide
+      // without the evidence photos in front of them. Ship the whole case here.
+      this.prisma.complaint.findMany({
+        where: { transactionId: txId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          referenceNumber: true,
+          category: true,
+          subject: true,
+          body: true,
+          status: true,
+          outcome: true,
+          drovePayoutHold: true,
+          createdAt: true,
+          resolvedAt: true,
+          user: { select: { id: true, username: true } },
+          photos: {
+            select: {
+              id: true,
+              url: true,
+              mediaType: true,
+              thumbnailUrl: true,
+              durationSeconds: true,
+            },
+          },
+        },
+      }),
+      // Every message on this transaction, oldest first. No limit: this is
+      // the Admin Support evidence view and must show the whole thread.
+      this.prisma.message.findMany({
+        where: { transactionId: txId },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          senderId: true,
+          content: true,
+          originalContent: true,
+          wasModerated: true,
+          readAt: true,
+          createdAt: true,
+        },
+      }),
+    ]);
 
-    return { transaction: tx, auditEvents, complaints };
+    // Message has no sender relation. Only the transaction's buyer/seller
+    // can send through MessagesService; resolve any unexpected legacy sender
+    // id in one batched lookup so the report still names it.
+    const supportSenders = new Map<string, SupportMessageSender>([
+      [tx.buyer.id, { id: tx.buyer.id, username: tx.buyer.username }],
+      [tx.seller.id, { id: tx.seller.id, username: tx.seller.username }],
+    ]);
+    const missingSenderIds = [
+      ...new Set(
+        messageRows
+          .map((message) => message.senderId)
+          .filter((senderId) => !supportSenders.has(senderId)),
+      ),
+    ];
+    if (missingSenderIds.length > 0) {
+      const missingSenders = await this.prisma.user.findMany({
+        where: { id: { in: missingSenderIds } },
+        select: { id: true, username: true },
+      });
+      for (const sender of missingSenders) {
+        supportSenders.set(sender.id, {
+          id: sender.id,
+          username: sender.username,
+        });
+      }
+    }
+
+    const messages = messageRows.map((message) =>
+      shapeSupportMessage(message, supportSenders),
+    );
+
+    return { transaction: tx, messages, auditEvents, complaints };
   }
 
   // ---------------------------------------------------------------
@@ -2456,6 +3029,13 @@ export class AdminService {
         orderReference: true,
         status: true,
         paymentMethod: true,
+        paymentProvider: true,
+        gatewayCheckoutId: true,
+        gatewayPaymentId: true,
+        gatewayMerchantRef: true,
+        gatewayResultCode: true,
+        paymentAttemptExpiresAt: true,
+        cancelledAt: true,
         itemsSubtotal: true,
         shippingSubtotal: true,
         handlingSubtotal: true,
@@ -2464,23 +3044,84 @@ export class AdminService {
         manualPayByAt: true,
         manualDetectedAt: true,
         manualCancelledAt: true,
+        manualWarn12hAt: true,
+        manualWarn1hAt: true,
         paidAt: true,
         createdAt: true,
         updatedAt: true,
         buyer: {
           select: { id: true, username: true, email: true, phone: true },
         },
-        transactions: {
-          orderBy: { createdAt: 'asc' },
+        lineItems: {
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           select: {
             id: true,
+            orderId: true,
+            listingId: true,
+            sellerId: true,
+            transactionId: true,
+            quantity: true,
+            unitPrice: true,
+            lineSubtotal: true,
+            createdAt: true,
+            listing: {
+              select: {
+                id: true,
+                title: true,
+                referenceNumber: true,
+                images: {
+                  // One compact cover: primary first, then gallery order.
+                  orderBy: [
+                    { isPrimary: 'desc' },
+                    { order: 'asc' },
+                    { createdAt: 'asc' },
+                    { id: 'asc' },
+                  ],
+                  take: 1,
+                  select: {
+                    id: true,
+                    url: true,
+                    isPrimary: true,
+                    order: true,
+                  },
+                },
+              },
+            },
+            transaction: {
+              select: { id: true, paymentStatus: true },
+            },
+          },
+        },
+        transactions: {
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          select: {
+            id: true,
+            orderId: true,
             paymentStatus: true,
+            paymentProvider: true,
+            feeModel: true,
+            quantity: true,
+            listingPrice: true,
+            commissionZar: true,
+            processingFee: true,
+            shippingCost: true,
+            shippingHandlingCents: true,
             shippingMethod: true,
             shippingStatus: true,
             shipsWithId: true,
+            trackingReference: true,
             buyerTotal: true,
             sellerPayout: true,
             refundedAmount: true,
+            gatewayCheckoutId: true,
+            gatewayPaymentId: true,
+            gatewayMerchantRef: true,
+            createdAt: true,
+            paidAt: true,
+            acceptedAt: true,
+            releasedAt: true,
+            dispatchedAt: true,
+            deliveredAt: true,
             listing: {
               select: { id: true, title: true, referenceNumber: true },
             },
@@ -2490,7 +3131,47 @@ export class AdminService {
       },
     });
     if (!order) throw new NotFoundException('Order not found');
-    return { order };
+
+    // OrderLineItem.sellerId is a denormalized FK with no Prisma relation.
+    // Resolve every line seller in ONE batch so each line still carries the
+    // required `seller: { id, username }` without an N+1 query.
+    const sellerIds = [
+      ...new Set(order.lineItems.map((item) => item.sellerId)),
+    ];
+    const sellers =
+      sellerIds.length > 0
+        ? await this.prisma.user.findMany({
+            where: { id: { in: sellerIds } },
+            select: { id: true, username: true },
+          })
+        : [];
+    const sellerById = new Map(
+      sellers.map((seller) => [seller.id, seller]),
+    );
+
+    const lineItems = order.lineItems.map(({ listing, ...item }) => {
+      const primaryImage = listing.images[0] ?? null;
+      return {
+        ...item,
+        listing: {
+          id: listing.id,
+          title: listing.title,
+          referenceNumber: listing.referenceNumber,
+          // Both a ready-to-render cover scalar and the one-row images array
+          // keep this shape consistent with the other admin reports.
+          thumbnailUrl: primaryImage?.url ?? null,
+          images: listing.images,
+        },
+        // Keep the `{ id, username }` shape even if the user row vanished;
+        // normally the batched lookup resolves the username.
+        seller: sellerById.get(item.sellerId) ?? {
+          id: item.sellerId,
+          username: null,
+        },
+      };
+    });
+
+    return { order: { ...order, lineItems } };
   }
 
   // ---------------------------------------------------------------

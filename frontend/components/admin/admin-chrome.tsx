@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   ActionRow,
   EmptyState,
@@ -12,12 +12,23 @@ import {
   type AdminIconName,
 } from '@/components/admin/admin-ui';
 import { useAdminSession } from '@/components/admin/admin-session';
+import {
+  SUPPORT_SEARCH_MIN_CHARS,
+  humanizeStatus,
+  isSupportSearchPath,
+  listingReportHref,
+  memberEmail,
+  memberHandle,
+  orderReportHref,
+  personReportHref,
+  supportSearchHref,
+  transactionReportHref,
+  useAdminSearch,
+} from '@/components/admin/support-search';
 import { useAdminPoll } from '@/lib/use-admin-poll';
 import {
   adminFetch,
-  adminSearch,
   formatRand,
-  type AdminSearchResults,
   type AlertCount,
   type AttentionQueue,
 } from '@/lib/admin-api';
@@ -33,6 +44,9 @@ const TABS: Array<{
   { href: '/admin/people', label: 'People', icon: 'users', badge: 'people' },
   { href: '/admin/operate', label: 'Operate', icon: 'layers', badge: 'operate' },
   { href: '/admin/insights', label: 'Insights', icon: 'chart' },
+  // Also owns the highlight on the record reports it links to — see the
+  // `active` check below. No badge: Support is a lookup, not a to-do count.
+  { href: '/admin/support', label: 'Support', icon: 'search' },
 ];
 
 export function AdminTabBar() {
@@ -99,10 +113,20 @@ export function AdminTabBar() {
   }
 
   return (
-    <nav className="adm-tabbar" aria-label="Admin sections">
+    <nav
+      className="adm-tabbar"
+      aria-label="Admin sections"
+      /* admin.css sizes the bar for five tabs; a sixth would wrap onto a
+         second row under the fixed 66px bar. Match the columns to TABS here
+         instead of editing the shared stylesheet. */
+      style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}
+    >
       {TABS.map((tab) => {
         const active =
-          pathname === tab.href || pathname?.startsWith(`${tab.href}/`) === true;
+          tab.href === '/admin/support'
+            ? isSupportSearchPath(pathname)
+            : pathname === tab.href ||
+              pathname?.startsWith(`${tab.href}/`) === true;
         const badge = badgeFor(tab);
         return (
           <Link
@@ -117,7 +141,10 @@ export function AdminTabBar() {
               <span className="adm-tab-badge">{badge > 99 ? '99+' : badge}</span>
             ) : null}
             <Icon name={tab.icon} />
-            <span>{tab.label}</span>
+            {/* At 320px six labels need ~1px less than the 9.5px default. */}
+            <span style={{ fontSize: 'clamp(8.5px, 2.7vw, 9.5px)' }}>
+              {tab.label}
+            </span>
           </Link>
         );
       })}
@@ -130,6 +157,21 @@ export function AdminHeader() {
   const [clock, setClock] = useState('--:--');
   const [countdown, setCountdown] = useState(15);
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
+  const searchWasOpen = useRef(false);
+
+  // Return focus to the trigger when the lookup closes (Escape or the close
+  // button) so a keyboard user is not dropped at the top of the document.
+  useEffect(() => {
+    if (searchOpen) {
+      searchWasOpen.current = true;
+      return;
+    }
+    if (searchWasOpen.current) {
+      searchWasOpen.current = false;
+      searchButtonRef.current?.focus();
+    }
+  }, [searchOpen]);
 
   useEffect(() => {
     function update() {
@@ -169,11 +211,14 @@ export function AdminHeader() {
       </div>
       <div className="adm-header-actions">
         <button
+          ref={searchButtonRef}
           type="button"
           className="adm-btn"
           data-tone="ghost"
           style={{ padding: 9, minWidth: 40 }}
-          aria-label="Search members, listings and orders"
+          aria-label="Search members, listings, orders, transactions and people"
+          aria-haspopup="dialog"
+          aria-expanded={searchOpen}
           title="Search"
           onClick={() => setSearchOpen(true)}
         >
@@ -207,15 +252,26 @@ export function AdminHeader() {
  * Global lookup — a username, an email, a listing title, a GG-ORD or a gateway
  * reference, from any board.
  *
- * ⚠️ ONLY MEMBERS HAVE A DETAIL ROUTE IN THIS DESK. Listings, transactions and
- * orders are listed with the identifiers an operator needs to work them, but
- * deliberately not turned into links to a page that does not exist.
+ * The overlay is the quick first slice (8 per group). Every row opens its real
+ * report — `/admin/orders/:id`, `/admin/listings/:id`,
+ * `/admin/transactions/:id` or the existing `/admin/people/:id` — and the
+ * footer hands the same query to the Support hub for the wider lookup.
+ *
+ * ⚠️ THESE ARE PLAIN ANCHORS, ON PURPOSE. The Support hub reads `?q=` once on
+ * mount; a client-side transition to the same route with a new query would
+ * not remount it. A normal navigation (as these rows always used) re-runs the
+ * lookup, including "View all results" when opened from `/admin/support`.
  */
-function AdminSearchOverlay({ onClose }: { onClose: () => void }) {
+export function AdminSearchOverlay({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<AdminSearchResults | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const trimmed = query.trim();
+  const ready = trimmed.length >= SUPPORT_SEARCH_MIN_CHARS;
+  const { results, error, searched } = useAdminSearch(query, { delayMs: 280 });
+  // Results/errors from the previous query are stale the moment the input
+  // changes — the hook drops them, and this guard keeps the last render honest.
+  const current = results && searched === trimmed ? results : null;
+  const showError = Boolean(error) && searched === trimmed;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -225,95 +281,113 @@ function AdminSearchOverlay({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) {
-      setResults(null);
-      setError(null);
-      return;
+  /** aria-modal promises the Tab ring stays inside the dialog. */
+  function onDialogKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+    if (e.key !== 'Tab') return;
+    const root = dialogRef.current;
+    if (!root) return;
+    const nodes = Array.from(
+      root.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+    if (nodes.length === 0) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
     }
-    let cancelled = false;
-    const id = window.setTimeout(async () => {
-      setLoading(true);
-      try {
-        const found = await adminSearch(q);
-        if (!cancelled) {
-          setResults(found);
-          setError(null);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Search failed');
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }, 280);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(id);
-    };
-  }, [query]);
+  }
 
-  const groups = results
+  type LookupRow = {
+    key: string;
+    icon: AdminIconName;
+    title: string;
+    caption: string;
+    href: string;
+    action: string;
+  };
+
+  const groups: Array<{ label: string; rows: LookupRow[] }> = current
     ? [
         {
           label: 'Members',
-          rows: results.users.map((u) => ({
-            key: String(u.id),
-            title: `@${String(u.username ?? u.email ?? u.id)}`,
-            caption: [
-              typeof u.email === 'string' ? u.email : null,
-              u.isBanned ? 'BANNED' : null,
-              u.accountClosedAt ? 'CLOSED' : null,
-            ]
-              .filter(Boolean)
-              .join(' · '),
-            href: `/admin/people/${String(u.id)}`,
-          })),
+          rows: current.users.map((u) => {
+            // Closure rewrites the live username/email to placeholders; the
+            // shared helpers prefer the closure snapshot an operator knows.
+            const title = memberHandle(u);
+            const email = memberEmail(u);
+            return {
+              key: `user-${u.id}`,
+              icon: 'users' as AdminIconName,
+              title,
+              caption: [
+                email && email !== title ? email : null,
+                u.isBanned ? 'BANNED' : null,
+                u.accountClosedAt || u.closure ? 'CLOSED' : null,
+                u.sellerTier ?? null,
+              ]
+                .filter(Boolean)
+                .join(' · '),
+              href: personReportHref(u.id),
+              action: 'Open member profile',
+            };
+          }),
         },
         {
           label: 'Listings',
-          rows: results.listings.map((l) => ({
-            key: String(l.id),
-            title: String(l.title ?? l.id),
+          rows: current.listings.map((l) => ({
+            key: `listing-${l.id}`,
+            icon: 'doc' as AdminIconName,
+            title: l.title?.trim() || `Listing ${l.id.slice(0, 8)}`,
             caption: [
-              typeof l.referenceNumber === 'string' ? l.referenceNumber : null,
-              typeof l.status === 'string' ? l.status : null,
+              l.referenceNumber ?? null,
+              l.status ? humanizeStatus(l.status) : null,
               typeof l.price === 'number' ? formatRand(l.price) : null,
+              l.seller?.username ? `@${l.seller.username}` : null,
             ]
               .filter(Boolean)
               .join(' · '),
-            href: '/admin/operate#listings',
+            href: listingReportHref(l.id),
+            action: 'Open listing report',
           })),
         },
         {
           label: 'Orders & transactions',
           rows: [
-            ...results.orders.map((o) => ({
-              key: `order-${String(o.id)}`,
-              title: String(o.orderReference ?? o.id),
+            ...current.orders.map((o) => ({
+              key: `order-${o.id}`,
+              icon: 'layers' as AdminIconName,
+              title: o.orderReference?.trim() || o.id,
               caption: [
                 'ORDER',
-                typeof o.status === 'string' ? o.status : null,
+                o.status ? humanizeStatus(o.status) : null,
                 typeof o.buyerTotal === 'number' ? formatRand(o.buyerTotal) : null,
+                o.buyer?.username ? `@${o.buyer.username}` : null,
               ]
                 .filter(Boolean)
                 .join(' · '),
-              href: '/admin/money',
+              href: orderReportHref(o.id),
+              action: 'Open order report',
             })),
-            ...results.transactions.map((t) => ({
-              key: `tx-${String(t.id)}`,
+            ...current.transactions.map((t) => ({
+              key: `tx-${t.id}`,
+              icon: 'wallet' as AdminIconName,
               title:
-                (t.listing as { title?: string } | undefined)?.title ??
-                String(t.id).slice(0, 12),
+                t.listing?.title?.trim() || `Transaction ${t.id.slice(0, 12)}`,
               caption: [
-                typeof t.paymentStatus === 'string' ? t.paymentStatus : null,
+                t.paymentStatus ? humanizeStatus(t.paymentStatus) : null,
                 typeof t.buyerTotal === 'number' ? formatRand(t.buyerTotal) : null,
+                t.buyer?.username ? `@${t.buyer.username}` : null,
               ]
                 .filter(Boolean)
                 .join(' · '),
-              href: '/admin/money',
+              href: transactionReportHref(t.id),
+              action: 'Open transaction report',
             })),
           ],
         },
@@ -329,11 +403,20 @@ function AdminSearchOverlay({ onClose }: { onClose: () => void }) {
       style={{ alignItems: 'flex-start', paddingTop: 80, padding: 20 }}
     >
       <div
+        ref={dialogRef}
         className="adm-card"
         role="dialog"
         aria-modal="true"
-        aria-label="Search"
-        style={{ width: '100%', maxWidth: 560, background: '#090e13', borderRadius: 18 }}
+        aria-label="Admin search"
+        onKeyDown={onDialogKeyDown}
+        style={{
+          width: '100%',
+          maxWidth: 560,
+          background: '#090e13',
+          borderRadius: 18,
+          maxHeight: 'calc(100vh - 40px)',
+          overflowY: 'auto',
+        }}
       >
         <div className="adm-card-head">
           <span className="adm-card-title">Search</span>
@@ -350,21 +433,32 @@ function AdminSearchOverlay({ onClose }: { onClose: () => void }) {
         </div>
         <input
           className="adm-input"
+          type="search"
           autoFocus
           value={query}
+          aria-label="Search members, listings, orders, transactions and people"
           placeholder="Username, email, listing, GG-ORD or gateway reference…"
           onChange={(e) => setQuery(e.target.value)}
         />
-        {query.trim().length < 2 ? (
+        {!ready ? (
           <p className="adm-sub" style={{ margin: 0 }}>
             Type at least two characters.
           </p>
-        ) : error ? (
-          <EmptyState icon="alert" title="Search unavailable" caption={error} />
-        ) : loading && !results ? (
+        ) : showError ? (
+          <div role="alert">
+            <EmptyState
+              icon="alert"
+              title="Search unavailable"
+              caption={error ?? 'Search failed'}
+            />
+          </div>
+        ) : !current ? (
           <SkeletonRows rows={3} />
         ) : groups.length === 0 ? (
-          <EmptyState title="Nothing matches" caption="Try a shorter fragment or a reference number." />
+          <EmptyState
+            title="Nothing matches"
+            caption="Try a shorter fragment, a different reference, or open the Support hub for the wider search."
+          />
         ) : (
           groups.map((group) => (
             <div key={group.label}>
@@ -373,11 +467,17 @@ function AdminSearchOverlay({ onClose }: { onClose: () => void }) {
                 <a
                   key={row.key}
                   href={row.href}
-                  style={{ textDecoration: 'none', color: 'inherit' }}
+                  aria-label={`${row.action}: ${row.title}`}
+                  style={{
+                    display: 'block',
+                    marginTop: 6,
+                    textDecoration: 'none',
+                    color: 'inherit',
+                  }}
                   onClick={onClose}
                 >
                   <ActionRow
-                    icon={group.label === 'Members' ? 'users' : group.label === 'Listings' ? 'doc' : 'wallet'}
+                    icon={row.icon}
                     title={row.title}
                     caption={row.caption}
                     trailing={<Icon name="chevron" size={14} />}
@@ -387,6 +487,19 @@ function AdminSearchOverlay({ onClose }: { onClose: () => void }) {
             </div>
           ))
         )}
+        {ready ? (
+          <div style={{ borderTop: '1px solid var(--adm-line)', paddingTop: 10 }}>
+            <a
+              href={supportSearchHref(trimmed)}
+              className="adm-btn"
+              data-tone="ghost"
+              style={{ textDecoration: 'none', width: '100%' }}
+              onClick={onClose}
+            >
+              View all results →
+            </a>
+          </div>
+        ) : null}
       </div>
     </div>
   );

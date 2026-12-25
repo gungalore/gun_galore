@@ -2120,6 +2120,40 @@ aria-level="1"` rather than a second `<h1>` in browser HTML.
 
 ## The Desk (`/admin`)
 
+**Admin Support reports (2026-12-25).** A new top-level **Support** tab opens
+`/admin/support`: one lookup across orders, listings, transactions and people,
+with `?q=` in the URL so a search can be shared. Search is `GET
+/admin/search?q=&limit=` (admin-guarded, `private, no-store`, limit default 8,
+clamped 1–50). It matches order references/IDs/payment refs/buyer contact and
+child-transaction refs, listing title/reference/make/model/ID/seller contact,
+transaction refs/buyer/seller/listing, and the existing member search. The
+global admin-search overlay uses the same typed API and links straight to the
+new reports. Search results are summaries only; no message text or dossiers.
+
+- **Listing report:** `/admin/listings/[id]` is the read-only support case file
+  from `GET /admin/listings/:id/dossier` — every retained listing scalar
+  grouped (pricing/auction, delivery/pickup/parcel, firearm/licence/dealer,
+  attestations, lifecycle dates, category attributes + loose fallback), seller
+  summary (admin-only contact/status, no bank fields), all ordered images and
+  video with moderation/purge state, and a **Conversations** section: every
+  pre-sale `ListingInquiry` thread with all messages/media, FAQ state and
+  legacy `ListingQuestion` Q&A, plus every post-sale transaction `Message`
+  thread. Admin sees both the stored/sent `content` and, where
+  `wasModerated`, the admin-only raw `originalContent` in an explicit
+  disclosure. No admin reply/send controls. Also all offers, bids, transactions
+  (with order links), watchers/wishlist counts, complaints and evidence media,
+  Claude moderation fields, admin review fields and every listing audit row.
+- **Order and transaction reports:** `/admin/orders/[id]` renders
+  `GET /admin/orders/:id/dossier` (money snapshot, gateway/payment timing,
+  buyer contact card, every line item with listing/seller/transaction links,
+  every child transaction, honest timeline); `/admin/transactions/[id]` renders
+  `GET /admin/transactions/:id/dossier` (parties, raw money/fee columns,
+  payment refs, shipping/tracking timeline, complaints with evidence
+  photos/videos, rating, messages with admin-only moderated originals and all
+  audit rows). Both are read-only; Money desk remains the only place money
+  moves. The three dossier endpoints are `AdminJwtGuard`,
+  `Cache-Control: private, no-store`. No schema migration.
+
 **The Desk is the admin.** It replaced a 32-page legacy panel with five surfaces —
 Desk (the pile), Ledger, People, Pulse, Site — as tabs on desktop and bottom tabs
 on a phone. `/admin` is a **redirect** to `/admin/desk`.

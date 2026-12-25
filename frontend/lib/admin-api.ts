@@ -1284,15 +1284,135 @@ export async function adminCreditsSnapshot(): Promise<CreditSnapshotRow[]> {
 
 // ── Global search ─────────────────────────────────────────────────────
 
-export interface AdminSearchResults {
-  users: Array<Record<string, unknown>>;
-  listings: Array<Record<string, unknown>>;
-  transactions: Array<Record<string, unknown>>;
-  orders: Array<Record<string, unknown>>;
+/**
+ * The three search payloads are deliberately narrow summaries.
+ *
+ * ⚠️ NO EMAIL OR PHONE LEAKS INTO THE WRONG GROUP. The search endpoints return
+ * only what the quick lookup needs; the full member record (and any contact
+ * details) stays behind `/admin/people/:id`.
+ */
+export interface AdminSearchPersonRef {
+  id?: string;
+  username?: string | null;
+  [key: string]: unknown;
 }
 
-export async function adminSearch(q: string): Promise<AdminSearchResults> {
-  return adminFetch<AdminSearchResults>(`/admin/search?q=${encodeURIComponent(q)}`);
+export interface AdminSearchUser {
+  id: string;
+  username?: string | null;
+  email?: string | null;
+  sellerTier?: string | null;
+  isBanned?: boolean;
+  accountClosedAt?: string | null;
+  /**
+   * A closed member releases their username/email/phone, so the live columns
+   * stop matching the name an operator will actually be given. The closure
+   * snapshot keeps the former identity findable.
+   */
+  closure?: {
+    closedUsername?: string | null;
+    closedEmail?: string | null;
+    closedFirstName?: string | null;
+    closedLastName?: string | null;
+    closedAt?: string | null;
+    [key: string]: unknown;
+  } | null;
+  [key: string]: unknown;
+}
+
+export interface AdminSearchListing {
+  id: string;
+  title?: string | null;
+  referenceNumber?: string | null;
+  status?: string | null;
+  listingType?: string | null;
+  price?: number | null;
+  createdAt?: string | null;
+  seller?: AdminSearchPersonRef | null;
+  /**
+   * `/admin/search` currently returns both names for the primary photo (old
+   * and new callers). Either may be absent on an older deployment, so the UI
+   * reads them in order.
+   */
+  thumbnailUrl?: string | null;
+  primaryImageUrl?: string | null;
+  [key: string]: unknown;
+}
+
+export interface AdminSearchTransaction {
+  id: string;
+  paymentStatus?: string | null;
+  buyerTotal?: number | null;
+  createdAt?: string | null;
+  listing?: {
+    title?: string | null;
+    referenceNumber?: string | null;
+    [key: string]: unknown;
+  } | null;
+  buyer?: AdminSearchPersonRef | null;
+  seller?: AdminSearchPersonRef | null;
+  [key: string]: unknown;
+}
+
+/** Present only if a search payload ever includes line detail; today it does not. */
+export interface AdminSearchOrderLine {
+  title?: string | null;
+  quantity?: number | null;
+  listing?: {
+    title?: string | null;
+    referenceNumber?: string | null;
+    [key: string]: unknown;
+  } | null;
+  [key: string]: unknown;
+}
+
+export interface AdminSearchOrder {
+  id: string;
+  orderReference?: string | null;
+  status?: string | null;
+  buyerTotal?: number | null;
+  createdAt?: string | null;
+  paidAt?: string | null;
+  paymentMethod?: string | null;
+  buyer?: AdminSearchPersonRef | null;
+  /**
+   * `lineItems` is the true cart-line count; `transactions` is the child
+   * transaction count. Prefer `lineItems` and fall back for older payloads.
+   */
+  _count?: {
+    transactions?: number | null;
+    lineItems?: number | null;
+    [key: string]: unknown;
+  } | null;
+  /** Optional compact line preview — not currently sent by `/admin/search`. */
+  lineItems?: AdminSearchOrderLine[] | null;
+  lineTitles?: Array<string | null> | null;
+  [key: string]: unknown;
+}
+
+export interface AdminSearchResults {
+  users: AdminSearchUser[];
+  listings: AdminSearchListing[];
+  transactions: AdminSearchTransaction[];
+  orders: AdminSearchOrder[];
+}
+
+/** The header type-ahead's slice size. The Support hub asks for a wider page. */
+export const ADMIN_SEARCH_DEFAULT_LIMIT = 8;
+
+/**
+ * One typed lookup across orders, listings, transactions and people.
+ *
+ * `limit` is a per-group request (the backend clamps it to 1..50 and falls
+ * back to 8 for anything invalid). The default stays the quick overlay's 8.
+ */
+export async function adminSearch(
+  q: string,
+  limit: number = ADMIN_SEARCH_DEFAULT_LIMIT,
+): Promise<AdminSearchResults> {
+  return adminFetch<AdminSearchResults>(
+    `/admin/search?q=${encodeURIComponent(q)}&limit=${encodeURIComponent(String(limit))}`,
+  );
 }
 
 // ── Formatters ────────────────────────────────────────────────────────

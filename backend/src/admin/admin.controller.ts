@@ -527,10 +527,12 @@ export class AdminListingsController {
     );
   }
 
-  // Dossier — listing + every relation an admin needs to assess it:
-  // moderation history, offers, bids, watchers, transactions,
-  // questions, audit trail. Single round-trip.
+  // Dossier — the complete read-only Admin Support report: moderation
+  // history, all inquiries/messages (incl. raw moderated originals),
+  // FAQ state, legacy questions, offers, bids, watchers, transactions +
+  // message threads, complaints/evidence and audit trail. Single round-trip.
   @Get(':id/dossier')
+  @NoStoreAdmin()
   getListingDossier(@Param('id') id: string) {
     return this.adminService.getListingDossier(id);
   }
@@ -890,19 +892,21 @@ export class AdminTransactionsController {
   }
 
   // Dossier — parties, listing, payment + shipping timeline, raw gateway result
-  // codes, dealer (if firearm), rating, complaints and the admin audit trail.
+  // codes, dealer (if firearm), rating, complaints, the full buyer/seller
+  // message thread and the admin audit trail.
   // One round-trip so the admin can resolve a dispute from one screen.
   //
-  // ⚠️ NO MESSAGES, THOUGH THIS COMMENT PROMISED THEM UNTIL 2026-09-03. Buyer
-  // to seller chat was never built; the Prisma Message model is kept only for
-  // dormant legacy rows, and the service deliberately does not include it. The
-  // promise sent a reader looking for a relation that has never existed.
+  // ⚠️ MESSAGES ARE LIVE NOW. Buyer↔seller chat exists (MessagesService) and
+  // this report returns every Message row, ascending. `originalContent` is
+  // the ADMIN-ONLY pre-moderation copy; this route stays behind AdminJwtGuard
+  // and private, no-store.
   //
   // ⚠️ AND NO PRESENTED MONEY. This returns the raw fee columns, never
   // payments/fee-presentation.ts — so every consumer is left to reason about
   // feeModel for itself, which is the exact ambiguity that file exists to end.
   // A `money` block built by the one presenter belongs here.
   @Get(':id/dossier')
+  @NoStoreAdmin()
   getTransactionDossier(@Param('id') id: string) {
     return this.adminService.getTransactionDossier(id);
   }
@@ -1123,6 +1127,7 @@ export class AdminOrdersController {
   }
 
   @Get(':id/dossier')
+  @NoStoreAdmin()
   getOrderDossier(@Param('id') id: string) {
     return this.adminService.getOrderDossier(id);
   }
@@ -1204,9 +1209,10 @@ export class AdminAdminsController {
 // the same balance through the credit-snapshot cron.)
 
 // ---------------------------------------------------------------
-// Global search — powers the type-ahead in the admin layout header.
-// Returns a tiny mixed result set (users + listings + transactions).
-// Min 2 chars; below that returns empty results.
+// Global search — powers the header type-ahead AND the full Support search
+// page. Returns only narrow summaries (users + listings + transactions +
+// orders; never message content). Min 2 chars; below that returns empty
+// results. `limit` is optional (default 8; clamped to 1..50 in the service).
 // ---------------------------------------------------------------
 @Controller('admin/search')
 @UseGuards(AdminJwtGuard)
@@ -1214,8 +1220,11 @@ export class AdminSearchController {
   constructor(private readonly adminService: AdminService) {}
 
   @Get()
-  search(@Query('q') q?: string) {
-    return this.adminService.globalSearch(q ?? '');
+  @NoStoreAdmin()
+  search(@Query('q') q?: string, @Query('limit') limit?: string) {
+    const parsedLimit =
+      limit === undefined || limit.trim() === '' ? undefined : Number(limit);
+    return this.adminService.globalSearch(q ?? '', parsedLimit);
   }
 }
 

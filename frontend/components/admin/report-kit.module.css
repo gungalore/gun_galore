@@ -1,0 +1,275 @@
+/* Shared read-only primitives for the admin order and transaction reports. */
+
+.stateFrame {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.backLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--adm-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--adm-cyan);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link {
+  color: var(--adm-cyan);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:focus-visible,
+.backLink:focus-visible,
+.copyBtn:focus-visible {
+  outline: 2px solid var(--adm-cyan);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 18px;
+  margin: 0;
+  min-width: 0;
+}
+
+.fieldsTwo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fieldsThree {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--adm-line);
+}
+
+.fieldWide {
+  grid-column: 1 / -1;
+}
+
+.fieldLabel {
+  font-family: var(--adm-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--adm-ink-2);
+}
+
+.fieldValue {
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--adm-ink);
+  overflow-wrap: anywhere;
+}
+
+.mono {
+  font-family: var(--adm-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+.missing {
+  color: var(--adm-ink-2);
+  font-size: 12px;
+  font-style: italic;
+}
+
+.money {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px 7px;
+  font-family: var(--adm-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.moneyExact {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--adm-ink-2);
+  white-space: nowrap;
+}
+
+.copyField {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--adm-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.copyLabel {
+  flex: 0 0 auto;
+  font-family: var(--adm-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--adm-ink-2);
+}
+
+.copyValue {
+  flex: 1 1 150px;
+  min-width: 0;
+  font-family: var(--adm-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--adm-ink);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+.copyBtn {
+  flex: 0 0 auto;
+  appearance: none;
+  cursor: pointer;
+  padding: 5px 8px;
+  border: 1px solid var(--adm-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--adm-ink);
+  font-family: var(--adm-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.copyBtn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--adm-line-bright);
+}
+
+.copyBtn:active {
+  transform: scale(0.97);
+}
+
+.copyBtn[data-state='copied'] {
+  color: var(--adm-green);
+  border-color: rgba(0, 255, 136, 0.4);
+}
+
+.copyBtn[data-state='failed'] {
+  color: var(--adm-red);
+  border-color: rgba(255, 0, 85, 0.4);
+}
+
+.thumb {
+  flex: 0 0 auto;
+  display: block;
+  object-fit: cover;
+  border: 1px solid var(--adm-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.thumbMd {
+  width: 56px;
+  height: 56px;
+}
+
+.thumbLg {
+  width: 88px;
+  height: 88px;
+  border-radius: 12px;
+}
+
+.thumbFallback {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--adm-ink-2);
+  border: 1px solid var(--adm-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.stateActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stateActions :global(.adm-btn) {
+  min-height: 40px;
+}
+
+.skeletonHead {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 2px;
+}
+
+.refreshWarning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 184, 0, 0.35);
+  border-radius: 12px;
+  background: rgba(255, 184, 0, 0.08);
+  color: var(--adm-ink);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .fieldsTwo,
+  .fieldsThree {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
