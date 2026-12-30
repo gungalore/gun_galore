@@ -25,7 +25,8 @@ function renderSummary(overrides: Partial<Parameters<typeof CheckoutSummary>[0]>
   const props = {
     item: ITEM,
     itemsCents: 100_000,
-    delivery: { value: formatPrice(15_000), muted: false },
+    delivery: { value: formatPrice(13_500), muted: false },
+    shippingHandling: { value: formatPrice(1_500), muted: false },
     platformFeeCents: 12_000,
     totalCents: 127_000,
     needsAddress: false,
@@ -39,7 +40,7 @@ function renderSummary(overrides: Partial<Parameters<typeof CheckoutSummary>[0]>
 }
 
 describe('CheckoutSummary', () => {
-  it('renders the item, seller and the Items / Delivery / auction Platform Fee / Total rows', () => {
+  it('renders the item, seller and the Items / Shipping / Shipping handling / auction Platform Fee / Total rows', () => {
     renderSummary();
 
     expect(screen.getByText('Item for delivery')).toBeTruthy();
@@ -48,13 +49,15 @@ describe('CheckoutSummary', () => {
     expect(screen.getByText('seller')).toBeTruthy();
 
     expect(screen.getByText('Items')).toBeTruthy();
-    expect(screen.getByText('Delivery')).toBeTruthy();
+    expect(screen.getByText('Shipping')).toBeTruthy();
+    expect(screen.getByText('Shipping handling')).toBeTruthy();
     // The Platform Fee row is kept for auctions; a Marketplace checkout passes
     // 0 and renders neither the row nor its explanation.
     expect(screen.getByText('Platform Fee')).toBeTruthy();
     expect(screen.getByText('Total')).toBeTruthy();
     expect(screen.getAllByText(priceText(100_000)).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(priceText(15_000)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(priceText(13_500)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(priceText(1_500)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(priceText(12_000)).length).toBeGreaterThan(0);
     expect(screen.getByText(priceText(127_000))).toBeTruthy();
   });

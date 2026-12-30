@@ -31,7 +31,6 @@ interface Statement {
     grossSales: number;
     totalCommission: number;
     totalProcessingFees: number;
-    totalShipping: number;
     netPayout: number;
     refundedCount: number;
   };
@@ -49,7 +48,6 @@ interface Statement {
     yourPrice: number;
     commission: number;
     processingFee: number;
-    shipping: number;
     netPayout: number;
     /** True when our fees were inside the buyer's price, so nothing was deducted. */
     feesInPrice: boolean;
@@ -208,8 +206,8 @@ export default function EarningsPage() {
                 <tr className="text-left text-[var(--text-tertiary)] text-xs">
                   <th className="p-3">Item</th>
                   <th className="p-3">Date</th>
-                  <th className="p-3 text-right">Buyer paid</th>
-                  <th className="p-3 text-right">Your price</th>
+                  <th className="p-3 text-right">Item price</th>
+                  <th className="p-3 text-right">Sale (principal)</th>
                   <th className="p-3 text-right">Success Fee</th>
                   <th className="p-3 text-right">Net</th>
                   <th className="p-3 text-right">Remittance</th>

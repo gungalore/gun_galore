@@ -8,6 +8,7 @@ import {
   orderLineShippingStatus,
   orderReference,
   orderSellerGroups,
+  orderShipments,
   orderShippingRowTotal,
   orderShippingRows,
   orderTotals,
@@ -324,7 +325,10 @@ describe('order totals: new seller-paid orders and historical buyer-paid snapsho
     const totals = orderTotals(detail);
     expect(totals.platformFeeCents).toBe(detail.processingFee);
     expect(
-      totals.itemsCents + totals.shippingCents + totals.platformFeeCents,
+      totals.itemsCents +
+        totals.shippingCents +
+        totals.shippingHandlingCents +
+        totals.platformFeeCents,
     ).toBe(totals.totalCents);
     expect(totals.totalCents).toBe(detail.buyerTotal);
   });
@@ -339,15 +343,19 @@ describe('order totals: new seller-paid orders and historical buyer-paid snapsho
     });
     const totals = orderTotals(detail);
     expect(totals.platformFeeCents).toBe(0);
-    expect(totals.shippingCents).toBe(13_750);
-    expect(totals.itemsCents + totals.shippingCents).toBe(totals.totalCents);
+    expect(totals.shippingCents).toBe(12_500);
+    expect(totals.shippingHandlingCents).toBe(1_250);
+    expect(
+      totals.itemsCents + totals.shippingCents + totals.shippingHandlingCents,
+    ).toBe(totals.totalCents);
   });
 
-  it('folds the legacy handlingSubtotal into Delivery', () => {
+  it('keeps shipping and shipping handling as separate consolidated totals', () => {
     const totals = orderTotals(
       order({ shippingSubtotal: 5_000, handlingSubtotal: 500 }),
     );
-    expect(totals.shippingCents).toBe(5_500);
+    expect(totals.shippingCents).toBe(5_000);
+    expect(totals.shippingHandlingCents).toBe(500);
   });
 
   it('derives the fee from the column identity when processingFee is absent', () => {
@@ -356,6 +364,69 @@ describe('order totals: new seller-paid orders and historical buyer-paid snapsho
     const totals = orderTotals(detail);
     expect(totals.platformFeeCents).toBe(2_250);
     expect(totals.totalCents).toBe(detail.buyerTotal);
+  });
+});
+
+describe('order-level shipments', () => {
+  it('returns one tracking row per physical parcel and skips consolidated siblings', () => {
+    const detail = order({
+      lineItems: [
+        line({
+          transaction: {
+            id: 'tx-1',
+            paymentStatus: 'HELD',
+            shippingStatus: 'IN_TRANSIT',
+            shippingMethod: 'COURIER',
+            trackingReference: 'BG-ONE',
+          },
+        }),
+        line({
+          id: 'line-2',
+          listingId: 'l-2',
+          listing: { id: 'l-2', title: 'Second item in parcel' },
+          transaction: {
+            id: 'tx-2',
+            paymentStatus: 'HELD',
+            shippingStatus: 'IN_TRANSIT',
+            shippingMethod: 'COURIER',
+            shipsWithId: 'tx-1',
+            trackingReference: null,
+          },
+        }),
+        line({
+          id: 'line-3',
+          listingId: 'l-3',
+          sellerId: 'seller-2',
+          seller: { id: 'seller-2', username: 'ana' },
+          listing: { id: 'l-3', title: 'Second seller parcel' },
+          transaction: {
+            id: 'tx-3',
+            paymentStatus: 'HELD',
+            shippingStatus: 'PENDING',
+            shippingMethod: 'COURIER',
+            trackingReference: 'BG-TWO',
+          },
+        }),
+      ],
+    });
+    expect(orderShipments(detail)).toEqual([
+      {
+        key: 'tx-1',
+        transactionId: 'tx-1',
+        sellerName: 'johan',
+        methodLabel: 'Courier',
+        trackingReference: 'BG-ONE',
+        statusLabel: 'In transit',
+      },
+      {
+        key: 'tx-3',
+        transactionId: 'tx-3',
+        sellerName: 'ana',
+        methodLabel: 'Courier',
+        trackingReference: 'BG-TWO',
+        statusLabel: 'Awaiting dispatch',
+      },
+    ]);
   });
 });
 

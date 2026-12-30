@@ -9,9 +9,22 @@
   enters the registration date and changes `vat_registered` deliberately.
 - While unregistered, no VAT is charged on any invoice.
 - The agent/principal rules are in `docs/tax/accountant-report.md`.
-- Every Zoho document line is marked `*` (agent collection — money collected for
-  the seller or courier) or `**` (principal supply — ALL Outdoor's own fee), and
-  the document notes carry the legend.
+- Buyer invoice item lines name the selling member as the **seller principal**.
+  ALL Outdoor collects the item price as disclosed agent; it is not ALL Outdoor
+  turnover. Courier freight is collected as agent for the courier and is marked
+  `*`. ALL Outdoor's own shipping handling, Success Fee and legacy Platform Fee
+  are principal supplies, marked `**` and posted to revenue. The document notes
+  carry the full legend.
+- Seller payout statements do not show buyer shipping or shipping handling.
+  Seller paperwork is limited to the item sale, ALL Outdoor's Success Fee and
+  the net payout.
+- The buyer sees one consolidated **Shipping** line and one consolidated
+  **Shipping handling** line per checkout. The shipping handling posts directly
+  to `Shipping Handling Revenue`; the legacy post-invoice handling journal is
+  not run for new invoices.
+- Each physical parcel's carrier-freight journal carries its Bob Go tracking
+  reference (and shipment id where present) so the Bob Go statement can be
+  reconciled to the books.
 
 ## Micro-business turnover tax
 

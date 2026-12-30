@@ -22,7 +22,7 @@ import {
   orderLineListingId,
   orderReference,
   orderSellerGroups,
-  orderShippingRows,
+  orderShipments,
   orderTotals,
   type OrderDetail,
   type OrderLineItem,
@@ -407,7 +407,7 @@ export default function OrderDetailPage() {
   const st = orderStatusEntry(order.status);
   const statusColor = toneColor(st.tone);
   const sellerGroups = orderSellerGroups(order);
-  const shippingRows = orderShippingRows(order);
+  const shipments = orderShipments(order);
   const totals = orderTotals(order);
   const itemCount = orderItemCount(order);
   const canRemove = orderCanRemoveLines(order);
@@ -415,8 +415,6 @@ export default function OrderDetailPage() {
   const canCancel = orderCanCancel(order);
   const unpaid = order.status === 'AWAITING_PAYMENT';
   const sellerCount = sellerGroups.length;
-  // Legacy fallback rows have no seller; they are shown after the seller blocks.
-  const sellerlessRows = shippingRows.filter((row) => !row.sellerId);
 
   return (
     <DistanceProvider
@@ -538,25 +536,6 @@ export default function OrderDetailPage() {
                   onRemove={() => void removeLine(line)}
                 />
               ))}
-              {/* ONE delivery row per seller accessories group — the same one
-                  combined courier charge the cart showed. */}
-              {shippingRows
-                .filter((row) => row.sellerId === seller.sellerId)
-                .map((row) => (
-                  <div
-                    key={row.key}
-                    className="px-3 py-2 flex items-center justify-between text-xs"
-                    style={{ borderTop: '0.5px solid var(--border)', background: 'var(--bg-inset)' }}
-                  >
-                    <span style={{ color: 'var(--text-tertiary)' }}>
-                      Delivery · {row.label}
-                    </span>
-                    <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', fontWeight: 500 }}>
-                      {formatPrice(row.shippingCents)}
-                    </span>
-                  </div>
-                ))}
-
               {seller.firearms.length > 0 && (
                 <p className="px-3 pt-2 text-[10px] uppercase m-0" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
                   Firearms
@@ -574,17 +553,51 @@ export default function OrderDetailPage() {
             </div>
           ))}
 
-          {sellerlessRows.map((row) => (
-            <div
-              key={row.key}
-              className="fg-card fg-card--compact mb-4 px-3 py-2 flex items-center justify-between text-xs"
-            >
-              <span style={{ color: 'var(--text-tertiary)' }}>{row.label}</span>
-              <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
-                {formatPrice(row.shippingCents)}
-              </span>
+          {/* Buyer tracking: one row per physical courier parcel. The
+              consolidated Shipping figures stay in the totals below, while
+              every parcel keeps its own tracking reference. */}
+          {shipments.length > 0 && (
+            <div className="fg-card fg-card--compact p-4 mb-4">
+              <p
+                className="text-xs uppercase m-0 mb-2"
+                style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}
+              >
+                Shipments
+              </p>
+              <div className="flex flex-col gap-2">
+                {shipments.map((shipment) => (
+                  <div
+                    key={shipment.key}
+                    className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <span style={{ color: 'var(--text-secondary)' }}>
+                      {shipment.methodLabel} · {shipment.sellerName}
+                      <span style={{ color: 'var(--text-tertiary)' }}>
+                        {' '}
+                        · {shipment.statusLabel}
+                        {shipment.trackingReference
+                          ? ` · Tracking ${shipment.trackingReference}`
+                          : ' · Tracking pending'}
+                      </span>
+                    </span>
+                    <Link
+                      href={`/transactions/${shipment.transactionId}`}
+                      className="text-xs px-3 py-1.5 rounded-[6px]"
+                      style={{
+                        color: 'var(--text-secondary)',
+                        background: 'var(--bg-inset)',
+                        border: '0.5px solid var(--border)',
+                        textDecoration: 'none',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Track
+                    </Link>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
+          )}
 
           {unpaid && canRemove && (
             <p className="text-[11px] mb-4" style={{ color: 'var(--text-tertiary)' }}>
@@ -645,7 +658,7 @@ export default function OrderDetailPage() {
             </div>
           ) : null}
 
-          {/* Totals — items + displayed delivery. A Platform Fee row appears
+          {/* Totals — items + consolidated Shipping + Shipping handling. A Platform Fee row appears
               only for a historical buyer-paid order (processingFee > 0); new
               Marketplace orders have no buyer fee. */}
           <div className="fg-card fg-card--compact p-4">
@@ -657,9 +670,17 @@ export default function OrderDetailPage() {
             </div>
             {totals.shippingCents > 0 && (
               <div className="flex justify-between text-sm py-1">
-                <span style={{ color: 'var(--text-tertiary)' }}>Delivery</span>
+                <span style={{ color: 'var(--text-tertiary)' }}>Shipping</span>
                 <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
                   {formatPrice(totals.shippingCents)}
+                </span>
+              </div>
+            )}
+            {totals.shippingHandlingCents > 0 && (
+              <div className="flex justify-between text-sm py-1">
+                <span style={{ color: 'var(--text-tertiary)' }}>Shipping handling</span>
+                <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
+                  {formatPrice(totals.shippingHandlingCents)}
                 </span>
               </div>
             )}

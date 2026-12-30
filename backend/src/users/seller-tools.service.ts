@@ -161,7 +161,6 @@ export class SellerToolsService {
       // marketplace sale, so the seller carries no processing fee. Kept at 0
       // for the statement shape the desk UI consumes.
       totalProcessingFees: 0,
-      totalShipping: released.reduce((s, p) => s + p.r.shippingCost, 0),
       netPayout: released.reduce((s, p) => s + p.b.net, 0),
       refundedCount: rows.length - released.length,
     };
@@ -183,7 +182,6 @@ export class SellerToolsService {
         yourPrice: b.gross,
         commission: ded(b, 'Platform Fee') + ded(b, 'Success Fee'),
         processingFee: 0,
-        shipping: r.shippingCost,
         netPayout: b.net,
         // True when our fees were inside the buyer's price, so the UI can say
         // so instead of showing two mysterious zeroes.
@@ -212,11 +210,10 @@ export class SellerToolsService {
       'Item',
       'Buyer',
       'Status',
-      'Buyer paid',
-      'Your price',
+      'Item price',
+      'Sale (principal)',
       'Success Fee',
       'Processing fee',
-      'Shipping',
       'Net payout',
     ];
     const lines = [header.map(csvCell).join(',')];
@@ -232,7 +229,6 @@ export class SellerToolsService {
           rand(o.yourPrice),
           rand(o.commission),
           rand(o.processingFee),
-          rand(o.shipping),
           rand(o.netPayout),
         ]
           .map(csvCell)
@@ -250,7 +246,6 @@ export class SellerToolsService {
         rand(stmt.summary.grossSales),
         rand(stmt.summary.totalCommission),
         rand(stmt.summary.totalProcessingFees),
-        rand(stmt.summary.totalShipping),
         rand(stmt.summary.netPayout),
       ]
         .map(csvCell)

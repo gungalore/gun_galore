@@ -40,6 +40,8 @@ function buyerTx(overrides: Record<string, unknown> = {}) {
     buyerId: 'buyer1',
     buyer: { id: 'buyer1', email: 'buyer@example.com' },
     sellerId: 'seller1',
+    trackingReference: 'BOBGO-TRACK-1',
+    carrierShipmentId: '98765',
     listingPrice: 100_000,
     processingFee: 11_595,
     shippingCost: 14_500,
@@ -51,6 +53,7 @@ function buyerTx(overrides: Record<string, unknown> = {}) {
     zohoBuyerInvoiceEmailedAt: null,
     zohoSellerInvoiceEmailedAt: null,
     zohoHandlingJournalId: null,
+    zohoHandlingIncludedAt: null,
     zohoShippingJournalId: null,
     zohoCommissionSettleJournalId: null,
     zohoShippingExpenseId: null,
@@ -81,7 +84,7 @@ describe('ZohoBooksService buyer paperwork', () => {
     jest.restoreAllMocks();
   });
 
-  it('posts item + delivery to CFP for a seller-paid Marketplace sale (no buyer fee) and strips the handling margin by journal', async () => {
+  it('shows seller-principal items plus consolidated shipping and handling on a Marketplace buyer invoice', async () => {
     const calls: FetchCall[] = [];
     const marketplaceTx = buyerTx({
       processingFee: 0,
@@ -154,30 +157,36 @@ describe('ZohoBooksService buyer paperwork', () => {
     );
     const body = JSON.parse(String(invoicePost?.init?.body));
     expect(body.reference_number).toBeUndefined();
+    expect(body.notes).toContain('Seller principal supply');
     expect(body.notes).toContain('Agent collections');
-    expect(body.notes).not.toContain('Principal supply');
-    expect(body.notes).toContain('not ALL Outdoor supplies');
+    expect(body.notes).toContain('shipping handling');
+    expect(body.notes).not.toContain('item and delivery are collected');
+    expect(body.notes).toContain('Shipment tracking: BOBGO-TRACK-1');
     expect(body.notes).toContain('Ref: GG-BN-1234');
-    expect(body.line_items).toHaveLength(2);
-    // The * marker says "collected on behalf of someone else". Item price and
-    // the whole delivery figure are third-party money.
+    expect(body.line_items).toHaveLength(3);
     expect(body.line_items[0]).toMatchObject({
-      name: 'Test item *',
-      description: '',
+      name: 'Test item — Seller principal',
+      description: 'Sold by @scope_seller',
       rate: 1_000,
       account_id: 'acc-trust',
     });
     expect(body.line_items[1]).toMatchObject({
-      name: 'Delivery *',
-      description: '',
-      rate: 159.5,
+      name: 'Shipping *',
+      description: 'Courier freight collected for the courier',
+      rate: 145,
       account_id: 'acc-trust',
     });
-    // A seller-paid Marketplace sale has no buyer fee: the seller Success Fee
-    // is invoiced separately. The buyer's invoice is only agent collections.
+    expect(body.line_items[2]).toMatchObject({
+      name: 'Shipping handling **',
+      description: 'ALL Outdoor delivery handling',
+      rate: 14.5,
+      account_id: 'acc-handling',
+    });
+    // A seller-paid Marketplace sale has no buyer-side Success Fee. The two
+    // delivery components are explicit; handling is ALL Outdoor's own supply.
     expect(
       body.line_items.some((line: { name: string }) =>
-        /fee/i.test(line.name),
+        /success fee/i.test(line.name),
       ),
     ).toBe(false);
     expect(
@@ -199,23 +208,12 @@ describe('ZohoBooksService buyer paperwork', () => {
     expect(paymentBody.account_id).toBe('acc-bank');
     expect(paymentBody.invoices[0].invoice_id).toBe('inv1');
 
-    // The buyer sees one Delivery figure; the margin is moved to income.
-    const journalPost = calls.find(
-      (c) => /\/journals(\?|$)/.test(c.url) && c.init?.method === 'POST',
-    );
-    const journalBody = JSON.parse(String(journalPost?.init?.body));
-    expect(journalBody.line_items).toEqual([
-      expect.objectContaining({
-        account_id: 'acc-trust',
-        debit_or_credit: 'debit',
-        amount: 14.5,
-      }),
-      expect.objectContaining({
-        account_id: 'acc-handling',
-        debit_or_credit: 'credit',
-        amount: 14.5,
-      }),
-    ]);
+    // Handling is already on the invoice: no separate margin journal may run.
+    expect(
+      calls.some(
+        (c) => /\/journals(\?|$)/.test(c.url) && c.init?.method === 'POST',
+      ),
+    ).toBe(false);
 
     expect(db.transaction.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -226,7 +224,9 @@ describe('ZohoBooksService buyer paperwork', () => {
     expect(db.transaction.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'tx1' },
-        data: expect.objectContaining({ zohoHandlingJournalId: 'jr1' }),
+        data: expect.objectContaining({
+          zohoHandlingIncludedAt: expect.any(Date),
+        }),
       }),
     );
 
@@ -248,11 +248,16 @@ describe('ZohoBooksService buyer paperwork', () => {
     );
   });
 
-  it('clears the carrier freight out of the liability with a journal', async () => {
+  it('clears carrier freight with a per-parcel journal carrying the Bob Go tracking reference', async () => {
     const calls: FetchCall[] = [];
     const db = {
       transaction: {
-        findUnique: jest.fn().mockResolvedValue(buyerTx()),
+        findUnique: jest.fn().mockResolvedValue(
+          buyerTx({
+            trackingReference: 'BOBGO-TRACK-1',
+            carrierShipmentId: '98765',
+          }),
+        ),
         update: jest.fn().mockResolvedValue({}),
       },
       user: { findUnique: jest.fn(), update: jest.fn() },
@@ -294,6 +299,11 @@ describe('ZohoBooksService buyer paperwork', () => {
         amount: 145,
       }),
     ]);
+    expect(body.reference_number).toContain('BOBGO-TRACK-1');
+    expect(body.notes).toContain('Tracking reference: BOBGO-TRACK-1');
+    expect(body.notes).toContain('Bob Go shipment ID: 98765');
+    expect(body.line_items[0].description).toContain('BOBGO-TRACK-1');
+    expect(body.line_items[1].description).toContain('BOBGO-TRACK-1');
 
     expect(db.transaction.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -317,6 +327,28 @@ describe('ZohoBooksService buyer paperwork', () => {
 
     const svc = new ZohoBooksService(db as never);
     await svc.createShippingCostJournal('tx1');
+
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(db.transaction.update).not.toHaveBeenCalled();
+  });
+
+  it('never posts a legacy handling journal when the new buyer invoice already included handling', async () => {
+    const db = {
+      transaction: {
+        findUnique: jest.fn().mockResolvedValue(
+          buyerTx({
+            shippingHandlingCents: 1_450,
+            zohoHandlingIncludedAt: new Date(),
+          }),
+        ),
+        update: jest.fn(),
+      },
+      user: { findUnique: jest.fn(), update: jest.fn() },
+    };
+    global.fetch = jest.fn() as unknown as typeof fetch;
+
+    const svc = new ZohoBooksService(db as never);
+    await svc.createHandlingJournal('tx1');
 
     expect(global.fetch).not.toHaveBeenCalled();
     expect(db.transaction.update).not.toHaveBeenCalled();

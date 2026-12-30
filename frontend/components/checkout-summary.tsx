@@ -32,9 +32,11 @@ export interface CheckoutSummaryProps {
   /** e.g. the auction-window note that used to sit inside the listing card. */
   note?: string | null;
   itemsCents: number;
-  /** The delivery line as the host already words it ("Calculating…", an
+  /** The Shipping line as the host already words it ("Calculating…", an
    *  amount, or "Choose a delivery option"). */
   delivery: { value: string; muted?: boolean };
+  /** ALL Outdoor's separate shipping handling line. */
+  shippingHandling?: { value: string; muted?: boolean };
   platformFeeCents: number;
   totalCents: number;
   /** Courier checkout with no delivery address yet → CTA opens the drawer. */
@@ -124,6 +126,7 @@ export function CheckoutSummary({
   note,
   itemsCents,
   delivery,
+  shippingHandling,
   platformFeeCents,
   totalCents,
   needsAddress,
@@ -240,7 +243,7 @@ export function CheckoutSummary({
         )}
       </div>
 
-      {/* Totals — Items / Delivery / Platform Fee / Total. */}
+      {/* Totals — Items / Shipping / Shipping handling / Platform Fee / Total. */}
       <div
         className="rounded-[8px] p-4"
         style={{
@@ -250,10 +253,17 @@ export function CheckoutSummary({
       >
         <SummaryRow label="Items" value={formatPrice(itemsCents)} />
         <SummaryRow
-          label="Delivery"
+          label="Shipping"
           value={delivery.value}
           muted={delivery.muted}
         />
+        {shippingHandling && (
+          <SummaryRow
+            label="Shipping handling"
+            value={shippingHandling.value}
+            muted={shippingHandling.muted}
+          />
+        )}
         {platformFeeCents > 0 && (
           <SummaryRow
             label="Platform Fee"

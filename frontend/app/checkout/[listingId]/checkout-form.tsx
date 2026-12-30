@@ -900,14 +900,21 @@ export function CheckoutForm({
   function previewBreakdown(): {
     listing: number;
     shipping: number;
+    shippingHandling: number;
     platform: number;
     total: number;
   } | null {
     if (!listing.price) return null;
     const item = listing.price * (listing.trackInventory ? quantity : 1);
-    const shipping =
+    const allInShipping =
       quoteState.kind === 'ready' ? quoteState.quote.priceCents : 0;
-    const delivery = shipping;
+    const carrierRate =
+      quoteState.kind === 'ready' &&
+      typeof quoteState.quote.carrierRateCents === 'number'
+        ? Math.min(allInShipping, Math.max(0, quoteState.quote.carrierRateCents))
+        : allInShipping;
+    const shippingHandling = Math.max(0, allInShipping - carrierRate);
+    const delivery = allInShipping;
     // Auctions: 5% of (hammer + delivery), floored at R10 and capped at the
     // base. Marketplace adds no fee to the buyer's total.
     const platform =
@@ -916,7 +923,8 @@ export function CheckoutForm({
         : 0;
     return {
       listing: item,
-      shipping,
+      shipping: carrierRate,
+      shippingHandling,
       platform,
       total: item + delivery + platform,
     };
@@ -1021,7 +1029,7 @@ export function CheckoutForm({
   const summaryPlatformCents = breakdown?.platform ?? 0;
   const summaryTotalCents = breakdown?.total ?? 0;
   const summaryIsCourier = method === 'COURIER';
-  const summaryDelivery = !summaryIsCourier
+  const summaryShipping = !summaryIsCourier
     ? { value: '—', muted: true }
     : quoteState.kind === 'ready'
       ? { value: formatPrice(breakdown?.shipping ?? 0), muted: false }
@@ -1030,6 +1038,18 @@ export function CheckoutForm({
         : quoteState.kind === 'error'
           ? { value: '—', muted: true }
           : { value: 'Choose a delivery option', muted: true };
+  const summaryShippingHandling = !summaryIsCourier
+    ? { value: '—', muted: true }
+    : quoteState.kind === 'ready'
+      ? {
+          value: formatPrice(breakdown?.shippingHandling ?? 0),
+          muted: false,
+        }
+      : quoteState.kind === 'loading'
+        ? { value: 'Calculating…', muted: true }
+        : quoteState.kind === 'error'
+          ? { value: '—', muted: true }
+          : { value: '—', muted: true };
   // The sticky CTA opens the address drawer when the courier rail has nowhere
   // to send the parcel yet, instead of sitting disabled with no obvious fix.
   const needsDeliveryAddress =
@@ -1632,7 +1652,8 @@ export function CheckoutForm({
                 : null
             }
             itemsCents={summaryItemsCents}
-            delivery={summaryDelivery}
+            delivery={summaryShipping}
+            shippingHandling={summaryShippingHandling}
             platformFeeCents={summaryPlatformCents}
             totalCents={summaryTotalCents}
             needsAddress={needsDeliveryAddress}

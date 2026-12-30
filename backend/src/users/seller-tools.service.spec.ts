@@ -39,6 +39,8 @@ describe('SellerToolsService.payoutStatement', () => {
     expect(out.summary.grossSales).toBe(160_000);
     expect(out.summary.refundedCount).toBe(1);
     expect(out.orders).toHaveLength(3); // refunded still listed in detail
+    expect(out.summary).not.toHaveProperty('totalShipping');
+    expect(out.orders[0]).not.toHaveProperty('shipping');
   });
 
   it('defaults to a 90-day window and rejects from>to', async () => {
@@ -56,6 +58,8 @@ describe('SellerToolsService.payoutStatement', () => {
     const csv = await service.payoutStatementCsv('user_s');
     const lines = csv.trim().split('\n');
     expect(lines[0]).toContain('Reference,Date,Item');
+    expect(lines[0]).toContain('Sale (principal)');
+    expect(lines[0]).not.toContain('Shipping');
     // Title contains a comma — must be quoted
     expect(lines[1]).toContain('"Leupold scope, 3-9x40"');
     expect(lines[lines.length - 1]).toMatch(/^TOTAL,/);

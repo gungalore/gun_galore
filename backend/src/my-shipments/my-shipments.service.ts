@@ -71,6 +71,7 @@ export class MyShipmentsService {
         shippingMethod: true,
         shippingStatus: true,
         trackingReference: true,
+        shipsWithId: true,
         dispatchedAt: true,
         deliveredAt: true,
         carrierDropoffPin: true,
@@ -112,6 +113,10 @@ export class MyShipmentsService {
     const outgoing: ShipmentView[] = [];
 
     for (const tx of txs) {
+      // One physical parcel = one tracking card. Consolidated sibling items
+      // ride the carrier line's waybill, so listing them separately would show
+      // the buyer duplicate shipments with no tracking reference.
+      if (tx.shipsWithId) continue;
       const isBuyer = tx.buyerId === user.id;
       const role: 'incoming' | 'outgoing' = isBuyer ? 'incoming' : 'outgoing';
       const other = isBuyer ? tx.seller : tx.buyer;

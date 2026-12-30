@@ -29,6 +29,14 @@ export interface OrderLineTransaction {
   buyerTotal?: number;
   processingFee?: number;
   shippingCost?: number;
+  shippingHandlingCents?: number;
+  shipsWithId?: string | null;
+  trackingReference?: string | null;
+  carrierShipmentId?: string | null;
+  carrierProvider?: string | null;
+  shipmentBookedAt?: string | null;
+  dispatchedAt?: string | null;
+  deliveredAt?: string | null;
 }
 
 export interface OrderLineItem {
@@ -273,8 +281,50 @@ export function orderShippingRows(order: OrderDetail): OrderShippingRow[] {
 export interface OrderTotals {
   itemsCents: number;
   shippingCents: number;
+  shippingHandlingCents: number;
   platformFeeCents: number;
   totalCents: number;
+}
+
+export interface OrderShipmentRow {
+  key: string;
+  transactionId: string;
+  sellerName: string;
+  methodLabel: string;
+  trackingReference: string | null;
+  statusLabel: string;
+}
+
+/**
+ * One row per physical courier parcel for the order-level Shipments block.
+ * Consolidated sibling items ride the carrier line's single waybill and are
+ * deliberately skipped here; private/dealer hand-overs have no courier tracking.
+ */
+export function orderShipments(order: OrderDetail): OrderShipmentRow[] {
+  const rows: OrderShipmentRow[] = [];
+  const seen = new Set<string>();
+  for (const line of order.lineItems) {
+    const tx = line.transaction;
+    if (!tx || tx.shippingMethod !== 'COURIER') continue;
+    if (tx.shipsWithId || seen.has(tx.id)) continue;
+    seen.add(tx.id);
+    const sellerName =
+      line.seller?.username ??
+      order.sellers?.find((seller) => seller.sellerId === line.sellerId)
+        ?.username ??
+      UNKNOWN_SELLER;
+    rows.push({
+      key: tx.id,
+      transactionId: tx.id,
+      sellerName,
+      methodLabel: deliveryLabel('COURIER'),
+      trackingReference: tx.trackingReference?.trim() || null,
+      statusLabel: tx.shippingStatus
+        ? (SHIPPING_STATUS[tx.shippingStatus]?.label ?? tx.shippingStatus)
+        : 'Awaiting tracking',
+    });
+  }
+  return rows;
 }
 
 /**
@@ -288,9 +338,8 @@ export interface OrderTotals {
  */
 export function orderTotals(order: OrderDetail): OrderTotals {
   const items = Math.max(0, order.itemsSubtotal ?? 0);
-  const shipping =
-    Math.max(0, order.shippingSubtotal ?? 0) +
-    Math.max(0, order.handlingSubtotal ?? 0);
+  const shipping = Math.max(0, order.shippingSubtotal ?? 0);
+  const handling = Math.max(0, order.handlingSubtotal ?? 0);
   const total = Math.max(0, order.buyerTotal ?? 0);
   const recordedFee =
     typeof order.processingFee === 'number'
@@ -299,12 +348,13 @@ export function orderTotals(order: OrderDetail): OrderTotals {
   const fee =
     recordedFee > 0
       ? recordedFee
-      : Math.max(0, total - items - shipping);
+      : Math.max(0, total - items - shipping - handling);
   return {
     itemsCents: items,
     shippingCents: shipping,
+    shippingHandlingCents: handling,
     platformFeeCents: fee,
-    totalCents: total > 0 ? total : items + shipping + fee,
+    totalCents: total > 0 ? total : items + shipping + handling + fee,
   };
 }
 

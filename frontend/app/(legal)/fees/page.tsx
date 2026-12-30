@@ -340,10 +340,13 @@ export default function FeesPage() {
 
       <h2>7. Delivery</h2>
       <p>
-        Delivery is paid by the buyer. At checkout we show the final delivery
-        price for each available option; the buyer chooses an option and pays
-        the price shown. Items combined into one parcel produce one waybill and
-        one delivery price. An item handed over through a licensed dealer, or a
+        Delivery is paid by the buyer. At checkout we show the final price for
+        each available option; the buyer chooses an option and pays the price
+        shown. Your order summary separates that total into one consolidated
+        <strong> Shipping</strong> line for the courier freight and one
+        consolidated <strong>Shipping handling</strong> line for ALL Outdoor&apos;s
+        10% handling service. Items combined into one parcel produce one waybill
+        and one set of delivery charges. An item handed over through a licensed dealer, or a
         hand-over the parties arrange privately, creates no waybill and carries
         no delivery charge. Any charge a dealer levies for receiving, storing or
         processing an item is that dealer&apos;s own charge, is payable directly

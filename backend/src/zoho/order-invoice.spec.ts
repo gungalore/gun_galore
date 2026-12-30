@@ -14,6 +14,7 @@ import { ZohoBooksService } from './zoho-books.service';
 function makeService(order?: Record<string, unknown> | null) {
   const requests: { method: string; path: string; payload: unknown }[] = [];
   const orderUpdates: { id: string; data: Record<string, unknown> }[] = [];
+  const handlingMarks: unknown[] = [];
   let orderState: Record<string, unknown> | null = order ? { ...order } : null;
   const prisma = {
     order: {
@@ -26,7 +27,14 @@ function makeService(order?: Record<string, unknown> | null) {
         },
       ),
     },
-    transaction: { findUnique: jest.fn().mockResolvedValue(null) },
+    transaction: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      updateMany: jest.fn(async (args: unknown) => {
+        handlingMarks.push(args);
+        return { count: 1 };
+      }),
+    },
+    $transaction: jest.fn(async (ops: Promise<unknown>[]) => Promise.all(ops)),
   };
   const svc = Object.create(ZohoBooksService.prototype) as ZohoBooksService;
   Object.assign(svc as unknown as Record<string, unknown>, {
@@ -50,7 +58,7 @@ function makeService(order?: Record<string, unknown> | null) {
       return {};
     }),
   });
-  return { svc, prisma, requests, orderUpdates };
+  return { svc, prisma, requests, orderUpdates, handlingMarks };
 }
 
 const ORDER = {
@@ -67,6 +75,7 @@ const ORDER = {
       shippingCost: 9_000,
       shippingHandlingCents: 900,
       listing: { title: 'Rifle scope' },
+      seller: { username: 'scope_seller' },
     },
     {
       id: 'TX2',
@@ -74,13 +83,14 @@ const ORDER = {
       shippingCost: 0,
       shippingHandlingCents: 0,
       listing: { title: 'Range bag' },
+      seller: { username: 'bag_seller' },
     },
   ],
 };
 
 describe('createOrderBuyerInvoice', () => {
-  it('raises ONE seller-paid Marketplace invoice with item and gross delivery lines only, and journals the delivery margin', async () => {
-    const { svc, requests, orderUpdates } = makeService(ORDER);
+  it('raises ONE seller-paid Marketplace invoice with seller-principal items and two consolidated delivery lines', async () => {
+    const { svc, requests, orderUpdates, handlingMarks } = makeService(ORDER);
     const handling = jest
       .spyOn(svc, 'createHandlingJournal')
       .mockResolvedValue(undefined);
@@ -94,21 +104,36 @@ describe('createOrderBuyerInvoice', () => {
     const payload = create!.payload as {
       line_items: { name: string; rate: number }[];
     };
-    // 2 items + 1 per-seller gross delivery (carrier + margin). There is no
-    // buyer Platform Fee under the seller-paid Success Fee model.
-    expect(payload.line_items).toHaveLength(3);
+    // 2 seller-principal items + one consolidated Shipping line + one
+    // consolidated Shipping handling line. No buyer Success Fee.
+    expect(payload.line_items).toHaveLength(4);
     const rates = payload.line_items.map((l) => l.rate);
-    expect(rates).toEqual([100, 200, 99]); // R100 + R200 + R99 = R399
+    expect(rates).toEqual([100, 200, 90, 9]); // R100 + R200 + R90 + R9 = R399
     expect(rates.reduce((sum, r) => sum + Math.round(r * 100), 0)).toBe(
       ORDER.buyerTotal,
     );
-    // One delivery line only — the consolidated sibling has shippingCost 0.
+    // Shipping and handling are each one ordered line, not one per item.
     expect(
-      payload.line_items.filter((l) => /delivery/i.test(l.name)),
+      payload.line_items.filter((l) => /^Shipping \*$/.test(l.name)),
     ).toHaveLength(1);
-    expect(payload.line_items.some((l) => /fee/i.test(l.name))).toBe(false);
-    expect(handling).toHaveBeenCalledTimes(1);
-    expect(handling).toHaveBeenCalledWith('TX1');
+    expect(
+      payload.line_items.filter((l) => /^Shipping handling \*\*$/.test(l.name)),
+    ).toHaveLength(1);
+    expect(payload.line_items.some((l) => /success fee/i.test(l.name))).toBe(false);
+    expect(payload.line_items[0].name).toBe(
+      'Rifle scope — Seller principal',
+    );
+    expect(handling).not.toHaveBeenCalled();
+    expect(handlingMarks).toEqual([
+      expect.objectContaining({
+        where: {
+          orderId: 'O1',
+          shippingHandlingCents: { gt: 0 },
+          zohoHandlingIncludedAt: null,
+        },
+        data: { zohoHandlingIncludedAt: expect.any(Date) },
+      }),
+    ]);
 
     // The order stores the invoice id, then the emailed-once stamp.
     expect(orderUpdates[0]).toEqual({
@@ -173,6 +198,7 @@ describe('createOrderBuyerInvoice', () => {
       account_id: 'ACCOUNT-FEE',
     });
     expect(payload.notes).toContain('Principal supply');
+    expect(payload.notes).toContain('Seller principal supply');
     expect(handling).not.toHaveBeenCalled();
     handling.mockRestore();
   });

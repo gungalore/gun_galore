@@ -713,20 +713,28 @@ charged on delivery. There is no Top Seller fee discount.
 - **Private arrangement** — no delivery/handling. The seller pays the item-only
   category Success Fee; auctions keep their split.
 
-**Delivery:** every Bob Go courier option carries a **10% margin** after the live
-quote. The buyer sees one final all-in delivery price per option and is charged
-that amount; UI/policy copy does not itemise it. Store the pure carrier quote in
-`shippingCost` and the margin in `shippingHandlingCents`; booking remits only the
-carrier cost. One margin applies per consolidated parcel; no margin on dealer
-transfer, private arrangement or collection. Fee amounts are snapshotted on the
+**Delivery:** every Bob Go courier option carries a **10% shipping handling**
+after the live quote. The delivery picker still shows one final all-in price per
+option so the buyer can choose it. The cart, order page and buyer invoice show
+**one consolidated Shipping line** (the sum of the pure carrier rates) and **one
+consolidated Shipping handling line** (the sum of ALL Outdoor's handling), never
+per-seller fee lines. Store the pure carrier quote in `shippingCost` and the
+handling in `shippingHandlingCents`; booking remits only the carrier cost. One
+handling charge applies per consolidated parcel; none on dealer transfer,
+private arrangement or collection. Fee amounts are snapshotted on the
 Transaction/Order; existing rows are never backfilled or recalculated.
 
 **Zoho Books chart (live):** the dedicated income accounts **Success Fee
-Revenue** and **Shipping Handling Revenue** were created on 2026-12-24. The
-preferred-name resolvers now select them for new seller Success Fee invoices and
-delivery-margin journals. The old Processing Fee Revenue and Shipping Charge
-accounts stay untouched for historical documents. Account IDs are cached in
-memory, so reload the backend after changing the chart.
+Revenue** and **Shipping Handling Revenue** were created on 2026-12-24. New
+buyer invoices post shipping handling **directly** to Shipping Handling Revenue
+as ALL Outdoor's own principal supply; they do not move it through the legacy
+handling journal. Item prices are seller-principal supplies and post to Client
+Funds Payable. Courier freight posts to Client Funds Payable per parcel, and each
+carrier journal carries its Bob Go tracking reference for statement matching.
+The old Processing Fee Revenue and Shipping Charge accounts stay untouched for
+historical documents. Account IDs are cached in memory, so reload the backend
+after changing the chart. Seller payout statements/CSV no longer include buyer
+shipping.
 
 **Seller change notice:** a material fee change needs at least 14 days'
 notice under the Terms. Current listers (open accounts with at least one
@@ -1040,16 +1048,22 @@ change.
   release, dealer-verification release, SLA auto-refund, order confirmation and
   unpaid cancellation/expiry. The 30-minute `orderStatusRollupSweep` remains the
   catch-all for PAID/PARTIALLY_FULFILLED. CANCELLED is unpaid-only.
-- **Zoho.** `createOrderBuyerInvoice(orderId)` raises ONE buyer invoice: a line
-  per item and one gross delivery line per seller courier booking (no buyer
-  Platform Fee on new Marketplace sales); it fails closed if the lines do not
-  equal `order.buyerTotal`, stores
+- **Zoho.** `createOrderBuyerInvoice(orderId)` raises ONE buyer invoice: a
+  seller-principal line per item, ONE consolidated Shipping line and ONE
+  consolidated Shipping handling line (no buyer Platform Fee on new Marketplace
+  sales). Shipping handling posts directly to revenue and stamps each handling
+  transaction `zohoHandlingIncludedAt`; the legacy margin journal is never run
+  for it. It fails closed if the lines do not equal `order.buyerTotal`, stores
   `zohoBuyerInvoiceId`, and emails once via `emailOrderBuyerInvoiceIfNeeded`
   (`send_from_org_email_id:false` + explicit buyer address) before stamping
   `zohoBuyerInvoiceEmailedAt`. A rejected send leaves the stamp null;
-  `retryFailedRevenueDocs` retries un-emailed order invoices. Child transactions
-  never raise their own buyer invoice (`createBuyerInvoice` returns early when
-  `tx.orderId` is set).
+  `retryFailedRevenueDocs` retries un-emailed order invoices. Ordinary child
+  transactions never raise their own buyer invoice (`createBuyerInvoice` returns
+  early when `tx.orderId` is set), except a captured multi-item Peach PA child.
+  Each carrier-freight journal is per physical parcel and carries its tracking
+  reference and Bob Go shipment id, so an audit can tie it to the Bob Go
+  statement. Seller statements show the item sale, Success Fee and net payout
+  only — never buyer shipping or handling.
 - **Shipping toggles.** The checkout uses the same `planShippingGroups` as the
   cart delivery menu (seller + courier parcel + destination); one combined
   `quoteCombined` per same-seller courier goods group, carrier charged the rate
@@ -1207,8 +1221,13 @@ only when required for both buyer and seller."
   bookable. Every option is
   re-quoted **server-side** at Pay (`ShippingService.quoteForSelection`): the
   browser sends only the option kind and, for Store Pickup, the counter id — never
-  a price/carrier/service code. The displayed price is the courier quote plus
-  the internal 10% delivery margin (one all-in figure; never itemised).
+  a price/carrier/service code. The option picker shows the courier quote plus
+  the 10% shipping handling as one all-in selectable price; the cart/order
+  totals then consolidate all parcels into one Shipping line and one Shipping
+  handling line. Buyer tracking is per physical parcel: the order page's
+  Shipments block and Account → Shipping both show its own tracking reference
+  and link to the tracking timeline. Consolidated sibling items share the
+  carrier line's parcel/tracking and are not listed as extra shipments.
   Firearms/barrels never see
   these (dealer/private only).
   `Transaction.deliveryOption` records the pick; `pickupPointLocationId` +

@@ -46,11 +46,10 @@ import {
   quoteGroupForClassGroup,
   readCartDeliveryChoices,
   saveCartDeliveryChoice,
-  shippingTotalCents,
   type CartClassGroup,
   type CartSellerGroup,
 } from '@/lib/cart-delivery';
-import { cartTotalsForItems } from '@/lib/cart-totals';
+import { cartTotalsForItems, shippingSplitCents } from '@/lib/cart-totals';
 import { offerHasExpired } from '@/lib/offer-checkout';
 import { offerCartRemaining } from '@/lib/offer-cart';
 import {
@@ -509,21 +508,26 @@ export default function CartPage() {
   );
   const courierReady = !needsAddress || (Boolean(addrComplete) && courierQuotesReady);
 
-  // One shipping row/price per seller accessories group.
-  const shippingRows = courierStates.map((state) => ({
-    group: state.group,
-    sellerName: state.group.sellerName,
-    label: state.option?.label,
-    cents: state.option?.priceCents ?? null,
-    unavailableReason: state.unavailableReason,
-  }));
-  const deliveryTotalCents = shippingTotalCents(
-    sellerGroups,
-    deliveryGroups,
-    chosenDelivery,
+  // The cart shows ONE consolidated Shipping line and ONE consolidated
+  // Shipping handling line. Each selected courier option still carries the
+  // per-parcel price in the picker, but its carrier rate and handling are
+  // summed here for the buyer-facing totals.
+  const shippingSplit = shippingSplitCents(
+    courierStates.map((state) => state.option),
   );
-  // Buyer total = items + the all-in delivery prices shown in the picker.
-  const totals = cartTotalsForItems(items, deliveryTotalCents);
+  const totals = cartTotalsForItems(
+    items,
+    shippingSplit.shippingCents,
+    shippingSplit.shippingHandlingCents,
+  );
+  const hasCourier = courierStates.length > 0;
+  const shippingUnavailable = courierStates.some(
+    (state) => !!state.unavailableReason,
+  );
+  const shippingPending = courierStates.some(
+    (state) => !state.unavailableReason && !state.option,
+  );
+  const shippingReady = hasCourier && !shippingUnavailable && !shippingPending;
 
   const everyCourierGroupChosen = courierStates.every(
     (state) => !state.unavailableReason && !!state.option,
@@ -1350,10 +1354,12 @@ export default function CartPage() {
                         );
                       })}
 
-                      {/* ONE shipping row/price per seller accessories group. */}
+                      {/* The buyer sees one consolidated Shipping line and
+                          one Shipping handling line in the summary. Here we
+                          only say which delivery option was selected. */}
                       {group.deliveryClass === 'GOODS' && group.method === 'COURIER' && (
                         <div
-                          className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                          className="px-3 py-2 text-xs"
                           style={{ borderTop: '0.5px solid var(--border)', background: 'var(--bg-inset)' }}
                         >
                           <span style={{ color: 'var(--text-tertiary)' }}>
@@ -1364,17 +1370,6 @@ export default function CartPage() {
                                 : needsAddress && !addrComplete
                                   ? 'Delivery — add your address to see the price'
                                   : 'Delivery — calculating…'}
-                          </span>
-                          <span
-                            style={{
-                              color: courierState?.option ? 'var(--text-primary)' : 'var(--text-tertiary)',
-                              fontVariantNumeric: 'tabular-nums',
-                              fontWeight: courierState?.option ? 500 : 400,
-                            }}
-                          >
-                            {courierState?.option
-                              ? formatPrice(courierState.option.priceCents)
-                              : '—'}
                           </span>
                         </div>
                       )}
@@ -1597,30 +1592,48 @@ export default function CartPage() {
                   {formatPrice(totals.itemsSubtotalCents)}
                 </span>
               </div>
-              {/* ONE delivery row per seller accessories group. */}
-              {shippingRows.map((row) => (
-                <div
-                  key={row.group.key}
-                  className="flex justify-between text-sm py-1 gap-3"
-                >
-                  <span style={{ color: 'var(--text-tertiary)' }}>
-                    Delivery · {row.sellerName}
-                  </span>
-                  <span
-                    style={{
-                      color: row.cents != null ? 'var(--text-primary)' : 'var(--text-tertiary)',
-                      fontVariantNumeric: 'tabular-nums',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {row.cents != null
-                      ? formatPrice(row.cents)
-                      : row.unavailableReason
+              {/* ONE consolidated Shipping row and ONE consolidated Shipping
+                  handling row for the whole cart. */}
+              {hasCourier && (
+                <>
+                  <div className="flex justify-between text-sm py-1 gap-3">
+                    <span style={{ color: 'var(--text-tertiary)' }}>
+                      Shipping
+                    </span>
+                    <span
+                      style={{
+                        color: shippingReady ? 'var(--text-primary)' : 'var(--text-tertiary)',
+                        fontVariantNumeric: 'tabular-nums',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {shippingUnavailable
                         ? 'Unavailable'
-                        : 'Calculating…'}
-                  </span>
-                </div>
-              ))}
+                        : shippingPending
+                          ? 'Calculating…'
+                          : formatPrice(totals.shippingCents)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm py-1 gap-3">
+                    <span style={{ color: 'var(--text-tertiary)' }}>
+                      Shipping handling
+                    </span>
+                    <span
+                      style={{
+                        color: shippingReady ? 'var(--text-primary)' : 'var(--text-tertiary)',
+                        fontVariantNumeric: 'tabular-nums',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {shippingUnavailable
+                        ? '—'
+                        : shippingPending
+                          ? 'Calculating…'
+                          : formatPrice(totals.shippingHandlingCents)}
+                    </span>
+                  </div>
+                </>
+              )}
               <div
                 className="flex justify-between text-sm py-2 mt-1"
                 style={{ borderTop: '0.5px solid var(--border)' }}

@@ -103,12 +103,12 @@ describe('Zoho order-level refund credits', () => {
     const create = requests.find((r) => r.path === '/creditnotes')!;
     expect(create.payload.line_items).toEqual([
       expect.objectContaining({
-        name: expect.stringContaining('Item and delivery — refunded'),
+        name: 'Item (seller principal) and courier freight — refunded',
         rate: 54,
         account_id: 'ACCOUNT-TRUST',
       }),
       expect.objectContaining({
-        name: expect.stringContaining('Delivery margin — reversed'),
+        name: expect.stringContaining('Shipping handling — reversed'),
         rate: 6,
         account_id: 'ACCOUNT-HANDLING',
       }),

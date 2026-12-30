@@ -227,7 +227,7 @@ export class RemittanceService {
     rule();
 
     // Item
-    text('Item sold', { b: true });
+    text('Item sold — your principal supply', { b: true });
     y -= 16;
     const title = tx.listing?.title ?? 'Item';
     text(title.length > 70 ? title.slice(0, 67) + '...' : title);

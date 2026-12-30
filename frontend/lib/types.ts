@@ -708,6 +708,8 @@ export interface ShippingQuote {
   serviceCode: string;
   serviceName: string;
   priceCents: number;
+  /** Pure carrier rate; priceCents includes ALL Outdoor's handling. */
+  carrierRateCents?: number;
   providerSlug?: string;
   serviceLevelCode?: string;
 }

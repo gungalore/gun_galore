@@ -437,6 +437,18 @@ export function OfferCheckoutForm({
       ? auctionBuyerFeeCents(settledTotal)
       : 0;
   const knownTotal = isCourier ? null : settledTotal + feeOnAgreedPrice;
+  const courierShippingCents = deliveryOption
+    ? typeof deliveryOption.carrierRateCents === 'number'
+      ? Math.min(
+          deliveryOption.priceCents,
+          Math.max(0, deliveryOption.carrierRateCents),
+        )
+      : deliveryOption.priceCents
+    : null;
+  const courierHandlingCents =
+    deliveryOption && courierShippingCents != null
+      ? Math.max(0, deliveryOption.priceCents - courierShippingCents)
+      : null;
 
   function buildPayload() {
     const base = {
@@ -700,11 +712,20 @@ export function OfferCheckoutForm({
         {isCourier ? (
           <>
             <SummaryLine
-              label="Delivery"
+              label="Shipping"
               value={
-                deliveryOption
-                  ? formatPrice(deliveryOption.priceCents)
+                courierShippingCents != null
+                  ? formatPrice(courierShippingCents)
                   : 'Enter your delivery address above'
+              }
+              muted={!deliveryOption}
+            />
+            <SummaryLine
+              label="Shipping handling"
+              value={
+                courierHandlingCents != null
+                  ? formatPrice(courierHandlingCents)
+                  : '—'
               }
               muted={!deliveryOption}
             />

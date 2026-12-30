@@ -2,9 +2,9 @@
 
 **Prepared for:** ALL Outdoor (Pty) Ltd — external accountant / tax adviser  
 **Prepared by:** ALL Outdoor engineering  
-**Report date:** 19 November 2026  
+**Report date:** 19 November 2026 · revised 30 December 2026
 **Status:** For review and sign-off — not a tax return and not tax advice  
-**Implementation status:** Agent invoice wording, tax profile, threshold reporting and the principal motivation paygate are implemented. Seller-payout and refund cash entries are proposed and still require implementation before the books are complete. VAT is not active.
+**Implementation status:** The revised seller-principal item / carrier-agent freight / ALL Outdoor principal handling and fee model is implemented. Seller-payout and refund cash entries remain proposed and still require implementation before the books are complete. VAT is not active.
 
 ## 1. Purpose
 
@@ -16,16 +16,22 @@ the transaction flow from a buyer payment to a seller payout.
 
 ## 2. Executive summary
 
-- Every **Buy Now** and **Auction** sale is an **AGENT supply**. ALL Outdoor collects
-  the item price and delivery on behalf of the seller and courier. Those amounts are
-  a liability (Client Funds Payable), not ALL Outdoor revenue or VAT turnover.
-- ALL Outdoor's own marketplace supplies are the **platform fee, commission and
-  delivery handling margin**.
-- Every Zoho document line states its capacity on its face: `*` marks an
-  **agent collection** (money ALL Outdoor collects for the seller or courier)
-  and `**` marks a **principal supply** (ALL Outdoor's own fee). The document
-  notes carry the legend, so the split is readable without the chart of
-  accounts.
+- Every **Buy Now** and **Auction** item is the **seller's principal supply**.
+  ALL Outdoor collects the item price as disclosed agent. The price is a liability
+  (Client Funds Payable), not ALL Outdoor revenue or VAT turnover.
+- **Courier freight** is the **courier's principal supply**, collected by ALL
+  Outdoor as agent. It is also held in Client Funds Payable, not ALL Outdoor
+  revenue or VAT turnover.
+- ALL Outdoor's own principal supplies are the **Success Fee / commission** and
+  the **10% shipping handling**. Legacy buyer-paid Platform Fees remain ALL
+  Outdoor's own supply.
+- Every Zoho document states capacity on its face: item lines name the seller
+  as **Seller principal**; `*` marks **agent collection** (courier freight);
+  `**` marks **ALL Outdoor's own principal supply**. The document notes carry
+  the legend.
+- The buyer invoice shows **one consolidated Shipping line and one consolidated
+  Shipping handling line** per checkout. Sellers' statements exclude buyer
+  shipping and handling entirely.
 - **Motivation** is the only **PRINCIPAL** product. Its paygate went live on
   20 November 2026 at **R295 per motivation**: the full price is ALL Outdoor
   revenue, invoiced to the member and posted to **Motivation Revenue**.
@@ -40,27 +46,38 @@ the transaction flow from a buyer payment to a seller payout.
 
 | Product | Supply role | Revenue recognised by ALL Outdoor |
 |---|---|---|
-| Buy Now (marketplace) | Agent | Platform fee, commission, handling margin |
-| Auction | Agent | Buyer fee + seller commission, handling margin |
+| Buy Now (marketplace) item | Seller principal — ALL Outdoor agent for collection | None — held for the seller |
+| Auction item | Seller principal — ALL Outdoor agent for collection | None — held for the seller |
 | Motivation (paygated, R295) | Principal | Full R295 — ALL Outdoor's own service |
-| Seller/courier item and freight | Principal (seller/courier) | None — collected as agent |
+| Courier freight | Courier principal — ALL Outdoor agent for collection | None — held for the courier |
+| Shipping handling (10% of carrier rate) | ALL Outdoor principal | Handling income |
+| Success Fee / commission | ALL Outdoor principal | Fee |
 | Seller failure recovery | Separate recovery document | Cost recovery, not platform fee |
 
 Consequences:
 
-1. The buyer invoice names item and delivery as **agent collections**, never
-   "principal supplies".
-2. Item and delivery post to **Client Funds Payable**, not revenue.
-3. On VAT registration, item and delivery must not carry ALL Outdoor output VAT.
-4. A tax invoice for the item remains the seller's responsibility; ALL Outdoor's
-   invoice covers its agent supply.
+1. The buyer invoice names each item as the **seller's principal supply**, and
+   states that ALL Outdoor collects it as disclosed agent. Courier freight is the
+   agent collection; shipping handling is ALL Outdoor's own principal supply.
+2. Item prices and courier freight post to **Client Funds Payable**. Shipping
+   handling posts directly to **Shipping Handling Revenue**, not to the liability.
+3. On VAT registration, item prices and courier freight must not carry ALL
+   Outdoor output VAT. ALL Outdoor accounts for VAT on its own Success Fees and
+   shipping handling. Sellers and the courier remain responsible for their own
+   supplies.
+4. A tax invoice for the item remains the seller's responsibility; ALL Outdoor
+   may issue one as disclosed agent only where the applicable rules permit it.
+5. Sellers do not receive buyer shipping or handling on their statements. The
+   buyer sees the delivery amounts only as consolidated Shipping and Shipping
+   handling lines.
 
 The capacity is marked on every document line:
 
 | Marker | Meaning | Lines |
 |---|---|---|
-| `*` | Agent collection — collected for a third party, posted to Client Funds Payable, never revenue | Item, Delivery |
-| `**` | Principal supply — ALL Outdoor's own supply, posted to revenue | Platform Fee / commission |
+| Seller principal | Item is the seller's principal supply, collected by ALL Outdoor as disclosed agent | Item lines |
+| `*` | Agent collection — collected for the courier, posted to Client Funds Payable, never revenue | Courier shipping |
+| `**` | Principal supply — ALL Outdoor's own supply, posted to revenue | Shipping handling, Success Fee / commission, legacy Platform Fee |
 
 Both markers are explained in the notes block of every buyer invoice, seller
 invoice and credit note.
@@ -102,10 +119,12 @@ Required accounts:
 | Step | Debit | Credit | Notes |
 |---|---|---|---|
 | Buyer pays | Bank | Buyer / Accounts Receivable | Full buyer total received |
-| Buyer invoice | Accounts Receivable | Client Funds Payable (item + delivery) | `*` Agent collection |
-| Buyer invoice | Accounts Receivable | Platform Fee Revenue | `**` Principal supply (ALL Outdoor's own fee) |
-| Handling margin journal | Client Funds Payable | Shipping Handling Revenue | Delivery margin only |
-| Carrier freight journal | Client Funds Payable | Bank | Courier freight paid |
+| Buyer invoice | Accounts Receivable | Client Funds Payable (items) | Seller principal supplies, collected as disclosed agent |
+| Buyer invoice | Accounts Receivable | Client Funds Payable (courier freight) | `*` Agent collection |
+| Buyer invoice | Accounts Receivable | Shipping Handling Revenue | `**` ALL Outdoor principal supply |
+| Buyer invoice (legacy) | Accounts Receivable | Platform Fee Revenue | `**` ALL Outdoor principal supply |
+| Carrier freight journal (per parcel) | Client Funds Payable | Bob Go Prepaid Balance | Carries the parcel's tracking reference |
+| Handling margin journal (legacy) | Client Funds Payable | Shipping Handling Revenue | Old one-line delivery invoices only; never run for new invoices |
 | Seller payout | Client Funds Payable | Bank | Net amount sent to seller |
 | Commission invoice | Seller / Accounts Receivable | Commission Revenue | `**` Principal supply (ALL Outdoor's own fee) |
 | Commission settlement | Client Funds Payable | Seller / Accounts Receivable | Clears commission from held money |
@@ -113,7 +132,9 @@ Required accounts:
 The seller payout journal is a required part of the books; without it Client Funds
 Payable remains overstated and the bank balance includes money already paid out.
 **Current status:** this journal is not yet posted by the integration; it is
-proposed here for approval and implementation.
+proposed here for approval and implementation. The carrier freight journal is
+posted per physical parcel and carries the tracking reference for matching the
+Bob Go statement.
 
 ### 5.2 Refund to buyer
 
@@ -177,8 +198,9 @@ between actual clients. The prepaid entries begin with the first live shipment.
 ## 7. VAT threshold: R2.3m
 
 - The registration threshold is **R2,300,000**, measured over a rolling 12 months.
-- The default measurement basis is **agent revenue** (platform fees, commission and
-  handling), because the marketplace is an agent.
+- The default measurement basis is ALL Outdoor's **own supplies** (Success Fees,
+  legacy platform fees/commission and shipping handling). Seller item prices and
+  courier freight are collected as agent and remain outside ALL Outdoor turnover.
 - Gross marketplace sales are shown for information only, not as the VAT threshold.
 - The monitor raises alerts at 80%, 90% and 100% of the threshold.
 - It **does not auto-register** the business for VAT. The operator obtains the VAT
@@ -204,9 +226,11 @@ between actual clients. The prepaid entries begin with the first live shipment.
 
 Please approve or amend each item:
 
-1. Is the **agent** treatment correct for every Buy Now and Auction sale?
-2. Are item and delivery correctly treated as **out of scope** for ALL Outdoor VAT,
-   with the seller/courier responsible for their own supplies?
+1. Is the seller the **principal** for every Buy Now and Auction item, with ALL
+   Outdoor acting as disclosed agent for collection?
+2. Are courier freight (agent) and seller items correctly treated as **outside ALL
+   Outdoor's own VAT supplies**, with the seller and courier responsible for their
+   own VAT?
 3. Is the VAT threshold measured on **agent revenue**, or must gross marketplace
    sales be used?
 4. What is the company's **tax year end** and Zoho financial year end?
@@ -217,9 +241,12 @@ Please approve or amend each item:
    is a VAT vendor?
 8. Are the Zoho chart-of-accounts names and mappings acceptable, or should accounts
    be renamed/reclassified?
-9. Is a separate seller tax invoice for the item required, or is the agent
-   collection disclosure on the buyer invoice sufficient?
-10. Any additional records required for SARS record-keeping?
+9. Is a separate seller tax invoice for the item required, or is the disclosed
+   agency wording on the buyer invoice sufficient?
+10. Is the 10% shipping handling correctly ALL Outdoor's own principal supply to
+    the buyer, separate from the courier's freight?
+11. Any additional records required for SARS record-keeping? Each carrier-freight
+    journal carries the parcel tracking reference for matching the Bob Go statement.
 
 ## 10. Sign-off
 
