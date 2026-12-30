@@ -50,10 +50,18 @@ function makeService(prisma: Record<string, unknown>) {
 }
 
 type SearchKind = 'user' | 'listing' | 'transaction' | 'order';
-type SearchArgs = { where?: Record<string, unknown>; take?: number };
+type SearchArgs = {
+  where?: Record<string, unknown>;
+  take?: number;
+  select?: any;
+  orderBy?: any;
+};
 
 function makeSearchHarness() {
-  const rows: Record<SearchKind, { exact: unknown[]; rest: unknown[] }> = {
+  const rows: Record<
+    SearchKind,
+    { exact: Record<string, unknown>[]; rest: Record<string, unknown>[] }
+  > = {
     user: {
       exact: [
         {
