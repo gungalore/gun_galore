@@ -174,12 +174,13 @@ export class DispatchSlaService {
     let refunded = 0;
     for (const tx of stale) {
       try {
-        // Defensive: an accepted sale should already have captured its Peach
-        // pre-authorisation (accept refuses without a successful capture).
-        // Never send an RF against an uncaptured PA — it must be reversed.
+        // Defensive: an accepted sale should normally have been captured by its
+        // basket's one final CP. If the PA is still open, never send an RF
+        // against an uncaptured authorisation; leave it for the PA retry /
+        // support to finalise instead.
         if (isOpenPeachPreauth(tx)) {
           this.logger.error(
-            `Auto-refund cron: ${tx.id} is an uncaptured Peach pre-authorisation — refusing RF, needs reversal`,
+            `Auto-refund cron: ${tx.id} is an uncaptured Peach pre-authorisation — refusing RF; the PA finalisation/retry must resolve it`,
           );
           await this.prisma.adminAlert
             .create({

@@ -551,20 +551,36 @@ rail-agnostic.
 ### Peach card pre-authorisation (`peach_preauth_enabled`)
 
 Peach card checkouts (single-item and multi-item baskets) authorise the buyer's
-card at checkout and capture only accepted seller shares, within the 48h accept window. While
-`peachPreauthAuthorisedAt` is set and `peachPreauthCapturedAt` /
-`peachPreauthReversedAt` are null the card is only **authorised** — no money has
-settled and no payout is due. The seller's accept calls the Peach Card API
-capture (`CP`) and stores `peachPreauthCaptureId` / `peachPreauthCapturedAt`;
-reject, buyer-cancellation resolution, admin refund before capture and the 48h
-no-accept sweep call reversal (`RV`) instead of a refund and close the sale as
-`REFUNDED` with `refundedAmount = buyerTotal`, so the buyer is never charged.
+full amount at checkout. While `peachPreauthAuthorisedAt` is set and
+`peachPreauthCapturedAt` / `peachPreauthReversedAt` are null the card is only
+**authorised** — no money has settled and no payout is due.
+
+- **Single item:** seller accept calls the Card API capture (`CP`) for the full
+  `buyerTotal` and stores `peachPreauthCaptureId` /
+  `peachPreauthCapturedAt`. Reject, cancellation resolution, admin refund
+  before capture and the 48h no-accept sweep reverse the full hold (`RV`) and
+  close the sale as `REFUNDED` with `refundedAmount = buyerTotal`.
+- **Multi-item Order:** one full-cart PA is shared by every child and **no
+  per-seller CP or partial RV is sent**. Accept/reject simply records each
+  seller's decision. When every child is accepted or rejected — or the 48h
+  sweep expires the remaining pending children — `finalisePeachPreauthOrder`
+  sends **one** CP for the sum of accepted children's `buyerTotal`, or **one
+  full RV** if nothing was accepted. Peach releases the uncaptured remainder
+  automatically as part of that CP; partial reversals are not supported and
+  the first capture is final for our merchant category. Accepted children all
+  receive the same capture id. The Order's `peachPreauthFinalisingAt` /
+  `peachPreauthFinalisedAt` pair is the CAS claim/result that stops concurrent
+  accept/reject/refund/sweep paths sending two gateway operations.
+
 A PA cannot be refunded; after capture, refunds target the capture id through
-the existing signed V1 refund. Capture/reverse need the Server-to-Server
+the existing signed V1 refund. A declined grouped child is closed as
+`REFUNDED` with `refundedAmount = buyerTotal`; its share is simply excluded
+from the accepted total (or covered by the one full RV when nothing was
+accepted). A captured child can be invoiced after the basket's final CP;
+declined children never are. Capture/reverse need the Server-to-Server
 credentials (`PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`), not the Checkout
 OAuth token; without them a PA-enabled card checkout is refused, never silently
-charged immediately. A multi-item Order uses one full-cart PA with per-seller partial capture and partial reversal in this
-release. See `docs/project-reference.md` § Payments.
+charged immediately. See `docs/project-reference.md` § Payments.
 
 ### Branches that skip the normal release
 

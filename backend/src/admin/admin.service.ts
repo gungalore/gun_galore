@@ -3798,6 +3798,7 @@ export class AdminService {
         ? await this.transactions.refundOnRail(
             {
               id: tx.id,
+              orderId: tx.orderId,
               paymentProvider: tx.paymentProvider,
               gatewayPaymentId: tx.gatewayPaymentId!,
               gatewayMerchantRef: tx.gatewayMerchantRef,
@@ -3999,7 +4000,16 @@ export class AdminService {
     }
     // Order rollup runs inline after a child refund (the 30-minute sweep is the
     // fallback). Never throws.
-    if (tx.orderId) void this.transactions.syncOrderStatus(tx.orderId);
+    if (tx.orderId) {
+      void this.transactions.syncOrderStatus(tx.orderId);
+      // For an open multi-item Peach PA, refundOnRail deliberately deferred
+      // the hold movement: this child is now committed as REFUNDED/not
+      // chargeable, so the basket can send its one final CP (accepted
+      // siblings) or full RV (nothing accepted) if this was the last decision.
+      if (openPreauth) {
+        await this.transactions.finalisePeachPreauthOrder(tx.orderId);
+      }
+    }
 
     const refundedTotalForBooks = updated?.refundedAmount ?? tx.refundedAmount;
 

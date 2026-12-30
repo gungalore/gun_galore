@@ -543,15 +543,14 @@ stats, news clippings, complaints, the reloading corpus, Warden.
 - **Peach payouts** — hidden until `peach_payouts_enabled` is ON and the Peach
   Payouts product is configured. A Peach-paid sale is never routed to Ozow.
 - **Peach card pre-authorisation** — `peach_preauth_enabled` (default OFF). When
-  ON, Peach card checkouts (single-item and multi-item baskets) authorise the
-  card at checkout (PA) and capture only accepted seller shares within 48h; reject, buyer-cancellation
-  resolution, admin refund before capture and the 48h no-accept sweep reverse
-  the hold instead, so the buyer is never charged. Requires the Card API
-  Server-to-Server credentials (`PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`)
-  — a PA-enabled checkout is refused without them, never silently charged
-  immediately. A multi-item Order uses ONE full-cart PA: each accepting
-  seller's child amount is captured separately, and a declining/expired share
-  is reversed without capture (all decline = no capture). See § Payments
+  ON, Peach card checkouts authorise the full basket at checkout (PA). A
+  single-item sale captures on seller accept; a multi-item Order waits until
+  every seller has accepted/declined or the 48h window lapses, then sends ONE
+  capture for the accepted shares (the uncaptured remainder releases
+  automatically) or one full reversal when nothing was accepted. No partial
+  reversal is used. Requires the Card API Server-to-Server credentials
+  (`PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`) — a PA-enabled checkout is
+  refused without them, never silently charged immediately. See § Payments
   (Ozow + Peach).
 - **BANV** — requests run once Peach Payouts credentials exist, but the payout
   HOLD on `bankVerifiedAt` only applies while `peach_payouts_enabled` is ON.
@@ -768,33 +767,50 @@ multi-item basket Orders. `createCheckout` sends `paymentType=PA` with
 transaction id through the normal Checkout status read (`paymentType: "PA"`);
 `markPaid` stores it as `gatewayPaymentId` and stamps
 `peachPreauthAuthorisedAt`, meaning the card is only authorised and **no money
-has moved**. The seller's accept calls the Card API capture
-(`POST {card}/v1/payments/{paId}`, `paymentType=CP`, full amount, S2S bearer +
-`entityId`) and stamps `peachPreauthCapturedAt` / `peachPreauthCaptureId`.
-Reject, buyer-cancellation resolution, an admin refund before capture and the
-48h no-accept sweep call reversal (`paymentType=RV`, full, no amount) instead —
-the sale closes as `REFUNDED` with `refundedAmount = buyerTotal`, the listing is
-relisted and the buyer is told they were not charged. A pre-authorisation cannot
-be refunded and must be captured or reversed within 7 days. Once captured,
-refunds target the **capture id** (falling back to the PA id for legacy rows)
-through the existing signed V1 refund. `CP`/`RV` are synchronous with no
-idempotency key: on a failed/ambiguous response the service recovers a real
-successful CP/RV by querying `{card}/v3/query` with the stored minted merchant
-reference (2 queries/minute/transaction). Open PAs are excluded from the
-held-funds figure, the manual refund queue and seller payouts; releases are
-blocked until captured. The Card API uses the **Server-to-Server** entity and
-access token (`PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`), not the Checkout
-OAuth token. A multi-item Order is authorised once for the full Order total.
-Each child holds the same PA id and is captured for its own `buyerTotal` when
-its seller accepts (Peach supports multiple partial captures against one PA);
-a declining seller's share is reversed by its own amount and never captured.
-If every seller declines, the sum of those share reversals releases the whole
-hold and no money is captured. Ordinary (non-PA) order captures are shared by
-child rows, so `Transaction.gatewayPaymentId` is indexed but not unique;
+has moved**.
+
+For a single-item sale, accept calls the Card API capture
+(`POST {card}/v1/payments/{paId}`, `paymentType=CP`, full buyerTotal, S2S bearer + `entityId`) and stamps
+`peachPreauthCapturedAt` / `peachPreauthCaptureId`.
+Reject, cancellation resolution, an admin refund before capture and the 48h
+no-accept sweep call a full reversal (`paymentType=RV`) instead, closing the
+sale as `REFUNDED` with `refundedAmount = buyerTotal`.
+
+For a multi-item Order, one PA covers the full Order total and every child
+holds the same PA id. **Each child's seller decision is recorded but no CP or
+RV is sent per child.** `finalisePeachPreauthOrder(orderId)` runs once, after
+every child is accepted or rejected (or the 48h sweep expires pending
+children), under the Order's `peachPreauthFinalisingAt` CAS claim. It sends
+exactly **one** CP for the sum of accepted children's `buyerTotal`, or exactly
+**one full RV** when no child was accepted. Peach automatically releases the
+uncaptured remainder as part of that CP; partial reversals are not supported,
+and the first capture is final for this merchant category. That is why the
+same accepted children all carry the one `peachPreauthCaptureId`, declined
+children carry `peachPreauthReversedAt` (a real RV also carries
+`peachPreauthReverseId`), and a late/cancelled/rejected share is simply
+excluded from the final capture. `Order.peachPreauthFinalisedAt` records the
+outcome. The scheduled 48h sweep also retries a still-open Order PA after a
+failed finalisation.
+
+Capturing or reversing needs the Server-to-Server credentials
+(`PEACH_S2S_ENTITY_ID` / `PEACH_S2S_ACCESS_TOKEN`), not the Checkout OAuth
+token. A PA cannot be refunded and must be captured or reversed within 7 days.
+Once captured, refunds target the **capture id** (falling back to the PA id for
+legacy rows) through the existing signed V1 refund. `CP`/`RV` are synchronous
+with no idempotency key: on a failed/ambiguous response the service recovers a
+real successful CP/RV by querying `{card}/v3/query` with the stored minted
+merchant reference (2 queries/minute/transaction). Open PAs are excluded from
+the held-funds figure, the manual refund queue and seller payouts; releases are
+blocked until captured. An accepting seller in a multi-item basket is also
+blocked from marking dispatch until the basket's final capture has landed.
+
+Ordinary (non-PA) order captures are shared by child rows, so
+`Transaction.gatewayPaymentId` is indexed but not unique;
 `Order.gatewayPaymentId` remains one order/one capture. Captured PA order
-children are invoiced individually; declined/authorised-only children are not
-invoiced, so Zoho never needs a buyer credit note for them. Existing
-immediate-charge multi-item refunds credit the Order-level invoice.
+children are invoiced individually once the final CP succeeds; declined or
+authorised-only children are not invoiced, so Zoho never needs a buyer credit
+note for them. Existing immediate-charge multi-item refunds credit the
+Order-level invoice.
 
 Which rails a NEW checkout may offer is controlled by the
 `CHECKOUT_PAYIN_PROVIDERS` env allowlist (`PaymentRailsService`): unset = both

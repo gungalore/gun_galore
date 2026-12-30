@@ -43,7 +43,7 @@ export interface PaymentMethodOption {
   provider: PaymentProvider;
   label: string;
   description: string;
-  /** Peach PA is active: authorise now, capture each accepted seller share later. */
+  /** Peach PA is active: authorise now, capture once the basket's seller decisions are final. */
   preauth?: boolean;
 }
 
@@ -411,7 +411,7 @@ export class PaymentRailsService {
   /**
    * Recovery lookup for a lost/ambiguous Card API capture/reversal response.
    * Returns the successful transaction of that type, or null. Optional match
-   * criteria isolate one seller's partial CP/RV on a shared multi-item PA.
+   * criteria isolate the one final CP/RV for this pre-authorisation.
    */
   async findSuccessfulPreauthTransaction(
     merchantReference: string,

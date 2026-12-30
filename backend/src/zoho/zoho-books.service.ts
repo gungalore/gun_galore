@@ -1076,15 +1076,14 @@ export class ZohoBooksService {
     /**
      * ⚠️ ORDER CHILDREN NEVER GET THEIR OWN BUYER INVOICE (multi-item checkout,
      * 2026-11-27). Ordinary order children are covered by the single Order
-     * invoice. A multi-item Peach PA is the exception: a seller's share is
-     * captured only on acceptance, so accepted children are invoiced
-     * individually below and declined (never captured) shares are not invoiced.
+     * invoice. A multi-item Peach PA is the exception: the basket's children
+     * are captured together by the one final CP, so each CAPTURED child is
+     * invoiced individually and declined (never captured) shares are not.
      */
-    // Multi-item Peach PA exception: a seller's share is only captured when
-    // that seller accepts. A declined share is never invoiced. Each CAPTURED
-    // child raises its own invoice for item + delivery + allocated fee, while
-    // the ordinary one-invoice-per-Order rule remains for immediate-charge
-    // order children (which have no captured PA timestamp).
+    // Multi-item Peach PA exception: after the one final CP, each captured
+    // child raises its own invoice for item + delivery + allocated fee.
+    // Declined shares are never captured and are never invoiced. The ordinary
+    // one-invoice-per-Order rule remains for immediate-charge order children.
     if (
       tx.orderId &&
       !(tx.peachPreauthAuthorisedAt && tx.peachPreauthCapturedAt)
@@ -1899,9 +1898,10 @@ export class ZohoBooksService {
           paidAt: { not: null },
           zohoBuyerInvoiceId: null,
           // Ordinary order children are covered by the one Order invoice. The
-          // exception is a multi-item Peach PA: each ACCEPTED/CAPTURED child
-          // is invoiced on its own (the declined shares are never captured, so
-          // they must never appear on an invoice or need a refund credit note).
+          // exception is a multi-item Peach PA: once the basket's one final CP
+          // succeeds, each CAPTURED child is invoiced on its own (declined
+          // shares are never captured, so they must never appear on an
+          // invoice or need a refund credit note).
           AND: [
             {
               OR: [

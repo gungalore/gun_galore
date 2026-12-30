@@ -590,8 +590,9 @@ export class DealerVerificationService {
         );
         return;
       }
-      // A Peach pre-authorisation is not captured money. Acceptance captures
-      // it; if this order is still only authorised, the release must not fire.
+      // A Peach pre-authorisation is not captured money. The basket's one
+      // final CP records it after all seller decisions; if this order is still
+      // only authorised, the release must not fire.
       if (
         tx.paymentProvider === PaymentProvider.PEACH &&
         tx.peachPreauthAuthorisedAt &&

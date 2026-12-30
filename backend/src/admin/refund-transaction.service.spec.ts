@@ -71,6 +71,8 @@ function makeService(overrides: {
   const transactions = {
     cancelBookedShipment: jest.fn().mockResolvedValue(undefined),
     refundOnRail: jest.fn().mockResolvedValue({ success: true, resultCode: 'OK' }),
+    syncOrderStatus: jest.fn().mockResolvedValue(undefined),
+    finalisePeachPreauthOrder: jest.fn().mockResolvedValue(true),
   };
   const service = new AdminService(
     prisma as never,
@@ -369,7 +371,25 @@ describe('AdminService.refundTransaction (open Peach pre-authorisation)', () => 
     // Full R1 000 hold released, not the fee-retained R850.
     expect(transactions.refundOnRail).toHaveBeenCalledWith(
       expect.objectContaining({ paymentProvider: 'PEACH' }),
+     100_000,
+    );
+  });
+
+  it('after committing an open multi-item child, triggers the basket finalisation', async () => {
+    const { service, transactions } = makeService({
+      tx: { ...openPaTx, orderId: 'O1' },
+    });
+
+    await service.refundTransaction('TX1', 'admin1', 'cancel');
+
+    expect(transactions.refundOnRail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'TX1',
+        orderId: 'O1',
+        paymentProvider: 'PEACH',
+      }),
       100_000,
     );
+    expect(transactions.finalisePeachPreauthOrder).toHaveBeenCalledWith('O1');
   });
 });

@@ -1891,29 +1891,31 @@ model Transaction {
   // Gateway payoutId (Ozow's UUIDv4), stored BEFORE the payout API call so
   // the verification + notification webhooks can always be matched back.
   gatewayPayoutId    String?       @unique
-  // @unique: a gateway payment id (Ozow transactionId) can settle exactly ONE
-  // transaction. Defence-in-depth against replaying one gateway success
-  // against multiple orders — the second markPaid hits a unique violation.
-  // NULLs are exempt (Postgres) so unpaid rows are fine. Replaces the old
-  // non-unique @@index([gatewayPaymentId]).
-  gatewayPaymentId   String?       @unique
+  // NOT unique: multi-item Order children share the parent's one gateway
+  // payment / Peach PA id.
+  gatewayPaymentId   String?
   gatewayResultCode  String?
   paidAt           DateTime?
   releasedAt       DateTime?
 
   // ── Peach card pre-authorisation (PA) lifecycle ──────────────────
-  // A single-item Peach card checkout can be authorised now and captured
-  // only when the seller accepts within the 48h accept window. While
+  // A Peach card checkout can be authorised now and captured later. While
   // peachPreauthAuthorisedAt is set and both peachPreauthCapturedAt and
   // peachPreauthReversedAt are null, NO money has moved: the buyer's card
-  // merely holds the amount. The seller's accept captures it; a seller
-  // reject, buyer cancellation, admin refund or the 48h no-accept sweep
-  // reverses it. A pre-authorisation cannot be refunded — it is either
-  // captured (then refunded through the normal refund path) or reversed.
+  // merely holds the amount. Single-item: accept captures; reject/cancel/48h
+  // expiry reverses. Multi-item Order: all children wait and are resolved by
+  // ONE final capture for the accepted total (Order.peachPreauthFinalisingAt
+  // / FinalisedAt) or one full reversal when nothing accepted; every accepted
+  // child then carries the same shared peachPreauthCaptureId. A
+  // pre-authorisation cannot be refunded — it is either captured (then
+  // refunded through the normal refund path) or released/reversed.
   //
   // gatewayPaymentId holds the PA transaction id (the id returned by the
-  // Checkout V2 status call). peachPreauthCaptureId is the Card API
-  // capture transaction id used for reconciliation and refunds.
+  // Checkout V2 status call). peachPreauthCaptureId is the one Card API
+  // capture transaction id used for reconciliation and refunds. For a declined
+  // child in a mixed basket peachPreauthReversedAt marks the hold as closed by
+  // the final capture's automatic release, with no peachPreauthReverseId; only
+  // a real full RV (nothing accepted) sets the reversal id.
   peachPreauthAuthorisedAt DateTime?
   peachPreauthCapturedAt   DateTime?
   peachPreauthCaptureId    String?
@@ -2437,6 +2439,8 @@ model Transaction {
   @@index([refundOfId])
   // P6.2 — consolidated-shipment group lookup (carrier → its sibling lines).
   @@index([shipsWithId])
+  // Children of one multi-item Order share the parent's gateway payment / PA id.
+  @@index([gatewayPaymentId])
   // EXP-E1 — experience booking sweeps: the SLA cron scans HELD
   // ON_SITE_SERVICE rows by event date (nudge/reminder/escalate windows).
   @@index([shippingMethod, paymentStatus, eventDate])
@@ -4186,6 +4190,23 @@ model Order {
   gatewayMerchantRef        String?
   gatewayRedirectUrl        String?
   gatewayResultCode         String?
+  /**
+   * ── ONE PEACH PRE-AUTHORISATION PER ORDER ────────────────────────────
+   *
+   * Every child Transaction holds the same PA id. Peach does not support
+   * partial reversals and, for our merchant category, the first capture is
+   * final. The basket is therefore resolved ONCE, after every child has a
+   * seller decision or the 48h accept window has lapsed: one CP for the sum
+   * of the accepted children (the remainder releases automatically), or one
+   * full RV if nothing was accepted.
+   *
+   * finalisingAt is the CAS claim that makes sure only one worker sends that
+   * CP/RV. finalisedAt is stamped only after the gateway result has been
+   * recorded on the children. Both are null for non-PA orders and for
+   * single-item checkouts (which have no Order row).
+   */
+  peachPreauthFinalisingAt   DateTime?
+  peachPreauthFinalisedAt    DateTime?
   paymentAttemptExpiresAt   DateTime?
   cancelledAt               DateTime?
   /** Zoho Books buyer invoice for the whole order (one invoice, emailed once). */

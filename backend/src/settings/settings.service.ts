@@ -37,12 +37,14 @@ export const FLAGS = {
     parse: (s) => s === 'true' || s === '1',
   } as FlagDefinition<boolean>,
   /**
-   * Peach card pre-authorisation (PA). ON = single-item Peach card checkouts
-   * authorise the buyer's card at checkout and capture it only when the seller
-   * accepts within 48h; a reject, cancellation or the 48h no-accept sweep
-   * reverses the hold. OFF = card checkout charges immediately (DB), the
-   * historical behaviour. Requires the Card API S2S credentials
-   * (PEACH_S2S_ENTITY_ID / PEACH_S2S_ACCESS_TOKEN) to be configured.
+   * Peach card pre-authorisation (PA). ON = card checkouts authorise the full
+   * basket at checkout. A single-item sale captures when its seller accepts.
+   * A multi-item Order waits until every seller has accepted/declined or the
+   * 48h window lapses, then sends ONE capture for the accepted shares (Peach
+   * automatically releases the rest) or one full reversal if nothing was
+   * accepted. OFF = card checkout charges immediately (DB), the historical
+   * behaviour. Requires the Card API S2S credentials (PEACH_S2S_ENTITY_ID /
+   * PEACH_S2S_ACCESS_TOKEN) to be configured.
    */
   peachPreauthEnabled: {
     key: 'peach_preauth_enabled',

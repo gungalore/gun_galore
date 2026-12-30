@@ -666,7 +666,7 @@ describe('PeachService pre-authorisation + Card API (fetch mocked)', () => {
     expect(r.isSuccess).toBe(true);
   });
 
-  it('sends amount + currency for a partial reversal of a seller share', async () => {
+  it('sends the full amount + currency when an RV amount is supplied', async () => {
     const fetchMock = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -691,14 +691,14 @@ describe('PeachService pre-authorisation + Card API (fetch mocked)', () => {
     expect(body.get('currency')).toBe('ZAR');
   });
 
-  it('recovers only the matching partial CP record on a shared PA', async () => {
+  it('recovers only the matching CP record when historical rows share a reference', async () => {
     const fetchMock = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,
       json: async () => ({
         records: [
           {
-            // Correct amount and PA, but already claimed by a sibling.
+            // Correct amount and PA, but already claimed by another record.
             id: 'cp-sibling',
             referencedId: 'pa-shared',
             paymentType: 'CP',
@@ -746,7 +746,7 @@ describe('PeachService pre-authorisation + Card API (fetch mocked)', () => {
     });
   });
 
-  it('returns null rather than guessing when no recovery record matches the child', async () => {
+  it('returns null rather than guessing when no recovery record matches the expected capture', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       status: 200,

@@ -56,7 +56,8 @@ import {
  *     from Payments API → Server-to-Server — NOT the Checkout OAuth token.
  *     POST {card}/v1/payments/{paId}  (Bearer, form-urlencoded)
  *       entityId, paymentType=CP|RV, amount + currency for a partial or full
- *       capture / partial reversal (a full RV needs neither).
+ *       one final capture (amount = accepted shares) or a full reversal (a
+ *       full RV needs no amount). Partial reversal is NOT supported by Peach.
  *       → { id, referencedId, paymentType, result: { code, description } }
  *     GET  {card}/v3/query/?entityId=…&merchantTransactionId=…
  *       → { records: [...] } — the recovery path when a CP/RV response is lost.
@@ -118,13 +119,13 @@ export interface PeachCardTransactionSummary {
 /**
  * Extra matching for the Card API recovery lookup.
  *
- * A multi-item order has ONE pre-authorisation covering the whole cart, then
- * one partial CP (or RV) per seller share under the SAME merchant reference.
- * The API can return several successful records of the same paymentType, so
- * recovery must select the record belonging to THIS child:
- *   - amountCents: the child's captured/reversed share
- *   - referencedId: the shared pre-authorisation/payment id
- *   - excludeIds: record ids already claimed by sibling transactions
+ * A multi-item order has ONE pre-authorisation covering the whole cart and
+ * gets ONE final CP for accepted shares (or one full RV). A retry may still
+ * see historical records of the same paymentType under the merchant
+ * reference, so match the one for this authorisation:
+ *   - amountCents: the accepted total captured (or full amount reversed)
+ *   - referencedId: the pre-authorisation/payment id
+ *   - excludeIds: legacy filter retained for callers that need it
  */
 export interface PeachCardRecoveryMatch {
   amountCents?: number;
@@ -634,8 +635,10 @@ export class PeachService {
   }
 
   /**
-   * Capture a pre-authorisation. `amountZarCents` is the amount to capture;
-   * the caller captures the full authorised amount at seller acceptance.
+   * Capture a pre-authorisation. `amountZarCents` is the ONE final amount to
+   * capture: full buyer total for a single-item accept, or the sum of accepted
+   * shares for a multi-item basket. Peach automatically releases the
+   * uncaptured remainder; a second capture is not part of the supported flow.
    */
   async capturePreauth(
     paId: string,
@@ -649,11 +652,10 @@ export class PeachService {
   }
 
   /**
-   * Reverse (void) an uncaptured pre-authorisation. A full reversal needs no
-   * amount; a partial reversal (multi-item order: reverse this seller's share
-   * only) carries the amount + currency. The orchestrator always sends the
-   * amount it actually intends to reverse so a sibling's share can never be
-   * released by accident.
+   * Reverse (void) an uncaptured pre-authorisation. Only a reversal of the
+   * whole authorisation is supported. Callers pass the original full amount
+   * (or omit the amount for a no-amount full reversal); a partial share amount
+   * is rejected by Peach (800.100.174) and must never be sent.
    */
   async reversePreauth(
     paId: string,
@@ -673,10 +675,9 @@ export class PeachService {
    * merchantTransactionId max is 16 chars, which mintMerchantRef respects).
    * Returns the successful transaction of the requested type, or null.
    *
-   * `match` is essential for a multi-item PA: several successful CP/RV rows
-   * share one merchant reference. Without the child's amount, the PA id and
-   * the ids already claimed by siblings, "first successful CP" could book a
-   * sibling's capture against the wrong transaction on retry.
+   * `match` narrows a retry lookup to the one CP/RV for this pre-authorisation
+   * and its expected amount (several historical records may share a merchant
+   * reference). `excludeIds` remains available for legacy callers.
    *
    * Rate limit: Peach allows 2 queries per minute per transaction, so this is
    * only called on failure paths, never on the happy path.

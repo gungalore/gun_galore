@@ -2445,6 +2445,10 @@ export class TransactionsService {
           amountZarCents: orderBuyerTotal,
           merchantTransactionId: this.orderMerchantRef(order.id),
           returnUrl: resultUrl,
+          // One Peach PA covers the whole cart; its ONE final capture settles
+          // the accepted shares once every seller has decided. Ozow ignores
+          // this flag and keeps DB.
+          preauth: true,
           // Never outlive an accepted offer. orderExpiresAt already includes
           // the normal 15-minute order window; the 60s floor was verified by
           // the two-minute check above, before this session is minted.
@@ -2936,9 +2940,10 @@ export class TransactionsService {
     });
     if (!order) throw new NotFoundException('Order not found');
     // A multi-item Peach order is ONE PA for the whole cart. On a verified PA
-    // result each child is stamped as authorised (not captured); seller
-    // acceptance later captures ONLY that child's buyerTotal, and decline /
-    // expiry reverses only its remaining share. No money moves on this fan-out.
+    // result each child is stamped as authorised (not captured). No money
+    // moves on this fan-out: after every seller has decided (or the 48h window
+    // lapses), finalisePeachPreauthOrder sends ONE CP for the accepted shares
+    // and lets Peach release the remainder — or one full RV if none accepted.
     if (result.amount !== order.buyerTotal) {
       this.logger.error(
         `markOrderPaid REJECTED: gateway amount=${result.amount}c != order total ${order.buyerTotal}c for ${order.id}`,
@@ -3092,8 +3097,8 @@ export class TransactionsService {
     await this.maybeConfirmWholeOrder(order.id);
     void this.syncOrderStatus(order.id);
     // Immediate-charge order (DB): one invoice for the whole cart, emailed
-    // once. A PA order is invoiced per CAPTURED child at seller acceptance;
-    // declined shares are reversed before any invoice exists.
+    // once. A PA order is invoiced per CAPTURED child when the basket's ONE
+    // final capture succeeds; declined shares never have an invoice.
     if (result.paymentType !== 'PA') {
       void this.zohoBooks.createOrderBuyerInvoice(order.id);
     }
@@ -3296,6 +3301,9 @@ export class TransactionsService {
       amountZarCents: order.buyerTotal,
       merchantTransactionId: this.orderMerchantRef(order.id),
       returnUrl: `${frontendUrl}/checkout/complete?orderId=${order.id}`,
+      // Reissued for the same unpaid multi-item order: it must authorise, not
+      // charge immediately, when the rail is Peach with PA enabled.
+      preauth: true,
       expirySeconds: Math.max(
         60,
         Math.floor(
@@ -3803,6 +3811,8 @@ export class TransactionsService {
       amountZarCents: freshOrderBuyerTotal,
       merchantTransactionId: this.orderMerchantRef(order.id),
       returnUrl: `${frontendUrl}/checkout/complete?orderId=${order.id}`,
+      // Removing a line reissues the order session; keep the whole-cart PA.
+      preauth: true,
       expirySeconds: Math.max(
         60,
         Math.floor((nextPaymentDeadline.getTime() - Date.now()) / 1000),
@@ -4381,7 +4391,7 @@ export class TransactionsService {
       merchantTransactionId: string;
       returnUrl: string;
       expirySeconds?: number;
-      /** Peach (single-item or whole multi-item order): authorise now, capture accepted shares at seller accept. Ignored by Ozow. */
+      /** Peach: authorise now; single item captures on accept, a multi-item Order captures once after all seller decisions. Ignored by Ozow. */
       preauth?: boolean;
     },
   ) {
@@ -4451,10 +4461,23 @@ export class TransactionsService {
     reversed?: boolean;
   }> {
     const provider = tx.paymentProvider ?? PaymentProvider.OZOW;
+    if (isOpenPeachPreauth(tx) && tx.orderId) {
+      // A multi-item Order has ONE Peach authorisation. Peach does not support
+      // partial reversals: a declining child simply must not be included in
+      // the one final capture (or, if nothing accepted, the whole PA is
+      // reversed). The caller commits this child as REFUNDED/not chargeable
+      // and then calls finalisePeachPreauthOrder(orderId), which sends the one
+      // gateway operation only once every child is decided. No money moves in
+      // this method for that deferred share.
+      return {
+        success: true,
+        resultCode: 'PA_FINALISATION_PENDING',
+        reversed: false,
+      };
+    }
     if (isOpenPeachPreauth(tx)) {
-      // An open multi-item PA has no captured funds yet. Reverse ONLY the
-      // amount this child is owed (for a rejected line its full buyerTotal
-      // share) and leave every sibling's authorised share intact.
+      // Single-item PA: the only seller has declined/cancelled, so the whole
+      // authorisation is reversed. Reversal is always for the full hold.
       const res = await this.reversePreauthAndStamp(tx, amountZarCents);
       return {
         success: res.success,
@@ -4486,10 +4509,12 @@ export class TransactionsService {
   }
 
   // ─── Peach pre-authorisation capture / reversal helpers ───────────
-  // Capture is called from acceptTransaction (seller acceptance). Reversal is
-  // called from refundOnRail, the 48h stale-accept sweep and admin/cancel
-  // paths. Both may recover from a lost response by querying the Card API for
-  // the successful CP/RV against the minted merchant reference.
+  // Single-item PA: capture is called from acceptTransaction and full reversal
+  // from refundOnRail / the 48h stale-accept sweep. Multi-item Orders use
+  // finalisePeachPreauthOrder below so one CP (accepted total) or one full RV
+  // (nothing accepted) is sent only after every child is decided. Both routes
+  // recover from a lost response by querying the Card API for the successful
+  // CP/RV against the minted merchant reference.
   /**
    * Minimal recovery call shape. `match` is passed only for order children;
    * single-item PA recovery keeps its original two-argument lookup (there is
@@ -4523,64 +4548,6 @@ export class TransactionsService {
           paymentType,
         );
     return recovered ? { id: recovered.id, referencedId: recovered.referencedId } : null;
-  }
-
-  /**
-   * Recovery targeting for a multi-item PA.
-   *
-   * Order children have no gatewayMerchantRef of their own (their shared
-   * gatewayPaymentId is the parent PA id); the Card API query is keyed by the
-   * Order's current session reference. Sibling records already recorded on
-   * other child rows are excluded, and the amount + referencedId narrow the
-   * lookup to THIS child's partial capture/reversal. Without these filters a
-   * retry could claim an earlier sibling's CP/RV id.
-   */
-  private async preauthRecoveryContext(
-    tx: {
-      id?: string;
-      orderId?: string | null;
-      gatewayPaymentId: string | null;
-      gatewayMerchantRef?: string | null;
-    },
-    paymentType: 'CP' | 'RV',
-    amountCents: number,
-  ): Promise<{ merchantReference: string | null; match?: PeachCardRecoveryMatch }> {
-    if (!tx.orderId) {
-      return { merchantReference: tx.gatewayMerchantRef ?? null };
-    }
-    let merchantReference = tx.gatewayMerchantRef ?? null;
-    if (!merchantReference) {
-      const order = await this.prisma.order.findUnique({
-        where: { id: tx.orderId },
-        select: { gatewayMerchantRef: true },
-      });
-      merchantReference = order?.gatewayMerchantRef ?? null;
-    }
-    const siblings = await this.prisma.transaction.findMany({
-      where: {
-        orderId: tx.orderId,
-        ...(tx.id ? { id: { not: tx.id } } : {}),
-      },
-      select: {
-        peachPreauthCaptureId: true,
-        peachPreauthReverseId: true,
-      },
-    });
-    const excludeIds = siblings
-      .map((s) =>
-        paymentType === 'CP'
-          ? s.peachPreauthCaptureId
-          : s.peachPreauthReverseId,
-      )
-      .filter((id): id is string => typeof id === 'string' && id.length > 0);
-    return {
-      merchantReference,
-      match: {
-        amountCents,
-        referencedId: tx.gatewayPaymentId ?? undefined,
-        excludeIds,
-      },
-    };
   }
 
   private async capturePreauthOnAccept(tx: {
@@ -4629,19 +4596,18 @@ export class TransactionsService {
               message: 'Peach is not configured on this instance.',
             };
     if (!res.success) {
-      // A retry can be rejected because an earlier attempt actually captured
-      // THIS share but its response was lost. Recover only this child's CP:
-      // same PA id, exact buyerTotal share, never a sibling's known capture.
-      const recovery = await this.preauthRecoveryContext(
-        tx,
-        'CP',
-        tx.buyerTotal,
-      );
-      if (recovery.merchantReference) {
+      // A retry can be rejected because the first attempt actually captured
+      // this single-item authorisation but its response was lost. Recover the
+      // one CP for this PA id + full buyer total under the transaction's own
+      // merchant reference.
+      if (tx.gatewayMerchantRef) {
         const recovered = await this.findRecoveredPreauthTransaction(
-          recovery.merchantReference,
+          tx.gatewayMerchantRef,
           'CP',
-          recovery.match,
+          {
+            amountCents: tx.buyerTotal,
+            referencedId: tx.gatewayPaymentId,
+          },
         );
         if (recovered?.id) {
           res = {
@@ -4700,7 +4666,6 @@ export class TransactionsService {
 
   private async reversePreauthWithRecovery(tx: {
     id?: string;
-    orderId?: string | null;
     paymentProvider?: PaymentProvider | null;
     gatewayPaymentId: string;
     gatewayMerchantRef?: string | null;
@@ -4725,18 +4690,16 @@ export class TransactionsService {
               message: 'Peach is not configured on this instance.',
             };
     if (!res.success) {
-      // Lost/ambiguous partial RV: match only this child's own share by PA id
-      // + amount + excluding ids already recorded on siblings.
-      const recovery = await this.preauthRecoveryContext(
-        tx,
-        'RV',
-        amountZarCents,
-      );
-      if (recovery.merchantReference) {
+      // Lost/ambiguous full RV: recover the one reversal for this PA id and
+      // full authorised amount under the merchant reference.
+      if (tx.gatewayMerchantRef) {
         const recovered = await this.findRecoveredPreauthTransaction(
-          recovery.merchantReference,
+          tx.gatewayMerchantRef,
           'RV',
-          recovery.match,
+          {
+            amountCents: amountZarCents,
+            referencedId: tx.gatewayPaymentId,
+          },
         );
         if (recovered?.id) {
           res = { success: true, resultCode: 'RECOVERED', id: recovered.id };
@@ -4748,7 +4711,6 @@ export class TransactionsService {
 
   private async reversePreauthAndStamp(tx: {
     id?: string;
-    orderId?: string | null;
     paymentProvider?: PaymentProvider | null;
     gatewayPaymentId: string;
     gatewayMerchantRef?: string | null;
@@ -4786,6 +4748,352 @@ export class TransactionsService {
       }
     }
     return res;
+  }
+
+  private findOrderForPeachPreauthFinalisation(orderId: string) {
+    return this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: {
+        id: true,
+        buyerTotal: true,
+        paymentProvider: true,
+        gatewayPaymentId: true,
+        gatewayMerchantRef: true,
+        peachPreauthFinalisingAt: true,
+        peachPreauthFinalisedAt: true,
+        transactions: {
+          where: { refundOfId: null },
+          select: {
+            id: true,
+            buyerTotal: true,
+            acceptedAt: true,
+            rejectedAt: true,
+            cancelledByBuyerAt: true,
+            cancellationRequestedAt: true,
+            paymentStatus: true,
+            peachPreauthAuthorisedAt: true,
+            peachPreauthCapturedAt: true,
+            peachPreauthCaptureId: true,
+            peachPreauthReversedAt: true,
+            peachPreauthReverseId: true,
+          },
+        },
+      },
+    });
+  }
+
+  private async releaseOrderPreauthClaim(orderId: string): Promise<void> {
+    await this.prisma.order
+      .updateMany({
+        where: {
+          id: orderId,
+          peachPreauthFinalisedAt: null,
+          peachPreauthFinalisingAt: { not: null },
+        },
+        data: { peachPreauthFinalisingAt: null },
+      })
+      .catch(() => undefined);
+  }
+
+  /**
+   * The ONE finalisation for a multi-item Peach pre-authorisation.
+   *
+   * Peach's supported marketplace sequence is one PA and one capture per
+   * basket. Once every child is accepted or rejected — or the 48h sweep has
+   * expired the still-pending children — this sends:
+   *   - one partial CP for the sum of accepted children's buyerTotal, with the
+   *     uncaptured remainder released automatically by Peach; or
+   *   - one full RV when no child was accepted.
+   *
+   * `Order.peachPreauthFinalisingAt` is a CAS claim so concurrent accept,
+   * reject, refund and sweep paths cannot send two CPs or an RV after CP.
+   * Accepted children are stamped with the shared capture id; every other
+   * child is closed with peachPreauthReversedAt (and only a real RV gets the
+   * gateway reversal id). Returns true only when this call recorded a real
+   * gateway outcome. A failed attempt releases the claim and an alert is
+   * raised; the scheduled retry scans for still-open PA orders.
+   */
+  async finalisePeachPreauthOrder(orderId: string): Promise<boolean> {
+    const initial = await this.findOrderForPeachPreauthFinalisation(orderId);
+    if (!initial) return false;
+    type LoadedOrder = NonNullable<typeof initial>;
+    const paChildren = (order: LoadedOrder) =>
+      order.transactions.filter((t) => t.peachPreauthAuthorisedAt);
+    const canResolve = (order: LoadedOrder) => {
+      const children = paChildren(order);
+      return (
+        children.length > 0 &&
+        children.length === order.transactions.length &&
+        !children.some(
+          (t) =>
+            t.peachPreauthCapturedAt ||
+            t.peachPreauthReversedAt ||
+            t.cancellationRequestedAt,
+        ) &&
+        children.every(
+          (t) =>
+            !!t.acceptedAt ||
+            !!t.rejectedAt ||
+            t.paymentStatus === 'REFUNDED' ||
+            !!t.cancelledByBuyerAt,
+        )
+      );
+    };
+
+    if (initial.paymentProvider !== PaymentProvider.PEACH) return false;
+    if (
+      initial.peachPreauthFinalisedAt ||
+      initial.peachPreauthFinalisingAt ||
+      !canResolve(initial)
+    ) {
+      return false;
+    }
+
+    const claimedAt = new Date();
+    const claim = await this.prisma.order.updateMany({
+      where: {
+        id: orderId,
+        peachPreauthFinalisingAt: null,
+        peachPreauthFinalisedAt: null,
+      },
+      data: { peachPreauthFinalisingAt: claimedAt },
+    });
+    if (claim.count === 0) return false;
+
+    // Re-read after winning the claim: a sibling decision, admin refund or
+    // cancellation request may have committed while we were claiming.
+    const order = await this.findOrderForPeachPreauthFinalisation(orderId);
+    if (
+      !order ||
+      order.paymentProvider !== PaymentProvider.PEACH ||
+      order.peachPreauthFinalisedAt ||
+      !order.peachPreauthFinalisingAt ||
+      !canResolve(order)
+    ) {
+      await this.releaseOrderPreauthClaim(orderId);
+      return false;
+    }
+
+    const children = paChildren(order);
+    const accepted = children.filter(
+      (t) =>
+        t.acceptedAt &&
+        !t.rejectedAt &&
+        !t.cancelledByBuyerAt &&
+        t.paymentStatus === 'HELD',
+    );
+    const acceptedCents = accepted.reduce((sum, t) => sum + t.buyerTotal, 0);
+    const childrenTotal = children.reduce((sum, t) => sum + t.buyerTotal, 0);
+    const paId = order.gatewayPaymentId;
+
+    if (
+      !paId ||
+      childrenTotal !== order.buyerTotal ||
+      acceptedCents > order.buyerTotal
+    ) {
+      await this.releaseOrderPreauthClaim(orderId);
+      await this.prisma.adminAlert
+        .create({
+          data: {
+            type: 'PEACH_PREAUTH_FINALISATION_FAILED',
+            referenceId: orderId,
+            urgent: true,
+            context: `Peach PA finalisation for order ${orderId} was not attempted: ${
+              !paId
+                ? 'no stored pre-authorisation id'
+                : `child total ${childrenTotal}c / accepted ${acceptedCents}c does not reconcile to order total ${order.buyerTotal}c`
+            }. The order remains unfinalised; support must reconcile.`,
+          },
+        })
+        .catch(() => undefined);
+      return false;
+    }
+
+    const expectedCents = acceptedCents > 0 ? acceptedCents : order.buyerTotal;
+    const paymentType = acceptedCents > 0 ? 'CP' : 'RV';
+    let res: { success: boolean; resultCode?: string; message?: string; id?: string } =
+      this.rails
+        ? acceptedCents > 0
+          ? await this.rails.capturePreauth(
+              PaymentProvider.PEACH,
+              paId,
+              acceptedCents,
+            )
+          : await this.rails.reversePreauth(
+              PaymentProvider.PEACH,
+              paId,
+              order.buyerTotal,
+            )
+        : this.peach
+          ? acceptedCents > 0
+            ? await this.peach.capturePreauth(paId, acceptedCents)
+            : await this.peach.reversePreauth(paId, order.buyerTotal)
+          : {
+              success: false,
+              resultCode: 'PEACH_NOT_CONFIGURED',
+              message: 'Peach is not configured on this instance.',
+            };
+
+    if (!res.success && order.gatewayMerchantRef) {
+      // Peach's CP/RV calls have no idempotency key. Recover a successful
+      // operation for THIS PA and exact amount under the order's reference,
+      // never a sibling's (there is only one final CP/RV per authorisation).
+      const recovered = await this.findRecoveredPreauthTransaction(
+        order.gatewayMerchantRef,
+        paymentType,
+        {
+          amountCents: expectedCents,
+          referencedId: paId,
+        },
+      );
+      if (recovered?.id) {
+        res = { success: true, resultCode: 'RECOVERED', id: recovered.id };
+      }
+    }
+
+    if (!res.success) {
+      await this.releaseOrderPreauthClaim(orderId);
+      this.logger.error(
+        `Peach PA ${paymentType} failed for order ${orderId} (${res.resultCode ?? '?'}): ${res.message ?? ''}`,
+      );
+      await this.prisma.adminAlert
+        .create({
+          data: {
+            type:
+              acceptedCents > 0
+                ? 'PEACH_PREAUTH_CAPTURE_FAILED'
+                : 'PEACH_PREAUTH_RELEASE_FAILED',
+            referenceId: orderId,
+            urgent: true,
+            context: `Peach PA finalisation for order ${orderId} could not confirm ${
+              acceptedCents > 0
+                ? `the single ${acceptedCents}c capture`
+                : `the full ${order.buyerTotal}c reversal`
+            } (${res.resultCode ?? 'unknown'} ${res.message ?? ''}). The order remains unfinalised and the scheduled retry will try again. If Peach may have processed it, reconcile before retrying.`,
+          },
+        })
+        .catch(() => undefined);
+      return false;
+    }
+
+    const now = new Date();
+    const acceptedIds = new Set(accepted.map((t) => t.id));
+    const releasedIds = children
+      .filter((t) => !acceptedIds.has(t.id))
+      .map((t) => t.id);
+    try {
+      const ops: Prisma.PrismaPromise<unknown>[] = [];
+      if (accepted.length > 0) {
+        ops.push(
+          this.prisma.transaction.updateMany({
+            where: {
+              id: { in: accepted.map((t) => t.id) },
+              peachPreauthCapturedAt: null,
+              peachPreauthReversedAt: null,
+            },
+            data: {
+              peachPreauthCapturedAt: now,
+              ...(res.id ? { peachPreauthCaptureId: res.id } : {}),
+            },
+          }),
+        );
+      }
+      if (releasedIds.length > 0) {
+        ops.push(
+          this.prisma.transaction.updateMany({
+            where: {
+              id: { in: releasedIds },
+              peachPreauthCapturedAt: null,
+              peachPreauthReversedAt: null,
+            },
+            data: {
+              // peachPreauthReversedAt means "this child's hold is closed":
+              // here it is the automatic release of the uncaptured remainder
+              // by the final CP. Only a child with no accepted shares in its
+              // basket carries a real RV id.
+              peachPreauthReversedAt: now,
+              ...(acceptedCents === 0 && res.id
+                ? { peachPreauthReverseId: res.id }
+                : {}),
+            },
+          }),
+        );
+      }
+      ops.push(
+        this.prisma.order.update({
+          where: { id: orderId },
+          data: {
+            peachPreauthFinalisingAt: null,
+            peachPreauthFinalisedAt: now,
+          },
+        }),
+      );
+      await this.prisma.$transaction(ops);
+    } catch (err) {
+      // The gateway has moved money or released the hold; never release the
+      // claim here because a retry could send a second CP/RV.
+      this.logger.error(
+        `Peach PA ${paymentType} succeeded for order ${orderId} (${res.id ?? 'unknown'}) but recording it failed: ${(err as Error).message}`,
+      );
+      await this.prisma.adminAlert
+        .create({
+          data: {
+            type:
+              acceptedCents > 0
+                ? 'PEACH_PREAUTH_CAPTURE_STAMP_FAILED'
+                : 'PEACH_PREAUTH_REVERSAL_STAMP_FAILED',
+            referenceId: orderId,
+            urgent: true,
+            context: `Peach ${paymentType} succeeded for order ${orderId} (${res.id ?? 'unknown'}) but the child/order stamps could not be saved: ${(err as Error).message}. The claim is intentionally left in place to prevent a duplicate CP/RV; support must reconcile.`,
+          },
+        })
+        .catch(() => undefined);
+      return false;
+    }
+
+    this.logger.log(
+      acceptedCents > 0
+        ? `Peach PA order ${orderId}: one capture of ${acceptedCents}c of ${order.buyerTotal}c recorded (${res.id ?? 'no id'})`
+        : `Peach PA order ${orderId}: full reversal of ${order.buyerTotal}c recorded (${res.id ?? 'no id'})`,
+    );
+    // A multi-item PA is invoiced per CAPTURED child, now that the one capture
+    // has actually succeeded. Declined shares never had an invoice and get no
+    // credit note. The helper is idempotent on the child's invoice id.
+    for (const child of accepted) {
+      void this.zohoBooks.createBuyerInvoice(child.id);
+    }
+    return true;
+  }
+
+  /**
+   * Scheduled retry for multi-item PAs. It is harmless while decisions are
+   * still pending (finalisePeachPreauthOrder exits before claiming), and
+   * retries a failed CP/RV after the claim was released. Orders already
+   * finalised have no open PA children and are not selected.
+   */
+  private async retryPendingPreauthFinalisations(): Promise<void> {
+    let rows: { orderId: string | null }[] = [];
+    try {
+      rows = await this.prisma.transaction.findMany({
+        where: {
+          orderId: { not: null },
+          peachPreauthAuthorisedAt: { not: null },
+          peachPreauthCapturedAt: null,
+          peachPreauthReversedAt: null,
+        },
+        select: { orderId: true },
+        distinct: ['orderId'],
+        take: 25,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Peach PA retry scan failed: ${(err as Error).message}`,
+      );
+      return;
+    }
+    for (const row of rows) {
+      if (row.orderId) await this.finalisePeachPreauthOrder(row.orderId);
+    }
   }
 
   // ------------------------------------------------------------------
@@ -6670,14 +6978,15 @@ export class TransactionsService {
       };
     }
 
-    // A Peach pre-authorisation has not moved money yet: accepting the sale
-    // captures the full authorised amount FIRST. If the capture fails, the
-    // sale is not accepted and the seller can retry while the 48h window is
-    // open; otherwise the timeout sweep reverses the hold.
-    await this.capturePreauthOnAccept(tx);
+    // A single-item PA has no basket to wait for, so acceptance captures its
+    // full amount as before. A multi-item Order instead waits for every child
+    // to be decided (or the 48h sweep to expire pending ones); its ONE final
+    // CP/RV is sent after acceptance is stamped, never per seller.
+    const orderPaWaiting = !!tx.orderId && isOpenPeachPreauth(tx);
+    if (!orderPaWaiting) await this.capturePreauthOnAccept(tx);
 
     const stamp = await this._stampAcceptAndBook(transactionId, tx, schedule);
-    const updated =
+    let updated =
       (await this.prisma.transaction.findUnique({
         where: { id: transactionId },
       })) ?? tx;
@@ -6686,18 +6995,30 @@ export class TransactionsService {
     // the row is REFUNDED/DISPUTED). _stampAcceptAndBook returned null and
     // skipped the shipment/timeline/notify; just return the re-read row.
     if (!stamp) return updated;
+    if (orderPaWaiting && tx.orderId) {
+      // The decision is committed first so finalisation sees the true state.
+      // A failure is alerted inside and retried by the scheduled scan; the
+      // seller's acceptance is not rolled back.
+      await this.finalisePeachPreauthOrder(tx.orderId);
+      updated =
+        (await this.prisma.transaction.findUnique({
+          where: { id: transactionId },
+        })) ?? updated;
+    }
     this.logger.log(
       `Transaction ${transactionId} accepted by seller ${seller.id}; dispatch deadline ${stamp.dispatchDeadlineAt.toISOString()}`,
     );
-    // A multi-item PA is invoiced per captured seller share, AFTER the
-    // acceptance stamps succeed. Immediate-charge order children never reach
-    // here with a captured PA timestamp: their order-level invoice is issued
-    // once when the whole order is paid. zohoBooks.createBuyerInvoice is
-    // idempotent on the child's own zohoBuyerInvoiceId.
+    // Defensive/idempotent fallback for a legacy per-child capture. New
+    // multi-item PA baskets are invoiced per captured child inside
+    // finalisePeachPreauthOrder after the basket's ONE final CP succeeds.
+    // Immediate-charge order children never reach here with a captured PA
+    // timestamp: their order-level invoice is issued once when the order is
+    // paid. zohoBooks.createBuyerInvoice is idempotent on the child's own id.
     if (
       tx.orderId &&
       updated.peachPreauthCapturedAt &&
-      !updated.peachPreauthReversedAt
+      !updated.peachPreauthReversedAt &&
+      !orderPaWaiting
     ) {
       void this.zohoBooks.createBuyerInvoice(transactionId);
     }
@@ -7074,6 +7395,14 @@ export class TransactionsService {
       );
     }
 
+    // The rejected child is now committed as REFUNDED/not chargeable. If it
+    // was the last undecided child on its multi-item Order, send the ONE final
+    // CP (accepted siblings) or full RV (nothing accepted). No partial RV is
+    // ever sent for an open order PA.
+    if (tx.orderId && preauthReversal) {
+      await this.finalisePeachPreauthOrder(tx.orderId);
+    }
+
     // P5.2: if the seller had already accepted (booking fires on accept),
     // cancel any live carrier shipment so a rejected sale doesn't leave a
     // billed waybill. No-op when nothing was booked.
@@ -7081,9 +7410,10 @@ export class TransactionsService {
     // The child is now REFUNDED — roll a multi-item order's status up NOW, not
     // on the next 30-minute sweep. Never throws.
     if (tx.orderId) void this.syncOrderStatus(tx.orderId);
-    // State flip committed: raise the refund credit note(s) now. An uncaptured
-    // multi-item PA child has no invoice, so this is a harmless no-op for it;
-    // a captured/DB order child reverses its own share immediately.
+    // State flip committed: raise the refund credit note(s) now. A declined
+    // multi-item PA child was never captured and has no invoice, so this is a
+    // harmless no-op; a child captured by the basket's one final CP reverses
+    // its own share against that shared capture id.
     void this.zohoBooks.retryRefundCreditNotes(transactionId);
 
     // Seller-standing policy (operator 2026-07-23). The picker sends
@@ -7541,7 +7871,14 @@ export class TransactionsService {
     this.logger.log(
       `Transaction ${transactionId} CANCELLED by buyer ${buyer.id} (reason: ${trimmedReason.slice(0, 80)})`,
     );
-    if (tx.orderId) void this.syncOrderStatus(tx.orderId);
+    if (tx.orderId) {
+      void this.syncOrderStatus(tx.orderId);
+      // A buyer-cancelled child is simply excluded from the basket's one
+      // final capture (or contributes to a full RV when nothing accepted).
+      if (isOpenPeachPreauth(tx)) {
+        await this.finalisePeachPreauthOrder(tx.orderId);
+      }
+    }
     return this.prisma.transaction.findUnique({
       where: { id: transactionId },
     });
@@ -7721,16 +8058,25 @@ export class TransactionsService {
         );
       }
     }
+    // Retry any still-open multi-item PA whose final CP/RV failed on an
+    // earlier pass (its 48h child rows have acceptEscalatedAt, so the stale
+    // scan above will not select them again). Harmless while decisions are
+    // still pending: finalisePeachPreauthOrder exits before claiming.
+    await this.retryPendingPreauthFinalisations();
     return { scanned: stale.length, escalated };
   }
 
   /**
-   * The 48h accept window lapsed on a Peach pre-authorisation. Reverse the
-   * hold, close the sale as REFUNDED (no money ever moved), relist the item and
-   * tell the buyer they were not charged. The legacy 48h path escalates to an
-   * admin and leaves captured money held — that would break the pre-auth
-   * promise. A reversal failure alerts urgently and stops retrying the sweep
-   * (acceptEscalatedAt), leaving the row for a human.
+   * The 48h accept window lapsed on a Peach pre-authorisation child. Close the
+   * child as REFUNDED (no money ever moved for its share), relist the item and
+   * tell the buyer they were not charged.
+   *
+   * Single-item PA: reverse the full hold immediately, as before. Multi-item
+   * Order: do NOT send a partial RV; commit this child as declined/not
+   * chargeable and let finalisePeachPreauthOrder send the basket's one final
+   * CP for accepted siblings, or the one full RV when nothing accepted. The
+   * finalisation failure path raises its own urgent alert and leaves the
+   * order-level claim released for the scheduled retry.
    */
   private async releaseStalePreauth(tx: {
     id: string;
@@ -7778,23 +8124,26 @@ export class TransactionsService {
         .catch(() => undefined);
     };
 
+    const groupedPa = !!tx.orderId;
     if (!tx.gatewayPaymentId) {
       await stopRetry('no stored pre-authorisation payment id');
       return false;
     }
-    const res = await this.reversePreauthWithRecovery({
-      id: tx.id,
-      orderId: tx.orderId,
-      paymentProvider: PaymentProvider.PEACH,
-      gatewayPaymentId: tx.gatewayPaymentId,
-      gatewayMerchantRef: tx.gatewayMerchantRef,
-    }, tx.buyerTotal);
-    if (!res.success) {
-      await stopRetry(
-        `reversal failed: ${res.message ?? 'unknown error'}`,
-        res.resultCode,
-      );
-      return false;
+    let res: { success: boolean; resultCode?: string; message?: string; id?: string } | undefined;
+    if (!groupedPa) {
+      res = await this.reversePreauthWithRecovery({
+        id: tx.id,
+        paymentProvider: PaymentProvider.PEACH,
+        gatewayPaymentId: tx.gatewayPaymentId,
+        gatewayMerchantRef: tx.gatewayMerchantRef,
+      }, tx.buyerTotal);
+      if (!res.success) {
+        await stopRetry(
+          `reversal failed: ${res.message ?? 'unknown error'}`,
+          res.resultCode,
+        );
+        return false;
+      }
     }
 
     const now = new Date();
@@ -7815,15 +8164,24 @@ export class TransactionsService {
         releasedAt: null,
         cancellationRequestedAt: null,
         acceptEscalatedAt: now,
-        peachPreauthReversedAt: now,
-        ...(res.id ? { peachPreauthReverseId: res.id } : {}),
+        // A grouped child's hold is closed only when the order's one final
+        // CP/RV is recorded; a single-item PA is already fully reversed here.
+        ...(groupedPa
+          ? {}
+          : {
+              peachPreauthReversedAt: now,
+              ...(res?.id ? { peachPreauthReverseId: res.id } : {}),
+            }),
       },
     });
     if (claim.count === 0) {
       // Another sweep/accept/admin action closed the row first. Nothing to do.
       return false;
     }
-    if (tx.orderId) void this.syncOrderStatus(tx.orderId);
+    if (tx.orderId) {
+      void this.syncOrderStatus(tx.orderId);
+      await this.finalisePeachPreauthOrder(tx.orderId);
+    }
 
     try {
       await this.prisma.listing.update({
@@ -7851,8 +8209,9 @@ export class TransactionsService {
     }
     void this.shipping.cancelForTransaction(tx.id).catch(() => undefined);
     void this.tracking.recordInternal(tx.id, 'PREAUTH_RELEASED', {
-      message:
-        'Seller did not accept within 48h — card hold released, buyer not charged',
+      message: groupedPa
+        ? 'Seller did not accept within 48h — share excluded; the basket will capture/release the hold on finalisation'
+        : 'Seller did not accept within 48h — card hold released, buyer not charged',
     });
     void this.notifications.resolveByEntity('transaction', tx.id);
     void this.notifications.saleRejectedBuyer({
@@ -8027,6 +8386,15 @@ export class TransactionsService {
     if (!tx.acceptedAt) {
       throw new BadRequestException(
         'You need to accept the sale first. Tap "Accept this sale" — then you can mark it dispatched.',
+      );
+    }
+    // In a multi-item card basket, acceptance and capture intentionally happen
+    // at different times: the basket's ONE capture is sent only after every
+    // seller has decided (or the 48h window has lapsed). Do not let an early
+    // accepting seller dispatch against money that has not been captured yet.
+    if (isOpenPeachPreauth(tx)) {
+      throw new BadRequestException(
+        'Your sale is accepted. The card payment is captured once every seller in this basket has accepted or declined (or the 48-hour window ends). You can mark it dispatched as soon as the payment is captured.',
       );
     }
 
