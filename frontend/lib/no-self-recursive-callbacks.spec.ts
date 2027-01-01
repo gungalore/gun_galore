@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+
+// This spec walks the whole source tree; under parallel full-suite load that
+// static scan can exceed the 5s default even though the assertion itself is
+// correct.
+vi.setConfig({ testTimeout: 20000 });
 
 // ────────────────────────────────────────────────────────────────────
 // A HELPER THAT CALLS ITSELF TOOK THE MOTIVATION CENTRE DOWN.

@@ -2,6 +2,11 @@
 import type { ReactNode } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+// The case-file render is a large, interaction-heavy jsdom tree. It takes just
+// under the 5s default when run alone and can cross it when the full suite runs
+// in parallel, so give this file a realistic budget rather than a flaky gate.
+vi.setConfig({ testTimeout: 20000 });
 import {
   ListingReport,
   ListingReportError,

@@ -165,10 +165,18 @@ describe('age-relaxed face floor', () => {
 
   it('a smart ID card gets less relief than a green book at the same age', () => {
     // Cards cannot predate 2013, so a 45-year-old's card photo is at most
-    // ~13 years old, not 29 — less relief, so 38 still rejects.
-    const smart = findings({ same_person: 38 });
-    smart.document.document_type = 'SMART_ID_CARD';
-    expect(svc.statusFromFindings(smart, clean, 'standard', 45)).toBe('REJECTED');
+    // ~13 years old in 2026, not 29 — less relief, so 38 still rejects.
+    // Pin the clock: max card age grows with the calendar year, and without a
+    // pinned date this expectation silently flips on 2027-01-01.
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-12-31T12:00:00.000Z'));
+    try {
+      const smart = findings({ same_person: 38 });
+      smart.document.document_type = 'SMART_ID_CARD';
+      expect(svc.statusFromFindings(smart, clean, 'standard', 45)).toBe('REJECTED');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('age relief NEVER applies to liveness — a screen re-shoot still rejects', () => {
