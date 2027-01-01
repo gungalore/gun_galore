@@ -3,6 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PhotoDropzone } from './photo-dropzone';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 function photo(name: string): File {
   return new File(['x'], name, { type: 'image/jpeg' });
 }

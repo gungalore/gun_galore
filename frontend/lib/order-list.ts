@@ -13,8 +13,8 @@
 // ────────────────────────────────────────────────────────────────────
 
 import { orderItemCount, orderReference } from './order-page';
-import { orderIsUnpaid, orderStatusEntry } from './order-status';
-import type { StatusEntry } from './status-labels';
+import { localizedOrderStatus, orderIsUnpaid } from './order-status';
+import type { StatusEntry, StatusTranslator } from './status-labels';
 
 export interface OrderListLine {
   id?: string;
@@ -42,8 +42,11 @@ export interface OrderListItem {
 }
 
 /** The member-facing status for a list row. */
-export function orderListStatus(order: OrderListItem): StatusEntry {
-  return orderStatusEntry(order.status);
+export function orderListStatus(
+  order: OrderListItem,
+  translate?: StatusTranslator,
+): StatusEntry {
+  return localizedOrderStatus(order.status, translate);
 }
 
 /** Units in the order (3 boxes on one line is 3 items). */

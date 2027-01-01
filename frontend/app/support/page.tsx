@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { SUPPORT_EMAIL, SUPPORT_PHONE_TEL, SUPPORT_PHONE_DISPLAY } from '@/lib/support-contact';
 import { useAuth } from '../../lib/auth';
 
@@ -10,13 +11,13 @@ const API_URL =
   'http://localhost:3001/api';
 
 const CATEGORIES = [
-  { value: 'general', label: 'General' },
-  { value: 'payment', label: 'Payment' },
-  { value: 'shipping', label: 'Shipping / delivery' },
-  { value: 'account', label: 'Account' },
-  { value: 'listing', label: 'A listing' },
-  { value: 'other', label: 'Other' },
-];
+  'general',
+  'payment',
+  'shipping',
+  'account',
+  'listing',
+  'other',
+] as const;
 
 interface Reply {
   id: string;
@@ -34,15 +35,22 @@ interface Ticket {
   replies: Reply[];
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  OPEN: 'Open',
-  AWAITING_USER: 'Reply needed',
-  RESOLVED: 'Resolved',
-  CLOSED: 'Closed',
+// Map the raw ticket status enum to catalogue keys. Unknown values fall back
+// to the raw status so a new backend status is never hidden.
+const STATUS_KEYS: Record<string, 'open' | 'replyNeeded' | 'resolved' | 'closed'> = {
+  OPEN: 'open',
+  AWAITING_USER: 'replyNeeded',
+  RESOLVED: 'resolved',
+  CLOSED: 'closed',
 };
 
 export default function SupportPage() {
   const { getToken, isLoaded, isSignedIn } = useAuth();
+  const t = useTranslations('HelpCentre');
+  const statusLabel = (status: string) => {
+    const key = STATUS_KEYS[status];
+    return key ? t(`support.statuses.${key}`) : status;
+  };
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [active, setActive] = useState<Ticket | null>(null);
   const [creating, setCreating] = useState(false);
@@ -66,20 +74,20 @@ export default function SupportPage() {
       });
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
-        throw new Error(e.message ?? `Error ${res.status}`);
+        throw new Error(e.message ?? t('support.errors.requestFailed', { status: res.status }));
       }
       return res.json();
     },
-    [getToken],
+    [getToken, t],
   );
 
   const loadList = useCallback(async () => {
     try {
       setTickets(await authed('/support'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load');
+      setError(e instanceof Error ? e.message : t('support.errors.failedToLoad'));
     }
-  }, [authed]);
+  }, [authed, t]);
 
   useEffect(() => {
     if (isLoaded && isSignedIn) void loadList();
@@ -90,7 +98,7 @@ export default function SupportPage() {
     try {
       setActive(await authed(`/support/${id}`));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to open');
+      setError(e instanceof Error ? e.message : t('support.errors.failedToOpen'));
     }
   }
 
@@ -98,7 +106,7 @@ export default function SupportPage() {
     setBusy(true);
     setError(null);
     try {
-      const t = await authed('/support', {
+      const created = await authed('/support', {
         method: 'POST',
         body: JSON.stringify({ subject, category, body: bodyText }),
       });
@@ -107,9 +115,9 @@ export default function SupportPage() {
       setBodyText('');
       setCategory('general');
       await loadList();
-      setActive(t);
+      setActive(created);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not create ticket');
+      setError(e instanceof Error ? e.message : t('support.errors.couldNotCreate'));
     } finally {
       setBusy(false);
     }
@@ -120,15 +128,15 @@ export default function SupportPage() {
     setBusy(true);
     setError(null);
     try {
-      const t = await authed(`/support/${active.id}/reply`, {
+      const updated = await authed(`/support/${active.id}/reply`, {
         method: 'POST',
         body: JSON.stringify({ body: reply }),
       });
       setReply('');
-      setActive(t);
+      setActive(updated);
       await loadList();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send reply');
+      setError(e instanceof Error ? e.message : t('support.errors.couldNotSend'));
     } finally {
       setBusy(false);
     }
@@ -137,37 +145,39 @@ export default function SupportPage() {
   if (isLoaded && !isSignedIn) {
     return (
       <div className="fg-support max-w-2xl mx-auto px-4 py-6">
-        <h1 className="fg-page-title text-[var(--text-primary)]">Support</h1>
+        <h1 className="fg-page-title text-[var(--text-primary)]">{t('support.title')}</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          We&apos;re here to help. The quickest ways to reach the ALL Outdoor team:
+          {t('support.guest.lead')}
         </p>
         <ul className="mt-4 space-y-1.5 text-sm text-[var(--text-secondary)]">
           <li>
-            Email{' '}
+            {t('support.guest.email')}{' '}
             <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[var(--red)]">
               {SUPPORT_EMAIL}
             </a>
           </li>
           <li>
-            Phone{' '}
+            {t('support.guest.phone')}{' '}
             <a href={`tel:${SUPPORT_PHONE_TEL}`} className="text-[var(--red)]">
               {SUPPORT_PHONE_DISPLAY}
             </a>
           </li>
-          <li>We aim to respond within 2 business days.</li>
+          <li>{t('support.guest.responseTime')}</li>
         </ul>
         <p className="mt-4 text-sm text-[var(--text-secondary)]">
-          You can also browse the{' '}
-          <a href="/faq" className="text-[var(--red)]">FAQ</a>, lodge a formal{' '}
-          <a href="/complaints" className="text-[var(--red)]">complaint</a>, or see our full{' '}
-          <a href="/contact" className="text-[var(--red)]">contact &amp; company details</a>.
+          {t('support.guest.browsePrefix')}{' '}
+          <a href="/faq" className="text-[var(--red)]">{t('support.guest.faq')}</a>
+          {t('support.guest.lodgePrefix')}{' '}
+          <a href="/complaints" className="text-[var(--red)]">{t('support.guest.complaint')}</a>
+          {t('support.guest.seeFullPrefix')}{' '}
+          <a href="/contact" className="text-[var(--red)]">{t('support.guest.contactDetails')}</a>.
         </p>
         <a
           href="/sign-in?redirect_url=/support"
           className="fg-button mt-5 inline-block rounded-md px-4 py-2 text-sm font-medium text-white"
           style={{ background: 'var(--action-primary-bg)' }}
         >
-          Sign in to open a support ticket
+          {t('support.guest.signInCta')}
         </a>
       </div>
     );
@@ -181,11 +191,11 @@ export default function SupportPage() {
           onClick={() => { setActive(null); void loadList(); }}
           className="text-sm text-[var(--text-tertiary)] mb-4"
         >
-          ← Back to tickets
+          {t('support.thread.back')}
         </button>
         <h1 className="fg-page-title fg-page-title--compact text-[var(--text-primary)]">{active.subject}</h1>
         <p className="text-xs text-[var(--text-tertiary)] mb-4">
-          {STATUS_LABEL[active.status] ?? active.status} · {active.category}
+          {statusLabel(active.status)} · {active.category}
         </p>
         <div className="space-y-3 mb-4">
           {active.replies.map((r) => (
@@ -198,7 +208,7 @@ export default function SupportPage() {
               }}
             >
               <p className="text-xs mb-1" style={{ color: r.fromAdmin ? 'var(--red)' : 'var(--text-tertiary)' }}>
-                {r.fromAdmin ? 'ALL Outdoor support' : 'You'} · {new Date(r.createdAt).toLocaleString('en-ZA')}
+                {r.fromAdmin ? t('support.thread.fromSupport') : t('support.thread.fromYou')} · {new Date(r.createdAt).toLocaleString('en-ZA')}
               </p>
               <p className="text-[var(--text-primary)] whitespace-pre-wrap">{r.body}</p>
             </div>
@@ -211,7 +221,7 @@ export default function SupportPage() {
               value={reply}
               onChange={(e) => setReply(e.target.value)}
               rows={3}
-              placeholder="Type a reply…"
+              placeholder={t('support.thread.replyPlaceholder')}
               className="w-full px-3 py-2 rounded text-sm bg-[var(--field-bg)] border border-[var(--border)] text-[var(--text-primary)] outline-none"
             />
             <button
@@ -220,7 +230,7 @@ export default function SupportPage() {
               className="fg-button mt-2 px-4 py-2 rounded text-sm font-medium text-white disabled:opacity-50"
               style={{ background: 'var(--action-primary-bg)' }}
             >
-              {busy ? 'Sending…' : 'Send reply'}
+              {busy ? t('support.thread.sending') : t('support.thread.sendReply')}
             </button>
           </div>
         )}
@@ -232,14 +242,14 @@ export default function SupportPage() {
   return (
     <div className="fg-support max-w-2xl mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-4">
-        <h1 className="fg-page-title text-[var(--text-primary)]">Support</h1>
+        <h1 className="fg-page-title text-[var(--text-primary)]">{t('support.title')}</h1>
         {!creating && (
           <button
             onClick={() => setCreating(true)}
             className="fg-button px-3 py-1.5 rounded-md text-sm font-medium text-white"
             style={{ background: 'var(--action-primary-bg)' }}
           >
-            New ticket
+            {t('support.list.newTicket')}
           </button>
         )}
       </div>
@@ -251,25 +261,25 @@ export default function SupportPage() {
             onChange={(e) => setCategory(e.target.value)}
             className="w-full px-3 py-2 rounded text-sm bg-[var(--field-bg)] border border-[var(--border)] text-[var(--text-primary)]"
           >
-            {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            {CATEGORIES.map((c) => <option key={c} value={c}>{t(`support.categories.${c}`)}</option>)}
           </select>
           <input
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="Subject"
+            placeholder={t('support.list.subjectPlaceholder')}
             className="w-full px-3 py-2 rounded text-sm bg-[var(--field-bg)] border border-[var(--border)] text-[var(--text-primary)] outline-none"
           />
           <textarea
             value={bodyText}
             onChange={(e) => setBodyText(e.target.value)}
             rows={4}
-            placeholder="How can we help?"
+            placeholder={t('support.list.bodyPlaceholder')}
             className="w-full px-3 py-2 rounded text-sm bg-[var(--field-bg)] border border-[var(--border)] text-[var(--text-primary)] outline-none"
           />
           {error && <p className="text-xs text-[var(--red)]">{error}</p>}
           <div className="flex gap-2">
             <button onClick={() => { setCreating(false); setError(null); }} className="fg-button fg-button--quiet flex-1 py-2 rounded text-sm border border-[var(--border)] text-[var(--text-secondary)]">
-              Cancel
+              {t('support.list.cancel')}
             </button>
             <button
               onClick={submitNew}
@@ -277,7 +287,7 @@ export default function SupportPage() {
               className="fg-button flex-1 py-2 rounded text-sm font-medium text-white disabled:opacity-50"
               style={{ background: 'var(--action-primary-bg)' }}
             >
-              {busy ? 'Submitting…' : 'Submit'}
+              {busy ? t('support.list.submitting') : t('support.list.submit')}
             </button>
           </div>
         </div>
@@ -288,29 +298,29 @@ export default function SupportPage() {
       <div className="fg-ticket-list space-y-2">
         {tickets.length === 0 && !creating && (
           <p className="text-sm text-[var(--text-tertiary)]">
-            No tickets yet. Have a question or a problem? Open a ticket and we&apos;ll help.
+            {t('support.list.empty')}
           </p>
         )}
-        {tickets.map((t) => (
+        {tickets.map((ticket) => (
           <button
-            key={t.id}
-            onClick={() => openTicket(t.id)}
+            key={ticket.id}
+            onClick={() => openTicket(ticket.id)}
             className="fg-ticket-row w-full text-left rounded-lg border border-[var(--border)] p-3 hover:bg-[var(--bg-card)]"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-[var(--text-primary)] truncate">{t.subject}</span>
+              <span className="text-sm font-medium text-[var(--text-primary)] truncate">{ticket.subject}</span>
               <span
                 className="fg-status-chip text-xs px-2 py-0.5 rounded-full shrink-0"
                 style={{
-                  background: t.status === 'AWAITING_USER' ? 'var(--action-primary-bg)' : 'var(--bg-inset)',
-                  color: t.status === 'AWAITING_USER' ? '#fff' : 'var(--text-tertiary)',
+                  background: ticket.status === 'AWAITING_USER' ? 'var(--action-primary-bg)' : 'var(--bg-inset)',
+                  color: ticket.status === 'AWAITING_USER' ? '#fff' : 'var(--text-tertiary)',
                 }}
               >
-                {STATUS_LABEL[t.status] ?? t.status}
+                {statusLabel(ticket.status)}
               </span>
             </div>
             <p className="text-xs text-[var(--text-tertiary)] mt-1">
-              {t.category} · updated {new Date(t.updatedAt).toLocaleDateString('en-ZA')}
+              {ticket.category} {t('support.list.updated')} {new Date(ticket.updatedAt).toLocaleDateString('en-ZA')}
             </p>
           </button>
         ))}

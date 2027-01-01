@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import { useFocusTrap } from '@/lib/use-focus-trap';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 import { useStandalone } from '@/lib/use-standalone';
@@ -41,6 +42,7 @@ export default function TrackerHistorySheet({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const t = useTrackerT();
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
   /** Where the finger went down, in clientY — `null` between drags. */
@@ -131,12 +133,12 @@ export default function TrackerHistorySheet({
           />
           <div className="flex items-center justify-between gap-3 px-3 pb-1.5 pt-[18px]">
             <span className="text-[11.5px] text-[var(--text-secondary)]">
-              Drag down to close
+              {t('trackerHistoryDrag')}
             </span>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close the history"
+              aria-label={t('trackerHistoryClose')}
               className="-mr-1 min-h-[36px] px-2 text-[20px] leading-none text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]"
             >
               ×

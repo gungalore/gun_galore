@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -18,6 +19,7 @@ export default function RenewButton({
   listingId: string;
   daysOld: number;
 }) {
+  const t = useTranslations('MyListings');
   const { getToken } = useAuth();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,7 @@ export default function RenewButton({
       setDone(true);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not renew');
+      setError(err instanceof Error ? err.message : t('renewFailed'));
     } finally {
       setBusy(false);
     }
@@ -49,7 +51,7 @@ export default function RenewButton({
   if (done) {
     return (
       <span className="px-2.5 py-1 text-xs" style={{ color: 'var(--success)' }}>
-        ✓ Renewed
+        {t('renewed')}
       </span>
     );
   }
@@ -59,7 +61,7 @@ export default function RenewButton({
       <button
         onClick={handleRenew}
         disabled={busy}
-        title={`Listed ${daysOld} days ago — confirm it's still available so it isn't expired at 90 days`}
+        title={t('renewTitle', { daysOld })}
         className="fg-button fg-button--quiet fg-button--sm"
         style={{
           color: 'var(--text-primary)',
@@ -68,7 +70,7 @@ export default function RenewButton({
           cursor: busy ? 'not-allowed' : 'pointer',
         }}
       >
-        {busy ? 'Renewing…' : 'Still for sale'}
+        {busy ? t('renewing') : t('stillForSale')}
       </button>
       {error && (
         <span className="text-xs" style={{ color: 'var(--red)' }}>

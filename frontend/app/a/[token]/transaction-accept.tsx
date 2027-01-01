@@ -22,6 +22,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -70,12 +71,12 @@ export interface TransactionAcceptPayload {
 }
 
 const REJECT_REASONS = [
-  { value: 'SOLD_ELSEWHERE', label: 'Sold elsewhere' },
-  { value: 'STOCK_ISSUE', label: 'No longer available / out of stock' },
-  { value: 'ITEM_DAMAGED', label: 'Item damaged or faulty' },
-  { value: 'CANT_FULFIL_SHIPPING', label: "Can't arrange handover / shipping" },
-  { value: 'CHANGED_MIND', label: 'Listing was wrong / changed my mind' },
-  { value: 'OTHER', label: 'Other (describe it)' },
+  { value: 'SOLD_ELSEWHERE', labelKey: 'rejectReasonSoldElsewhere' },
+  { value: 'STOCK_ISSUE', labelKey: 'rejectReasonStockIssue' },
+  { value: 'ITEM_DAMAGED', labelKey: 'rejectReasonItemDamaged' },
+  { value: 'CANT_FULFIL_SHIPPING', labelKey: 'rejectReasonCantFulfil' },
+  { value: 'CHANGED_MIND', labelKey: 'rejectReasonListingWrong' },
+  { value: 'OTHER', labelKey: 'rejectReasonOther' },
 ] as const;
 
 type RejectReasonKey = (typeof REJECT_REASONS)[number]['value'];
@@ -94,6 +95,7 @@ export function TransactionAcceptPage({
   token: string;
   payload: TransactionAcceptPayload;
 }) {
+  const t = useTranslations('ActionTx');
   // Initial view depends on whether the seller already accepted.
   // resolve() doesn't consume the token, so if they refresh after
   // a successful tap we want to show the "already accepted" state
@@ -137,7 +139,7 @@ export function TransactionAcceptPage({
         };
         const message = Array.isArray(body.message)
           ? body.message.join(', ')
-          : (body.message ?? `Error ${res.status}`);
+          : (body.message ?? t('errorStatus', { status: res.status }));
         setView({ kind: 'error', message });
         return;
       }
@@ -148,7 +150,7 @@ export function TransactionAcceptPage({
         message:
           err instanceof Error
             ? err.message
-            : "Couldn't reach ALL Outdoor — try again in a moment.",
+            : t('reachError'),
       });
     }
   }
@@ -170,7 +172,7 @@ export function TransactionAcceptPage({
         };
         const message = Array.isArray(body.message)
           ? body.message.join(', ')
-          : (body.message ?? `Error ${res.status}`);
+          : (body.message ?? t('errorStatus', { status: res.status }));
         setView({ kind: 'error', message });
         return;
       }
@@ -181,7 +183,7 @@ export function TransactionAcceptPage({
         message:
           err instanceof Error
             ? err.message
-            : "Couldn't reach ALL Outdoor — try again in a moment.",
+            : t('reachError'),
       });
     }
   }
@@ -250,7 +252,7 @@ export function TransactionAcceptPage({
             marginBottom: 4,
           }}
         >
-          Hi {payload.greeting},
+          {t('greeting', { greeting: payload.greeting })}
         </p>
         <p
           style={{
@@ -259,7 +261,7 @@ export function TransactionAcceptPage({
             color: 'var(--text-primary)',
           }}
         >
-          @{payload.buyerUsername} has paid for your listing
+          {t('buyerPaid', { buyerUsername: payload.buyerUsername })}
         </p>
       </div>
 
@@ -358,7 +360,9 @@ export function TransactionAcceptPage({
               color: 'var(--text-secondary)',
             }}
           >
-            {payload.money ? payload.money.netLabel : 'Sale price'}
+            {payload.money
+              ? payload.money.netLabel
+              : t('salePriceFallback')}
           </span>
           <span
             style={{
@@ -382,9 +386,9 @@ export function TransactionAcceptPage({
             marginTop: 4,
           }}
         >
-          Payment is being <strong>held safely</strong> by ALL Outdoor and
-          will be released once the buyer confirms delivery — or automatically
-          48 hours after a courier delivery if no issue is raised.
+          {t.rich('paymentHeld', {
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
         </p>
       </div>
 
@@ -408,7 +412,7 @@ export function TransactionAcceptPage({
             color: 'var(--text-tertiary)',
           }}
         >
-          What happens when you accept
+          {t('whatHappensHeading')}
         </p>
         <ol
           style={{
@@ -419,28 +423,22 @@ export function TransactionAcceptPage({
             lineHeight: 1.6,
           }}
         >
-          <li>The sale is locked in — buyer is notified you accepted.</li>
+          <li>{t('acceptStepLockedIn')}</li>
           <li>
-            You have <strong style={{ color: 'var(--text-primary)' }}>5 days</strong>{' '}
-            to dispatch the item.
+            {t.rich('acceptStepDispatchWindow', {
+              strong: (chunks) => (
+                <strong style={{ color: 'var(--text-primary)' }}>
+                  {chunks}
+                </strong>
+              ),
+            })}
           </li>
           {payload.transaction.shippingMethod === 'DEALER_TRANSFER' ? (
-            <li>
-              For dealer-transfer firearms: drop with your SAPS-licensed
-              dealer + upload the 3 verification photos (SAPS 534 in BLOCK
-              LETTERS).
-            </li>
+            <li>{t('acceptStepDealerTransfer')}</li>
           ) : (
-            <li>
-              We&rsquo;ll send you a dispatch reminder SMS with a one-tap
-              link to enter the tracking reference.
-            </li>
+            <li>{t('acceptStepDispatchReminder')}</li>
           )}
-          <li>
-            Once the buyer confirms delivery, your payout is released — or
-            automatically 48 hours after a courier delivery if no issue is
-            raised.
-          </li>
+          <li>{t('acceptStepPayout')}</li>
         </ol>
       </div>
 
@@ -475,7 +473,7 @@ export function TransactionAcceptPage({
           disabled={isSubmitting}
           onClick={() => void callAccept()}
         >
-          {isSubmitting ? 'Working…' : 'Accept this sale'}
+          {isSubmitting ? t('working') : t('acceptThisSale')}
         </ActionButton>
       )}
 
@@ -487,7 +485,7 @@ export function TransactionAcceptPage({
             setView({ kind: 'rejecting', reason: null, freeText: '' })
           }
         >
-          I can&rsquo;t fulfil — reject + refund buyer
+          {t('cantFulfil')}
         </ActionButton>
       </div>
 
@@ -524,11 +522,13 @@ function PickupSchedulePicker({
   onSelectWindow: (key: string) => void;
   onAccept: () => void;
 }) {
+  const t = useTranslations('ActionTx');
+  const locale = useLocale();
   const ready = Boolean(selectedDate && selectedWindow);
 
   return (
     <section
-      aria-label="Choose courier collection"
+      aria-label={t('chooseCourierCollection')}
       style={{
         background: 'var(--bg-card)',
         border: '0.5px solid var(--border)',
@@ -541,10 +541,10 @@ function PickupSchedulePicker({
     >
       <div>
         <h2 style={{ margin: 0, fontSize: 17, color: 'var(--text-primary)' }}>
-          Choose a collection day
+          {t('chooseCollectionDay')}
         </h2>
         <p style={{ margin: '5px 0 0', fontSize: 12, color: 'var(--text-secondary)' }}>
-          Bob Go confirms the collection date when the booking is made.
+          {t('bobGoConfirms')}
         </p>
       </div>
 
@@ -572,10 +572,12 @@ function PickupSchedulePicker({
               }}
             >
               <span style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)' }}>
-                {index === 0 ? 'Soonest' : 'Following business day'}
+                {index === 0
+                  ? t('soonest')
+                  : t('followingBusinessDay')}
               </span>
               <strong style={{ display: 'block', marginTop: 4, fontSize: 14, fontWeight: 700 }}>
-                {date.weekday}, {formatPickupDate(date.iso)}
+                {date.weekday}, {formatPickupDate(date.iso, locale)}
               </strong>
             </button>
           );
@@ -584,7 +586,7 @@ function PickupSchedulePicker({
 
       <div>
         <h3 style={{ margin: '0 0 8px', fontSize: 14, color: 'var(--text-primary)' }}>
-          Preferred collection time
+          {t('preferredCollectionTime')}
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           {windows.map((window) => {
@@ -615,7 +617,7 @@ function PickupSchedulePicker({
           })}
         </div>
         <p style={{ margin: '8px 0 0', fontSize: 11, color: 'var(--text-tertiary)', lineHeight: 1.45 }}>
-          This is a preferred collection window; the courier confirms its route.
+          {t('pickupWindowHint')}
         </p>
       </div>
 
@@ -624,15 +626,15 @@ function PickupSchedulePicker({
         disabled={disabled || !ready}
         onClick={onAccept}
       >
-        {submitting ? 'Just a moment…' : 'Accept this sale'}
+        {submitting ? t('justAMoment') : t('acceptThisSale')}
       </ActionButton>
     </section>
   );
 }
 
-function formatPickupDate(iso: string): string {
+function formatPickupDate(iso: string, locale: string): string {
   const date = new Date(`${iso}T12:00:00Z`);
-  return date.toLocaleDateString('en-ZA', {
+  return date.toLocaleDateString(locale === 'af' ? 'af-ZA' : 'en-ZA', {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
@@ -640,6 +642,7 @@ function formatPickupDate(iso: string): string {
 }
 
 function DeadlineCountdown({ deadlineIso }: { deadlineIso: string }) {
+  const t = useTranslations('ActionTx');
   // Re-render every 30s so the countdown stays roughly fresh. Tab
   // visibility doesn't matter here — the page is a one-shot landing.
   const [, force] = useState(0);
@@ -650,9 +653,28 @@ function DeadlineCountdown({ deadlineIso }: { deadlineIso: string }) {
 
   const ms = new Date(deadlineIso).getTime() - Date.now();
   const expired = ms <= 0;
+  const formatRelative = (remainingMs: number): string => {
+    if (remainingMs <= 0) return t('relativeNoTime');
+    const hours = Math.floor(remainingMs / 3_600_000);
+    if (hours >= 24) {
+      const days = Math.floor(hours / 24);
+      const remHours = hours % 24;
+      return remHours > 0
+        ? t('relativeDaysHours', { days, hours: remHours })
+        : t('relativeDays', { days });
+    }
+    if (hours >= 1) {
+      const mins = Math.floor((remainingMs - hours * 3_600_000) / 60_000);
+      return mins > 0
+        ? t('relativeHoursMinutes', { hours, mins })
+        : t('relativeHours', { hours });
+    }
+    const mins = Math.floor(remainingMs / 60_000);
+    return t('relativeMinutes', { mins });
+  };
   const text = expired
-    ? 'Accept window has expired'
-    : `You have ${formatRelative(ms)} to accept`;
+    ? t('acceptWindowExpired')
+    : t('acceptDeadline', { time: formatRelative(ms) });
   return (
     <p
       style={{
@@ -683,14 +705,18 @@ function RejectPicker({
   onCancel: () => void;
   onSubmit: (reasonText: string) => void;
 }) {
+  const t = useTranslations('ActionTx');
   const canSubmit =
     reason !== null && (reason !== 'OTHER' || freeText.trim().length >= 3);
   // "CODE: label" — code prefix drives the seller-standing policy backend-
   // side; label keeps the stored reason readable (same as the web panel).
+  const selectedReason = REJECT_REASONS.find((r) => r.value === reason);
   const submittable =
     reason === 'OTHER'
       ? `OTHER: ${freeText.trim()}`
-      : `${reason}: ${REJECT_REASONS.find((r) => r.value === reason)?.label ?? ''}`;
+      : selectedReason
+        ? `${selectedReason.value}: ${t(selectedReason.labelKey)}`
+        : '';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -710,7 +736,7 @@ function RejectPicker({
             marginBottom: 6,
           }}
         >
-          Reject this sale?
+          {t('rejectSaleTitle')}
         </p>
         <p
           style={{
@@ -720,10 +746,7 @@ function RejectPicker({
             marginBottom: 16,
           }}
         >
-          The buyer will be refunded in full and notified of your reason.
-          Rejecting a paid sale records a strike against your seller
-          standing (genuine buyer concerns go to admin review instead) —
-          three strikes suspends selling on your account.
+          {t('rejectSaleBody')}
         </p>
         <div
           style={{
@@ -768,7 +791,7 @@ function RejectPicker({
                   lineHeight: 1.4,
                 }}
               >
-                {r.label}
+                {t(r.labelKey)}
               </span>
             </label>
           ))}
@@ -777,7 +800,7 @@ function RejectPicker({
           <textarea
             value={freeText}
             onChange={(e) => onChangeFreeText(e.target.value)}
-            placeholder="Tell the buyer what happened (min 3 chars)"
+            placeholder={t('rejectPlaceholder')}
             rows={3}
             maxLength={500}
             style={{
@@ -801,10 +824,10 @@ function RejectPicker({
           disabled={!canSubmit}
           onClick={() => onSubmit(submittable)}
         >
-          Reject + refund buyer
+          {t('rejectAndRefund')}
         </ActionButton>
         <ActionButton variant="ghost" onClick={onCancel}>
-          ← Back
+          {t('backArrow')}
         </ActionButton>
       </div>
     </div>
@@ -872,41 +895,48 @@ function DoneScreen({
   wasAlreadyAccepted: boolean;
   wasAlreadyRejected: boolean;
 }) {
+  const t = useTranslations('ActionTx');
   // Branch copy on prior-state + outcome of THIS visit. Prior-state
   // wins so a refresh hours later doesn't say "you've just accepted".
   const justRejected = outcome === 'rejected' && !wasAlreadyRejected;
   const justAccepted = outcome === 'accepted' && !wasAlreadyAccepted;
   const copy = wasAlreadyRejected
     ? {
-        title: 'Sale rejected',
-        body: `You previously rejected the sale on "${listingTitle}". The buyer has been refunded — no further action needed.`,
+        title: t('rejectDoneAlreadyTitle'),
+        body: t('rejectDoneAlreadyBody', { listingTitle }),
         emoji: '✕',
         color: 'var(--text-tertiary)',
       }
     : justRejected
       ? {
-          title: 'Sale rejected — buyer refunded',
-          body: `You've rejected the sale on "${listingTitle}". The buyer has been refunded in full and notified of your reason. The listing is live again on the marketplace.`,
+          title: t('rejectDoneNowTitle'),
+          body: t('rejectDoneNowBody', { listingTitle }),
           emoji: '✕',
           color: 'var(--text-tertiary)',
         }
       : wasAlreadyAccepted
         ? {
-            title: 'Sale already accepted',
-            body: `You've already accepted the sale on "${listingTitle}" from @${buyerUsername}. We'll send another SMS with the dispatch link when it's time to ship.`,
+            title: t('acceptDoneAlreadyTitle'),
+            body: t('acceptDoneAlreadyBody', {
+              listingTitle,
+              buyerUsername,
+            }),
             emoji: '✓',
             color: 'var(--success)',
           }
         : justAccepted
           ? {
-              title: 'Sale accepted',
-              body: `You've accepted the sale on "${listingTitle}" from @${buyerUsername}. You have 5 days to dispatch — we'll send a separate SMS with a one-tap dispatch link.`,
+              title: t('acceptDoneTitle'),
+              body: t('acceptDoneBody', {
+                listingTitle,
+                buyerUsername,
+              }),
               emoji: '✓',
               color: 'var(--success)',
             }
           : {
-              title: 'Done',
-              body: `Action on "${listingTitle}" is complete.`,
+              title: t('doneTitle'),
+              body: t('doneBody', { listingTitle }),
               emoji: '✓',
               color: 'var(--success)',
             };
@@ -967,6 +997,7 @@ function ErrorPanel({
   message: string;
   onRetry: () => void;
 }) {
+  const t = useTranslations('ActionTx');
   return (
     <div
       style={{
@@ -985,7 +1016,7 @@ function ErrorPanel({
           marginBottom: 8,
         }}
       >
-        Couldn&apos;t complete that action
+        {t('txErrorTitle')}
       </p>
       <p
         style={{
@@ -998,7 +1029,7 @@ function ErrorPanel({
         {message}
       </p>
       <ActionButton variant="secondary" onClick={onRetry}>
-        Try again
+        {t('tryAgain')}
       </ActionButton>
     </div>
   );
@@ -1012,20 +1043,4 @@ function formatRand(cents: number): string {
     minimumFractionDigits: rand % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   })}`;
-}
-
-function formatRelative(ms: number): string {
-  if (ms <= 0) return 'no time';
-  const hours = Math.floor(ms / 3_600_000);
-  if (hours >= 24) {
-    const days = Math.floor(hours / 24);
-    const remHours = hours % 24;
-    return remHours > 0 ? `${days}d ${remHours}h` : `${days}d`;
-  }
-  if (hours >= 1) {
-    const mins = Math.floor((ms - hours * 3_600_000) / 60_000);
-    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
-  }
-  const mins = Math.floor(ms / 60_000);
-  return `${mins}m`;
 }

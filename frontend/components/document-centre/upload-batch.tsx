@@ -1,11 +1,19 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useDocCentreT } from './use-doc-centre-t';
 import { KIND_LABELS, type IdentifyVerdict } from '@/lib/licence-centre-api';
 import {
   UNTOUCHED_PHOTO_KINDS,
   isUntouchedPhotograph,
 } from '@/lib/photo-kinds';
+import {
+  containerLabel,
+  kindLabel,
+  type DocCentreTranslator,
+} from './labels';
+
+export { containerLabel };
 
 // ────────────────────────────────────────────────────────────────────
 // ONE UPLOADER, ONE AI SORT — THE PER-FILE STRIP.
@@ -94,7 +102,15 @@ export interface BatchCard {
  * between when they describe a photograph, and the classifier's answer is the
  * only place they find out which one they got.
  */
-export function placementLine(placement: 'annexure' | 'body' | null): string {
+export function placementLine(
+  placement: 'annexure' | 'body' | null,
+  t?: DocCentreTranslator,
+): string {
+  if (t) {
+    return placement === 'annexure'
+      ? t('upload_placementAnnexure')
+      : t('upload_placementBody');
+  }
   return placement === 'annexure'
     ? 'This will print on its own page in your pack.'
     : 'This will print on your Activities page.';
@@ -108,12 +124,27 @@ export function placementLine(placement: 'annexure' | 'body' | null): string {
  * DFO's checklist row for something that does not answer it — so the strip
  * asks for words rather than apologising.
  */
-export function verdictLine(v: IdentifyVerdict): string {
+export function verdictLine(
+  v: IdentifyVerdict,
+  t?: DocCentreTranslator,
+): string {
   if (v.role === 'evidence') {
-    const label = containerLabel(v.container);
-    return label ? `Filed as evidence — ${label}.` : 'We think this is evidence.';
+    const label = containerLabel(v.container, t);
+    if (t) {
+      return label
+        ? t('upload_filedAsEvidence', { label })
+        : t('upload_thinkEvidence');
+    }
+    return label
+      ? `Filed as evidence — ${label}.`
+      : 'We think this is evidence.';
   }
-  const label = (KIND_LABELS as Record<string, string>)[v.kind ?? ''] ?? v.kind;
+  const label = t
+    ? kindLabel(v.kind, t) || v.kind
+    : ((KIND_LABELS as Record<string, string>)[v.kind ?? ''] ?? v.kind);
+  if (t) {
+    return label ? t('upload_filedAs', { label }) : t('upload_thinkDocument');
+  }
   return label ? `Filed as ${label}.` : 'We think this is a document.';
 }
 
@@ -157,12 +188,6 @@ export function shouldPolish(
  * card can say something specific without a second round trip for a taxonomy
  * the strip no longer fetches.
  */
-export function containerLabel(container: string | null): string | null {
-  if (!container) return null;
-  const words = container.replace(/_/g, ' ').toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 export default function UploadBatch({
   cards,
   busy,
@@ -234,6 +259,7 @@ function Card({
   onDescriptionChange: (id: string, description: string) => void;
   onOpen?: (url: string, name: string) => void;
 }) {
+  const t = useDocCentreT();
   const working = card.state === 'working';
   /**
    * ⚠️ THE ONE QUESTION THIS STRIP ASKS, AND IT IS ASKED OF THE FILE, NOT OF
@@ -248,7 +274,7 @@ function Card({
     <li className="flex flex-col gap-3 rounded-[6px] border border-[var(--border)] p-3 sm:flex-row">
       <button
         type="button"
-        aria-label={`View ${card.file.name}`}
+        aria-label={t('upload_viewFile', { name: card.file.name })}
         disabled={!card.url}
         onClick={() => card.url && onOpen?.(card.url, card.file.name)}
         className="w-full shrink-0 sm:w-32 disabled:cursor-default"
@@ -281,27 +307,27 @@ function Card({
         {card.state === 'failed' ? (
           <span className="mt-1 flex flex-wrap items-center gap-3">
             <span className="text-xs text-[var(--red)]">
-              {card.err || 'It did not upload.'}
+              {card.err || t('upload_didNotUpload')}
             </span>
             <button
               type="button"
               onClick={() => onRemove(card.id)}
               className="min-h-[38px] px-1 text-[12.5px] text-[var(--text-secondary)] underline"
             >
-              Remove
+              {t('upload_remove')}
             </button>
           </span>
         ) : (
           <>
             <p className="mt-1 text-[13px] text-[var(--text-primary)]">
-              {verdictLine(card.verdict)}
+              {verdictLine(card.verdict, t)}
             </p>
 
             {needsWords ? (
               /* ── the one place the member's words are asked for ─────── */
               <span className="mt-2 block">
                 <label className="block text-[11.5px] text-[var(--text-secondary)]">
-                  What does it show?
+                  {t('upload_whatDoesItShow')}
                   <textarea
                     value={card.description}
                     disabled={working}
@@ -311,7 +337,7 @@ function Card({
                       onDescriptionChange(card.id, e.target.value)
                     }
                     className="mt-1 w-full rounded-[6px] border border-[var(--border)] bg-[var(--field-bg)] px-2 py-1.5 text-[13px] text-[var(--text-primary)]"
-                    placeholder="Me and my son on a hunt in Limpopo, June"
+                    placeholder={t('upload_placeholder')}
                   />
                 </label>
                 <span className="mt-2 flex flex-wrap items-center gap-3">
@@ -327,7 +353,7 @@ function Card({
                     }
                     className="min-h-[38px] rounded-[6px] border border-[var(--red)] bg-[var(--action-primary-bg)] px-3 text-[13px] font-semibold text-white hover:bg-[var(--red-hover)] disabled:opacity-50"
                   >
-                    {working ? 'Filing…' : 'File it'}
+                    {working ? t('upload_filing') : t('upload_fileIt')}
                   </button>
                   <button
                     type="button"
@@ -335,21 +361,21 @@ function Card({
                     onClick={() => onRemove(card.id)}
                     className="min-h-[38px] px-1 text-[12.5px] text-[var(--text-secondary)] underline"
                   >
-                    Remove
+                    {t('upload_remove')}
                   </button>
                 </span>
               </span>
             ) : card.state === 'done' ? (
               <span className="mt-1 block text-xs text-[var(--text-secondary)]">
                 {card.verdict.role === 'evidence' && card.placement
-                  ? `${placementLine(card.placement)} `
+                  ? `${placementLine(card.placement, t)} `
                   : ''}
                 <button
                   type="button"
                   onClick={() => onRemove(card.id)}
                   className="underline text-[var(--text-tertiary)]"
                 >
-                  Done
+                  {t('upload_done')}
                 </button>
               </span>
             ) : (
@@ -362,7 +388,9 @@ function Card({
                  the wrong answer, however the card got there. */
               <span className="mt-1 flex flex-wrap items-center gap-3">
                 <span className="text-[11.5px] text-[var(--text-tertiary-on-card)]">
-                  {working ? 'Filing…' : 'Waiting to be filed.'}
+                  {working
+                    ? t('upload_filing')
+                    : t('upload_waitingToBeFiled')}
                 </span>
                 {!working && (
                   <button
@@ -370,7 +398,7 @@ function Card({
                     onClick={() => onRemove(card.id)}
                     className="min-h-[38px] px-1 text-[12.5px] text-[var(--text-secondary)] underline"
                   >
-                    Remove
+                    {t('upload_remove')}
                   </button>
                 )}
               </span>

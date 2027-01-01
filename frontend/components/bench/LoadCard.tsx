@@ -18,8 +18,9 @@
  */
 
 import { useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 
-import { SAFETY_LINE, projectileName, type LoadCardProps } from './contract';
+import { projectileName, type LoadCardProps } from './contract';
 import GuestPrompt from './GuestPrompt';
 import { Btn, IconX, OverlayShell, Tag, type BenchSize, usePhone } from './primitives';
 import CartridgeThumb from './CartridgeThumb';
@@ -108,6 +109,7 @@ function ChargeTile({
    */
   ceiling?: boolean;
 }) {
+  const t = useTranslations('BenchCore');
   const phone = size === 'mobile';
   return (
     <div
@@ -143,7 +145,7 @@ function ChargeTile({
       </div>
       {ceiling && (
         <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 4 }}>
-          ceiling, not a target
+          {t('loadCardCeilingNote')}
         </div>
       )}
     </div>
@@ -161,6 +163,7 @@ export function LoadCard({
   onLog,
   onSpec,
 }: LoadCardProps) {
+  const t = useTranslations('BenchCore');
   const phone = usePhone();
   const size: BenchSize = phone ? 'mobile' : 'desktop';
   // Scoped to the row so two cards in one session never collide on the id
@@ -182,21 +185,28 @@ export function LoadCard({
     const max = cartridge.maxLengthMm;
     if (hi !== null && max !== null) {
       const c = coalCheck(hi, max);
-      if (c.bad) out.push({ t: c.t, warn: true });
+      if (c.bad) {
+        out.push({
+          t: c.over
+            ? t('loadCardCoalOverMax')
+            : t('loadCardCoalNearValue', { value: c.diff.toFixed(2) }),
+          warn: true,
+        });
+      }
     } else if (row.flags.includes('COAL_OVER_MAX')) {
-      out.push({ t: 'COAL OVER MAX', warn: true });
+      out.push({ t: t('loadCardCoalOverMax'), warn: true });
     } else if (row.flags.includes('COAL_NEAR_MAX')) {
-      out.push({ t: 'COAL NEAR MAX', warn: true });
+      out.push({ t: t('loadCardCoalNearMax'), warn: true });
     }
     /* ⚠️ THE SERVER'S FLAG, NOT `coalHiMm !== null`. The band is set by one
        rule at one end; re-deriving it from the presence of a high figure gave
        the card a different answer from the results row behind it and the log
        in front of it, for the same load. */
     if (row.flags.includes('COAL_RANGE')) {
-      out.push({ t: 'COAL RANGE', warn: false });
+      out.push({ t: t('loadCardCoalRange'), warn: false });
     }
     return out;
-  }, [row.coalHiMm, row.coalMm, row.flags, cartridge.maxLengthMm]);
+  }, [row.coalHiMm, row.coalMm, row.flags, cartridge.maxLengthMm, t]);
 
   const dims = useMemo(() => dimsOf(cartridge.thumb), [cartridge.thumb]);
 
@@ -208,8 +218,11 @@ export function LoadCard({
         {cartridge.name} · {weightGr} gr
       </div>
       <div id={titleId} className="head" style={{ fontSize: phone ? 18 : 20, marginTop: 2 }}>
-        {projectileName(row)}{' '}
-        <span style={{ color: 'var(--text-tertiary)', fontWeight: 500 }}>with</span> {row.powder}
+        {projectileName(row, t('contractBulletFallback'))}{' '}
+        <span style={{ color: 'var(--text-tertiary)', fontWeight: 500 }}>
+          {t('loadCardWith')}
+        </span>{' '}
+        {row.powder}
       </div>
       {tags.length > 0 && (
         <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap' }}>
@@ -232,14 +245,14 @@ export function LoadCard({
       }}
     >
       <ChargeTile
-        label="Start charge"
+        label={t('loadCardStartCharge')}
         gr={row.startGr}
         fps={row.startFps}
         units={units}
         size={size}
       />
       <ChargeTile
-        label="Max charge"
+        label={t('loadCardMaxCharge')}
         gr={row.maxGr}
         fps={row.maxFps}
         units={units}
@@ -281,13 +294,13 @@ export function LoadCard({
       */}
       {onLog ? (
         <Btn red size={size} onClick={onLog} style={phone ? { flex: 1 } : undefined}>
-          Log this load
+          {t('loadCardLogThisLoad')}
         </Btn>
       ) : (
         <GuestPrompt style={phone ? { flex: 1 } : { maxWidth: 240 }} />
       )}
       <Btn size={size} onClick={onSpec} style={phone ? { flex: 1 } : undefined}>
-        Cartridge spec
+        {t('loadCardSpec')}
       </Btn>
     </>
   );
@@ -301,7 +314,7 @@ export function LoadCard({
    */
   const safety = (
     <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-      {SAFETY_LINE}
+      {t('contractSafetyLine')}
     </p>
   );
 
@@ -320,7 +333,7 @@ export function LoadCard({
           }}
         >
           <div style={{ flex: 1, minWidth: 0 }}>{heading}</div>
-          <IconX label="Close" size="mobile" glyph={18} onClick={onClose} />
+          <IconX label={t('loadCardClose')} size="mobile" glyph={18} onClick={onClose} />
         </div>
 
         <div
@@ -385,7 +398,7 @@ export function LoadCard({
           </div>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>{heading}</div>
-        <IconX label="Close" onClick={onClose} style={{ flex: 'none' }} />
+        <IconX label={t('loadCardClose')} onClick={onClose} style={{ flex: 'none' }} />
       </div>
 
       {/* The same minHeight:0 the sheet's body needs, and for the same

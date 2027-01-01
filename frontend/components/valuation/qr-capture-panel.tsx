@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { QRCodeSVG } from 'qrcode.react';
 
 /**
@@ -20,6 +21,7 @@ export function QrCapturePanel({
   onRefresh: () => void;
   onClose: () => void;
 }) {
+  const t = useTranslations('ValuationUi');
   const [origin, setOrigin] = useState('');
   const [remainingMs, setRemainingMs] = useState(() =>
     Math.max(0, new Date(expiresAt).getTime() - Date.now()),
@@ -47,12 +49,12 @@ export function QrCapturePanel({
       style={{ background: 'var(--bg-inset)', border: '0.5px solid var(--border)' }}
     >
       <p className="text-sm font-medium mb-3" style={{ color: 'var(--text-primary)' }}>
-        Scan with your phone to add photos
+        {t('scanHeading')}
       </p>
       {expired ? (
         <div className="py-6">
           <p className="text-sm mb-3" style={{ color: 'var(--text-tertiary)' }}>
-            This code has expired.
+            {t('codeExpired')}
           </p>
           <button
             type="button"
@@ -60,7 +62,7 @@ export function QrCapturePanel({
             className="rounded-[6px] px-3 py-1.5 text-xs font-medium"
             style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', cursor: 'pointer' }}
           >
-            Show a new code
+            {t('showNewCode')}
           </button>
         </div>
       ) : (
@@ -72,7 +74,7 @@ export function QrCapturePanel({
             <QRCodeSVG value={absolute} size={148} level="M" />
           </div>
           <p className="mt-2 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            Expires in {minutes}:{seconds.toString().padStart(2, '0')}
+            {t('expiresIn', { minutes, seconds: seconds.toString().padStart(2, '0') })}
           </p>
           <div className="mt-3 flex items-center justify-center gap-3">
             <button
@@ -81,7 +83,7 @@ export function QrCapturePanel({
               className="text-xs"
               style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}
             >
-              New code
+              {t('newCode')}
             </button>
             <button
               type="button"
@@ -89,7 +91,7 @@ export function QrCapturePanel({
               className="text-xs"
               style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}
             >
-              Done
+              {t('done')}
             </button>
           </div>
         </>

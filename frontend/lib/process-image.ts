@@ -8,7 +8,12 @@
 // note desktop browsers can NOT decode HEIC, so this throws there and
 // callers should fall back to uploading the original file (the backend
 // transcodes via Cloudinary before any vision call).
-export async function processImage(file: File): Promise<File> {
+export type ProcessImageTranslate = (key: string) => string;
+
+export async function processImage(
+  file: File,
+  translate?: ProcessImageTranslate,
+): Promise<File> {
   // Bail fast for files under 1MB and known JPEG — no need to round-trip
   // through canvas; just send as-is.
   if (
@@ -35,7 +40,14 @@ export async function processImage(file: File): Promise<File> {
         const img = await new Promise<HTMLImageElement>((resolve, reject) => {
           const i = new Image();
           i.onload = () => resolve(i);
-          i.onerror = () => reject(new Error('Could not decode image'));
+          i.onerror = () =>
+            reject(
+              new Error(
+                translate
+                  ? translate('processImageDecodeFailed')
+                  : 'Could not decode image',
+              ),
+            );
           i.src = url;
         });
         return img as unknown as ImageBitmap;
@@ -56,13 +68,25 @@ export async function processImage(file: File): Promise<File> {
   canvas.width = targetW;
   canvas.height = targetH;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D not supported');
+  if (!ctx) {
+    throw new Error(
+      translate
+        ? translate('processImageCanvasUnsupported')
+        : 'Canvas 2D not supported',
+    );
+  }
   ctx.drawImage(bitmap as unknown as CanvasImageSource, 0, 0, targetW, targetH);
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, 'image/jpeg', 0.85),
   );
-  if (!blob) throw new Error('Could not encode as JPEG');
+  if (!blob) {
+    throw new Error(
+      translate
+        ? translate('processImageEncodeFailed')
+        : 'Could not encode as JPEG',
+    );
+  }
 
   // Preserve the original filename but force a .jpg extension so the
   // server-side multer + Cloudinary don't get confused.

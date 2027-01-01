@@ -1,10 +1,10 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { serverAuth as auth } from '../../../lib/auth-server';
 import { Transaction, PaymentStatus, ShippingStatus } from '@/lib/types';
 import { formatPrice, PROVINCE_LABELS } from '@/lib/utils';
-import { REFUND_ETA_COPY, paymentStatusHint } from '@/lib/status-labels';
 import { DispatchButton } from './dispatch-button';
 import { ConfirmDeliveryButton } from './confirm-delivery-button';
 import { DownloadReceiptButton } from './download-receipt-button';
@@ -21,12 +21,12 @@ import AwaitingAcceptChip from './awaiting-accept-chip';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
-const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
-  HELD: 'Paid — awaiting delivery',
-  PENDING_ADMIN_VERIFICATION: 'Pending verification',
-  RELEASED: 'Payout released',
-  DISPUTED: 'Disputed',
-  REFUNDED: 'Refunded',
+const PAYMENT_STATUS_KEYS: Record<PaymentStatus, string> = {
+  HELD: 'paymentStatusHeld',
+  PENDING_ADMIN_VERIFICATION: 'paymentStatusPendingVerification',
+  RELEASED: 'paymentStatusReleased',
+  DISPUTED: 'paymentStatusDisputed',
+  REFUNDED: 'paymentStatusRefunded',
 };
 
 const PAYMENT_STATUS_COLOR: Record<PaymentStatus, string> = {
@@ -58,16 +58,75 @@ function trackingUrl(
   return null;
 }
 
-const SHIPPING_STATUS_LABEL: Record<ShippingStatus, string> = {
-  PENDING: 'Awaiting dispatch',
-  COLLECTED: 'Collected',
-  IN_TRANSIT: 'In transit',
-  OUT_FOR_DELIVERY: 'Out for delivery',
-  READY_FOR_PICKUP: 'Ready for collection',
-  DELIVERED: 'Delivered',
-  DELIVERY_FAILED: 'Delivery failed',
-  RETURNED: 'Returned',
+const SHIPPING_STATUS_KEYS: Record<ShippingStatus, string> = {
+  PENDING: 'shippingStatusPending',
+  COLLECTED: 'shippingStatusCollected',
+  IN_TRANSIT: 'shippingStatusInTransit',
+  OUT_FOR_DELIVERY: 'shippingStatusOutForDelivery',
+  READY_FOR_PICKUP: 'shippingStatusReadyForPickup',
+  DELIVERED: 'shippingStatusDelivered',
+  DELIVERY_FAILED: 'shippingStatusDeliveryFailed',
+  RETURNED: 'shippingStatusReturned',
 };
+
+const PAYMENT_HINT_KEYS: Record<string, string> = {
+  PENDING_ADMIN_VERIFICATION: 'paymentHintPendingVerification',
+  RELEASED: 'paymentHintReleased',
+  DISPUTED: 'paymentHintDisputed',
+  REFUNDED: 'paymentHintRefunded',
+};
+
+// Mirrors paymentStatusHint() from lib/status-labels.ts, but resolves to a
+// catalogue key so the tooltip follows the active locale.
+function paymentHintKey(
+  code: string,
+  shippingMethod?: string | null,
+): string | undefined {
+  if (code === 'HELD') {
+    if (shippingMethod === 'DEALER_TRANSFER') return 'paymentHintHeldDealer';
+    if (shippingMethod === 'COLLECTION') return 'paymentHintHeldCollection';
+    if (shippingMethod === 'ON_SITE_SERVICE') return 'paymentHintHeldOnSite';
+    return 'paymentHintHeld';
+  }
+  return PAYMENT_HINT_KEYS[code];
+}
+
+const PROVINCE_KEYS: Record<string, string> = {
+  EASTERN_CAPE: 'provinceEasternCape',
+  FREE_STATE: 'provinceFreeState',
+  GAUTENG: 'provinceGauteng',
+  KWAZULU_NATAL: 'provinceKwazuluNatal',
+  LIMPOPO: 'provinceLimpopo',
+  MPUMALANGA: 'provinceMpumalanga',
+  NORTH_WEST: 'provinceNorthWest',
+  NORTHERN_CAPE: 'provinceNorthernCape',
+  WESTERN_CAPE: 'provinceWesternCape',
+};
+
+// The API builds feeBreakdown labels/notes from a fixed English vocabulary.
+// Map the known ones; anything new falls back to the supplied label.
+const FEE_LABEL_KEYS: Record<string, string> = {
+  'Item price': 'feeItemPrice',
+  Delivery: 'feeDelivery',
+  'Platform Fee': 'feePlatformFee',
+  'Success Fee': 'feeSuccessFee',
+  'Seller payout': 'feeSellerPayout',
+  'Sale price': 'feeSalePrice',
+  'You receive': 'feeYouReceive',
+};
+
+const FEE_NOTE_KEYS: Record<string, string> = {
+  'This sale has no seller payout.': 'feeNoteNoPayout',
+  'The buyer paid the Platform Fee; you receive your full asking price.':
+    'feeNoteMarkup',
+  'Our Success Fee comes off the sale price.': 'feeNoteSuccess',
+  'Our platform fee comes off the sale price.': 'feeNotePlatform',
+};
+
+type TxTranslate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
 
 export default async function TransactionPage({
   params,
@@ -75,6 +134,10 @@ export default async function TransactionPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const t = await getTranslations('TxMain');
+  const tFilters = await getTranslations('Filters');
+  const locale = await getLocale();
+  const localeTag = locale === 'af' ? 'af-ZA' : 'en-ZA';
   const { userId, getToken } = await auth();
   if (!userId) redirect(`/sign-in?redirect_url=/transactions/${id}`);
 
@@ -89,12 +152,31 @@ export default async function TransactionPage({
 
   const tx: Transaction = await res.json();
 
+  const provinceLabel = (code: string): string => {
+    const key = PROVINCE_KEYS[code];
+    return key ? tFilters(key) : (PROVINCE_LABELS[code] ?? code);
+  };
+  const feeLabel = (label: string): string => {
+    const key = FEE_LABEL_KEYS[label];
+    return key ? t(key) : label;
+  };
+  const feeNote = (note: string): string => {
+    const key = FEE_NOTE_KEYS[note];
+    return key ? t(key) : note;
+  };
+
   const isBuyer = tx.buyerId === userId;
   const isSeller = tx.sellerId === userId;
   const paymentPending = tx.paymentStatus === 'HELD' && !tx.paidAt;
   const paymentStatusLabel = paymentPending
-    ? 'Payment not confirmed'
-    : PAYMENT_STATUS_LABEL[tx.paymentStatus];
+    ? t('paymentStatusNotConfirmed')
+    : t(PAYMENT_STATUS_KEYS[tx.paymentStatus]);
+  const paymentHintKeyName = paymentPending
+    ? 'paymentPendingHint'
+    : paymentHintKey(tx.paymentStatus, tx.shippingMethod);
+  const paymentHint = paymentHintKeyName
+    ? t(paymentHintKeyName)
+    : undefined;
   const paymentStatusColor = paymentPending
     ? 'var(--red)'
     : PAYMENT_STATUS_COLOR[tx.paymentStatus];
@@ -116,7 +198,7 @@ export default async function TransactionPage({
           tx.listing.pickupAddress2,
           tx.listing.pickupSuburb,
           tx.listing.pickupCity,
-          PROVINCE_LABELS[tx.listing.province],
+          provinceLabel(tx.listing.province),
           tx.listing.pickupPostalCode,
         ]
           .filter(Boolean)
@@ -253,9 +335,9 @@ export default async function TransactionPage({
     : '/my/sales';
   const backLabel = isBuyer
     ? orderId
-      ? 'Back to this order'
-      : 'My orders'
-    : 'My sales';
+      ? t('backToOrder')
+      : t('myOrders')
+    : t('mySales');
 
   return (
     <main className="gg-fg-txn max-w-[var(--page-max)] mx-auto px-4 py-6">
@@ -279,11 +361,10 @@ export default async function TransactionPage({
               fontWeight: 600,
             }}
           >
-            Payment not confirmed yet
+            {t('paymentPendingTitle')}
           </p>
           <p className="text-sm mb-3" style={{ color: 'var(--text-secondary)' }}>
-            If you completed payment, do not pay again — it may still be
-            settling. Resume the existing attempt or check again shortly.
+            {t('paymentPendingBody')}
           </p>
           <Link
             href={`/checkout/resume/${tx.id}`}
@@ -294,7 +375,7 @@ export default async function TransactionPage({
               textDecoration: 'none',
             }}
           >
-            Resume payment
+            {t('resumePayment')}
           </Link>
         </div>
       )}
@@ -305,7 +386,7 @@ export default async function TransactionPage({
           {/* Header */}
           <div>
             <p className="text-xs mb-1" style={{ color: 'var(--text-tertiary)' }}>
-              Order #{tx.id.slice(-8).toUpperCase()}
+              {t('orderNumberPrefix')}{tx.id.slice(-8).toUpperCase()}
             </p>
             <h1 className="fg-page-title fg-page-title--compact" style={{ color: 'var(--text-primary)' }}>
               {listing.title}
@@ -333,15 +414,15 @@ export default async function TransactionPage({
                 {listing.title}
               </p>
               <p className="text-xs mb-2" style={{ color: 'var(--text-tertiary)' }}>
-                {listing.category.name} · {PROVINCE_LABELS[listing.province]}
+                {listing.category.name} · {provinceLabel(listing.province)}
               </p>
               {isSeller ? (
                 <p style={{ color: 'var(--text-secondary)' }}>
-                  Buyer: {tx.buyer.username ?? 'Anonymous'}
+                  {t('buyerPrefix')} {tx.buyer.username ?? t('anonymous')}
                 </p>
               ) : (
                 <p style={{ color: 'var(--text-secondary)' }}>
-                  Seller: {tx.seller.username ?? 'Anonymous'}
+                  {t('sellerPrefix')} {tx.seller.username ?? t('anonymous')}
                 </p>
               )}
             </div>
@@ -362,19 +443,19 @@ export default async function TransactionPage({
                 className="text-xs uppercase mb-1"
                 style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em', fontWeight: 600 }}
               >
-                Ships with your order
+                {t('shipsWithOrderTitle')}
               </p>
               <p style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>
                 {isSeller
-                  ? 'This item ships in one parcel with the rest of this order. Print the waybill and mark it dispatched from the main item — this line moves with it automatically.'
-                  : 'This item ships in one parcel with the rest of your order — tracking is on the main item. Confirming delivery there releases this item too.'}
+                  ? t('shipsWithOrderSellerBody')
+                  : t('shipsWithOrderBuyerBody')}
               </p>
               <Link
                 href={`/transactions/${tx.shipsWithId}`}
                 className="inline-block mt-2"
                 style={{ color: 'var(--red)', textDecoration: 'underline' }}
               >
-                View the main item →
+                {t('viewMainItem')}
               </Link>
               {!isSeller && tx.shipsWith?.trackingReference &&
                 trackingUrl(tx.shippingMethod, tx.shipsWith.trackingReference) && (
@@ -390,7 +471,7 @@ export default async function TransactionPage({
                       textDecoration: 'underline',
                     }}
                   >
-                    Track the parcel: {tx.shipsWith.trackingReference} ↗
+                    {t('trackParcelPrefix')} {tx.shipsWith.trackingReference} ↗
                   </a>
                 )}
             </div>
@@ -419,22 +500,30 @@ export default async function TransactionPage({
                   fontWeight: 600,
                 }}
               >
-                {isBuyer ? 'Seller contact' : 'Buyer contact'}
+                {isBuyer ? t('sellerContact') : t('buyerContact')}
               </p>
               <p style={{ color: 'var(--text-secondary)' }}>
                 {isBuyer
                   ? tx.paymentStatus === 'RELEASED'
-                    ? `Payment has been released. Contact the seller to arrange the ${tx.listing.isFirearm ? 'SAPS-licensed dealer meet' : 'handover'}.`
-                    : `The seller accepted. Contact them to arrange the ${tx.listing.isFirearm ? 'SAPS-licensed dealer meet' : 'in-person handover'}. Payment is held until you confirm receipt.`
+                    ? t(
+                        tx.listing.isFirearm
+                          ? 'privateBuyerReleasedFirearm'
+                          : 'privateBuyerReleasedItem',
+                      )
+                    : t(
+                        tx.listing.isFirearm
+                          ? 'privateBuyerAcceptedFirearm'
+                          : 'privateBuyerAcceptedItem',
+                      )
                   : tx.paymentStatus === 'RELEASED'
-                    ? 'The buyer confirmed receipt - your payout has been released.'
-                    : 'The buyer accepted private arrangement. Arrange the handover; your payout releases when the buyer confirms receipt.'}
+                    ? t('privateSellerReleased')
+                    : t('privateSellerAccepted')}
               </p>
               {(() => {
                 const them = isBuyer ? tx.seller : tx.buyer;
                 const fullName =
                   [them.firstName, them.lastName].filter(Boolean).join(' ') ||
-                  (isBuyer ? 'Seller' : 'Buyer');
+                  (isBuyer ? t('seller') : t('buyer'));
                 return (
                   <div
                     className="rounded-[6px] p-3"
@@ -481,7 +570,7 @@ export default async function TransactionPage({
                             fontWeight: 600,
                           }}
                         >
-                          Pickup address
+                          {t('pickupAddress')}
                         </p>
                         <p
                           style={{
@@ -501,8 +590,8 @@ export default async function TransactionPage({
                 style={{ color: 'var(--text-tertiary)', lineHeight: 1.55 }}
               >
                 {tx.listing.isFirearm
-                  ? "Complete the transfer at a SAPS-licensed dealer. Don't hand the item over outside a licensed dealer's premises - the paperwork is what transfers ownership legally."
-                  : 'Meet in person, inspect the item, and confirm receipt only once it is in your hands.'}
+                  ? t('privateFirearmGuidance')
+                  : t('privateItemGuidance')}
               </p>
             </div>
           )}
@@ -529,18 +618,18 @@ export default async function TransactionPage({
                   fontWeight: 600,
                 }}
               >
-                Arrange collection
+                {t('arrangeCollection')}
               </p>
               <p style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>
                 {isBuyer
-                  ? "This item is collected in person from the seller. Contact the seller to arrange a pickup time. Your payment is held until you confirm you've collected it."
-                  : "This item is collected in person. Contact the buyer to arrange a pickup time. The payment is held until the buyer confirms collection, then released to you."}
+                  ? t('collectionBuyerBody')
+                  : t('collectionSellerBody')}
               </p>
               {(() => {
                 const them = isBuyer ? tx.seller : tx.buyer;
                 const fullName =
                   [them.firstName, them.lastName].filter(Boolean).join(' ') ||
-                  (isBuyer ? 'Seller' : 'Buyer');
+                  (isBuyer ? t('seller') : t('buyer'));
                 const hasContact = !!(them.phone || them.email);
                 return (
                   <div
@@ -554,7 +643,9 @@ export default async function TransactionPage({
                       className="text-xs uppercase mb-1"
                       style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}
                     >
-                      Contact the {isBuyer ? 'seller' : 'buyer'} to arrange collection
+                      {isBuyer
+                        ? t('contactSellerCollection')
+                        : t('contactBuyerCollection')}
                     </p>
                     <p style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
                       {fullName}
@@ -590,7 +681,7 @@ export default async function TransactionPage({
                         className="text-xs mt-1"
                         style={{ color: 'var(--text-tertiary)' }}
                       >
-                        Contact details will appear here shortly.
+                        {t('contactDetailsSoon')}
                       </p>
                     )}
                   </div>
@@ -619,22 +710,22 @@ export default async function TransactionPage({
             }}
           >
             <p className="text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
-              {isOnSiteBooking ? 'Booking' : isCollection ? 'Shipping' : 'Shipping'}
+              {isOnSiteBooking ? t('booking') : t('shipping')}
             </p>
             <div className="space-y-2">
               <div className="flex justify-between">
-                <span style={{ color: 'var(--text-tertiary)' }}>Method</span>
+                <span style={{ color: 'var(--text-tertiary)' }}>{t('method')}</span>
                 <span style={{ color: 'var(--text-primary)' }}>
                   {tx.shippingMethod === 'COURIER'
-                    ? 'Door delivery'
+                    ? t('doorDelivery')
                     : tx.shippingMethod === 'DEALER_TRANSFER'
-                    ? 'Dealer Transfer'
+                    ? t('dealerTransferMethod')
                     : tx.shippingMethod === 'COLLECTION'
-                    ? 'Collection in person'
+                    ? t('collectionInPerson')
                     : tx.shippingMethod === 'PRIVATE_ARRANGE'
-                    ? 'Private arrangement'
+                    ? t('privateArrangement')
                     : tx.shippingMethod === 'ON_SITE_SERVICE'
-                    ? 'On-site experience'
+                    ? t('onSiteExperience')
                     : '—'}
                 </span>
               </div>
@@ -647,7 +738,7 @@ export default async function TransactionPage({
                   <span
                     style={{ color: 'var(--text-tertiary)', flexShrink: 0 }}
                   >
-                    Delivery instructions
+                    {t('deliveryInstructions')}
                   </span>
                   <span
                     style={{
@@ -665,21 +756,21 @@ export default async function TransactionPage({
 
               {tx.shippingStatus && (
                 <div className="flex justify-between">
-                  <span style={{ color: 'var(--text-tertiary)' }}>Status</span>
+                  <span style={{ color: 'var(--text-tertiary)' }}>{t('status')}</span>
                   <span style={{ color: 'var(--text-primary)' }}>
                     {isCollection && tx.shippingStatus === 'PENDING'
-                      ? 'Awaiting collection'
+                      ? t('awaitingCollection')
                       : isFirearmDealerTransfer &&
                           tx.shippingStatus === 'COLLECTED'
-                        ? 'Transferred to dealer'
-                        : SHIPPING_STATUS_LABEL[tx.shippingStatus]}
+                        ? t('transferredToDealer')
+                        : t(SHIPPING_STATUS_KEYS[tx.shippingStatus])}
                   </span>
                 </div>
               )}
 
               {tx.trackingReference && (
                 <div className="flex justify-between">
-                  <span style={{ color: 'var(--text-tertiary)' }}>Tracking</span>
+                  <span style={{ color: 'var(--text-tertiary)' }}>{t('tracking')}</span>
                   {/* Deep-link to the carrier's public tracking page
                       so the buyer can check parcel status without
                       copy-pasting. Falls back to plain monospaced text
@@ -709,7 +800,7 @@ export default async function TransactionPage({
 
               {tx.dealer && (
                 <div className="flex justify-between">
-                  <span style={{ color: 'var(--text-tertiary)' }}>Receiving dealer</span>
+                  <span style={{ color: 'var(--text-tertiary)' }}>{t('receivingDealer')}</span>
                   <span style={{ color: 'var(--text-primary)' }}>
                     {[tx.dealer.name, tx.dealer.city].filter(Boolean).join(', ')}
                   </span>
@@ -718,9 +809,9 @@ export default async function TransactionPage({
 
               {tx.dispatchedAt && (
                 <div className="flex justify-between">
-                  <span style={{ color: 'var(--text-tertiary)' }}>Dispatched</span>
+                  <span style={{ color: 'var(--text-tertiary)' }}>{t('dispatched')}</span>
                   <span style={{ color: 'var(--text-primary)' }}>
-                    {new Date(tx.dispatchedAt).toLocaleDateString('en-ZA')}
+                    {new Date(tx.dispatchedAt).toLocaleDateString(localeTag)}
                   </span>
                 </div>
               )}
@@ -729,9 +820,9 @@ export default async function TransactionPage({
                   hidden once actually delivered. Labelled "estimated". */}
               {tx.estimatedDeliveryAt && !tx.deliveredAt && (
                 <div className="flex justify-between">
-                  <span style={{ color: 'var(--text-tertiary)' }}>Estimated delivery</span>
+                  <span style={{ color: 'var(--text-tertiary)' }}>{t('estimatedDelivery')}</span>
                   <span style={{ color: 'var(--text-primary)' }}>
-                    ~{new Date(tx.estimatedDeliveryAt).toLocaleDateString('en-ZA', {
+                    ~{new Date(tx.estimatedDeliveryAt).toLocaleDateString(localeTag, {
                       day: 'numeric',
                       month: 'short',
                     })}
@@ -741,9 +832,9 @@ export default async function TransactionPage({
 
               {tx.deliveredAt && (
                 <div className="flex justify-between">
-                  <span style={{ color: 'var(--text-tertiary)' }}>Delivered</span>
+                  <span style={{ color: 'var(--text-tertiary)' }}>{t('delivered')}</span>
                   <span style={{ color: 'var(--text-primary)' }}>
-                    {new Date(tx.deliveredAt).toLocaleDateString('en-ZA')}
+                    {new Date(tx.deliveredAt).toLocaleDateString(localeTag)}
                   </span>
                 </div>
               )}
@@ -752,7 +843,7 @@ export default async function TransactionPage({
                   reference, evidence only (does not affect payout). */}
               {tx.podReference && (
                 <div className="flex justify-between">
-                  <span style={{ color: 'var(--text-tertiary)' }}>Proof of delivery</span>
+                  <span style={{ color: 'var(--text-tertiary)' }}>{t('proofOfDelivery')}</span>
                   <span style={{ color: 'var(--text-primary)', textAlign: 'right', maxWidth: '60%' }}>
                     {tx.podReference}
                   </span>
@@ -787,7 +878,7 @@ export default async function TransactionPage({
                     letterSpacing: '0.05em',
                   }}
                 >
-                  Tracking
+                  {t('tracking')}
                 </p>
                 <TrackingTimeline transactionId={tx.id} />
               </div>
@@ -809,10 +900,10 @@ export default async function TransactionPage({
               >
                 <div>
                   <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-                    Have you received the item?
+                    {t('confirmReceivedTitle')}
                   </p>
                   <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)' }}>
-                    Confirming releases payment to the seller and is final. If it has not arrived, raise a dispute instead — payment stays held while we review the tracking. If you don&apos;t confirm or raise a dispute within 48 hours of delivery, payment is released automatically.
+                    {t('confirmReceivedBody')}
                   </p>
                   <ConfirmDeliveryButton transactionId={tx.id} />
                 </div>
@@ -834,10 +925,10 @@ export default async function TransactionPage({
               >
                 <div>
                   <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-                    Have you collected the item?
+                    {t('confirmCollectedTitle')}
                   </p>
                   <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)' }}>
-                    Confirming releases payment to the seller and is final. If the handover never happened, raise a dispute instead.
+                    {t('confirmCollectedBody')}
                   </p>
                   <ConfirmDeliveryButton transactionId={tx.id} variant="collection" />
                 </div>
@@ -857,12 +948,12 @@ export default async function TransactionPage({
               }}
             >
               <p className="text-sm font-medium text-[var(--text-primary)] mb-1">
-                Cancellation requested — order frozen
+                {t('cancellationRequestedTitle')}
               </p>
               <p className="text-xs text-[var(--text-tertiary)]">
                 {isBuyer
-                  ? 'Your request is with our support team. The order is frozen and no payment will be released until it is resolved. We will be in touch shortly.'
-                  : 'The buyer has asked to cancel this order. It is frozen while we review — please do not dispatch. If the order is not cancelled, we will let you know.'}
+                  ? t('cancellationRequestedBuyer')
+                  : t('cancellationRequestedSeller')}
               </p>
             </div>
           )}
@@ -877,10 +968,10 @@ export default async function TransactionPage({
             !tx.confirmedDeliveryAt && (
               <div className="rounded-lg border border-[var(--border)] p-4">
                 <p className="text-sm font-medium text-[var(--text-primary)] mb-1">
-                  This item has shipped
+                  {t('itemShippedTitle')}
                 </p>
                 <p className="text-xs text-[var(--text-tertiary)]">
-                  Cancellation is closed after dispatch. If it never arrives, raise a dispute — payment stays held while we review.
+                  {t('itemShippedBody')}
                 </p>
               </div>
             )}
@@ -942,10 +1033,10 @@ export default async function TransactionPage({
                 style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
               >
                 <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-                  Has the item not arrived?
+                  {t('notArrivedTitle')}
                 </p>
                 <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)' }}>
-                  Use this only if it was never handed over or delivered — payment stays held while we review. Condition concerns are between you and the seller.
+                  {t('notArrivedBody')}
                 </p>
                 <RaiseDisputeButton transactionId={tx.id} />
               </div>
@@ -966,16 +1057,16 @@ export default async function TransactionPage({
               }}
             >
               <p className="text-sm font-medium mb-1" style={{ color: 'var(--red)' }}>
-                Dispute raised — under review
+                {t('disputeTitle')}
               </p>
               <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                 {isBuyer
                   ? isPrivateArrange
-                    ? "We're reviewing the handover report. Payment is frozen. If you did get the item, tap \"I received it\" above to release it."
-                    : "We're checking the delivery and tracking. Payment stays held — we'll contact you within 48 hours. If it does arrive, don't confirm until we've resolved the dispute."
+                    ? t('disputeBuyerPrivate')
+                    : t('disputeBuyerDelivery')
                   : isPrivateArrange
-                    ? 'The buyer reported the handover did not happen. Payment is frozen while support reviews it.'
-                    : 'The buyer reported that the item has not arrived. Payment is paused while we review the delivery and tracking. You will be contacted with the outcome.'}
+                    ? t('disputeSellerPrivate')
+                    : t('disputeSellerDelivery')}
               </p>
             </div>
           )}
@@ -989,10 +1080,10 @@ export default async function TransactionPage({
               style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
             >
               <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-                SAPS 534 transfer form
+                {t('saps534Title')}
               </p>
               <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)' }}>
-                Pre-filled with your particulars and the firearm details. Print it, complete anything blank in BLOCK LETTERS, have your dealer stamp it, then upload the stamped form back to release your payment.
+                {t('saps534Body')}
               </p>
               <DownloadSaps534Button transactionId={tx.id} />
             </div>
@@ -1005,10 +1096,10 @@ export default async function TransactionPage({
               style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
             >
               <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-                Receipt
+                {t('receiptTitle')}
               </p>
               <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)' }}>
-                Your proof of purchase. (Not a tax invoice.)
+                {t('receiptBody')}
               </p>
               <DownloadReceiptButton transactionId={tx.id} />
             </div>
@@ -1027,20 +1118,23 @@ export default async function TransactionPage({
               style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
             >
               <p className="text-sm font-medium mb-3" style={{ color: 'var(--text-primary)' }}>
-                {orderId ? 'Rate your sellers' : canEditRating ? 'Your rating' : 'Rate this seller'}
+                {orderId
+                  ? t('rateSellersHeading')
+                  : canEditRating
+                    ? t('yourRatingHeading')
+                    : t('rateSellerHeading')}
               </p>
               {orderId ? (
                 <>
                   <p className="text-xs mb-2" style={{ color: 'var(--text-tertiary)' }}>
-                    This item is part of a multi-seller order. Rate every seller
-                    once, from your order page.
+                    {t('rateOrderSellersBody')}
                   </p>
                   <Link
                     href={`/orders/${orderId}`}
                     className="text-sm inline-block"
                     style={{ color: 'var(--red)', fontWeight: 500 }}
                   >
-                    Rate the sellers on your order page →
+                    {t('rateOrderSellersLink')}
                   </Link>
                 </>
               ) : (
@@ -1107,34 +1201,21 @@ export default async function TransactionPage({
                 }}
               >
                 {isBuyer
-                  ? 'Sale cancelled — refund issued'
-                  : 'You rejected this sale'}
+                  ? t('saleCancelledTitle')
+                  : t('saleRejectedTitle')}
               </p>
               <p
                 className="text-xs"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                {isBuyer ? (
-                  <>
-                    {/* One refund ETA across the whole product — this block
-                        used to say 5–10 business days while the cancel panel
-                        said 3–7, for the identical card reversal. */}
-                    The seller couldn&apos;t fulfil this order. Your refund
-                    is on the way — allow {REFUND_ETA_COPY} to reflect on
-                    your card. The listing has been re-activated if you
-                    want to try with a different one.
-                  </>
-                ) : (
-                  <>
-                    The buyer has been refunded in full and the listing is
-                    live again on the marketplace. No further action needed.
-                  </>
-                )}
+                {isBuyer
+                  ? t('rejectedBuyerBody', { eta: t('refundEta') })
+                  : t('rejectedSellerBody')}
                 {tx.rejectedReason && (
                   <>
                     <br />
                     <span style={{ color: 'var(--text-tertiary)' }}>
-                      Reason: {tx.rejectedReason}
+                      {t('rejectedReasonPrefix')} {tx.rejectedReason}
                     </span>
                   </>
                 )}
@@ -1178,10 +1259,22 @@ export default async function TransactionPage({
                   ? { bg: 'var(--red-wash)', border: 'var(--red)', label: 'var(--red)' }
                   : { bg: 'rgba(0,160,60,0.06)', border: 'rgba(0,160,60,0.35)', label: 'var(--success)' };
               const remaining = expired
-                ? 'overdue'
+                ? t('overdue')
                 : daysLeft > 0
-                  ? `${daysLeft}d ${hoursLeft % 24}h left`
-                  : `${hoursLeft}h left`;
+                  ? t('daysHoursLeft', {
+                      days: daysLeft,
+                      hours: hoursLeft % 24,
+                    })
+                  : t('hoursLeft', { hours: hoursLeft });
+              const deadlineLabel = new Date(
+                tx.dispatchDeadlineAt,
+              ).toLocaleString(localeTag, {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+              });
               return (
                 <div
                   id={!canDispatch ? 'dispatch-sale' : undefined}
@@ -1204,108 +1297,59 @@ export default async function TransactionPage({
                     {isDealerTransfer
                       ? isSeller
                         ? expired
-                          ? 'DEALER TRANSFER OVERDUE'
-                          : `COMPLETE DEALER TRANSFER — ${remaining}`
+                          ? t('dealerOverdueSellerTitle')
+                          : t('dealerRemainingSellerTitle', { remaining })
                         : expired
-                          ? 'Transfer taking longer than expected — admin alerted'
-                          : `Sale accepted · dealer transfer in progress`
+                          ? t('dealerOverdueBuyerTitle')
+                          : t('dealerProgressBuyerTitle')
                       : isSeller
                         ? expired
-                          ? 'DISPATCH OVERDUE'
-                          : `DISPATCH — ${remaining}`
+                          ? t('dispatchOverdueSellerTitle')
+                          : t('dispatchRemainingSellerTitle', { remaining })
                         : expired
-                          ? 'Dispatch overdue — admin reviewing'
-                          : `Sale accepted · dispatching within ${remaining}`}
+                          ? t('dispatchOverdueBuyerTitle')
+                          : t('dispatchProgressBuyerTitle', { remaining })}
                   </p>
                   <p
                     className="text-xs"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {isDealerTransfer ? (
-                      /* FLOW-F4 — firearm dealer transfer: no dispatch, no
-                         auto-refund, no strike. Truthful copy per path. */
                       isSeller ? (
                         expired ? (
-                          <>
-                            Your dealer transfer is overdue. Our team has been
-                            alerted and will follow up with you. Please complete
-                            the hand-off at your licensed dealer — your payment
-                            is released once the transfer is verified. Contact
-                            support if you&apos;re stuck.
-                          </>
+                          t('dealerOverdueSellerBody')
                         ) : (
-                          <>
-                            Complete the dealer transfer by{' '}
-                            <strong style={{ color: 'var(--text-primary)' }}>
-                              {new Date(tx.dispatchDeadlineAt).toLocaleString(
-                                'en-ZA',
-                                {
-                                  weekday: 'short',
-                                  day: 'numeric',
-                                  month: 'short',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                },
-                              )}
-                            </strong>
-                            . Your payment is released once the transfer is
-                            verified — firearm transfers are never
-                            auto-refunded.
-                          </>
+                          t.rich('dealerRemainingSellerBody', {
+                            date: deadlineLabel,
+                            strong: (chunks) => (
+                              <strong style={{ color: 'var(--text-primary)' }}>
+                                {chunks}
+                              </strong>
+                            ),
+                          })
                         )
                       ) : expired ? (
-                        <>
-                          This firearm transfer is taking longer than expected.
-                          Our team has been alerted and will follow up. If you
-                          have concerns, raise an issue from this page or
-                          contact support.
-                        </>
+                        t('dealerOverdueBuyerBody')
                       ) : (
-                        <>
-                          The seller has accepted. This firearm transfers
-                          through a licensed dealer — we&apos;ll keep you posted
-                          at each step.
-                        </>
+                        t('dealerProgressBuyerBody')
                       )
                     ) : isSeller ? (
                       expired ? (
-                        <>
-                          You&apos;ve missed the 5-day dispatch window. The
-                          buyer will be auto-refunded on the next sweep and
-                          you&apos;ll receive a dispatch strike. Contact
-                          support if there&apos;s a courier issue.
-                        </>
+                        t('dispatchOverdueSellerBody')
                       ) : (
-                        <>
-                          Dispatch by{' '}
-                          <strong style={{ color: 'var(--text-primary)' }}>
-                            {new Date(tx.dispatchDeadlineAt).toLocaleString(
-                              'en-ZA',
-                              {
-                                weekday: 'short',
-                                day: 'numeric',
-                                month: 'short',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              },
-                            )}
-                          </strong>{' '}
-                          — past that point the buyer is auto-refunded and
-                          your account gets a dispatch strike.
-                        </>
+                        t.rich('dispatchRemainingSellerBody', {
+                          date: deadlineLabel,
+                          strong: (chunks) => (
+                            <strong style={{ color: 'var(--text-primary)' }}>
+                              {chunks}
+                            </strong>
+                          ),
+                        })
                       )
                     ) : expired ? (
-                      <>
-                        The seller is past the dispatch deadline. Our team
-                        will refund you automatically if it doesn&apos;t
-                        ship in the next 24 hours.
-                      </>
+                      t('dispatchOverdueBuyerBody')
                     ) : (
-                      <>
-                        The seller has accepted and is preparing your order.
-                        We&apos;ll SMS the tracking reference as soon as it
-                        ships.
-                      </>
+                      t('dispatchProgressBuyerBody')
                     )}
                   </p>
                 </div>
@@ -1326,12 +1370,12 @@ export default async function TransactionPage({
               {!(tx.shipmentBookedAt && tx.trackingReference) && (
                 <>
                   <p className="text-sm font-medium mb-3" style={{ color: 'var(--text-primary)' }}>
-                    Mark as dispatched
+                    {t('markAsDispatched')}
                   </p>
                   <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
                     {tx.shippingMethod === 'DEALER_TRANSFER'
-                      ? "Once you've transferred the firearm to the receiving dealer, confirm dispatch here, then upload the SAPS 534 + stock-in photos. Payment is released once that transfer is verified."
-                      : "Once you've handed the item to the courier, confirm dispatch here. Payment is released after the buyer confirms delivery, or automatically 48 hours after delivery if no issue is raised."}
+                      ? t('dispatchDealerBody')
+                      : t('dispatchCourierBody')}
                   </p>
                 </>
               )}
@@ -1358,15 +1402,11 @@ export default async function TransactionPage({
               >
                 <p className="text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
                   {tx.dealerVerificationStatus === 'REJECTED'
-                    ? 'Verification was rejected — please reshoot'
-                    : 'Confirm firearm delivered to dealer'}
+                    ? t('dealerVerificationRejectedTitle')
+                    : t('dealerVerificationPromptTitle')}
                 </p>
                 <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
-                  Your payout is held until we&apos;ve confirmed the firearm
-                  is booked into the dealer&apos;s stock. Upload 3 photos
-                  (SAPS 534 form, dealer&apos;s stock register last line,
-                  firearm with serial). Our bot scans them; clear photos +
-                  block letters mean instant approval and payout.
+                  {t('dealerVerificationPromptBody')}
                 </p>
                 <Link
                   href={`/transactions/${tx.id}/dealer-verification`}
@@ -1379,8 +1419,8 @@ export default async function TransactionPage({
                   }}
                 >
                   {tx.dealerVerificationStatus === 'REJECTED'
-                    ? 'Reshoot and re-upload →'
-                    : 'Upload verification photos →'}
+                    ? t('reshootAndReupload')
+                    : t('uploadVerificationPhotos')}
                 </Link>
               </div>
             )}
@@ -1390,7 +1430,10 @@ export default async function TransactionPage({
           {tx.shippingMethod === 'DEALER_TRANSFER' &&
             tx.dealerVerificationStatus &&
             tx.dealerVerificationStatus !== 'PENDING_UPLOAD' && (
-              <DealerVerificationStatusBanner status={tx.dealerVerificationStatus} />
+              <DealerVerificationStatusBanner
+                status={tx.dealerVerificationStatus}
+                t={t}
+              />
             )}
 
           {/* Buyer-facing dealer details panel — shown to the BUYER
@@ -1416,19 +1459,13 @@ export default async function TransactionPage({
                   className="text-sm font-medium mb-1"
                   style={{ color: 'var(--text-primary)' }}
                 >
-                  Your firearm is booked into stock
+                  {t('firearmStockedTitle')}
                 </p>
                 <p
                   className="text-xs mb-3"
                   style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
                 >
-                  The seller has dropped the firearm at the dealer
-                  below and we&apos;ve verified the SAPS 534 +
-                  stock-register paperwork. From here, contact the
-                  seller to arrange the inter-dealer transfer to your
-                  own dealer (or your preferred collection method).
-                  ALL Outdoor&apos;s part of this transaction is
-                  complete.
+                  {t('firearmStockedBody')}
                 </p>
                 <div
                   className="rounded-[6px] p-3 text-sm space-y-1.5"
@@ -1442,7 +1479,7 @@ export default async function TransactionPage({
                       className="text-xs uppercase tracking-wider mr-2"
                       style={{ color: 'var(--text-tertiary)' }}
                     >
-                      Dealer
+                      {t('dealerLabel')}
                     </span>
                     <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
                       {tx.stockedAtDealerName}
@@ -1454,7 +1491,7 @@ export default async function TransactionPage({
                         className="text-xs uppercase tracking-wider mr-2"
                         style={{ color: 'var(--text-tertiary)' }}
                       >
-                        Address
+                        {t('addressLabel')}
                       </span>
                       <span style={{ color: 'var(--text-secondary)' }}>
                         {tx.stockedAtDealerAddress}
@@ -1467,7 +1504,7 @@ export default async function TransactionPage({
                         className="text-xs uppercase tracking-wider mr-2"
                         style={{ color: 'var(--text-tertiary)' }}
                       >
-                        Phone
+                        {t('phoneLabel')}
                       </span>
                       <a
                         href={`tel:${tx.stockedAtDealerPhone}`}
@@ -1491,7 +1528,7 @@ export default async function TransactionPage({
           style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
         >
           <p className="text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
-            Payment
+            {t('payment')}
           </p>
 
           {/* Status badge */}
@@ -1500,11 +1537,7 @@ export default async function TransactionPage({
               DEALER_TRANSFER buyer has no confirm-delivery button to look
               for — release hangs off the dealer stock-in check instead. */}
           <div
-            title={
-              paymentPending
-                ? 'Payment not confirmed yet. If you completed payment, do not pay again — resume the existing attempt.'
-                : paymentStatusHint(tx.paymentStatus, tx.shippingMethod)
-            }
+            title={paymentHint}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium mb-4"
             style={{
               background: `color-mix(in srgb, ${paymentStatusColor} 9%, transparent)`,
@@ -1535,7 +1568,7 @@ export default async function TransactionPage({
             {isBuyer &&
               tx.feeBreakdown.buyer.lines.map((l) => (
                 <div key={l.label} className="flex justify-between">
-                  <span style={{ color: 'var(--text-tertiary)' }}>{l.label}</span>
+                  <span style={{ color: 'var(--text-tertiary)' }}>{feeLabel(l.label)}</span>
                   <span style={{ color: 'var(--text-primary)' }}>{formatPrice(l.cents)}</span>
                 </div>
               ))}
@@ -1543,7 +1576,7 @@ export default async function TransactionPage({
             {isSeller && (
               <div className="flex justify-between">
                 <span style={{ color: 'var(--text-tertiary)' }}>
-                  {tx.feeBreakdown.seller.grossLabel}
+                  {feeLabel(tx.feeBreakdown.seller.grossLabel)}
                 </span>
                 <span style={{ color: 'var(--text-primary)' }}>
                   {formatPrice(tx.feeBreakdown.seller.gross)}
@@ -1554,7 +1587,7 @@ export default async function TransactionPage({
             {isSeller &&
               tx.feeBreakdown.seller.deductions.map((l) => (
                 <div key={l.label} className="flex justify-between">
-                  <span style={{ color: 'var(--text-tertiary)' }}>{l.label}</span>
+                  <span style={{ color: 'var(--text-tertiary)' }}>{feeLabel(l.label)}</span>
                   <span style={{ color: 'var(--text-primary)' }}>-{formatPrice(l.cents)}</span>
                 </div>
               ))}
@@ -1566,7 +1599,7 @@ export default async function TransactionPage({
 
             {isBuyer && (
               <div className="flex justify-between font-medium">
-                <span style={{ color: 'var(--text-secondary)' }}>You paid</span>
+                <span style={{ color: 'var(--text-secondary)' }}>{t('youPaid')}</span>
                 <span style={{ color: 'var(--red)' }}>
                   {formatPrice(tx.feeBreakdown.buyer.total)}
                 </span>
@@ -1577,7 +1610,7 @@ export default async function TransactionPage({
               <>
                 <div className="flex justify-between font-medium">
                   <span style={{ color: 'var(--text-secondary)' }}>
-                    {tx.feeBreakdown.seller.netLabel}
+                    {feeLabel(tx.feeBreakdown.seller.netLabel)}
                   </span>
                   <span style={{ color: 'var(--success)' }}>
                     {formatPrice(tx.feeBreakdown.seller.net)}
@@ -1585,7 +1618,7 @@ export default async function TransactionPage({
                 </div>
                 {/* Why there is no commission row on a marked-up sale. */}
                 <p className="text-xs pt-1" style={{ color: 'var(--text-tertiary)' }}>
-                  {tx.feeBreakdown.seller.note}
+                  {feeNote(tx.feeBreakdown.seller.note)}
                 </p>
               </>
             )}
@@ -1594,7 +1627,8 @@ export default async function TransactionPage({
 
           {tx.paidAt && (
             <p className="text-xs mt-4" style={{ color: 'var(--text-tertiary)' }}>
-              Paid {new Date(tx.paidAt).toLocaleDateString('en-ZA')}
+              {t('paidPrefix')}{' '}
+              {new Date(tx.paidAt).toLocaleDateString(localeTag)}
             </p>
           )}
         </div>
@@ -1611,33 +1645,39 @@ export default async function TransactionPage({
 
 // Compact status banner for the dealer-verification stage. Renders
 // for both buyer and seller so they see the same state.
-function DealerVerificationStatusBanner({ status }: { status: string }) {
+function DealerVerificationStatusBanner({
+  status,
+  t,
+}: {
+  status: string;
+  t: TxTranslate;
+}) {
   const [colour, title, body] = (() => {
     if (status === 'PENDING_CLAUDE') {
       return [
         'var(--warning)',
-        'Verification in progress',
-        'Our bot is scanning the photos. This usually takes under a minute.',
+        t('verifyPendingTitle'),
+        t('verifyPendingBody'),
       ];
     }
     if (status === 'PENDING_ADMIN_REVIEW') {
       return [
         'var(--warning)',
-        'Sent for human review',
-        'A team member is checking the photos. We aim to confirm within 48 hours. You will receive an email and SMS once verification completes.',
+        t('verifyHumanTitle'),
+        t('verifyHumanBody'),
       ];
     }
     if (status === 'APPROVED') {
       return [
         'var(--success)',
-        'Dealer-stock verification approved',
-        'Payment will be released to the seller. Buyer can now collect from the dealer with their licence paperwork.',
+        t('verifyApprovedTitle'),
+        t('verifyApprovedBody'),
       ];
     }
     return [
       'var(--red)',
-      'Verification rejected',
-      'The photos did not pass automated verification. The seller will be asked to reshoot.',
+      t('verifyRejectedTitle'),
+      t('verifyRejectedBody'),
     ];
   })();
   return (

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 
 /**
  * "Good to know" — the quiet link strip that sits near the bottom of the
@@ -15,15 +16,16 @@ import Link from 'next/link';
  * and with a screen reader for free.
  */
 
-const LINKS: [string, string][] = [
-  ['Full selling guide', '/how-selling-works'],
-  ['Help & FAQ', '/faq'],
-  ['Fees', '/fees'],
-  ['Condition guide', '/condition-guide'],
-  ['Contact us', '/contact'],
-];
+const LINKS = [
+  ['fullSellingGuide', '/how-selling-works'],
+  ['helpFaq', '/faq'],
+  ['fees', '/fees'],
+  ['conditionGuide', '/condition-guide'],
+  ['contactUs', '/contact'],
+] as const;
 
-export function HomeInfoPanel() {
+export async function HomeInfoPanel() {
+  const t = await getTranslations('HomeInfo');
   return (
     <section className="mt-20 sm:mt-24" aria-labelledby="good-to-know">
       <div
@@ -39,26 +41,26 @@ export function HomeInfoPanel() {
               fontWeight: 600,
             }}
           >
-            Good to know
+            {t('eyebrow')}
           </p>
           <h2
             id="good-to-know"
             className="text-2xl sm:text-3xl m-0"
             style={{ color: 'var(--text-primary)' }}
           >
-            Everything you need, one tap away
+            {t('heading')}
           </h2>
         </div>
 
         <div className="flex flex-wrap gap-x-8 gap-y-3 lg:items-center">
-          {LINKS.map(([label, href]) => (
+          {LINKS.map(([labelKey, href]) => (
             <Link
               key={href}
               href={href}
               className="text-sm"
               style={{ color: 'var(--text-tertiary)', textDecoration: 'none' }}
             >
-              {label} →
+              {t(labelKey)} →
             </Link>
           ))}
         </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { matchEntries, type VocabEntry } from '../../lib/post-vocab';
 import { chipLabel } from '../../lib/post-fields';
 
@@ -23,7 +24,7 @@ export function VocabCombobox({
   onChange,
   multiple = false,
   storeMode = 'slug',
-  placeholder = 'Pick one or type your own…',
+  placeholder,
   disabled = false,
   maxLength = 32,
   maxSelections = 8,
@@ -42,6 +43,8 @@ export function VocabCombobox({
   /** Show the first few suggestions as soon as the box is focused. */
   showOnFocus?: boolean;
 }) {
+  const t = useTranslations('CommunityManage');
+  const resolvedPlaceholder = placeholder ?? t('vocabPlaceholder');
   const inputId = useId();
   const listId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -187,7 +190,7 @@ export function VocabCombobox({
               {pretty(v)}
               <button
                 type="button"
-                aria-label={`Remove ${pretty(v)}`}
+                aria-label={t('vocabRemove', { value: pretty(v) })}
                 disabled={disabled}
                 onClick={() => removeToken(v)}
                 className="leading-none"
@@ -210,7 +213,7 @@ export function VocabCombobox({
           }
           value={q}
           disabled={disabled}
-          placeholder={multiple && selected.length ? '' : placeholder}
+          placeholder={multiple && selected.length ? '' : resolvedPlaceholder}
           autoComplete="off"
           maxLength={maxLength + 8}
           onChange={(e) => {
@@ -242,7 +245,7 @@ export function VocabCombobox({
         <ul
           id={listId}
           role="listbox"
-          aria-label={`${ariaLabel} suggestions`}
+          aria-label={t('vocabSuggestions', { label: ariaLabel })}
           className="absolute z-50 left-0 right-0 mt-1 max-h-64 overflow-y-auto rounded-[6px] py-1"
           style={{
             background: 'var(--bg-card)',
@@ -281,7 +284,7 @@ export function VocabCombobox({
               className="px-3 py-1.5 text-[13px] cursor-pointer"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Use “{freeText}”
+              {t('vocabUse', { value: freeText })}
             </li>
           )}
           {!matches.length && !showFreeRow && (
@@ -289,7 +292,7 @@ export function VocabCombobox({
               className="px-3 py-1.5 text-[13px]"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              Keep typing…
+              {t('vocabKeepTyping')}
             </li>
           )}
         </ul>

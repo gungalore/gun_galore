@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
 import DeclarationRow from './declaration-row';
 import { filled } from './__fixtures__/sheet.fixture';
 import type { SheetItem } from './contract';

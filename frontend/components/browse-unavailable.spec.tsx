@@ -1,7 +1,28 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { BrowseUnavailable } from './browse-unavailable';
+
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const messages = {
+    SharedWidgets: {
+      browseUnavailableWithScope:
+        'We could not load the {scopeName} listings just now. This is a problem on our side, not an empty shelf.',
+      browseUnavailableWithoutScope:
+        'We could not load these listings just now. This is a problem on our side, not an empty shelf.',
+      browseUnavailableRefresh: 'Refresh the page to try again.',
+    },
+  };
+  return {
+    useTranslations: (namespace: string) =>
+      createTranslator({
+        locale: 'en',
+        messages: messages as unknown as import('use-intl/core').AbstractIntlMessages,
+        namespace,
+      }),
+  };
+});
 
 /**
  * ⚠️ THE ASSERTIONS THAT MATTER HERE ARE THE NEGATIVE ONES.

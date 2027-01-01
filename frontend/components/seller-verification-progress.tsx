@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { Me } from '@/lib/types';
 
 // Horizontal seller-setup progress bar — five segments matching the
@@ -13,18 +14,24 @@ import { Me } from '@/lib/types';
 
 const SECTIONS: {
   key: 'contact' | 'address' | 'banking' | 'identity' | 'verification';
-  label: string;
+  labelKey:
+    | 'sectionContact'
+    | 'sectionAddress'
+    | 'sectionBanking'
+    | 'sectionIdDetails'
+    | 'sectionVerification';
   href: string;
   missingKeys: string[];
 }[] = [
-  { key: 'contact', label: 'Contact', href: '/profile/edit', missingKeys: ['name', 'phone'] },
-  { key: 'address', label: 'Address', href: '/profile/edit', missingKeys: ['address'] },
-  { key: 'banking', label: 'Banking', href: '/profile/edit', missingKeys: ['banking'] },
-  { key: 'identity', label: 'ID details', href: '/kyc/verify', missingKeys: ['identity'] },
-  { key: 'verification', label: 'Verification', href: '/kyc/verify', missingKeys: ['verification'] },
+  { key: 'contact', labelKey: 'sectionContact', href: '/profile/edit', missingKeys: ['name', 'phone'] },
+  { key: 'address', labelKey: 'sectionAddress', href: '/profile/edit', missingKeys: ['address'] },
+  { key: 'banking', labelKey: 'sectionBanking', href: '/profile/edit', missingKeys: ['banking'] },
+  { key: 'identity', labelKey: 'sectionIdDetails', href: '/kyc/verify', missingKeys: ['identity'] },
+  { key: 'verification', labelKey: 'sectionVerification', href: '/kyc/verify', missingKeys: ['verification'] },
 ];
 
-export function SellerVerificationProgress({ me }: { me: Me }) {
+export async function SellerVerificationProgress({ me }: { me: Me }) {
+  const t = await getTranslations('ProfilePage');
   const pc = me.profileCompleteness;
   // Only sellers get the 5-section shape; buyers keep the nav ring alone.
   if (!pc || pc.shape !== 'seller') return null;
@@ -36,7 +43,7 @@ export function SellerVerificationProgress({ me }: { me: Me }) {
     <section
       className="rounded-[8px] p-4 mb-6"
       style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-      aria-label={`Seller setup ${pc.percent}% complete`}
+      aria-label={t('sellerSetupAria', { percent: pc.percent })}
     >
       <div
         style={{
@@ -57,7 +64,7 @@ export function SellerVerificationProgress({ me }: { me: Me }) {
             margin: 0,
           }}
         >
-          Seller setup &mdash; {pc.percent}%
+          {t('sellerSetup', { percent: pc.percent })}
         </p>
         {underReview && (
           <span
@@ -71,12 +78,12 @@ export function SellerVerificationProgress({ me }: { me: Me }) {
               fontWeight: 500,
             }}
           >
-            Verification being reviewed &mdash; nothing more needed from you
+            {t('verificationUnderReviewPill')}
           </span>
         )}
         {allDone && !underReview && (
           <span className="text-xs" style={{ color: 'var(--success)', fontWeight: 500 }}>
-            All set &mdash; payouts enabled
+            {t('allSetPayouts')}
           </span>
         )}
       </div>
@@ -91,7 +98,11 @@ export function SellerVerificationProgress({ me }: { me: Me }) {
             <Link
               key={s.key}
               href={done ? '#' : s.href}
-              aria-label={`${s.label}: ${done ? 'done' : 'to do'}`}
+              aria-label={
+                done
+                  ? t('sectionAriaDone', { label: t(s.labelKey) })
+                  : t('sectionAriaTodo', { label: t(s.labelKey) })
+              }
               style={{
                 flex: 1,
                 textDecoration: 'none',
@@ -117,7 +128,7 @@ export function SellerVerificationProgress({ me }: { me: Me }) {
                   textOverflow: 'ellipsis',
                 }}
               >
-                {s.label}
+                {t(s.labelKey)}
                 {!done && ' →'}
               </div>
             </Link>

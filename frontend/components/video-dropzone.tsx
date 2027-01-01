@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useTranslations } from 'next-intl';
 
 const ACCEPTED = 'video/mp4,video/quicktime,video/webm';
 export const MAX_SELL_VIDEO_BYTES = 64 * 1024 * 1024;
@@ -47,6 +48,7 @@ export function VideoDropzone({
   /** Editorial Sell flow treatment. Defaults to the existing form look. */
   variant?: 'default' | 'sell';
 }) {
+  const t = useTranslations('SharedForms');
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,11 +67,16 @@ export function VideoDropzone({
   function accept(f: File) {
     setError(null);
     if (!/^video\/(mp4|quicktime|webm)$/i.test(f.type)) {
-      setError('Use an MP4, MOV or WebM video.');
+      setError(t('video.invalidType'));
       return;
     }
     if (f.size > maxBytes) {
-      setError(`That video is ${humanMb(f.size)} — the limit is ${humanMb(maxBytes)}.`);
+      setError(
+        t('video.tooLarge', {
+          size: humanMb(f.size),
+          max: humanMb(maxBytes),
+        }),
+      );
       return;
     }
     onChange(f);
@@ -115,10 +122,10 @@ export function VideoDropzone({
             fontWeight: 500,
           }}
         >
-          {hasAny ? 'Replace video' : 'Add a video (optional)'}
+          {hasAny ? t('video.replaceVideo') : t('video.addVideo')}
         </div>
         <div className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-          MP4, MOV or WebM · up to {humanMb(maxBytes)} · screened before publishing
+          {t('video.formatLimit', { size: humanMb(maxBytes) })}
         </div>
         <input
           ref={inputRef}
@@ -139,17 +146,21 @@ export function VideoDropzone({
             className="text-xs"
             style={{ color: 'var(--text-secondary)', fontWeight: 500 }}
           >
-            Sound
+            {t('video.sound')}
           </div>
-          <div role="group" aria-label="Video sound" className="flex gap-2 mt-1.5">
+          <div
+            role="group"
+            aria-label={t('video.soundAria')}
+            className="flex gap-2 mt-1.5"
+          >
             {[
-              { on: false, label: 'Without sound' },
-              { on: true, label: 'With sound' },
+              { on: false, label: t('video.withoutSound') },
+              { on: true, label: t('video.withSound') },
             ].map((opt) => {
               const selected = audioEnabled === opt.on;
               return (
                 <button
-                  key={opt.label}
+                  key={opt.on ? 'with-sound' : 'without-sound'}
                   type="button"
                   aria-pressed={selected}
                   onClick={() => onAudioChange?.(opt.on)}
@@ -172,8 +183,8 @@ export function VideoDropzone({
             style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
           >
             {audioEnabled
-              ? 'We screen the audio for spoken contact details and advertising. Only include sound if you have consent from anyone audible.'
-              : 'The audio is removed before the clip is published.'}
+              ? t('video.audioScreened')
+              : t('video.audioRemoved')}
           </p>
         </div>
       )}
@@ -220,15 +231,15 @@ export function VideoDropzone({
               className="text-xs block"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
-              Use the video as the cover
+              {t('video.useAsCover')}
             </span>
             <span
               className="text-xs block mt-0.5"
               style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
             >
               {isHero
-                ? 'Buyers see the video first and can play it from the cover thumbnail.'
-                : 'Your first photo stays the cover; the video follows it.'}
+                ? t('video.heroDescription')
+                : t('video.nonHeroDescription')}
             </span>
           </span>
         </button>
@@ -259,8 +270,13 @@ export function VideoDropzone({
           />
           <div className="flex items-center justify-between mt-2">
             <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              {file ? `${file.name} · ${humanMb(file.size)}` : 'Current listing video'}
-              {status ? ` · ${status}` : ''}
+              {file
+                ? t('video.fileMeta', {
+                    name: file.name,
+                    size: humanMb(file.size),
+                  })
+                : t('video.currentVideo')}
+              {status ? ` ${t('video.statusSuffix', { status })}` : ''}
             </span>
             <button
               type="button"
@@ -277,7 +293,7 @@ export function VideoDropzone({
                 cursor: 'pointer',
               }}
             >
-              Remove video
+              {t('video.remove')}
             </button>
           </div>
         </div>

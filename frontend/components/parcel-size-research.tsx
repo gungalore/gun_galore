@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/auth';
 
 const API_URL =
@@ -76,6 +77,7 @@ export function ParcelSizeResearch({
   onApply: (suggestion: ParcelSuggestion) => void;
   attention?: boolean;
 }) {
+  const t = useTranslations('ParcelResearch');
   const { getToken } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,7 +99,7 @@ export function ParcelSizeResearch({
     setApplied(false);
     try {
       const token = await getToken();
-      if (!token) throw new Error('Sign in again to use size research.');
+      if (!token) throw new Error(t('signInAgain'));
       const res = await fetch(`${API_URL}/listings/research-parcel`, {
         method: 'POST',
         headers: {
@@ -113,7 +115,7 @@ export function ParcelSizeResearch({
       if (!res.ok) {
         const m = data && 'message' in data ? data.message : undefined;
         throw new Error(
-          Array.isArray(m) ? m.join(', ') : (m ?? `Error ${res.status}`),
+          Array.isArray(m) ? m.join(', ') : (m ?? t('errorStatus', { status: res.status })),
         );
       }
       setResult(data as ParcelResearchResult);
@@ -121,7 +123,7 @@ export function ParcelSizeResearch({
       setError(
         err instanceof Error
           ? err.message
-          : 'Could not research this item right now.',
+          : t('couldNotResearch'),
       );
     } finally {
       setLoading(false);
@@ -142,11 +144,10 @@ export function ParcelSizeResearch({
       <div className="flex items-start justify-between gap-3">
         <div>
           <strong style={{ color: 'var(--text-primary)' }}>
-            Not sure about the packed size?
+            {t('title')}
           </strong>
           <p className="mt-1" style={{ color: 'var(--text-tertiary)' }}>
-            Let Gemini research the exact item online. It gives you a
-            starting point to check — never an automatic change.
+            {t('body')}
           </p>
         </div>
         <button
@@ -162,12 +163,12 @@ export function ParcelSizeResearch({
             cursor: !canResearch || loading ? 'default' : 'pointer',
           }}
         >
-          {loading ? 'Researching…' : 'Research this item'}
+          {loading ? t('researching') : t('research')}
         </button>
       </div>
       {!canResearch && (
         <p className="mt-2" style={{ color: 'var(--text-tertiary)' }}>
-          Add a specific item title and choose a category first.
+          {t('needsDetails')}
         </p>
       )}
       {error && (
@@ -187,20 +188,23 @@ export function ParcelSizeResearch({
           style={{ borderTop: '1px solid var(--border)' }}
         >
           <strong style={{ color: 'var(--text-primary)' }}>
-            {result.productName || 'Possible item match'}
+            {result.productName || t('possibleMatch')}
           </strong>
           {result.measured && (
             <p className="mt-1">
-              Source reports{' '}
+              {t('sourceReports')}{' '}
               {result.measured.measurementType === 'retail_package'
-                ? 'retail-package'
-                : 'bare product'}{' '}
-              size: <strong>{sizeLabel(result.measured)}</strong> ·{' '}
-              {result.measured.confidence} confidence
+                ? t('retailPackage')
+                : t('bareProduct')}{' '}
+              {t('size')}{' '}
+              <strong>{sizeLabel(result.measured)}</strong> ·{' '}
+              {t('confidence', {
+                level: t(`confidence_${result.measured.confidence}`),
+              })}
             </p>
           )}
           <p className="mt-2" style={{ color: 'var(--text-primary)' }}>
-            <strong>Suggested packed parcel:</strong>{' '}
+            <strong>{t('suggestedParcel')}</strong>{' '}
             {sizeLabel(result.suggestion)}
           </p>
           <p className="mt-1" style={{ color: 'var(--text-tertiary)' }}>
@@ -212,7 +216,7 @@ export function ParcelSizeResearch({
           </p>
           {result.sources.length > 0 && (
             <p className="mt-1">
-              Sources:{' '}
+              {t('sources')}{' '}
               {result.sources.map((source, i) => (
                 <span key={source.uri}>
                   {i > 0 && ' · '}
@@ -243,7 +247,7 @@ export function ParcelSizeResearch({
                 cursor: 'pointer',
               }}
             >
-              {applied ? 'Applied — review the fields' : 'Use these measurements'}
+              {applied ? t('applied') : t('useMeasurements')}
             </button>
             <button
               type="button"
@@ -256,7 +260,7 @@ export function ParcelSizeResearch({
                 cursor: 'pointer',
               }}
             >
-              Keep my numbers
+              {t('keepNumbers')}
             </button>
           </div>
         </div>

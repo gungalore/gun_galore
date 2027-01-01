@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { fetchValuation, type ValuationResult } from '../../lib/valuation-api';
 
 const STEPS = [
-  { key: 'identifying', label: 'Identifying the item' },
-  { key: 'searching', label: 'Searching South African listings' },
-  { key: 'opening_pages', label: 'Opening listing pages' },
-  { key: 'calculating', label: 'Calculating the estimate' },
+  { key: 'identifying', labelKey: 'stepIdentifying' },
+  { key: 'searching', labelKey: 'stepSearching' },
+  { key: 'opening_pages', labelKey: 'stepOpeningPages' },
+  { key: 'calculating', labelKey: 'stepCalculating' },
 ];
 
 /**
@@ -29,6 +30,7 @@ export function ResearchProgress({
   onFailed: (message: string) => void;
   onRetry: () => void;
 }) {
+  const t = useTranslations('ValuationUi');
   const [active, setActive] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function ResearchProgress({
       if (stopped.current) return;
       try {
         const token = await getToken();
-        if (!token) throw new Error('Please sign in again.');
+        if (!token) throw new Error(t('signInAgain'));
         const state = await fetchValuation(token, valuationId);
         if (state.status === 'COMPLETED' && state.result) {
           stopped.current = true;
@@ -62,14 +64,14 @@ export function ResearchProgress({
         }
         if (state.status === 'FAILED') {
           stopped.current = true;
-          onFailed('We could not complete the research. Please try again.');
+          onFailed(t('researchFailed'));
           return;
         }
       } catch (err) {
         // Transient network error: keep polling unless it is terminal.
         if (err instanceof Error && err.message.includes('401')) {
           stopped.current = true;
-          setError('Please sign in again.');
+          setError(t('signInAgain'));
           return;
         }
       }
@@ -80,7 +82,7 @@ export function ResearchProgress({
       stopped.current = true;
       clearTimeout(timer);
     };
-  }, [valuationId, getToken, onDone, onFailed]);
+  }, [valuationId, getToken, onDone, onFailed, t]);
 
   if (error) {
     return (
@@ -92,7 +94,7 @@ export function ResearchProgress({
           className="rounded-[8px] px-4 py-2 text-sm font-semibold"
           style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', cursor: 'pointer' }}
         >
-          Try again
+          {t('tryAgain')}
         </button>
       </div>
     );
@@ -101,11 +103,10 @@ export function ResearchProgress({
   return (
     <div className="max-w-md mx-auto py-8">
       <h2 className="text-lg font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
-        Researching your item
+        {t('researchHeading')}
       </h2>
       <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>
-        This usually takes 1 to 3 minutes. Searches that cannot find a
-        matching model finish sooner.
+        {t('researchIntro')}
       </p>
       <ul className="flex flex-col gap-3" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
         {STEPS.map((step, i) => {
@@ -131,14 +132,14 @@ export function ResearchProgress({
                   fontWeight: current ? 600 : 400,
                 }}
               >
-                {step.label}
+                {t(step.labelKey)}
               </span>
             </li>
           );
         })}
       </ul>
       <p className="mt-6 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-        {elapsed}s elapsed
+        {t('elapsed', { seconds: elapsed })}
       </p>
     </div>
   );

@@ -1,0 +1,5834 @@
+[
+  {
+    "label": "account-controls en light 320px",
+    "viewport": {
+      "w": 320,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 206.22,
+        "left": 37,
+        "right": 243.22,
+        "scrollW": 204,
+        "clientW": 204,
+        "overflowX": false
+      },
+      {
+        "w": 173.42,
+        "left": 37,
+        "right": 210.42,
+        "scrollW": 171,
+        "clientW": 171,
+        "overflowX": false
+      },
+      {
+        "w": 246,
+        "left": 37,
+        "right": 283,
+        "scrollW": 244,
+        "clientW": 244,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 198.22,
+        "h": 44,
+        "left": 41,
+        "right": 239.22,
+        "top": 146,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 198.22,
+        "h": 44,
+        "left": 41,
+        "right": 239.22,
+        "top": 193,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 198.22,
+        "h": 44,
+        "left": 41,
+        "right": 239.22,
+        "top": 240,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 165.42,
+        "h": 44,
+        "left": 41,
+        "right": 206.42,
+        "top": 392,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 165.42,
+        "h": 44,
+        "left": 41,
+        "right": 206.42,
+        "top": 439,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 117.5,
+        "h": 44,
+        "left": 41,
+        "right": 158.5,
+        "top": 627,
+        "scrollW": 116,
+        "clientW": 116,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 117.5,
+        "h": 44,
+        "left": 161.5,
+        "right": 279,
+        "top": 627,
+        "scrollW": 116,
+        "clientW": 116,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 674,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-light-320.png"
+  },
+  {
+    "label": "account-controls en light 360px",
+    "viewport": {
+      "w": 360,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 328,
+        "left": 16,
+        "right": 344,
+        "scrollW": 326,
+        "clientW": 326,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 328,
+        "left": 16,
+        "right": 344,
+        "scrollW": 326,
+        "clientW": 326,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 328,
+        "left": 16,
+        "right": 344,
+        "scrollW": 326,
+        "clientW": 326,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 206.22,
+        "left": 116.78,
+        "right": 323,
+        "scrollW": 204,
+        "clientW": 204,
+        "overflowX": false
+      },
+      {
+        "w": 173.42,
+        "left": 149.58,
+        "right": 323,
+        "scrollW": 171,
+        "clientW": 171,
+        "overflowX": false
+      },
+      {
+        "w": 286,
+        "left": 37,
+        "right": 323,
+        "scrollW": 284,
+        "clientW": 284,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 198.22,
+        "h": 44,
+        "left": 120.78,
+        "right": 319,
+        "top": 112,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 198.22,
+        "h": 44,
+        "left": 120.78,
+        "right": 319,
+        "top": 159,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 198.22,
+        "h": 44,
+        "left": 120.78,
+        "right": 319,
+        "top": 206,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 165.42,
+        "h": 44,
+        "left": 153.58,
+        "right": 319,
+        "top": 324,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 165.42,
+        "h": 44,
+        "left": 153.58,
+        "right": 319,
+        "top": 371,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 137.5,
+        "h": 44,
+        "left": 41,
+        "right": 178.5,
+        "top": 543,
+        "scrollW": 136,
+        "clientW": 136,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 137.5,
+        "h": 44,
+        "left": 181.5,
+        "right": 319,
+        "top": 543,
+        "scrollW": 136,
+        "clientW": 136,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 278,
+        "h": 44,
+        "left": 41,
+        "right": 319,
+        "top": 590,
+        "scrollW": 276,
+        "clientW": 276,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-light-360.png"
+  },
+  {
+    "label": "account-controls en light 390px",
+    "viewport": {
+      "w": 390,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 206.22,
+        "left": 146.78,
+        "right": 353,
+        "scrollW": 204,
+        "clientW": 204,
+        "overflowX": false
+      },
+      {
+        "w": 173.42,
+        "left": 179.58,
+        "right": 353,
+        "scrollW": 171,
+        "clientW": 171,
+        "overflowX": false
+      },
+      {
+        "w": 302.67,
+        "left": 37,
+        "right": 339.67,
+        "scrollW": 301,
+        "clientW": 301,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 198.22,
+        "h": 44,
+        "left": 150.78,
+        "right": 349,
+        "top": 112,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 198.22,
+        "h": 44,
+        "left": 150.78,
+        "right": 349,
+        "top": 159,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 198.22,
+        "h": 44,
+        "left": 150.78,
+        "right": 349,
+        "top": 206,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 165.42,
+        "h": 44,
+        "left": 183.58,
+        "right": 349,
+        "top": 324,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 165.42,
+        "h": 44,
+        "left": 183.58,
+        "right": 349,
+        "top": 371,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 145.83,
+        "h": 44,
+        "left": 41,
+        "right": 186.83,
+        "top": 543,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 145.84,
+        "h": 44,
+        "left": 189.83,
+        "right": 335.67,
+        "top": 543,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 294.67,
+        "h": 44,
+        "left": 41,
+        "right": 335.67,
+        "top": 590,
+        "scrollW": 293,
+        "clientW": 293,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-light-390.png"
+  },
+  {
+    "label": "account-controls en light 430px",
+    "viewport": {
+      "w": 430,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 398,
+        "left": 16,
+        "right": 414,
+        "scrollW": 396,
+        "clientW": 396,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 398,
+        "left": 16,
+        "right": 414,
+        "scrollW": 396,
+        "clientW": 396,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 398,
+        "left": 16,
+        "right": 414,
+        "scrollW": 396,
+        "clientW": 396,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 206.22,
+        "left": 186.78,
+        "right": 393,
+        "scrollW": 204,
+        "clientW": 204,
+        "overflowX": false
+      },
+      {
+        "w": 173.42,
+        "left": 219.58,
+        "right": 393,
+        "scrollW": 171,
+        "clientW": 171,
+        "overflowX": false
+      },
+      {
+        "w": 302.67,
+        "left": 37,
+        "right": 339.67,
+        "scrollW": 301,
+        "clientW": 301,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 198.22,
+        "h": 44,
+        "left": 190.78,
+        "right": 389,
+        "top": 112,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 198.22,
+        "h": 44,
+        "left": 190.78,
+        "right": 389,
+        "top": 159,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 198.22,
+        "h": 44,
+        "left": 190.78,
+        "right": 389,
+        "top": 206,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 165.42,
+        "h": 44,
+        "left": 223.58,
+        "right": 389,
+        "top": 324,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 165.42,
+        "h": 44,
+        "left": 223.58,
+        "right": 389,
+        "top": 371,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 145.83,
+        "h": 44,
+        "left": 41,
+        "right": 186.83,
+        "top": 543,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 145.84,
+        "h": 44,
+        "left": 189.83,
+        "right": 335.67,
+        "top": 543,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 294.67,
+        "h": 44,
+        "left": 41,
+        "right": 335.67,
+        "top": 590,
+        "scrollW": 293,
+        "clientW": 293,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-light-430.png"
+  },
+  {
+    "label": "account-controls en light 1280px",
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 1236,
+        "left": 16,
+        "right": 1252,
+        "scrollW": 1234,
+        "clientW": 1234,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 1236,
+        "left": 16,
+        "right": 1252,
+        "scrollW": 1234,
+        "clientW": 1234,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 1236,
+        "left": 16,
+        "right": 1252,
+        "scrollW": 1234,
+        "clientW": 1234,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 206.22,
+        "left": 1024.78,
+        "right": 1231,
+        "scrollW": 204,
+        "clientW": 204,
+        "overflowX": false
+      },
+      {
+        "w": 173.42,
+        "left": 1057.58,
+        "right": 1231,
+        "scrollW": 171,
+        "clientW": 171,
+        "overflowX": false
+      },
+      {
+        "w": 302.67,
+        "left": 928.33,
+        "right": 1231,
+        "scrollW": 301,
+        "clientW": 301,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 198.22,
+        "h": 44,
+        "left": 1028.78,
+        "right": 1227,
+        "top": 119,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 198.22,
+        "h": 44,
+        "left": 1028.78,
+        "right": 1227,
+        "top": 166,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 198.22,
+        "h": 44,
+        "left": 1028.78,
+        "right": 1227,
+        "top": 213,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 165.42,
+        "h": 44,
+        "left": 1061.58,
+        "right": 1227,
+        "top": 331,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 165.42,
+        "h": 44,
+        "left": 1061.58,
+        "right": 1227,
+        "top": 378,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 145.83,
+        "h": 44,
+        "left": 932.33,
+        "right": 1078.16,
+        "top": 496,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 145.84,
+        "h": 44,
+        "left": 1081.16,
+        "right": 1227,
+        "top": 496,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 294.67,
+        "h": 44,
+        "left": 932.33,
+        "right": 1227,
+        "top": 543,
+        "scrollW": 293,
+        "clientW": 293,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-light-1280.png"
+  },
+  {
+    "label": "account-controls en dark 320px",
+    "viewport": {
+      "w": 320,
+      "h": 900
+    },
+    "theme": "dark",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 206.22,
+        "left": 37,
+        "right": 243.22,
+        "scrollW": 204,
+        "clientW": 204,
+        "overflowX": false
+      },
+      {
+        "w": 173.42,
+        "left": 37,
+        "right": 210.42,
+        "scrollW": 171,
+        "clientW": 171,
+        "overflowX": false
+      },
+      {
+        "w": 246,
+        "left": 37,
+        "right": 283,
+        "scrollW": 244,
+        "clientW": 244,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 198.22,
+        "h": 44,
+        "left": 41,
+        "right": 239.22,
+        "top": 146,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 198.22,
+        "h": 44,
+        "left": 41,
+        "right": 239.22,
+        "top": 193,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 198.22,
+        "h": 44,
+        "left": 41,
+        "right": 239.22,
+        "top": 240,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 165.42,
+        "h": 44,
+        "left": 41,
+        "right": 206.42,
+        "top": 392,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 165.42,
+        "h": 44,
+        "left": 41,
+        "right": 206.42,
+        "top": 439,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 117.5,
+        "h": 44,
+        "left": 41,
+        "right": 158.5,
+        "top": 627,
+        "scrollW": 116,
+        "clientW": 116,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 117.5,
+        "h": 44,
+        "left": 161.5,
+        "right": 279,
+        "top": 627,
+        "scrollW": 116,
+        "clientW": 116,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 674,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-dark-320.png"
+  },
+  {
+    "label": "account-controls en dark 360px",
+    "viewport": {
+      "w": 360,
+      "h": 900
+    },
+    "theme": "dark",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 328,
+        "left": 16,
+        "right": 344,
+        "scrollW": 326,
+        "clientW": 326,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 328,
+        "left": 16,
+        "right": 344,
+        "scrollW": 326,
+        "clientW": 326,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 328,
+        "left": 16,
+        "right": 344,
+        "scrollW": 326,
+        "clientW": 326,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 206.22,
+        "left": 116.78,
+        "right": 323,
+        "scrollW": 204,
+        "clientW": 204,
+        "overflowX": false
+      },
+      {
+        "w": 173.42,
+        "left": 149.58,
+        "right": 323,
+        "scrollW": 171,
+        "clientW": 171,
+        "overflowX": false
+      },
+      {
+        "w": 286,
+        "left": 37,
+        "right": 323,
+        "scrollW": 284,
+        "clientW": 284,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 198.22,
+        "h": 44,
+        "left": 120.78,
+        "right": 319,
+        "top": 112,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 198.22,
+        "h": 44,
+        "left": 120.78,
+        "right": 319,
+        "top": 159,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 198.22,
+        "h": 44,
+        "left": 120.78,
+        "right": 319,
+        "top": 206,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 165.42,
+        "h": 44,
+        "left": 153.58,
+        "right": 319,
+        "top": 324,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 165.42,
+        "h": 44,
+        "left": 153.58,
+        "right": 319,
+        "top": 371,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 137.5,
+        "h": 44,
+        "left": 41,
+        "right": 178.5,
+        "top": 543,
+        "scrollW": 136,
+        "clientW": 136,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 137.5,
+        "h": 44,
+        "left": 181.5,
+        "right": 319,
+        "top": 543,
+        "scrollW": 136,
+        "clientW": 136,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 278,
+        "h": 44,
+        "left": 41,
+        "right": 319,
+        "top": 590,
+        "scrollW": 276,
+        "clientW": 276,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-dark-360.png"
+  },
+  {
+    "label": "account-controls en dark 390px",
+    "viewport": {
+      "w": 390,
+      "h": 900
+    },
+    "theme": "dark",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 206.22,
+        "left": 146.78,
+        "right": 353,
+        "scrollW": 204,
+        "clientW": 204,
+        "overflowX": false
+      },
+      {
+        "w": 173.42,
+        "left": 179.58,
+        "right": 353,
+        "scrollW": 171,
+        "clientW": 171,
+        "overflowX": false
+      },
+      {
+        "w": 302.67,
+        "left": 37,
+        "right": 339.67,
+        "scrollW": 301,
+        "clientW": 301,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 198.22,
+        "h": 44,
+        "left": 150.78,
+        "right": 349,
+        "top": 112,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 198.22,
+        "h": 44,
+        "left": 150.78,
+        "right": 349,
+        "top": 159,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 198.22,
+        "h": 44,
+        "left": 150.78,
+        "right": 349,
+        "top": 206,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 165.42,
+        "h": 44,
+        "left": 183.58,
+        "right": 349,
+        "top": 324,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 165.42,
+        "h": 44,
+        "left": 183.58,
+        "right": 349,
+        "top": 371,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 145.83,
+        "h": 44,
+        "left": 41,
+        "right": 186.83,
+        "top": 543,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 145.84,
+        "h": 44,
+        "left": 189.83,
+        "right": 335.67,
+        "top": 543,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 294.67,
+        "h": 44,
+        "left": 41,
+        "right": 335.67,
+        "top": 590,
+        "scrollW": 293,
+        "clientW": 293,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-dark-390.png"
+  },
+  {
+    "label": "account-controls en dark 430px",
+    "viewport": {
+      "w": 430,
+      "h": 900
+    },
+    "theme": "dark",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 398,
+        "left": 16,
+        "right": 414,
+        "scrollW": 396,
+        "clientW": 396,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 398,
+        "left": 16,
+        "right": 414,
+        "scrollW": 396,
+        "clientW": 396,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 398,
+        "left": 16,
+        "right": 414,
+        "scrollW": 396,
+        "clientW": 396,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 206.22,
+        "left": 186.78,
+        "right": 393,
+        "scrollW": 204,
+        "clientW": 204,
+        "overflowX": false
+      },
+      {
+        "w": 173.42,
+        "left": 219.58,
+        "right": 393,
+        "scrollW": 171,
+        "clientW": 171,
+        "overflowX": false
+      },
+      {
+        "w": 302.67,
+        "left": 37,
+        "right": 339.67,
+        "scrollW": 301,
+        "clientW": 301,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 198.22,
+        "h": 44,
+        "left": 190.78,
+        "right": 389,
+        "top": 112,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 198.22,
+        "h": 44,
+        "left": 190.78,
+        "right": 389,
+        "top": 159,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 198.22,
+        "h": 44,
+        "left": 190.78,
+        "right": 389,
+        "top": 206,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 165.42,
+        "h": 44,
+        "left": 223.58,
+        "right": 389,
+        "top": 324,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 165.42,
+        "h": 44,
+        "left": 223.58,
+        "right": 389,
+        "top": 371,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 145.83,
+        "h": 44,
+        "left": 41,
+        "right": 186.83,
+        "top": 543,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 145.84,
+        "h": 44,
+        "left": 189.83,
+        "right": 335.67,
+        "top": 543,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 294.67,
+        "h": 44,
+        "left": 41,
+        "right": 335.67,
+        "top": 590,
+        "scrollW": 293,
+        "clientW": 293,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-dark-430.png"
+  },
+  {
+    "label": "account-controls en dark 1280px",
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "theme": "dark",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 1236,
+        "left": 16,
+        "right": 1252,
+        "scrollW": 1234,
+        "clientW": 1234,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 1236,
+        "left": 16,
+        "right": 1252,
+        "scrollW": 1234,
+        "clientW": 1234,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 1236,
+        "left": 16,
+        "right": 1252,
+        "scrollW": 1234,
+        "clientW": 1234,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 206.22,
+        "left": 1024.78,
+        "right": 1231,
+        "scrollW": 204,
+        "clientW": 204,
+        "overflowX": false
+      },
+      {
+        "w": 173.42,
+        "left": 1057.58,
+        "right": 1231,
+        "scrollW": 171,
+        "clientW": 171,
+        "overflowX": false
+      },
+      {
+        "w": 302.67,
+        "left": 928.33,
+        "right": 1231,
+        "scrollW": 301,
+        "clientW": 301,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 198.22,
+        "h": 44,
+        "left": 1028.78,
+        "right": 1227,
+        "top": 119,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 198.22,
+        "h": 44,
+        "left": 1028.78,
+        "right": 1227,
+        "top": 166,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 198.22,
+        "h": 44,
+        "left": 1028.78,
+        "right": 1227,
+        "top": 213,
+        "scrollW": 196,
+        "clientW": 196,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 165.42,
+        "h": 44,
+        "left": 1061.58,
+        "right": 1227,
+        "top": 331,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 165.42,
+        "h": 44,
+        "left": 1061.58,
+        "right": 1227,
+        "top": 378,
+        "scrollW": 163,
+        "clientW": 163,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 145.83,
+        "h": 44,
+        "left": 932.33,
+        "right": 1078.16,
+        "top": 496,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 145.84,
+        "h": 44,
+        "left": 1081.16,
+        "right": 1227,
+        "top": 496,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 294.67,
+        "h": 44,
+        "left": 932.33,
+        "right": 1227,
+        "top": 543,
+        "scrollW": 293,
+        "clientW": 293,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-dark-1280.png"
+  },
+  {
+    "label": "account-controls af light 320px",
+    "viewport": {
+      "w": 320,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 203.41,
+        "left": 37,
+        "right": 240.41,
+        "scrollW": 201,
+        "clientW": 201,
+        "overflowX": false
+      },
+      {
+        "w": 169,
+        "left": 114,
+        "right": 283,
+        "scrollW": 167,
+        "clientW": 167,
+        "overflowX": false
+      },
+      {
+        "w": 246,
+        "left": 37,
+        "right": 283,
+        "scrollW": 244,
+        "clientW": 244,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 195.41,
+        "h": 44,
+        "left": 41,
+        "right": 236.41,
+        "top": 146,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 195.41,
+        "h": 44,
+        "left": 41,
+        "right": 236.41,
+        "top": 193,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 195.41,
+        "h": 44,
+        "left": 41,
+        "right": 236.41,
+        "top": 240,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 161,
+        "h": 44,
+        "left": 118,
+        "right": 279,
+        "top": 358,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 161,
+        "h": 44,
+        "left": 118,
+        "right": 279,
+        "top": 405,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 117.5,
+        "h": 44,
+        "left": 41,
+        "right": 158.5,
+        "top": 593,
+        "scrollW": 116,
+        "clientW": 116,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 117.5,
+        "h": 44,
+        "left": 161.5,
+        "right": 279,
+        "top": 593,
+        "scrollW": 116,
+        "clientW": 116,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 640,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-light-320.png"
+  },
+  {
+    "label": "account-controls af light 360px",
+    "viewport": {
+      "w": 360,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 328,
+        "left": 16,
+        "right": 344,
+        "scrollW": 326,
+        "clientW": 326,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 328,
+        "left": 16,
+        "right": 344,
+        "scrollW": 326,
+        "clientW": 326,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 328,
+        "left": 16,
+        "right": 344,
+        "scrollW": 326,
+        "clientW": 326,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 203.41,
+        "left": 119.59,
+        "right": 323,
+        "scrollW": 201,
+        "clientW": 201,
+        "overflowX": false
+      },
+      {
+        "w": 169,
+        "left": 154,
+        "right": 323,
+        "scrollW": 167,
+        "clientW": 167,
+        "overflowX": false
+      },
+      {
+        "w": 285.52,
+        "left": 37,
+        "right": 322.52,
+        "scrollW": 284,
+        "clientW": 284,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 195.41,
+        "h": 44,
+        "left": 123.59,
+        "right": 319,
+        "top": 112,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 195.41,
+        "h": 44,
+        "left": 123.59,
+        "right": 319,
+        "top": 159,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 195.41,
+        "h": 44,
+        "left": 123.59,
+        "right": 319,
+        "top": 206,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 161,
+        "h": 44,
+        "left": 158,
+        "right": 319,
+        "top": 324,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 161,
+        "h": 44,
+        "left": 158,
+        "right": 319,
+        "top": 371,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 137.25,
+        "h": 44,
+        "left": 41,
+        "right": 178.25,
+        "top": 543,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 137.27,
+        "h": 44,
+        "left": 181.25,
+        "right": 318.52,
+        "top": 543,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 277.52,
+        "h": 44,
+        "left": 41,
+        "right": 318.52,
+        "top": 590,
+        "scrollW": 276,
+        "clientW": 276,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-light-360.png"
+  },
+  {
+    "label": "account-controls af light 390px",
+    "viewport": {
+      "w": 390,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 203.41,
+        "left": 149.59,
+        "right": 353,
+        "scrollW": 201,
+        "clientW": 201,
+        "overflowX": false
+      },
+      {
+        "w": 169,
+        "left": 184,
+        "right": 353,
+        "scrollW": 167,
+        "clientW": 167,
+        "overflowX": false
+      },
+      {
+        "w": 285.52,
+        "left": 37,
+        "right": 322.52,
+        "scrollW": 284,
+        "clientW": 284,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 195.41,
+        "h": 44,
+        "left": 153.59,
+        "right": 349,
+        "top": 112,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 195.41,
+        "h": 44,
+        "left": 153.59,
+        "right": 349,
+        "top": 159,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 195.41,
+        "h": 44,
+        "left": 153.59,
+        "right": 349,
+        "top": 206,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 161,
+        "h": 44,
+        "left": 188,
+        "right": 349,
+        "top": 324,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 161,
+        "h": 44,
+        "left": 188,
+        "right": 349,
+        "top": 371,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 137.25,
+        "h": 44,
+        "left": 41,
+        "right": 178.25,
+        "top": 543,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 137.27,
+        "h": 44,
+        "left": 181.25,
+        "right": 318.52,
+        "top": 543,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 277.52,
+        "h": 44,
+        "left": 41,
+        "right": 318.52,
+        "top": 590,
+        "scrollW": 276,
+        "clientW": 276,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-light-390.png"
+  },
+  {
+    "label": "account-controls af light 430px",
+    "viewport": {
+      "w": 430,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 398,
+        "left": 16,
+        "right": 414,
+        "scrollW": 396,
+        "clientW": 396,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 398,
+        "left": 16,
+        "right": 414,
+        "scrollW": 396,
+        "clientW": 396,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 398,
+        "left": 16,
+        "right": 414,
+        "scrollW": 396,
+        "clientW": 396,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 203.41,
+        "left": 189.59,
+        "right": 393,
+        "scrollW": 201,
+        "clientW": 201,
+        "overflowX": false
+      },
+      {
+        "w": 169,
+        "left": 224,
+        "right": 393,
+        "scrollW": 167,
+        "clientW": 167,
+        "overflowX": false
+      },
+      {
+        "w": 285.52,
+        "left": 37,
+        "right": 322.52,
+        "scrollW": 284,
+        "clientW": 284,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 195.41,
+        "h": 44,
+        "left": 193.59,
+        "right": 389,
+        "top": 112,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 195.41,
+        "h": 44,
+        "left": 193.59,
+        "right": 389,
+        "top": 159,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 195.41,
+        "h": 44,
+        "left": 193.59,
+        "right": 389,
+        "top": 206,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 161,
+        "h": 44,
+        "left": 228,
+        "right": 389,
+        "top": 324,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 161,
+        "h": 44,
+        "left": 228,
+        "right": 389,
+        "top": 371,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 137.25,
+        "h": 44,
+        "left": 41,
+        "right": 178.25,
+        "top": 543,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 137.27,
+        "h": 44,
+        "left": 181.25,
+        "right": 318.52,
+        "top": 543,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 277.52,
+        "h": 44,
+        "left": 41,
+        "right": 318.52,
+        "top": 590,
+        "scrollW": 276,
+        "clientW": 276,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-light-430.png"
+  },
+  {
+    "label": "account-controls af light 1280px",
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 1236,
+        "left": 16,
+        "right": 1252,
+        "scrollW": 1234,
+        "clientW": 1234,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 1236,
+        "left": 16,
+        "right": 1252,
+        "scrollW": 1234,
+        "clientW": 1234,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 1236,
+        "left": 16,
+        "right": 1252,
+        "scrollW": 1234,
+        "clientW": 1234,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 203.41,
+        "left": 1027.59,
+        "right": 1231,
+        "scrollW": 201,
+        "clientW": 201,
+        "overflowX": false
+      },
+      {
+        "w": 169,
+        "left": 1062,
+        "right": 1231,
+        "scrollW": 167,
+        "clientW": 167,
+        "overflowX": false
+      },
+      {
+        "w": 285.52,
+        "left": 945.48,
+        "right": 1231,
+        "scrollW": 284,
+        "clientW": 284,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 195.41,
+        "h": 44,
+        "left": 1031.59,
+        "right": 1227,
+        "top": 119,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 195.41,
+        "h": 44,
+        "left": 1031.59,
+        "right": 1227,
+        "top": 166,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 195.41,
+        "h": 44,
+        "left": 1031.59,
+        "right": 1227,
+        "top": 213,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 161,
+        "h": 44,
+        "left": 1066,
+        "right": 1227,
+        "top": 331,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 161,
+        "h": 44,
+        "left": 1066,
+        "right": 1227,
+        "top": 378,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 137.25,
+        "h": 44,
+        "left": 949.48,
+        "right": 1086.73,
+        "top": 496,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 137.27,
+        "h": 44,
+        "left": 1089.73,
+        "right": 1227,
+        "top": 496,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 277.52,
+        "h": 44,
+        "left": 949.48,
+        "right": 1227,
+        "top": 543,
+        "scrollW": 276,
+        "clientW": 276,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-light-1280.png"
+  },
+  {
+    "label": "account-controls af dark 320px",
+    "viewport": {
+      "w": 320,
+      "h": 900
+    },
+    "theme": "dark",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 203.41,
+        "left": 37,
+        "right": 240.41,
+        "scrollW": 201,
+        "clientW": 201,
+        "overflowX": false
+      },
+      {
+        "w": 169,
+        "left": 114,
+        "right": 283,
+        "scrollW": 167,
+        "clientW": 167,
+        "overflowX": false
+      },
+      {
+        "w": 246,
+        "left": 37,
+        "right": 283,
+        "scrollW": 244,
+        "clientW": 244,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 195.41,
+        "h": 44,
+        "left": 41,
+        "right": 236.41,
+        "top": 146,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 195.41,
+        "h": 44,
+        "left": 41,
+        "right": 236.41,
+        "top": 193,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 195.41,
+        "h": 44,
+        "left": 41,
+        "right": 236.41,
+        "top": 240,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 161,
+        "h": 44,
+        "left": 118,
+        "right": 279,
+        "top": 358,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 161,
+        "h": 44,
+        "left": 118,
+        "right": 279,
+        "top": 405,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 117.5,
+        "h": 44,
+        "left": 41,
+        "right": 158.5,
+        "top": 593,
+        "scrollW": 116,
+        "clientW": 116,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 117.5,
+        "h": 44,
+        "left": 161.5,
+        "right": 279,
+        "top": 593,
+        "scrollW": 116,
+        "clientW": 116,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 640,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-dark-320.png"
+  },
+  {
+    "label": "account-controls af dark 360px",
+    "viewport": {
+      "w": 360,
+      "h": 900
+    },
+    "theme": "dark",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 328,
+        "left": 16,
+        "right": 344,
+        "scrollW": 326,
+        "clientW": 326,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 328,
+        "left": 16,
+        "right": 344,
+        "scrollW": 326,
+        "clientW": 326,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 328,
+        "left": 16,
+        "right": 344,
+        "scrollW": 326,
+        "clientW": 326,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 203.41,
+        "left": 119.59,
+        "right": 323,
+        "scrollW": 201,
+        "clientW": 201,
+        "overflowX": false
+      },
+      {
+        "w": 169,
+        "left": 154,
+        "right": 323,
+        "scrollW": 167,
+        "clientW": 167,
+        "overflowX": false
+      },
+      {
+        "w": 285.52,
+        "left": 37,
+        "right": 322.52,
+        "scrollW": 284,
+        "clientW": 284,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 195.41,
+        "h": 44,
+        "left": 123.59,
+        "right": 319,
+        "top": 112,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 195.41,
+        "h": 44,
+        "left": 123.59,
+        "right": 319,
+        "top": 159,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 195.41,
+        "h": 44,
+        "left": 123.59,
+        "right": 319,
+        "top": 206,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 161,
+        "h": 44,
+        "left": 158,
+        "right": 319,
+        "top": 324,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 161,
+        "h": 44,
+        "left": 158,
+        "right": 319,
+        "top": 371,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 137.25,
+        "h": 44,
+        "left": 41,
+        "right": 178.25,
+        "top": 543,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 137.27,
+        "h": 44,
+        "left": 181.25,
+        "right": 318.52,
+        "top": 543,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 277.52,
+        "h": 44,
+        "left": 41,
+        "right": 318.52,
+        "top": 590,
+        "scrollW": 276,
+        "clientW": 276,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-dark-360.png"
+  },
+  {
+    "label": "account-controls af dark 390px",
+    "viewport": {
+      "w": 390,
+      "h": 900
+    },
+    "theme": "dark",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 203.41,
+        "left": 149.59,
+        "right": 353,
+        "scrollW": 201,
+        "clientW": 201,
+        "overflowX": false
+      },
+      {
+        "w": 169,
+        "left": 184,
+        "right": 353,
+        "scrollW": 167,
+        "clientW": 167,
+        "overflowX": false
+      },
+      {
+        "w": 285.52,
+        "left": 37,
+        "right": 322.52,
+        "scrollW": 284,
+        "clientW": 284,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 195.41,
+        "h": 44,
+        "left": 153.59,
+        "right": 349,
+        "top": 112,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 195.41,
+        "h": 44,
+        "left": 153.59,
+        "right": 349,
+        "top": 159,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 195.41,
+        "h": 44,
+        "left": 153.59,
+        "right": 349,
+        "top": 206,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 161,
+        "h": 44,
+        "left": 188,
+        "right": 349,
+        "top": 324,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 161,
+        "h": 44,
+        "left": 188,
+        "right": 349,
+        "top": 371,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 137.25,
+        "h": 44,
+        "left": 41,
+        "right": 178.25,
+        "top": 543,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 137.27,
+        "h": 44,
+        "left": 181.25,
+        "right": 318.52,
+        "top": 543,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 277.52,
+        "h": 44,
+        "left": 41,
+        "right": 318.52,
+        "top": 590,
+        "scrollW": 276,
+        "clientW": 276,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-dark-390.png"
+  },
+  {
+    "label": "account-controls af dark 430px",
+    "viewport": {
+      "w": 430,
+      "h": 900
+    },
+    "theme": "dark",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 398,
+        "left": 16,
+        "right": 414,
+        "scrollW": 396,
+        "clientW": 396,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 398,
+        "left": 16,
+        "right": 414,
+        "scrollW": 396,
+        "clientW": 396,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 398,
+        "left": 16,
+        "right": 414,
+        "scrollW": 396,
+        "clientW": 396,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 203.41,
+        "left": 189.59,
+        "right": 393,
+        "scrollW": 201,
+        "clientW": 201,
+        "overflowX": false
+      },
+      {
+        "w": 169,
+        "left": 224,
+        "right": 393,
+        "scrollW": 167,
+        "clientW": 167,
+        "overflowX": false
+      },
+      {
+        "w": 285.52,
+        "left": 37,
+        "right": 322.52,
+        "scrollW": 284,
+        "clientW": 284,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 195.41,
+        "h": 44,
+        "left": 193.59,
+        "right": 389,
+        "top": 112,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 195.41,
+        "h": 44,
+        "left": 193.59,
+        "right": 389,
+        "top": 159,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 195.41,
+        "h": 44,
+        "left": 193.59,
+        "right": 389,
+        "top": 206,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 161,
+        "h": 44,
+        "left": 228,
+        "right": 389,
+        "top": 324,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 161,
+        "h": 44,
+        "left": 228,
+        "right": 389,
+        "top": 371,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 137.25,
+        "h": 44,
+        "left": 41,
+        "right": 178.25,
+        "top": 543,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 137.27,
+        "h": 44,
+        "left": 181.25,
+        "right": 318.52,
+        "top": 543,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 277.52,
+        "h": 44,
+        "left": 41,
+        "right": 318.52,
+        "top": 590,
+        "scrollW": 276,
+        "clientW": 276,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-dark-430.png"
+  },
+  {
+    "label": "account-controls af dark 1280px",
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "theme": "dark",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 1236,
+        "left": 16,
+        "right": 1252,
+        "scrollW": 1234,
+        "clientW": 1234,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 1236,
+        "left": 16,
+        "right": 1252,
+        "scrollW": 1234,
+        "clientW": 1234,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 1236,
+        "left": 16,
+        "right": 1252,
+        "scrollW": 1234,
+        "clientW": 1234,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 203.41,
+        "left": 1027.59,
+        "right": 1231,
+        "scrollW": 201,
+        "clientW": 201,
+        "overflowX": false
+      },
+      {
+        "w": 169,
+        "left": 1062,
+        "right": 1231,
+        "scrollW": 167,
+        "clientW": 167,
+        "overflowX": false
+      },
+      {
+        "w": 285.52,
+        "left": 945.48,
+        "right": 1231,
+        "scrollW": 284,
+        "clientW": 284,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 195.41,
+        "h": 44,
+        "left": 1031.59,
+        "right": 1227,
+        "top": 119,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 195.41,
+        "h": 44,
+        "left": 1031.59,
+        "right": 1227,
+        "top": 166,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 195.41,
+        "h": 44,
+        "left": 1031.59,
+        "right": 1227,
+        "top": 213,
+        "scrollW": 193,
+        "clientW": 193,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 161,
+        "h": 44,
+        "left": 1066,
+        "right": 1227,
+        "top": 331,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 161,
+        "h": 44,
+        "left": 1066,
+        "right": 1227,
+        "top": 378,
+        "scrollW": 159,
+        "clientW": 159,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 137.25,
+        "h": 44,
+        "left": 949.48,
+        "right": 1086.73,
+        "top": 496,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 137.27,
+        "h": 44,
+        "left": 1089.73,
+        "right": 1227,
+        "top": 496,
+        "scrollW": 135,
+        "clientW": 135,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 277.52,
+        "h": 44,
+        "left": 949.48,
+        "right": 1227,
+        "top": 543,
+        "scrollW": 276,
+        "clientW": 276,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-dark-1280.png"
+  },
+  {
+    "label": "account-controls en pagezoom200 320px",
+    "viewport": {
+      "w": 160,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 128,
+        "left": 16,
+        "right": 144,
+        "scrollW": 126,
+        "clientW": 126,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 128,
+        "left": 16,
+        "right": 144,
+        "scrollW": 126,
+        "clientW": 126,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 128,
+        "left": 16,
+        "right": 144,
+        "scrollW": 126,
+        "clientW": 126,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 102,
+        "left": 29,
+        "right": 131,
+        "scrollW": 100,
+        "clientW": 100,
+        "overflowX": false
+      },
+      {
+        "w": 102,
+        "left": 29,
+        "right": 131,
+        "scrollW": 100,
+        "clientW": 100,
+        "overflowX": false
+      },
+      {
+        "w": 102,
+        "left": 29,
+        "right": 131,
+        "scrollW": 100,
+        "clientW": 100,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 135.59,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 182.59,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 229.59,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 363.19,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 410.19,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 611.38,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 658.38,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 705.38,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "radiosOutOfViewport": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-pagezoom200-320.png"
+  },
+  {
+    "label": "account-controls en text200 320px",
+    "viewport": {
+      "w": 320,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 246,
+        "left": 37,
+        "right": 283,
+        "scrollW": 244,
+        "clientW": 244,
+        "overflowX": false
+      },
+      {
+        "w": 246,
+        "left": 37,
+        "right": 283,
+        "scrollW": 244,
+        "clientW": 244,
+        "overflowX": false
+      },
+      {
+        "w": 246,
+        "left": 37,
+        "right": 283,
+        "scrollW": 244,
+        "clientW": 244,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 123.75,
+        "h": 44,
+        "left": 41,
+        "right": 164.75,
+        "top": 146,
+        "scrollW": 122,
+        "clientW": 122,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 111.25,
+        "h": 44,
+        "left": 167.75,
+        "right": 279,
+        "top": 146,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 193,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 345,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 392,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 596,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 643,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 690,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "radiosOutOfViewport": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-text200-320.png"
+  },
+  {
+    "label": "account-controls en pagezoom200 390px",
+    "viewport": {
+      "w": 195,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 163,
+        "left": 16,
+        "right": 179,
+        "scrollW": 161,
+        "clientW": 161,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 163,
+        "left": 16,
+        "right": 179,
+        "scrollW": 161,
+        "clientW": 161,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 163,
+        "left": 16,
+        "right": 179,
+        "scrollW": 161,
+        "clientW": 161,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 137,
+        "left": 29,
+        "right": 166,
+        "scrollW": 135,
+        "clientW": 135,
+        "overflowX": false
+      },
+      {
+        "w": 137,
+        "left": 29,
+        "right": 166,
+        "scrollW": 135,
+        "clientW": 135,
+        "overflowX": false
+      },
+      {
+        "w": 137,
+        "left": 29,
+        "right": 166,
+        "scrollW": 135,
+        "clientW": 135,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 135.59,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 182.59,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 229.59,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 363.19,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 410.19,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 579.78,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 626.78,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 673.78,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "radiosOutOfViewport": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-pagezoom200-390.png"
+  },
+  {
+    "label": "account-controls en text200 390px",
+    "viewport": {
+      "w": 390,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "cards": [
+      {
+        "title": "Theme",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      },
+      {
+        "title": "Language",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      },
+      {
+        "title": "Default landing page",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Theme",
+      "Language",
+      "Default landing page"
+    ],
+    "segments": [
+      {
+        "w": 316,
+        "left": 37,
+        "right": 353,
+        "scrollW": 314,
+        "clientW": 314,
+        "overflowX": false
+      },
+      {
+        "w": 286.38,
+        "left": 37,
+        "right": 323.38,
+        "scrollW": 284,
+        "clientW": 284,
+        "overflowX": false
+      },
+      {
+        "w": 316,
+        "left": 37,
+        "right": 353,
+        "scrollW": 314,
+        "clientW": 314,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "System",
+        "w": 152.5,
+        "h": 44,
+        "left": 41,
+        "right": 193.5,
+        "top": 146,
+        "scrollW": 151,
+        "clientW": 151,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Light",
+        "w": 152.5,
+        "h": 44,
+        "left": 196.5,
+        "right": 349,
+        "top": 146,
+        "scrollW": 151,
+        "clientW": 151,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Dark",
+        "w": 308,
+        "h": 44,
+        "left": 41,
+        "right": 349,
+        "top": 193,
+        "scrollW": 306,
+        "clientW": 306,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "English",
+        "w": 124.42,
+        "h": 44,
+        "left": 41,
+        "right": 165.42,
+        "top": 345,
+        "scrollW": 122,
+        "clientW": 122,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 150.95,
+        "h": 44,
+        "left": 168.42,
+        "right": 319.38,
+        "top": 345,
+        "scrollW": 149,
+        "clientW": 149,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Marketplace",
+        "w": 308,
+        "h": 44,
+        "left": 41,
+        "right": 349,
+        "top": 533,
+        "scrollW": 306,
+        "clientW": 306,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Auction",
+        "w": 308,
+        "h": 44,
+        "left": 41,
+        "right": 349,
+        "top": 580,
+        "scrollW": 306,
+        "clientW": 306,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Community",
+        "w": 308,
+        "h": 44,
+        "left": 41,
+        "right": 349,
+        "top": 627,
+        "scrollW": 306,
+        "clientW": 306,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Theme",
+        "Language",
+        "Default landing page"
+      ],
+      "labels": [
+        "System",
+        "Light",
+        "Dark",
+        "English",
+        "Afrikaans",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "radiosOutOfViewport": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-en-text200-390.png"
+  },
+  {
+    "label": "account-controls af pagezoom200 320px",
+    "viewport": {
+      "w": 160,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 128,
+        "left": 16,
+        "right": 144,
+        "scrollW": 126,
+        "clientW": 126,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 128,
+        "left": 16,
+        "right": 144,
+        "scrollW": 126,
+        "clientW": 126,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 128,
+        "left": 16,
+        "right": 144,
+        "scrollW": 126,
+        "clientW": 126,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 102,
+        "left": 29,
+        "right": 131,
+        "scrollW": 100,
+        "clientW": 100,
+        "overflowX": false
+      },
+      {
+        "w": 102,
+        "left": 29,
+        "right": 131,
+        "scrollW": 100,
+        "clientW": 100,
+        "overflowX": false
+      },
+      {
+        "w": 102,
+        "left": 29,
+        "right": 131,
+        "scrollW": 101,
+        "clientW": 100,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 135.59,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 182.59,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 229.59,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 363.19,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 410.19,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 627.38,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 94,
+        "h": 44,
+        "left": 33,
+        "right": 127,
+        "top": 674.38,
+        "scrollW": 92,
+        "clientW": 92,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 98.13,
+        "h": 44,
+        "left": 33,
+        "right": 131.13,
+        "top": 721.38,
+        "scrollW": 96,
+        "clientW": 96,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "radiosOutOfViewport": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-pagezoom200-320.png"
+  },
+  {
+    "label": "account-controls af text200 320px",
+    "viewport": {
+      "w": 320,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 288,
+        "left": 16,
+        "right": 304,
+        "scrollW": 286,
+        "clientW": 286,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 246,
+        "left": 37,
+        "right": 283,
+        "scrollW": 244,
+        "clientW": 244,
+        "overflowX": false
+      },
+      {
+        "w": 246,
+        "left": 37,
+        "right": 283,
+        "scrollW": 244,
+        "clientW": 244,
+        "overflowX": false
+      },
+      {
+        "w": 246,
+        "left": 37,
+        "right": 283,
+        "scrollW": 244,
+        "clientW": 244,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 117.5,
+        "h": 44,
+        "left": 41,
+        "right": 158.5,
+        "top": 146,
+        "scrollW": 116,
+        "clientW": 116,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 117.5,
+        "h": 44,
+        "left": 161.5,
+        "right": 279,
+        "top": 146,
+        "scrollW": 116,
+        "clientW": 116,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 193,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 345,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 392,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 596,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 643,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 238,
+        "h": 44,
+        "left": 41,
+        "right": 279,
+        "top": 690,
+        "scrollW": 236,
+        "clientW": 236,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "radiosOutOfViewport": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-text200-320.png"
+  },
+  {
+    "label": "account-controls af pagezoom200 390px",
+    "viewport": {
+      "w": 195,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 163,
+        "left": 16,
+        "right": 179,
+        "scrollW": 161,
+        "clientW": 161,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 163,
+        "left": 16,
+        "right": 179,
+        "scrollW": 161,
+        "clientW": 161,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 163,
+        "left": 16,
+        "right": 179,
+        "scrollW": 161,
+        "clientW": 161,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 137,
+        "left": 29,
+        "right": 166,
+        "scrollW": 135,
+        "clientW": 135,
+        "overflowX": false
+      },
+      {
+        "w": 137,
+        "left": 29,
+        "right": 166,
+        "scrollW": 135,
+        "clientW": 135,
+        "overflowX": false
+      },
+      {
+        "w": 137,
+        "left": 29,
+        "right": 166,
+        "scrollW": 135,
+        "clientW": 135,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 135.59,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 182.59,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 229.59,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 363.19,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 410.19,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 595.78,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 642.78,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 129,
+        "h": 44,
+        "left": 33,
+        "right": 162,
+        "top": 689.78,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "radiosOutOfViewport": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-pagezoom200-390.png"
+  },
+  {
+    "label": "account-controls af text200 390px",
+    "viewport": {
+      "w": 390,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "cards": [
+      {
+        "title": "Tema",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      },
+      {
+        "title": "Taal",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      },
+      {
+        "title": "Versteklandingsbladsy",
+        "w": 358,
+        "left": 16,
+        "right": 374,
+        "scrollW": 356,
+        "clientW": 356,
+        "overflowX": false
+      }
+    ],
+    "headings": [
+      "Tema",
+      "Taal",
+      "Versteklandingsbladsy"
+    ],
+    "segments": [
+      {
+        "w": 316,
+        "left": 37,
+        "right": 353,
+        "scrollW": 314,
+        "clientW": 314,
+        "overflowX": false
+      },
+      {
+        "w": 277.39,
+        "left": 37,
+        "right": 314.39,
+        "scrollW": 275,
+        "clientW": 275,
+        "overflowX": false
+      },
+      {
+        "w": 316,
+        "left": 37,
+        "right": 353,
+        "scrollW": 314,
+        "clientW": 314,
+        "overflowX": false
+      }
+    ],
+    "radios": [
+      {
+        "text": "Stelsel",
+        "w": 152.5,
+        "h": 44,
+        "left": 41,
+        "right": 193.5,
+        "top": 146,
+        "scrollW": 151,
+        "clientW": 151,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Lig",
+        "w": 152.5,
+        "h": 44,
+        "left": 196.5,
+        "right": 349,
+        "top": 146,
+        "scrollW": 151,
+        "clientW": 151,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Donker",
+        "w": 308,
+        "h": 44,
+        "left": 41,
+        "right": 349,
+        "top": 193,
+        "scrollW": 306,
+        "clientW": 306,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Engels",
+        "w": 115.44,
+        "h": 44,
+        "left": 41,
+        "right": 156.44,
+        "top": 345,
+        "scrollW": 113,
+        "clientW": 113,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Afrikaans",
+        "w": 150.95,
+        "h": 44,
+        "left": 159.44,
+        "right": 310.39,
+        "top": 345,
+        "scrollW": 149,
+        "clientW": 149,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Markplek",
+        "w": 152.5,
+        "h": 44,
+        "left": 41,
+        "right": 193.5,
+        "top": 533,
+        "scrollW": 151,
+        "clientW": 151,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Veiling",
+        "w": 152.5,
+        "h": 44,
+        "left": 196.5,
+        "right": 349,
+        "top": 533,
+        "scrollW": 151,
+        "clientW": 151,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 308,
+        "h": 44,
+        "left": 41,
+        "right": 349,
+        "top": 580,
+        "scrollW": 306,
+        "clientW": 306,
+        "scrollH": 42,
+        "clientH": 42,
+        "clipped": false,
+        "whiteSpace": "normal"
+      }
+    ],
+    "overlaps": [],
+    "documentOverflowX": false,
+    "allInViewport": true,
+    "expected": {
+      "headings": [
+        "Tema",
+        "Taal",
+        "Versteklandingsbladsy"
+      ],
+      "labels": [
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Engels",
+        "Afrikaans",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "headingsOk": true,
+    "labelsOk": true,
+    "allTouch": true,
+    "radiosClipped": [],
+    "radiosOutOfViewport": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\account-controls-af-text200-390.png"
+  }
+]

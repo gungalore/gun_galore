@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useTranslations } from 'next-intl';
 import { advanceCapture, type CardSide } from '@/lib/scan/two-side-capture';
 import type { DocumentScannerProps } from '../scan/document-scanner';
 
@@ -72,15 +73,15 @@ export interface LicenceCardCaptureProps {
   onClose: () => void;
 }
 
-/** What each pass says on screen. */
-const COPY: Record<CardSide, { title: string; lead: string }> = {
+/** Message keys for what each pass says on screen. */
+const COPY_KEYS: Record<CardSide, { title: string; lead: string }> = {
   front: {
-    title: 'Photograph the FRONT of your licence',
-    lead: 'Two pictures in all — this side first, then the back. The side with your photograph, the make and the serial numbers. Fit the card inside the green corners, then take the picture.',
+    title: 'LicenceCardCapture_frontTitle',
+    lead: 'LicenceCardCapture_frontLead',
   },
   back: {
-    title: 'Now the BACK',
-    lead: 'The second and last picture. The side with the barcode and your signature — same again, fit it inside the green corners.',
+    title: 'LicenceCardCapture_backTitle',
+    lead: 'LicenceCardCapture_backLead',
   },
 };
 
@@ -89,6 +90,7 @@ export default function LicenceCardCapture({
   onDone,
   onClose,
 }: LicenceCardCaptureProps) {
+  const t = useTranslations('OfflineUi');
   const [side, setSide] = useState<CardSide>('front');
   const [front, setFront] = useState<File | null>(null);
 
@@ -213,13 +215,13 @@ export default function LicenceCardCapture({
       skipChoose
       // Operator: "keep it static green."
       staticAim
-      title={COPY[side].title}
+      title={t(COPY_KEYS[side].title)}
       // ⚠️ THE LEAD IS NOW THE SCANNER'S SUBTITLE, IN ITS HEADER. It used to
       // be a fixed overlay pinned to the bottom of the screen, which landed
       // straight on the shutter row and the Cancel/Reset/Apply row — reported
       // from a real phone. In the header it is in normal flow, above the
       // camera, and cannot collide with a control.
-      subtitle={COPY[side].lead}
+      subtitle={t(COPY_KEYS[side].lead)}
       onDone={handleDone}
       onClose={handleClose}
     />

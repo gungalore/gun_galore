@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 /**
  * Legal conditions for regulated categories, shown before the ad step. The
  * messages come from the category config (operator-owned). No statute
@@ -8,6 +10,7 @@ export function LegalFlagsCard({
 }: {
   flags: Array<{ flag: string; message: string }>;
 }) {
+  const t = useTranslations('ValuationUi');
   if (!flags.length) return null;
   return (
     <div
@@ -15,7 +18,7 @@ export function LegalFlagsCard({
       style={{ background: 'var(--red-wash)', border: '0.5px solid var(--red-line)' }}
     >
       <p className="text-sm font-semibold mb-2" style={{ color: 'var(--red)' }}>
-        Before you list this item
+        {t('beforeYouList')}
       </p>
       <ul className="flex flex-col gap-2" style={{ margin: 0, paddingLeft: 18 }}>
         {flags.map((f) => (

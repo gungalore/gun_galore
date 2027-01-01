@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Logo } from '@/components/brand/Logo';
+import { BRAND_NAME } from '@/lib/brand';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -17,6 +19,7 @@ const field: React.CSSProperties = {
 };
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations('Auth');
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -47,7 +50,7 @@ export default function ForgotPasswordPage() {
   return (
     <main className="fg-auth">
       <div className="fg-auth-shell">
-        <Link href="/" aria-label="ALL Outdoor" className="fg-auth-brand">
+        <Link href="/" aria-label={BRAND_NAME} className="fg-auth-brand">
           <Logo height={44} priority />
         </Link>
 
@@ -55,23 +58,22 @@ export default function ForgotPasswordPage() {
           {sent ? (
             <div className="fg-auth-center">
               <h1 className="fg-page-title fg-page-title--compact">
-                Check your email.
+                {t('checkEmail')}
               </h1>
               <p className="fg-auth-lead">
-                If that address has an account, a reset link is on its way. It
-                works once and expires in an hour.
+                {t('resetInstruction')}
               </p>
               <Link href="/sign-in" className="fg-auth-link">
-                Back to sign in
+                {t('backToSignIn')}
               </Link>
             </div>
           ) : (
             <form onSubmit={submit} className="fg-auth-form">
               <h1 className="fg-page-title fg-page-title--compact">
-                Reset your password
+                {t('resetYourPassword')}
               </h1>
               <label>
-                Email address
+                {t('emailAddress')}
                 <input
                   type="email"
                   autoComplete="email"
@@ -86,14 +88,14 @@ export default function ForgotPasswordPage() {
                 disabled={busy}
                 className="fg-button w-full"
               >
-                {busy ? 'Sending…' : 'Send reset link'}
+                {busy ? t('sending') : t('sendResetLink')}
               </button>
               <Link
                 href="/sign-in"
                 className="fg-auth-link"
                 style={{ alignSelf: 'center' }}
               >
-                Back to sign in
+                {t('backToSignIn')}
               </Link>
             </form>
           )}

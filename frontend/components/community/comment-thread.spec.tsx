@@ -5,6 +5,24 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { FeedComment } from '../../lib/community-api';
 
+vi.mock('next-intl', async () => {
+  const en = (await import('@/messages/en.json')).default as unknown as Record<
+    string,
+    Record<string, string>
+  >;
+  return {
+    useTranslations:
+      (namespace: string) =>
+      (key: string, values?: Record<string, unknown>): string => {
+        let message = en[namespace]?.[key] ?? key;
+        for (const [name, value] of Object.entries(values ?? {})) {
+          message = message.split(`{${name}}`).join(String(value));
+        }
+        return message;
+      },
+  };
+});
+
 // Signed-in by default: the composer/reaction tests below are the member path.
 // The guest cases flip `auth.userId` and expect a sign-in prompt instead.
 const auth = vi.hoisted(() => ({ userId: 'member-1' as string | null }));

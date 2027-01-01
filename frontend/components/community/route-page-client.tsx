@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth, useUser } from '../../lib/auth';
 import {
   CommunityApiError,
@@ -15,7 +16,6 @@ import {
   type FeedRoutePoint,
 } from '../../lib/community-api';
 import {
-  NOT_IN_GPX,
   densifyRoute,
   flattenRoute,
   formatAscent,
@@ -42,9 +42,9 @@ import { RouteFallback } from './route-fallback';
  * fetched only in the browser, and the viewer renders it only when a MapTiler
  * key exists — with no key the fallback sketch is all that is ever requested.
  */
-const RouteMap = dynamic(() => import('./route-map'), {
-  ssr: false,
-  loading: () => (
+function RouteMapLoading() {
+  const t = useTranslations('CommunityRoutes');
+  return (
     <div
       className="rounded-[8px] px-4 py-10 text-center text-[13px]"
       style={{
@@ -53,9 +53,14 @@ const RouteMap = dynamic(() => import('./route-map'), {
         color: 'var(--text-tertiary)',
       }}
     >
-      Loading map…
+      {t('loadingMap')}
     </div>
-  ),
+  );
+}
+
+const RouteMap = dynamic(() => import('./route-map'), {
+  ssr: false,
+  loading: () => <RouteMapLoading />,
 });
 
 export interface RoutePageClientProps {
@@ -71,6 +76,7 @@ export interface RoutePageClientProps {
  * toggle is member-only. Every call sends no token when there is no session.
  */
 export function RoutePageClient({ postId }: RoutePageClientProps) {
+  const t = useTranslations('CommunityRoutes');
   const { getToken, userId } = useAuth();
   const { isLoaded, isSignedIn } = useUser();
 
@@ -238,7 +244,7 @@ export function RoutePageClient({ postId }: RoutePageClientProps) {
       // download in some browsers before it reads the blob.
       window.setTimeout(() => URL.revokeObjectURL(url), 0);
     } catch {
-      setActionError('Could not download the GPX. Please try again.');
+      setActionError(t('downloadError'));
     } finally {
       setDownloading(false);
     }
@@ -252,12 +258,12 @@ export function RoutePageClient({ postId }: RoutePageClientProps) {
     setActionError(null);
     try {
       const token = await getToken();
-      if (!token) throw new Error('No session token');
+      if (!token) throw new Error(t('noSessionToken'));
       const result = await setRouteGpxShared(token, postId, next);
       setGpxShared(result.gpxShared);
     } catch {
       setGpxShared(previous);
-      setActionError('Could not update the download setting. Please try again.');
+      setActionError(t('updateShareError'));
     } finally {
       setSavingShare(false);
     }
@@ -266,14 +272,14 @@ export function RoutePageClient({ postId }: RoutePageClientProps) {
   if (!isLoaded || loading) {
     return (
       <p className="text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
-        Loading route…
+        {t('loadingRoute')}
       </p>
     );
   }
   if (postMissing) {
     return (
       <p className="text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
-        This post is not available.
+        {t('postUnavailable')}
       </p>
     );
   }
@@ -281,7 +287,7 @@ export function RoutePageClient({ postId }: RoutePageClientProps) {
     return (
       <div className="text-center">
         <p className="text-[14px]" style={{ color: 'var(--text-secondary)' }}>
-          Could not load this route. Please try again.
+          {t('loadError')}
         </p>
         <button
           type="button"
@@ -289,7 +295,7 @@ export function RoutePageClient({ postId }: RoutePageClientProps) {
           className="gg-press mt-3 rounded-[6px] px-4 py-2 text-[13px] font-medium"
           style={{ background: 'var(--bg-card)', border: '1px solid var(--border-visible)', color: 'var(--text-primary)' }}
         >
-          Retry
+          {t('retry')}
         </button>
       </div>
     );
@@ -298,14 +304,14 @@ export function RoutePageClient({ postId }: RoutePageClientProps) {
     return (
       <div className="text-center">
         <p className="text-[14px]" style={{ color: 'var(--text-secondary)' }}>
-          This post does not have a GPX route.
+          {t('noRoute')}
         </p>
         <Link
           href={`/community/p/${postId}`}
           className="gg-press mt-3 inline-block text-[13px]"
           style={{ color: 'var(--red)' }}
         >
-          ← Back to the post
+          {t('backToPost')}
         </Link>
       </div>
     );
@@ -314,23 +320,23 @@ export function RoutePageClient({ postId }: RoutePageClientProps) {
 
   const ascentM = terrainStats?.ascentM ?? route.ascentM;
   const descentM = terrainStats?.descentM ?? route.descentM;
-  const title = post.title?.trim() || 'GPX route';
+  const title = post.title?.trim() || t('gpxRoute');
   const stats: Array<{ label: string; value: string }> = [
-    { label: 'Distance', value: formatDistance(route.distanceM) },
+    { label: t('distance'), value: formatDistance(route.distanceM) },
     {
-      label: terrainStats ? 'Ascent · terrain' : 'Ascent',
+      label: terrainStats ? t('ascentTerrain') : t('ascent'),
       value: formatAscent(ascentM),
     },
     {
-      label: terrainStats ? 'Descent · terrain' : 'Descent',
+      label: terrainStats ? t('descentTerrain') : t('descent'),
       value: formatDescent(descentM),
     },
   ];
   if (route.durationSeconds !== null) {
-    stats.push({ label: 'Duration', value: formatDuration(route.durationSeconds) });
+    stats.push({ label: t('duration'), value: formatDuration(route.durationSeconds) });
   }
   if (averageSpeedKph !== null) {
-    stats.push({ label: 'Avg speed', value: formatSpeed(averageSpeedKph) });
+    stats.push({ label: t('avgSpeed'), value: formatSpeed(averageSpeedKph) });
   }
 
   const cardStyle = {
@@ -347,7 +353,7 @@ export function RoutePageClient({ postId }: RoutePageClientProps) {
             className="text-[11px] font-medium uppercase tracking-[0.04em]"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            GPX route
+            {t('gpxRoute')}
           </p>
           <h1
             className="mt-1 text-xl sm:text-2xl font-medium"
@@ -391,11 +397,11 @@ export function RoutePageClient({ postId }: RoutePageClientProps) {
               className="gg-press rounded-[6px] px-4 py-2 text-[13px] font-medium disabled:opacity-60"
               style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
             >
-              {downloading ? 'Preparing…' : 'Download .gpx'}
+              {downloading ? t('preparing') : t('downloadGpx')}
             </button>
           ) : (
             <p className="text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-              The author has not enabled GPX download.
+              {t('downloadDisabled')}
             </p>
           )}
 
@@ -411,7 +417,7 @@ export function RoutePageClient({ postId }: RoutePageClientProps) {
                 onChange={(event) => void handleShareToggle(event.target.checked)}
                 style={{ accentColor: 'var(--red)' }}
               />
-              Allow other members to download this GPX
+              {t('allowDownload')}
             </label>
           )}
         </div>
@@ -449,43 +455,45 @@ export function RoutePageClient({ postId }: RoutePageClientProps) {
       />
 
       <p className="text-center text-[12px]" style={{ color: 'var(--text-tertiary)' }}>
-        Tap the map or drag the chart to inspect a point.
+        {t('tapOrDragHint')}
       </p>
 
       {selectedPoint && (
         <section
           className="px-4 py-3"
           style={cardStyle}
-          aria-label="Selected point"
+          aria-label={t('selectedPoint')}
         >
           <h2
             className="text-[11px] font-medium uppercase tracking-[0.04em]"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Selected point · At {formatDistance(selectedPoint.distM)}
+            {t('selectedPointAt', {
+              distance: formatDistance(selectedPoint.distM),
+            })}
           </h2>
           <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
             {[
               {
-                label: 'Elevation',
+                label: t('elevation'),
                 value:
                   selectedPoint.ele !== null
                     ? formatElevation(selectedPoint.ele)
-                    : NOT_IN_GPX,
+                    : t('notInThisGpx'),
               },
               {
-                label: 'Speed',
+                label: t('speed'),
                 value:
                   selectedPoint.speedKph !== null
                     ? formatSpeed(selectedPoint.speedKph)
-                    : NOT_IN_GPX,
+                    : t('notInThisGpx'),
               },
               {
-                label: 'Gradient',
+                label: t('gradient'),
                 value:
                   selectedPoint.gradientPct !== null
                     ? formatGradient(selectedPoint.gradientPct)
-                    : NOT_IN_GPX,
+                    : t('notInThisGpx'),
               },
             ].map((entry) => (
               <div key={entry.label}>

@@ -14,6 +14,7 @@
 // ────────────────────────────────────────────────────────────────────
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { LibraryItem, MotivationApiError } from '@/lib/motivations-api';
 import PlaceConfirm from './place-confirm';
 
@@ -40,6 +41,7 @@ export default function SuggestedDocuments({
   /** Re-run the automatic attach, this time with the place confirmed. */
   onConfirmPlace: () => void;
 }) {
+  const t = useTranslations('MotivationUi');
   const [busy, setBusy] = useState(false);
   /** Named failures, on the panel, instead of a swallowed rejection. */
   const [errs, setErrs] = useState<string[]>([]);
@@ -51,14 +53,16 @@ export default function SuggestedDocuments({
       {suggested.length > 0 && !dismissed && (
         <div className="mt-3 rounded border border-[var(--gold-line)] bg-[var(--gold-wash)] p-3">
           <p className="text-sm font-medium">
-            You already have {suggested.length === 1 ? 'one' : suggested.length}{' '}
-            of these
+            {t('suggestedTitle', { count: suggested.length })}
           </p>
           <ul className="mt-1 space-y-1 text-xs text-[var(--text-secondary)]">
             {suggested.map((sg) => (
               <li key={`${sg.source}:${sg.sourceId}`}>
                 <span>
-                  {sg.title} — added {sg.addedOn}
+                  {t('suggestedAddedOn', {
+                    title: sg.title,
+                    date: sg.addedOn,
+                  })}
                 </span>
                 {/* ⚠️ THE CAUTION WAS COMPUTED, SHIPPED, AND DROPPED ON THE
                     FLOOR. The whole point of `caution` is that a proof of
@@ -97,7 +101,7 @@ export default function SuggestedDocuments({
                 onChange={(e) => setPlace(e.target.checked)}
               />
               <span>
-                These are the safe at the address on this application.
+                {t('suggestedSafeAtAddress')}
               </span>
             </label>
           )}
@@ -132,7 +136,7 @@ export default function SuggestedDocuments({
                       `${sg.title}: ${
                         ex instanceof MotivationApiError
                           ? ex.message
-                          : 'could not be attached'
+                          : t('suggestedCouldNotAttach')
                       }`,
                     );
                   }
@@ -143,15 +147,15 @@ export default function SuggestedDocuments({
               }}
             >
               {busy
-                ? 'Attaching…'
-                : `Attach ${suggested.length === 1 ? 'it' : 'them'}`}
+                ? t('suggestedAttaching')
+                : t('suggestedAttach', { count: suggested.length })}
             </button>
             <button
               type="button"
               className="min-h-[44px] rounded border border-[var(--border)] px-4 py-2 text-sm"
               onClick={onDismiss}
             >
-              Not now
+              {t('suggestedNotNow')}
             </button>
           </div>
           {errs.length > 0 && (

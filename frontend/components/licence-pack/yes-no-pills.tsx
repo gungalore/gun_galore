@@ -24,7 +24,10 @@
 // --border keyline and --text-tertiary ink.
 // ────────────────────────────────────────────────────────────────────
 
+import { useTranslations } from 'next-intl';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import type { MotivationField } from '@/lib/motivations-api';
+import { licenceFieldHelp, licenceFieldLabel } from '@/lib/licence-copy';
 
 export default function YesNoPills({
   field,
@@ -38,6 +41,13 @@ export default function YesNoPills({
   missing: boolean;
   onChange: (v: string) => void;
 }) {
+  const t = useTrackerT();
+  const tCopy = useTranslations('LicenceCopy');
+  const optionLabel = (option: string) => {
+    if (option === 'Yes') return t('yesNoPillsYes');
+    if (option === 'No') return t('yesNoPillsNo');
+    return option;
+  };
   // ⚠️ THE REGISTRY'S OWN ORDER, AND IT IS DELIBERATE. YES_NO is ['No','Yes']
   // because a wizard should not present "Yes" as the first, easiest tap on a
   // question about a conviction.
@@ -54,11 +64,11 @@ export default function YesNoPills({
     <div className="flex w-full flex-wrap items-center gap-3.5 py-2.5">
       <div className="min-w-0 flex-1">
         <p className="text-[13.5px] leading-snug text-[var(--text-primary)]">
-          {field.label}
+          {licenceFieldLabel(field.key, field.label, tCopy)}
         </p>
         {field.help && (
           <p className="mt-0.5 text-[12px] leading-snug text-[var(--text-tertiary)]">
-            {field.help}
+            {licenceFieldHelp(field.key, field.help, tCopy) ?? field.help}
           </p>
         )}
       </div>
@@ -96,7 +106,7 @@ export default function YesNoPills({
                     }
               }
             >
-              {opt}
+              {optionLabel(opt)}
             </button>
           );
         })}

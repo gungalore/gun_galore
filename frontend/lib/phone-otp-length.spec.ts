@@ -34,6 +34,9 @@ const SERVICE = readFileSync(
   new URL('../../backend/src/users/users.service.ts', import.meta.url),
   'utf8',
 );
+const MESSAGES = JSON.parse(
+  readFileSync(new URL('../messages/en.json', import.meta.url), 'utf8'),
+) as { ProfileEdit: Record<string, string> };
 
 /** The length the server actually mints and sends by SMS. */
 function backendPhoneCodeLength(): number {
@@ -56,14 +59,14 @@ function backendPhoneCodeLength(): number {
  * would pass on those while the phone block stayed at 4.
  */
 function phoneBlock(): string {
-  const at = PAGE.indexOf('digit code we sent to');
+  const at = PAGE.indexOf("t('otpSentTo')");
   expect(
     at,
     'the phone-verification copy moved. Re-anchor this spec rather than removing it.',
   ).toBeGreaterThan(-1);
   const start = PAGE.lastIndexOf('<p', at);
-  const end = PAGE.indexOf('Wrong number?', at);
-  expect(end, 'the phone block no longer ends at the "Wrong number?" button').toBeGreaterThan(at);
+  const end = PAGE.indexOf("t('wrongNumber')", at);
+  expect(end, 'the phone block no longer ends at the wrongNumber button').toBeGreaterThan(at);
   return PAGE.slice(start, end);
 }
 
@@ -100,7 +103,11 @@ describe('the phone OTP screen agrees with the code the server sends', () => {
   const block = phoneBlock();
 
   it('tells the member the right number of digits', () => {
-    expect(block, `the copy must say ${n}-digit`).toContain(`${n}-digit code we sent to`);
+    expect(block, 'the phone block must use the localized otpSentTo copy').toContain("t('otpSentTo')");
+    expect(
+      MESSAGES.ProfileEdit.otpSentTo,
+      `the copy must say ${n}-digit`,
+    ).toContain(`${n}-digit code we sent to`);
   });
 
   it('lets all of the digits be typed', () => {

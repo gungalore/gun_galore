@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAuth, useUser } from '../lib/auth';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -43,6 +44,7 @@ interface Params {
 }
 
 export function SaveSearchButton({ params }: { params: Params }) {
+  const t = useTranslations('SaveSearch');
   const { isSignedIn } = useUser();
   const { getToken } = useAuth();
   const router = useRouter();
@@ -85,13 +87,13 @@ export function SaveSearchButton({ params }: { params: Params }) {
         const data = (await r.json().catch(() => null)) as {
           message?: string;
         } | null;
-        setMessage(data?.message || 'Could not save this search.');
+        setMessage(data?.message || t('saveError'));
         setState('error');
         return;
       }
       setState('saved');
     } catch {
-      setMessage('Could not save this search.');
+      setMessage(t('saveError'));
       setState('error');
     }
   }
@@ -104,13 +106,13 @@ export function SaveSearchButton({ params }: { params: Params }) {
       >
         <span aria-hidden>🔔</span>
         <span>
-          Saved — we&rsquo;ll alert you when a match lists.{' '}
+          {t('savedMessage')}{' '}
           <Link
             href="/saved-searches"
             className="underline"
             style={{ color: 'var(--text-primary)' }}
           >
-            Manage alerts
+            {t('manageAlerts')}
           </Link>
         </span>
       </div>
@@ -129,7 +131,7 @@ export function SaveSearchButton({ params }: { params: Params }) {
           color: 'var(--text-primary)',
         }}
       >
-        Sign in to get alerts for this search →
+        {t('signInPrompt')}
       </button>
     );
   }
@@ -148,10 +150,10 @@ export function SaveSearchButton({ params }: { params: Params }) {
           opacity: state === 'saving' ? 0.6 : 1,
           fontWeight: 500,
         }}
-        aria-label="Save this search and get alerts for new matches"
+        aria-label={t('buttonAria')}
       >
         <span aria-hidden>🔔</span>
-        {state === 'saving' ? 'Saving…' : 'Alert me on new matches'}
+        {state === 'saving' ? t('saving') : t('alertMe')}
       </button>
       {state === 'error' && (
         <span className="text-[12px]" style={{ color: 'var(--red)' }}>

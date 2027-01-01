@@ -3,6 +3,19 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { SwUpdateBanner } from './sw-update-banner';
 
+vi.mock('next-intl', () => ({
+  useTranslations: () => {
+    const messages: Record<string, string> = {
+      swUpdateTitle: 'Update available',
+      swUpdateBody:
+        'A new version of ALL Outdoor is ready. Refresh now to load the latest version — this only takes a moment.',
+      swUpdateRefreshing: 'Refreshing…',
+      swUpdateRefreshNow: 'Refresh now',
+    };
+    return (key: string) => messages[key] ?? key;
+  },
+}));
+
 // The gate is driven by the service-worker registration, which jsdom does not
 // implement. Stand in a waiting worker + an existing controller: that is the
 // exact "this page is stale" state the modal must block on.

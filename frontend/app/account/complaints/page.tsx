@@ -1,11 +1,10 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { serverAuth as auth } from '../../../lib/auth-server';
-import {
-  complaintCategoryLabel,
-  complaintHistoryLine,
-  complaintStatusTone,
-} from '@/lib/complaint-status';
+import { BRAND_NAME } from '@/lib/brand';
+import { complaintStatusTone } from '@/lib/complaint-status';
 
 const API_URL =
   process.env.INTERNAL_API_URL ??
@@ -31,11 +30,13 @@ const API_URL =
  * visitor to sign-in with a return path). The page still checks for the session
  * itself because it renders from an API call that needs a Bearer token.
  */
-export const metadata = {
-  title: 'My complaints — ALL Outdoor',
-  description:
-    'The complaints and dispute cases you have lodged, their status and outcome, and the reference number for each.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('SmallSurfaces');
+  return {
+    title: t('complaintsMetaTitle', { brand: BRAND_NAME }),
+    description: t('complaintsMetaDescription'),
+  };
+}
 
 interface MyComplaint {
   id: string;
@@ -54,11 +55,11 @@ interface MyComplaint {
   } | null;
 }
 
-/** "12 Nov 2026" in SA time — the server's locale, not the device's. */
-function formatDay(value: string): string {
+/** "12 Nov 2026" in the active locale and SA time — the server's locale, not the device's. */
+function formatDay(value: string, localeTag: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('en-ZA', {
+  return date.toLocaleDateString(localeTag, {
     timeZone: 'Africa/Johannesburg',
     day: 'numeric',
     month: 'short',
@@ -67,6 +68,7 @@ function formatDay(value: string): string {
 }
 
 export default async function MyComplaintsPage() {
+  const t = await getTranslations('SmallSurfaces');
   const { userId, getToken } = await auth();
   if (!userId) redirect('/sign-in?redirect_url=/account/complaints');
 
@@ -87,7 +89,7 @@ export default async function MyComplaintsPage() {
           className="fg-page-title fg-page-title--compact"
           style={{ color: 'var(--text-primary)' }}
         >
-          My complaints
+          {t('complaintsHeading')}
         </h1>
         <Link
           href="/complaints/new"
@@ -99,16 +101,14 @@ export default async function MyComplaintsPage() {
             textDecoration: 'none',
           }}
         >
-          Lodge a complaint
+          {t('complaintsLodgeLink')}
         </Link>
       </div>
       <p className="fg-m-sub text-sm mb-6" style={{ color: 'var(--text-tertiary)', lineHeight: 1.55 }}>
-        Every complaint gets a case reference (CO…). We aim to acknowledge
-        within 2 business days and resolve within 14 —{' '}
+        {t('complaintsIntro')}{' '}
         <Link href="/complaints" style={{ color: 'var(--red)' }}>
-          how we handle complaints
-        </Link>
-        .
+          {t('complaintsHowWeHandleLink')}
+        </Link>.
       </p>
 
       {failed ? (
@@ -117,11 +117,10 @@ export default async function MyComplaintsPage() {
           style={{ background: 'var(--red-wash)', border: '0.5px solid var(--red)' }}
         >
           <p className="fg-m-card-title" style={{ color: 'var(--red)', fontWeight: 600, marginBottom: 4 }}>
-            Could not load your complaints
+            {t('complaintsLoadErrorTitle')}
           </p>
           <p style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-            This is usually temporary. Reload the page; if it keeps failing,
-            email support with the date and time you tried.
+            {t('complaintsLoadErrorBody')}
           </p>
         </div>
       ) : complaints.length === 0 ? (
@@ -136,11 +135,10 @@ export default async function MyComplaintsPage() {
             className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
-            No complaints lodged
+            {t('complaintsEmptyTitle')}
           </p>
           <p className="fg-m-state-body text-sm" style={{ color: 'var(--text-tertiary)' }}>
-            If something goes wrong with an order, use the complaint form —
-            you&apos;ll get a case reference you can track here.
+            {t('complaintsEmptyBody')}
           </p>
         </div>
       ) : (
@@ -154,10 +152,45 @@ export default async function MyComplaintsPage() {
   );
 }
 
-function ComplaintCard({ complaint }: { complaint: MyComplaint }) {
+async function ComplaintCard({ complaint }: { complaint: MyComplaint }) {
+  const t = await getTranslations('SmallSurfaces');
+  const locale = await getLocale();
+  const localeTag = locale === 'af' ? 'af-ZA' : 'en-ZA';
   const tone = complaintStatusTone(complaint.status);
   const photoCount = complaint.photos?.length ?? 0;
   const order = complaint.transaction?.listing;
+  const categoryKeys: Record<string, string> = {
+    NOT_ARRIVED: 'complaintsCategoryNotArrived',
+    ITEM_NOT_AS_DESCRIBED: 'complaintsCategoryNotAsDescribed',
+    DAMAGED: 'complaintsCategoryDamaged',
+    DELIVERY: 'complaintsCategoryDelivery',
+    PAYOUT: 'complaintsCategoryPayout',
+    ACCOUNT: 'complaintsCategoryAccount',
+    LISTING: 'complaintsCategoryListing',
+    LOCATION_OR_ACCESS: 'complaintsCategoryLocation',
+    OTHER: 'complaintsCategoryOther',
+  };
+  const statusKeys: Record<string, string> = {
+    OPEN: 'complaintsStatusOpen',
+    UNDER_REVIEW: 'complaintsStatusUnderReview',
+    AWAITING_USER: 'complaintsStatusAwaitingUser',
+    RESOLVED: 'complaintsStatusResolved',
+    CLOSED: 'complaintsStatusClosed',
+  };
+  const categoryKey = (complaint.category ?? '').trim().toUpperCase();
+  const statusKey = (complaint.status ?? '').trim().toUpperCase();
+  const categoryLabel = t(
+    categoryKeys[categoryKey] ?? 'complaintsCategoryFallback',
+  );
+  const statusLabel = t(statusKeys[statusKey] ?? 'complaintsStatusUnknown');
+  const loggedLabel = t('complaintsHistoryLogged', {
+    date: formatDay(complaint.createdAt, localeTag),
+  });
+  const resolvedLabel = complaint.resolvedAt
+    ? t('complaintsHistoryResolved', {
+        date: formatDay(complaint.resolvedAt, localeTag),
+      })
+    : null;
 
   return (
     <li
@@ -176,7 +209,7 @@ function ComplaintCard({ complaint }: { complaint: MyComplaint }) {
             {complaint.subject}
           </p>
           <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
-            {complaint.referenceNumber} · {complaintCategoryLabel(complaint.category)}
+            {complaint.referenceNumber} · {categoryLabel}
           </p>
         </div>
         <span
@@ -189,20 +222,18 @@ function ComplaintCard({ complaint }: { complaint: MyComplaint }) {
             letterSpacing: '0.06em',
           }}
         >
-          {tone.label}
+          {statusLabel}
         </span>
       </div>
 
       <p className="text-xs mt-3" style={{ color: 'var(--text-secondary)' }}>
-        {complaintHistoryLine(
-          { createdAt: complaint.createdAt, resolvedAt: complaint.resolvedAt },
-          formatDay,
-        )}
+        {loggedLabel}
+        {resolvedLabel ? ` · ${resolvedLabel}` : ''}
       </p>
 
       {order ? (
         <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
-          Order:{' '}
+          {t('complaintsOrderLabel')}{' '}
           <Link
             href={`/transactions/${complaint.transaction?.id}`}
             style={{ color: 'var(--red)' }}
@@ -215,7 +246,7 @@ function ComplaintCard({ complaint }: { complaint: MyComplaint }) {
 
       {complaint.drovePayoutHold ? (
         <p className="text-xs mt-1" style={{ color: 'var(--warning)' }}>
-          The seller&apos;s payout for this order is held while the case is open.
+          {t('complaintsPayoutHold')}
         </p>
       ) : null}
 
@@ -228,7 +259,7 @@ function ComplaintCard({ complaint }: { complaint: MyComplaint }) {
             className="fg-m-label text-xs uppercase mb-1"
             style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}
           >
-            Outcome
+            {t('complaintsOutcome')}
           </p>
           <p style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>
             {complaint.outcome}
@@ -238,7 +269,7 @@ function ComplaintCard({ complaint }: { complaint: MyComplaint }) {
 
       {photoCount > 0 ? (
         <p className="text-xs mt-2" style={{ color: 'var(--text-tertiary)' }}>
-          {photoCount} piece{photoCount === 1 ? '' : 's'} of evidence attached
+          {t('complaintsEvidenceCount', { count: photoCount })}
         </p>
       ) : null}
     </li>

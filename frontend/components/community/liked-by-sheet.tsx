@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 import {
   type FeedLiker,
@@ -28,6 +29,7 @@ export function LikedBySheet({
   kind?: ReactionKind;
   onClose: () => void;
 }) {
+  const t = useTranslations('CommunityThread');
   const { getToken } = useAuth();
   const [likers, setLikers] = useState<FeedLiker[]>([]);
   const [nextBefore, setNextBefore] = useState<string | null>(null);
@@ -95,9 +97,9 @@ export function LikedBySheet({
     }
   }
 
-  const title = kind === 'dislike' ? 'Disliked by' : 'Liked by';
+  const title = kind === 'dislike' ? t('dislikedBy') : t('likedBy');
   const empty =
-    kind === 'dislike' ? 'No dislikes yet.' : 'No likes yet.';
+    kind === 'dislike' ? t('noDislikesYet') : t('noLikesYet');
 
   return (
     <div
@@ -131,7 +133,7 @@ export function LikedBySheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('close')}
             className="gg-press px-2 py-1 rounded text-[15px]"
             style={{ color: 'var(--text-tertiary)' }}
           >
@@ -145,14 +147,14 @@ export function LikedBySheet({
               className="px-3 py-6 text-center text-[13px]"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              Loading…
+              {t('loading')}
             </p>
           ) : failed ? (
             <p
               className="px-3 py-6 text-center text-[13px]"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              Could not load reactions.
+              {t('couldNotLoadReactions')}
             </p>
           ) : likers.length === 0 ? (
             <p
@@ -204,7 +206,7 @@ export function LikedBySheet({
                         color: 'var(--text-secondary)',
                       }}
                     >
-                      Expert
+                      {t('expert')}
                     </span>
                   )}
                 </Link>
@@ -217,7 +219,7 @@ export function LikedBySheet({
                   className="gg-press w-full py-2 text-[13px]"
                   style={{ color: 'var(--red)' }}
                 >
-                  {loadingMore ? 'Loading…' : 'Load more'}
+                  {loadingMore ? t('loading') : t('loadMore')}
                 </button>
               )}
             </>

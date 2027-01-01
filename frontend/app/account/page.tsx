@@ -1,18 +1,17 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { AccountSignOut } from '@/components/account-sign-out';
 import { PushToggleRow } from '@/components/push-opt-in-banner';
-import { ThemeChoice } from '@/components/theme-choice';
-import { StartPageChoice } from '@/components/start-page-choice';
+import { AccountPreferences } from '@/components/account-preferences';
+import { AccountNotificationsCard } from '@/components/account-notifications-card';
+import { AccountGroups } from '@/components/account-groups';
 import { AccountInstallCard } from '@/components/install-discovery';
 import Image from 'next/image';
 import { serverAuth as auth } from '../../lib/auth-server';
 import { Me, SellerTier } from '@/lib/types';
 import { ACCOUNT_GROUPS } from '@/lib/account-menu-data';
-import {
-  notificationActionLabel,
-  type NotificationItem,
-} from '@/lib/notifications';
+import type { NotificationItem } from '@/lib/notifications';
 
 /** Shape of GET /users/me/account-summary. Mirrors the service's return type. */
 type AccountSummary = {
@@ -42,28 +41,48 @@ type AccountSummary = {
  * Returns null rather than "0" for an empty state: a member with no drafts does
  * not need to be told so on a menu row.
  */
-function statFor(href: string, s: AccountSummary | null): string | null {
+type StatTranslate = (
+  key:
+    | 'statActive'
+    | 'statDraft'
+    | 'statOpen'
+    | 'statOnTheWay'
+    | 'statNeedAnswer',
+  values?: Record<string, string | number>,
+) => string;
+
+function statFor(
+  href: string,
+  s: AccountSummary | null,
+  t: StatTranslate,
+): string | null {
   if (!s) return null;
   const parts: string[] = [];
   switch (href) {
     case '/my/listings': {
-      if (s.listings.active) parts.push(`${s.listings.active} active`);
-      if (s.listings.draft) parts.push(`${s.listings.draft} draft`);
+      if (s.listings.active) {
+        parts.push(t('statActive', { count: s.listings.active }));
+      }
+      if (s.listings.draft) {
+        parts.push(t('statDraft', { count: s.listings.draft }));
+      }
       break;
     }
     case '/offers/received':
       if (s.pendingOffersAsSeller) {
         parts.push(
-          `${s.pendingOffersAsSeller} need${s.pendingOffersAsSeller === 1 ? 's' : ''} your answer`,
+          t('statNeedAnswer', { count: s.pendingOffersAsSeller }),
         );
       }
       break;
     case '/my/bids':
-      if (s.pendingBidsAsBuyer) parts.push(`${s.pendingBidsAsBuyer} open`);
+      if (s.pendingBidsAsBuyer) {
+        parts.push(t('statOpen', { count: s.pendingBidsAsBuyer }));
+      }
       break;
     case '/shipping':
       if (s.parcelsInTransit) {
-        parts.push(`${s.parcelsInTransit} on the way`);
+        parts.push(t('statOnTheWay', { count: s.parcelsInTransit }));
       }
       break;
     default:
@@ -72,7 +91,6 @@ function statFor(href: string, s: AccountSummary | null): string | null {
   return parts.length ? parts.join(' · ') : null;
 }
 import { PageReveal } from '@/components/page-reveal';
-import { AccountWishlistCount } from './wishlist-count';
 import { SaleDeadlines } from '@/components/sale-deadlines';
 import { fetchSaleDeadlines } from '@/lib/sale-deadlines-server';
 
@@ -119,19 +137,25 @@ const SALE_ACTION_TYPES = new Set([
   'dispatch_nudge',
 ]);
 
-const TIER_LABEL: Record<SellerTier, string> = {
-  NEW: 'New seller',
-  ESTABLISHED: 'Established',
-  TRUSTED: 'Trusted',
-  TOP_SELLER: 'Top Seller',
-  DEALER: 'Dealer',
+const TIER_KEYS: Record<
+  SellerTier,
+  'tierNew' | 'tierEstablished' | 'tierTrusted' | 'tierTopSeller' | 'tierDealer'
+> = {
+  NEW: 'tierNew',
+  ESTABLISHED: 'tierEstablished',
+  TRUSTED: 'tierTrusted',
+  TOP_SELLER: 'tierTopSeller',
+  DEALER: 'tierDealer',
 };
 
-const KYC_TONE: Record<string, { label: string; colour: string }> = {
-  NONE: { label: 'ID not verified', colour: 'var(--text-tertiary)' },
-  PENDING: { label: 'ID check pending', colour: 'var(--warning)' },
-  VERIFIED: { label: 'ID verified', colour: 'var(--success)' },
-  REJECTED: { label: 'ID check failed', colour: 'var(--red)' },
+const KYC_TONE: Record<
+  string,
+  { labelKey: 'kycNone' | 'kycPending' | 'kycVerified' | 'kycFailed'; colour: string }
+> = {
+  NONE: { labelKey: 'kycNone', colour: 'var(--text-tertiary)' },
+  PENDING: { labelKey: 'kycPending', colour: 'var(--warning)' },
+  VERIFIED: { labelKey: 'kycVerified', colour: 'var(--success)' },
+  REJECTED: { labelKey: 'kycFailed', colour: 'var(--red)' },
 };
 
 // Every count this page can show today comes from unresolved-notification
@@ -147,190 +171,6 @@ const KYC_TONE: Record<string, { label: string; colour: string }> = {
 // AccountWishlistCount in ./wishlist-count.tsx — because a saved-items
 // count genuinely isn't urgent. Nothing here fabricates a number: this only
 // ever renders counts the page already fetched.
-function UrgentPill({ n }: { n: number }) {
-  return (
-    <span
-      style={{
-        fontSize: 11,
-        fontWeight: 700,
-        color: '#fff',
-        background: 'var(--action-primary-bg)',
-        borderRadius: 999,
-        padding: '1px 8px',
-        minWidth: 20,
-        textAlign: 'center',
-      }}
-    >
-      {n}
-    </span>
-  );
-}
-
-// Trailing row chevron, shared by every destination row in the grouped card
-// list below.
-function RowChevron() {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="var(--text-tertiary)"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      style={{ flexShrink: 0 }}
-    >
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
-}
-
-function ActionRequiredCard({
-  items,
-  total,
-}: {
-  items: NotificationItem[];
-  total: number;
-}) {
-  if (items.length === 0) {
-    return (
-      <div
-        className="fg-m-card rounded-[10px] px-4 py-3 mb-6 flex items-center gap-3"
-        style={{
-          background: 'var(--bg-card)',
-          border: '0.5px solid var(--border)',
-        }}
-      >
-        <span
-          aria-hidden
-          style={{
-            width: 26,
-            height: 26,
-            borderRadius: '50%',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'rgba(34, 160, 90, 0.12)',
-            color: 'var(--success)',
-            flexShrink: 0,
-          }}
-        >
-          ✓
-        </span>
-        <p className="text-sm" style={{ margin: 0, color: 'var(--text-secondary)' }}>
-          All clear — nothing needs your attention.
-        </p>
-        <Link
-          href="/notifications"
-          className="fg-m-link text-xs ml-auto"
-          style={{ color: 'var(--text-tertiary)', textDecoration: 'none' }}
-        >
-          View notifications →
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <section
-      aria-labelledby="action-required-title"
-      className="fg-m-card rounded-[10px] overflow-hidden mb-6"
-      style={{
-        background: 'var(--bg-card)',
-        border: '0.5px solid var(--red)',
-      }}
-    >
-      <div
-        className="flex items-center gap-3 px-4 py-3"
-        style={{
-          background: 'color-mix(in srgb, var(--action-primary-bg) 6%, var(--bg-card))',
-          borderBottom: '0.5px solid var(--border)',
-        }}
-      >
-        <span
-          aria-hidden
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: 999,
-            background: 'var(--action-primary-bg)',
-            flexShrink: 0,
-          }}
-        />
-        <h2
-          id="action-required-title"
-          className="fg-m-card-title text-sm"
-          style={{ margin: 0, fontWeight: 600, color: 'var(--text-primary)' }}
-        >
-          Action required
-        </h2>
-        <span
-          className="text-xs"
-          style={{ color: 'var(--text-tertiary)' }}
-        >
-          {items.length === 1 ? '1 item' : `${items.length} items`}
-        </span>
-        <Link
-          href="/notifications"
-          className="fg-m-link text-xs ml-auto"
-          style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}
-        >
-          View all{total > items.length ? ` (${total})` : ''} →
-        </Link>
-      </div>
-
-      <div>
-        {items.map((item) => (
-          <Link
-            key={item.id}
-            href={item.url ?? '/notifications'}
-            className="fg-m-rowlink flex items-center gap-3"
-            style={{
-              padding: '11px 16px',
-              textDecoration: 'none',
-              borderTop: '0.5px solid var(--border)',
-            }}
-          >
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span
-                className="block text-sm"
-                style={{ color: 'var(--text-primary)', fontWeight: 500 }}
-              >
-                {item.title}
-              </span>
-              <span
-                className="block text-xs"
-                style={{
-                  color: 'var(--text-tertiary)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  marginTop: 2,
-                }}
-              >
-                {item.body}
-              </span>
-            </span>
-            <span
-              className="text-xs"
-              style={{
-                color: 'var(--red)',
-                fontWeight: 600,
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-              }}
-            >
-              {notificationActionLabel(item.type)} →
-            </span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 // Parse a fetch Response safely. Critically guards the `.json()` call: an
 // endpoint can legitimately answer 200 with an EMPTY body (e.g.
 // /subscriptions/me for a brand-new user with no subscription), and a raw
@@ -350,6 +190,7 @@ export default async function AccountPage() {
   const { userId, getToken } = await auth();
   if (!userId) redirect('/sign-in?redirect_url=/account');
   const token = await getToken();
+  const t = await getTranslations('Account');
   const headers = { Authorization: `Bearer ${token}` };
 
   const [
@@ -404,7 +245,7 @@ export default async function AccountPage() {
     : []
   )
     .filter((n) => !n.dismissible || SALE_ACTION_TYPES.has(n.type))
-    .slice(0, 6);
+    .slice(0, 3);
 
   // A 200 with an empty/unparseable body is just as unusable as a non-OK
   // one — /users/me always returns a record for a synced user.
@@ -419,8 +260,18 @@ export default async function AccountPage() {
     ...moduleCounts,
     '/notifications': unread,
   };
+  // Passive state totals ("2 active · 1 draft") are translated here on the
+  // server and passed to the client AccountGroups as plain strings; the group
+  // component only groups/collapses rows and never needs the translator.
+  const statsByHref: Record<string, string | null> = Object.fromEntries(
+    ACCOUNT_GROUPS.flatMap((group) =>
+      group.items.map(
+        (item) => [item.href, statFor(item.href, summary, t)] as const,
+      ),
+    ),
+  );
 
-  const username = me?.username ?? 'Your account';
+  const username = me?.username ?? t('defaultUsername');
   const kyc = KYC_TONE[me?.kycStatus ?? 'NONE'] ?? KYC_TONE.NONE;
 
   return (
@@ -458,7 +309,7 @@ export default async function AccountPage() {
                 masthead was removed) — it is the identity line, so it stays
                 small. The eyebrow carries the editorial voice instead. */}
             <p className="fg-eyebrow" style={{ marginBottom: 4 }}>
-              Account
+              {t('eyebrow')}
             </p>
             <h1 className="text-lg" style={{ color: 'var(--text-primary)', fontWeight: 500, margin: 0 }}>
               {username}
@@ -476,12 +327,12 @@ export default async function AccountPage() {
                     border: `0.5px solid ${kyc.colour}`,
                   }}
                 >
-                  {kyc.label}
+                  {t(kyc.labelKey)}
                 </span>
               )}
               {me && (
                 <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                  {TIER_LABEL[me.sellerTier]}
+                  {t(TIER_KEYS[me.sellerTier])}
                 </span>
               )}
             </div>
@@ -493,8 +344,7 @@ export default async function AccountPage() {
                 className="text-xs"
                 style={{ color: 'var(--text-tertiary)', margin: '8px 0 0' }}
               >
-                Couldn&apos;t load your account status — refresh to try again.
-                Everything else on this page still works.
+                {t('accountStatusError')}
               </p>
             )}
           </div>
@@ -513,7 +363,7 @@ export default async function AccountPage() {
                 textDecoration: 'none',
               }}
             >
-              View profile
+              {t('viewProfile')}
             </Link>
             <Link
               href="/profile/edit"
@@ -525,16 +375,10 @@ export default async function AccountPage() {
                 textDecoration: 'none',
               }}
             >
-              Edit profile
+              {t('editProfile')}
             </Link>
           </div>
 
-          {/* ⚠️ THE ONLY DESKTOP SIGN-OUT NOW. It used to live solely
-              inside the nav's avatar dropdown; the avatar became a link to
-              this page on 2026-08-27, so without this there is no way out
-              on desktop at all. The design's Account board puts Log out
-              here, at the top right of the identity card. */}
-          <AccountSignOut />
         </div>
 
         {/* Active sale countdowns — the shared time-critical board sits above
@@ -542,26 +386,16 @@ export default async function AccountPage() {
         <SaleDeadlines id="sale-deadlines" initialData={saleDeadlines} />
 
         {/* The action queue, immediately under the sale-deadlines board. */}
-        <ActionRequiredCard items={actionItems} total={unread} />
+        <AccountNotificationsCard items={actionItems} total={unread} />
 
-        {/* Theme — the phone/PWA's ONLY theme control. The nav's icon
-            toggle is desktop-only because the mobile header is full (see
-            components/theme-choice.tsx); this row is what the PWA Account tab
-            gets instead. Sits directly under the identity card so it reads as
-            a personal setting rather than another destination. */}
-        <ThemeChoice />
+        {/* Theme, Language and Default landing page are one compact
+            Preferences section, not three separate cards. */}
+        <AccountPreferences />
 
-        {/* Default landing page — which surface "/" opens on. It sits HERE,
-            under Theme, because both are the same kind of setting (operator,
-            2026-12-02: "move the default selecting page to the theme
-            selection, so there will have the theme and the default landing
-            page"). See components/start-page-choice.tsx. */}
-        <StartPageChoice />
-
-        {/* Install discovery (Phase 3) — a compact row beside the other app
-            preferences. Client-side: it hides itself when installed/standalone
-            and uses the same useInstallPrompt + install-help plumbing as the
-            footer CTA. */}
+        {/* Install discovery (Phase 3) — a compact row directly under the
+            Preferences block, not a standalone card of its own. Client-side:
+            it hides itself when installed/standalone and uses the same
+            useInstallPrompt + install-help plumbing as the footer CTA. */}
         <AccountInstallCard />
 
         {/* Grouped account cards — every ACCOUNT_GROUPS destination, one
@@ -570,7 +404,11 @@ export default async function AccountPage() {
             flanking-card treatment here; as of 2026-09-13 they were promoted
             to their own Armory tile on the landing page, so this hub no
             longer singles them out — they render as ordinary rows below like
-            everything else. */}
+            everything else.
+
+            Progressive disclosure (AccountGroups): Inbox stays open; the
+            other seven group headings stay tappable and carry their urgent
+            counts / stat totals, expanding to reveal the same rows. */}
         <PageReveal>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div
@@ -580,67 +418,10 @@ export default async function AccountPage() {
                 gap: 16,
               }}
             >
-              {ACCOUNT_GROUPS.map((group) => (
-                <div
-                  key={group.title}
-                  className="fg-m-card gg-tile rounded-[10px] overflow-hidden"
-                  style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
-                >
-                  <p
-                    className="fg-m-card-title text-xs uppercase"
-                    style={{
-                      color: 'var(--text-tertiary)',
-                      letterSpacing: '0.06em',
-                      fontWeight: 600,
-                      padding: '14px 16px 6px',
-                      margin: 0,
-                    }}
-                  >
-                    {group.title}
-                  </p>
-                  {group.items.map((item) => {
-                    const count = countByHref[item.href];
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className="fg-m-rowlink flex items-center gap-3"
-                        style={{
-                          padding: '11px 16px',
-                          fontSize: 14,
-                          textDecoration: 'none',
-                          color: 'var(--text-secondary)',
-                        }}
-                      >
-                        <span style={{ display: 'inline-flex', color: 'var(--text-tertiary)', flexShrink: 0 }}>
-                          <item.Icon />
-                        </span>
-                        <span style={{ flex: 1, minWidth: 0 }}>{item.label}</span>
-                        {/* The board's passive state total. NOT the same
-                            thing as `count` below, which is an unresolved-
-                            notification tally — see statFor(). */}
-                        {(() => {
-                          const stat = statFor(item.href, summary);
-                          return stat ? (
-                            <span
-                              className="text-xs"
-                              style={{ color: 'var(--text-tertiary)', flexShrink: 0 }}
-                            >
-                              {stat}
-                            </span>
-                          ) : null;
-                        })()}
-                        {item.href === '/wishlist' ? (
-                          <AccountWishlistCount />
-                        ) : count && count > 0 ? (
-                          <UrgentPill n={count} />
-                        ) : null}
-                        <RowChevron />
-                      </Link>
-                    );
-                  })}
-                </div>
-              ))}
+              <AccountGroups
+                countByHref={countByHref}
+                statsByHref={statsByHref}
+              />
 
               {/* Help now lives in ACCOUNT_GROUPS (shared with the dropdown /
                   drawer / More sheet), so it renders with the groups above. */}
@@ -683,7 +464,7 @@ export default async function AccountPage() {
                     margin: 0,
                   }}
                 >
-                  Notifications
+                  {t('notifications')}
                 </p>
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                   <PushToggleRow />
@@ -692,6 +473,13 @@ export default async function AccountPage() {
             </div>
           </div>
         </PageReveal>
+
+        {/* Sign out lives at the foot of the hub now (it used to sit top-right
+            in the identity header). Full-width row, ≥44px hit target; the
+            component keeps the same signOut → '/'-redirect behaviour. */}
+        <div className="mt-4">
+          <AccountSignOut />
+        </div>
       </main>
     </>
   );

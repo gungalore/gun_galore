@@ -32,6 +32,29 @@ export interface ArchivedListing {
 
 const REMOVED_STATUSES = new Set(['CANCELLED', 'EXPIRED']);
 
+/**
+ * Translator supplied by an archive surface. Keys are relative to the shared
+ * `HelperLabels` namespace; omitting it keeps the original English output so
+ * the pure helpers and existing callers/tests are unchanged.
+ */
+export type ArchiveTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+/** Message keys for the archive status pill (`HelperLabels`). */
+export const ARCHIVE_STATUS_LABEL_KEYS: Record<string, string> = {
+  CANCELLED: 'archiveStatusRemoved',
+  EXPIRED: 'archiveStatusExpired',
+  ARCHIVED: 'archiveStatusArchived',
+};
+
+/** Message keys for the archive reason copy (`HelperLabels`). */
+export const ARCHIVE_REASON_KEYS = {
+  CANCELLED: 'archiveReasonCancelled',
+  EXPIRED: 'archiveReasonExpired',
+} as const;
+
 /** True when this row belongs in the archive rather than the working list. */
 export function isArchivedListing(listing: {
   status?: string | null;
@@ -40,14 +63,17 @@ export function isArchivedListing(listing: {
 }
 
 /** The human label for the archive pill. */
-export function archiveStatusLabel(status: string | null | undefined): string {
+export function archiveStatusLabel(
+  status: string | null | undefined,
+  t?: ArchiveTranslator,
+): string {
   switch ((status ?? '').toUpperCase()) {
     case 'CANCELLED':
-      return 'Removed';
+      return t ? t(ARCHIVE_STATUS_LABEL_KEYS.CANCELLED) : 'Removed';
     case 'EXPIRED':
-      return 'Expired';
+      return t ? t(ARCHIVE_STATUS_LABEL_KEYS.EXPIRED) : 'Expired';
     default:
-      return 'Archived';
+      return t ? t(ARCHIVE_STATUS_LABEL_KEYS.ARCHIVED) : 'Archived';
   }
 }
 
@@ -56,13 +82,20 @@ export function archiveStatusLabel(status: string | null | undefined): string {
  * seller was emailed; seller cancellations and stale expiries do not carry a
  * free-text reason, so they get plain copy instead.
  */
-export function archiveReason(listing: ArchivedListing): string {
+export function archiveReason(
+  listing: ArchivedListing,
+  t?: ArchiveTranslator,
+): string {
   const reason = listing.adminOverrideReason?.trim();
   if (reason) return reason;
   if ((listing.status ?? '').toUpperCase() === 'CANCELLED') {
-    return 'You cancelled this listing.';
+    return t
+      ? t(ARCHIVE_REASON_KEYS.CANCELLED)
+      : 'You cancelled this listing.';
   }
-  return 'This listing expired after 90 days without selling.';
+  return t
+    ? t(ARCHIVE_REASON_KEYS.EXPIRED)
+    : 'This listing expired after 90 days without selling.';
 }
 
 /**

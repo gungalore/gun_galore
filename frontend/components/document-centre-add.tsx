@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useDocCentreT } from './document-centre/use-doc-centre-t';
 import ScanButton from '@/components/scan/scan-button';
 import DocumentEnhancer from '@/components/scan-upload/document-enhancer';
 import { CredentialKind } from '@/lib/licence-centre-api';
@@ -61,6 +62,7 @@ export default function DocumentCentreAdd({
   onFiles: (files: File[], kind: CredentialKind | '') => void | Promise<void>;
   onHandoffArrived: () => void;
 }) {
+  const t = useDocCentreT();
   /** True while the scanner or its hand-off is open over these buttons. */
   const [scanning, setScanning] = useState(false);
   /*
@@ -116,7 +118,7 @@ export default function DocumentCentreAdd({
           <path d="M12 16V4M7.5 8.5 12 4l4.5 4.5" />
           <path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16" />
         </svg>
-        Upload
+        {t('add_upload')}
       </button>
 
       <button
@@ -140,7 +142,7 @@ export default function DocumentCentreAdd({
           <rect x="6" y="2" width="12" height="20" rx="2.5" />
           <path d="M11 18.5h2" />
         </svg>
-        Scan with phone
+        {t('add_scanWithPhone')}
       </button>
 
       {/* ⚠️ WITHOUT onClosed THE SCANNER OUTLIVES THIS STATE. Nothing else
@@ -151,21 +153,21 @@ export default function DocumentCentreAdd({
         <ScanButton
           autoStart
           onClosed={() => setScanning(false)}
-          title="Photograph the document"
+          title={t('add_photographDocument')}
           handoff={{ dest: 'licence-centre' }}
           onHandoffArrived={onHandoffArrived}
           onFiles={(files) => handOff(files)}
           disabled={busy}
-          label="Take a photo"
+          label={t('add_takePhoto')}
           fallback={
             <DocumentEnhancer
               accept={ACCEPT}
               multiple
               disabled={busy}
               onFiles={(files) => handOff(files)}
-              title="Photograph the document"
+              title={t('add_photographDocument')}
             >
-              Choose files instead
+              {t('add_chooseFiles')}
             </DocumentEnhancer>
           }
         />

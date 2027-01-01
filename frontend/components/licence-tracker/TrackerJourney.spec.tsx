@@ -1,12 +1,97 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import TrackerJourney from './TrackerJourney';
 import {
   SAPS_STAGES,
   type TrackerEventView,
   type TrackerView,
 } from '@/lib/licence-tracker-api';
+
+vi.mock('next-intl', () => {
+  const messages: Record<string, string> = {
+    trackerApiStatusUnread: 'No status read yet',
+    trackerApiStatusApproved: 'Approved',
+    trackerApiStatusInPreparation: 'In preparation',
+    trackerApiStatusSentToCfr: 'Sent to CFR',
+    trackerApiStatusRefused: 'Refused',
+    trackerBadgeNoRecords: 'SAPS has no record yet',
+    trackerBadgeError: 'We could not read it',
+    trackerBadgeAsking: 'Asking SAPS…',
+    trackerApiStagePaymentReceivedLabel: 'Payment received',
+    trackerApiStagePaymentReceivedBlurb:
+      'SAPS has recorded the application fee against your reference.',
+    trackerApiStageSentToCfrLabel: 'Sent to CFR',
+    trackerApiStageSentToCfrBlurb:
+      'Your DFO has forwarded the application to the Central Firearm Registry.',
+    trackerApiStageReceivedAtCfrLabel: 'Received at CFR',
+    trackerApiStageReceivedAtCfrBlurb:
+      'The Central Firearm Registry has the application on its books.',
+    trackerApiStageInPreparationLabel: 'In preparation',
+    trackerApiStageInPreparationBlurb:
+      'The file is being prepared for a decision officer to consider.',
+    trackerApiStageInCirculationLabel: 'In circulation',
+    trackerApiStageInCirculationBlurb:
+      'The file is moving between the offices that have to sign it off.',
+    trackerApiStageForConsiderationLabel: 'For consideration',
+    trackerApiStageForConsiderationBlurb:
+      'A decision officer is considering the application.',
+    trackerApiStageApprovedLabel: 'Approved',
+    trackerApiStageApprovedBlurb:
+      'The application was granted. The card still has to be printed and sent to your DFO.',
+    trackerApiStageCardPrintedLabel: 'Card printed',
+    trackerApiStageCardPrintedBlurb:
+      'The card has been produced and is on its way to your DFO.',
+    trackerApiStageCardReadyLabel: 'Card ready for collection',
+    trackerApiStageCardReadyBlurb:
+      'Your DFO has the card. Take your ID and your reference when you collect it.',
+    trackerApiTerminalRefusedLabel: 'Refused',
+    trackerApiTerminalRefusedBlurb:
+      'SAPS refused the application. The enquiry does not print a reason — your DFO can tell you what the letter says and how to appeal.',
+    trackerApiTerminalCancelledLabel: 'Cancelled',
+    trackerApiTerminalCancelledBlurb:
+      'SAPS cancelled the application. Your DFO is the only place that can say why.',
+    trackerJourneyAddDate:
+      'Add the date you lodged it and we will show how long it has been.',
+    trackerJourneyDaysOn: 'since you lodged it on {date}.',
+    trackerJourneyUsualPath: 'The usual path',
+    trackerJourneyUnplaced: 'SAPS is showing a status that is not on this path:',
+    trackerJourneyUnplacedRest:
+      '. That is not a warning — it is a status we do not have a place for, so we have not guessed at one.',
+    trackerJourneyYouAreHere: 'you are here',
+    trackerJourneySeenBefore: 'seen before',
+    trackerJourneyFootnote:
+      'This is the order these usually follow. SAPS can skip a stage, repeat one, or answer with one we have not seen — and we are not SAPS, so this is not a decision about your application.',
+    trackerJourneyInSapsWords: 'In SAPS’s own words',
+    trackerJourneyNextStep: 'Next step:',
+    trackerJourneyWhereItStands: 'Where it stands',
+    trackerTimelineSourceSaps: 'SAPS enquiry',
+    trackerTimelineSourceMember: 'You noted',
+    trackerTimelineSourceYou: 'You',
+    trackerTimelineElapsedLodged: '{span} after you lodged it',
+    trackerTimelineElapsedSeen: '{span} after the previous one we saw',
+    trackerTimelineElapsedSaps:
+      '{span} after the previous status SAPS printed',
+    trackerTimelineNext: 'Next:',
+    trackerTimelineStatusDate: 'Status date {date}',
+    trackerTimelineHeading: 'History',
+    trackerTimelineNotRead:
+      'We have not read SAPS for this application yet. When you press Check now, whatever it answers is recorded here.',
+    trackerTimelineLodged: 'You lodged this application.',
+    trackerTimelineFootnote:
+      'The SAPS enquiry answers with the current status only, so we cannot show you anything from before the first time you checked here.',
+  };
+  const t = (key: string, values?: Record<string, string | number>) => {
+    if (key === 'trackerApiDays') {
+      const n = Number(values?.days ?? 0);
+      return `${n} ${n === 1 ? 'day' : 'days'}`;
+    }
+    return (messages[key] ?? key).replace(/\{(\w+)\}/g, (_, name) =>
+      String(values?.[name] ?? ''),
+    );
+  };
+  return { useTranslations: () => t };
+});
 
 // ────────────────────────────────────────────────────────────────────
 // THE THREE THINGS THIS SCREEN MAY NOT GET WRONG.

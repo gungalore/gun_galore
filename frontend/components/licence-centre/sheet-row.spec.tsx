@@ -13,6 +13,8 @@ import {
   suggested,
 } from './__fixtures__/sheet.fixture';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // ────────────────────────────────────────────────────────────────────
 // THE ONE ROW COMPONENT, IN ITS FOUR STATES.
 //

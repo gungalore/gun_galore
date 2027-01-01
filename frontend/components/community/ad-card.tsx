@@ -1,7 +1,19 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 import { recordAdClick, type FeedAd } from '../../lib/community-api';
+
+// The seeded house ad and the labels the ads service defaults to are system
+// copy, not admin-entered campaign copy. Translate only those known values;
+// every other ad title, body, CTA and advertiser is shown as stored.
+const SEEDED_AD_TITLE = 'New and secondhand outdoor gear';
+const SEEDED_AD_BODY =
+  'Browse the latest listings across camping, fishing, overlanding and more.';
+const DEFAULT_CTA_KEYS: Record<string, string> = {
+  'Shop now': 'seedAdCta',
+  'View listing': 'viewListing',
+};
 
 /**
  * A featured ad in the feed. This is the ONLY promotional surface in the
@@ -9,8 +21,19 @@ import { recordAdClick, type FeedAd } from '../../lib/community-api';
  * Rendered with a clear "Sponsored" label so it is never mistaken for a post.
  */
 export function AdCard({ ad }: { ad: FeedAd }) {
+  const t = useTranslations('CommunityFeed');
   const { getToken } = useAuth();
   const external = /^https?:\/\//i.test(ad.ctaUrl);
+  const title =
+    !ad.listing && ad.title === SEEDED_AD_TITLE ? t('seedAdTitle') : ad.title;
+  const body = ad.body === SEEDED_AD_BODY ? t('seedAdBody') : ad.body;
+  const ctaLabel = ad.ctaLabel
+    ? (DEFAULT_CTA_KEYS[ad.ctaLabel]
+        ? t(DEFAULT_CTA_KEYS[ad.ctaLabel])
+        : ad.ctaLabel)
+    : ad.listing
+      ? t('viewListing')
+      : t('learnMore');
 
   async function onClick() {
     try {
@@ -41,7 +64,7 @@ export function AdCard({ ad }: { ad: FeedAd }) {
             className="text-[10px] font-medium px-1.5 py-0.5 rounded uppercase tracking-wide"
             style={{ background: 'var(--bg-inset)', color: 'var(--text-tertiary)' }}
           >
-            Sponsored
+            {t('sponsored')}
           </span>
           {ad.advertiser && (
             <span className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>
@@ -53,7 +76,7 @@ export function AdCard({ ad }: { ad: FeedAd }) {
           className="text-[16px] font-medium"
           style={{ color: 'var(--text-primary)' }}
         >
-          {ad.title}
+          {title}
         </h3>
         {ad.listing && typeof ad.listing.price === 'number' && (
           <div
@@ -63,12 +86,12 @@ export function AdCard({ ad }: { ad: FeedAd }) {
             R{(ad.listing.price / 100).toLocaleString('en-ZA')}
           </div>
         )}
-        {ad.body && (
+        {body && (
           <p
             className="text-[14px] leading-relaxed mt-1"
             style={{ color: 'var(--text-secondary)' }}
           >
-            {ad.body}
+            {body}
           </p>
         )}
         <a
@@ -80,7 +103,7 @@ export function AdCard({ ad }: { ad: FeedAd }) {
           className="gg-press inline-block mt-3 px-4 py-2 rounded-[6px] text-[13px] font-medium"
           style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
         >
-          {ad.ctaLabel ?? 'Learn more'}
+          {ctaLabel}
         </a>
       </div>
     </article>

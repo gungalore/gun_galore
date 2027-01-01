@@ -1,3 +1,6 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
 import { formatPrice } from '@/lib/utils';
 
 /**
@@ -25,12 +28,18 @@ export function OfferPriceLine({
   quantity?: number;
   className?: string;
 }) {
+  const t = useTranslations('ListingWidgets');
   const qty =
     Number.isFinite(quantity) && quantity >= 1 ? Math.floor(quantity) : 1;
   return (
     <span className={className}>
-      {formatPrice(unitAmount)} per item
-      {qty > 1 ? ` × ${qty} = ${formatPrice(unitAmount * qty)}` : null}
+      {t('offerPrice.perItem', { price: formatPrice(unitAmount) })}
+      {qty > 1
+        ? ` ${t('offerPrice.times', {
+            quantity: qty,
+            total: formatPrice(unitAmount * qty),
+          })}`
+        : null}
     </span>
   );
 }

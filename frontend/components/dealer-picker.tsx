@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { Province } from '@/lib/types';
 import { PROVINCE_LABELS } from '@/lib/utils';
 
@@ -20,6 +21,19 @@ export interface Dealer {
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+
+// Keep the enum values as the option values; the labels come from AddressUi.
+const PROVINCE_LABEL_KEYS: Record<Province, string> = {
+  EASTERN_CAPE: 'provinceEasternCape',
+  FREE_STATE: 'provinceFreeState',
+  GAUTENG: 'provinceGauteng',
+  KWAZULU_NATAL: 'provinceKwaZuluNatal',
+  LIMPOPO: 'provinceLimpopo',
+  MPUMALANGA: 'provinceMpumalanga',
+  NORTH_WEST: 'provinceNorthWest',
+  NORTHERN_CAPE: 'provinceNorthernCape',
+  WESTERN_CAPE: 'provinceWesternCape',
+};
 
 const containerStyle: React.CSSProperties = {
   border: '0.5px solid var(--border)',
@@ -45,6 +59,7 @@ export function DealerPicker({
   onSelect: (dealer: Dealer) => void;
   selectedId?: string;
 }) {
+  const t = useTranslations('AddressUi');
   const [dealers, setDealers] = useState<Dealer[]>([]);
   const [filterProvince, setFilterProvince] = useState<string>(province ?? '');
   const [loading, setLoading] = useState(false);
@@ -78,21 +93,21 @@ export function DealerPicker({
           outline: 'none',
         }}
       >
-        <option value="">All provinces</option>
-        {Object.entries(PROVINCE_LABELS).map(([k, v]) => (
-          <option key={k} value={k}>
-            {v}
+        <option value="">{t('dealerAllProvinces')}</option>
+        {(Object.keys(PROVINCE_LABELS) as Province[]).map((province) => (
+          <option key={province} value={province}>
+            {t(PROVINCE_LABEL_KEYS[province])}
           </option>
         ))}
       </select>
 
       {loading ? (
         <p className="text-sm py-4 text-center" style={{ color: 'var(--text-tertiary)' }}>
-          Loading dealers…
+          {t('dealerLoading')}
         </p>
       ) : dealers.length === 0 ? (
         <p className="text-sm py-4 text-center" style={{ color: 'var(--text-tertiary)' }}>
-          No dealers found.
+          {t('dealerEmpty')}
         </p>
       ) : (
         <div style={containerStyle}>
@@ -137,14 +152,16 @@ export function DealerPicker({
                       border: '0.5px solid var(--border)',
                     }}
                   >
-                    {PROVINCE_LABELS[dealer.province] ?? dealer.province}
+                    {PROVINCE_LABEL_KEYS[dealer.province]
+                      ? t(PROVINCE_LABEL_KEYS[dealer.province])
+                      : dealer.province}
                   </span>
                   {isSelected && (
                     <span
                       className="text-xs px-1.5 py-0.5 rounded-[3px]"
                       style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
                     >
-                      Selected
+                      {t('dealerSelected')}
                     </span>
                   )}
                 </div>

@@ -1,6 +1,8 @@
 'use client';
 
 import type { DocumentNeed, LibraryItem, UploadRow } from '@/lib/motivations-api';
+import { useTranslations } from 'next-intl';
+import { localizeDocumentNeed } from '@/lib/licence-copy';
 
 // ────────────────────────────────────────────────────────────────────
 // ONE LIST, ONE BUTTON.
@@ -46,11 +48,11 @@ export type Tier = 'required' | 'expected' | 'strengthens' | 'extra';
  * state, it varies by office, and getting it wrong sends someone to a police
  * station with the wrong pack.
  */
-const GROUPS: { tier: Tier; title: string }[] = [
-  { tier: 'required', title: 'Essential' },
-  { tier: 'expected', title: 'Strongly recommended' },
-  { tier: 'strengthens', title: 'Strengthens your application' },
-  { tier: 'extra', title: 'Anything else' },
+const GROUPS: { tier: Tier; titleKey: string }[] = [
+  { tier: 'required', titleKey: 'checklistGroupRequired' },
+  { tier: 'expected', titleKey: 'checklistGroupExpected' },
+  { tier: 'strengthens', titleKey: 'checklistGroupStrengthens' },
+  { tier: 'extra', titleKey: 'checklistGroupExtra' },
 ];
 
 export interface ChecklistRow extends DocumentNeed {
@@ -87,10 +89,11 @@ export default function DocumentChecklist({
   /** Read an attached document again after a failed read. */
   onReread: (id: string) => Promise<void>;
 }) {
+  const t = useTranslations('MotivationUi');
   return (
     <div
       role="radiogroup"
-      aria-label="Which document are you adding?"
+      aria-label={t('checklistAria')}
       className="space-y-4"
     >
       {/* ⚠️ ONE HEADING PER GROUP, INSTEAD OF A BADGE PER ROW. Five of seven
@@ -111,7 +114,7 @@ export default function DocumentChecklist({
                 fontWeight: 600,
               }}
             >
-              {g.title}
+              {t(g.titleKey)}
             </p>
             {/* ⚠️ SPACING, NOT A DIVIDER. This was `divide-y` in
                 --border-divider (#EDEAE1), which measures 1.20:1 on white —
@@ -160,6 +163,9 @@ function Row({
   /** Read an attached document again after a failed read. */
   onReread: (id: string) => Promise<void>;
 }) {
+  const t = useTranslations('MotivationUi');
+  const tCopy = useTranslations('LicenceCopy');
+  const copy = localizeDocumentNeed(row, tCopy);
   // ⚠️ AMBER IS NOT "BROKEN", IT IS "CHECK THIS". The document is attached and
   // will go in the pack either way; what we are saying is that nothing we
   // expected to find on it was there, which usually means the wrong line was
@@ -213,7 +219,7 @@ function Row({
           className="mt-1"
           checked={checked}
           onChange={onSelect}
-          aria-label={row.label}
+          aria-label={copy.label}
         />
         <span className="flex-1">
           <span className="flex flex-wrap items-center gap-2">
@@ -226,7 +232,7 @@ function Row({
                 color: state === 'done' ? 'var(--success)' : undefined,
               }}
             >
-              {row.label}
+              {copy.label}
             </span>
             {/* ⚠️ NO PER-ROW BADGES. "SAPS needs this" hung off five of seven
                 rows, which is a label that has stopped labelling anything —
@@ -246,9 +252,13 @@ function Row({
           {(row.minFiles ?? 1) > 1 && stillWanted > 0 && (
             <span className="mt-1 block text-xs text-[var(--text-secondary)]">
               {row.files.length === 0
-                ? `Add ${row.minFiles} here. `
-                : `${stillWanted} more to add — ${row.files.length} of ${row.minFiles} so far. `}
-              {row.minFilesNote}
+                ? t('checklistAddHere', { count: row.minFiles ?? 1 })
+                : t('checklistMoreToAdd', {
+                    stillWanted,
+                    have: row.files.length,
+                    total: row.minFiles ?? 1,
+                  })}{' '}
+              {copy.minFilesNote ?? row.minFilesNote}
             </span>
           )}
 
@@ -260,10 +270,7 @@ function Row({
             // proof of address sat amber telling its owner to re-photograph
             // it. Say what we know, offer the cheap thing first.
             <span className="mt-1 block text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Attached, but we could not read anything off it. That is often
-              just us — try again first. If it keeps failing, check you picked
-              the right line and that the photograph shows the whole page. It
-              stays in your pack either way.{' '}
+              {t('checklistSuspect')}{' '}
               <button
                 type="button"
                 className="underline"
@@ -274,7 +281,7 @@ function Row({
                   if (f) await onReread(f.id);
                 }}
               >
-                Try reading it again
+                {t('checklistTryReadingAgain')}
               </button>
             </span>
           )}
@@ -283,9 +290,9 @@ function Row({
               every line was a control per row that mostly said "not now" —
               and the reason is worth reading exactly once, about the document
               you are actually adding. */}
-          {checked && row.why && (
+          {checked && copy.why && (
             <span className="mt-1 block text-xs text-[var(--text-secondary)]">
-              {row.why}
+              {copy.why}
             </span>
           )}
 
@@ -311,7 +318,9 @@ function Row({
               {row.files.map((f) => (
                 <span key={f.id} className="inline-flex items-center gap-2">
                   <span className="text-[var(--text-secondary)]">
-                    {f.annexure ? `Annexure ${f.annexure}` : 'Attached'}
+                    {f.annexure
+                      ? t('checklistAnnexure', { annexure: f.annexure })
+                      : t('checklistAttached')}
                   </span>
                   {f.available && (
                     <button
@@ -322,7 +331,7 @@ function Row({
                         void onView(f.id);
                       }}
                     >
-                      View
+                      {t('checklistView')}
                     </button>
                   )}
                   <button
@@ -333,7 +342,7 @@ function Row({
                       void onRemove(f.id);
                     }}
                   >
-                    Remove
+                    {t('checklistRemove')}
                   </button>
                 </span>
               ))}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { FeedImage, FeedPost } from '../../lib/community-api';
 
 /**
@@ -26,6 +27,7 @@ export function PostCollage({
   hiddenForever?: boolean;
   onReveal?: () => void;
 }) {
+  const t = useTranslations('CommunityThread');
   const images = post.images;
   const count = images.length;
   if (count === 0 && !post.video) return null;
@@ -103,7 +105,10 @@ export function PostCollage({
                     <button
                       type="button"
                       onClick={() => onOpen(i)}
-                      aria-label={`Open photo ${i + 1} of ${count}`}
+                      aria-label={t('openPhotoOfCount', {
+                        index: i + 1,
+                        count,
+                      })}
                       className="absolute inset-0 flex items-center justify-center text-white text-[22px] font-semibold"
                       style={{ background: 'rgba(0,0,0,0.45)' }}
                     >
@@ -138,12 +143,12 @@ export function PostCollage({
                 </svg>
               </div>
               <span className="text-white text-base font-semibold">
-                Graphic content
+                {t('graphicContent')}
               </span>
               <span className="text-white/80 text-sm">
                 {post.graphicTier === 'EXTREME'
-                  ? 'This post shows a harvested animal.'
-                  : 'Tap to reveal'}
+                  ? t('harvestedAnimal')
+                  : t('tapToReveal')}
               </span>
               {!hiddenForever && (
                 <button
@@ -151,7 +156,9 @@ export function PostCollage({
                   onClick={onReveal}
                   className="bg-white text-[var(--stone-900)] px-4 py-2 rounded-full text-sm font-medium"
                 >
-                  {post.graphicTier === 'EXTREME' ? 'Show image' : 'Tap to reveal'}
+                  {post.graphicTier === 'EXTREME'
+                    ? t('showImage')
+                    : t('tapToReveal')}
                 </button>
               )}
             </div>
@@ -175,11 +182,12 @@ function Tile({
   fill?: boolean;
   contain?: boolean;
 }) {
+  const t = useTranslations('CommunityThread');
   return (
     <button
       type="button"
       onClick={() => onOpen(index)}
-      aria-label={`Open photo ${index + 1}`}
+      aria-label={t('openPhoto', { index: index + 1 })}
       style={{
         border: 0,
         padding: 0,

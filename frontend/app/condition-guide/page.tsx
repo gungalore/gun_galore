@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 
-export const metadata: Metadata = {
-  title: 'Condition guide',
-  description:
-    'What NEW, LIKE NEW, GOOD, FAIR and POOR mean on ALL Outdoor, and what to check before grading outdoor gear.',
-  alternates: { canonical: '/condition-guide' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('ConditionGuide');
+  return {
+    title: t('title'),
+    description: t('description'),
+    alternates: { canonical: '/condition-guide' },
+  };
+}
 
 // Condition was a bare 5-value enum with no definition anywhere on the site,
 // and the sell form defaulted to GOOD with zero guidance. On sight-unseen
@@ -22,79 +25,68 @@ export const metadata: Metadata = {
 // full. The category checklist for regulated items is procedure specific to
 // stock a signed-out reader cannot browse, so it lives in the Regulated Items
 // Annex (/members/regulated-items) instead.
-const GRADES: {
-  code: string;
-  label: string;
-  headline: string;
-  means: string[];
-  notThis: string;
-}[] = [
+const GRADES = [
   {
     code: 'NEW',
-    label: 'New',
-    headline: 'Unused, still sealed or with tags — exactly as it left the shop.',
-    means: [
-      'Never used, never mounted, never pitched',
-      'Original box, tags, caps, tools and paperwork still with it',
-      'No marks of any kind, including mounting-ring marks or storage marks',
+    labelKey: 'grades.new.label',
+    headlineKey: 'grades.new.headline',
+    meansKeys: [
+      'grades.new.means.neverUsed',
+      'grades.new.means.complete',
+      'grades.new.means.noMarks',
     ],
-    notThis:
-      '"New to me", or bought new and used twice — that is Like New at best.',
+    notThisKey: 'grades.new.notThis',
   },
   {
     code: 'LIKE_NEW',
-    label: 'Like New',
-    headline: 'Used, but you would struggle to tell from a metre away.',
-    means: [
-      'A handful of uses; everything works exactly as it should',
-      'No functional wear at all — glass clear, zips smooth, seams intact',
-      'At most faint handling marks you have to look for',
+    labelKey: 'grades.likeNew.label',
+    headlineKey: 'grades.likeNew.headline',
+    meansKeys: [
+      'grades.likeNew.means.fewUses',
+      'grades.likeNew.means.noWear',
+      'grades.likeNew.means.faintMarks',
     ],
-    notThis:
-      'Anything with a visible scratch, scuff or fade a buyer would notice in a photo.',
+    notThisKey: 'grades.likeNew.notThis',
   },
   {
     code: 'GOOD',
-    label: 'Good',
-    headline: 'Honestly used and fully working. The normal secondhand grade.',
-    means: [
-      'Visible cosmetic wear — scuffs, ring marks, faded fabric, minor dings',
-      'Everything still functions as designed with nothing bodged or missing',
-      'Ready to use as-is, no repairs needed before the buyer can rely on it',
+    labelKey: 'grades.good.label',
+    headlineKey: 'grades.good.headline',
+    meansKeys: [
+      'grades.good.means.wear',
+      'grades.good.means.works',
+      'grades.good.means.ready',
     ],
-    notThis:
-      'A working item with a known fault or a missing part. Say so and grade it Fair.',
+    notThisKey: 'grades.good.notThis',
   },
   {
     code: 'FAIR',
-    label: 'Fair',
-    headline: 'Works, but with a fault, a missing part or heavy wear.',
-    means: [
-      'Heavy cosmetic wear, or a defect you must describe in full',
-      'Missing accessories, caps, poles, cables, mounts or paperwork',
-      'Something the buyer will need to live with, repair or replace',
+    labelKey: 'grades.fair.label',
+    headlineKey: 'grades.fair.headline',
+    meansKeys: [
+      'grades.fair.means.heavyWear',
+      'grades.fair.means.missingParts',
+      'grades.fair.means.liveWith',
     ],
-    notThis:
-      'Hiding the fault in the photos and mentioning it nowhere. Name it in the description.',
+    notThisKey: 'grades.fair.notThis',
   },
   {
     code: 'POOR',
-    label: 'Poor',
-    headline: 'For parts, spares or a project. Do not expect it to work.',
-    means: [
-      'Broken, seized, water-damaged, or not functional as sold',
-      'Sold on the understanding that the buyer is taking it on as a project',
-      'Priced accordingly — the buyer is paying for parts, not performance',
+    labelKey: 'grades.poor.label',
+    headlineKey: 'grades.poor.headline',
+    meansKeys: [
+      'grades.poor.means.broken',
+      'grades.poor.means.project',
+      'grades.poor.means.priced',
     ],
-    notThis:
-      'A cheap way to offload something faulty as if it were a bargain. Be explicit.',
+    notThisKey: 'grades.poor.notThis',
   },
-];
+] as const;
 
 // Category-aware checklists. Grading a spotting scope and grading a camping
 // fridge need different questions; these are the ones that actually decide the
 // grade (and the ones buyers complain about when nobody checked them).
-const CHECKLISTS: { title: string; points: string[] }[] = [
+const CHECKLISTS = [
   // ⚠️ NO OPTICS CHECKLIST HERE. This page is public and crawlable, and the
   // heading alone carried three of Meta's weapon-accessory words. Optics is
   // members-only as of 20260821140000, so the grading rubric for it belongs
@@ -102,34 +94,35 @@ const CHECKLISTS: { title: string; points: string[] }[] = [
   // public page describing a camping-and-fishing store. Restore it THERE, not
   // here, when the category comes back.
   {
-    title: 'Camping electronics — fridges, power stations, lights',
-    points: [
-      'Does it power on and hold up on BOTH 12V and 220V where it supports them?',
-      'A fridge must actually pull temperature down — say how cold and how long it took',
-      'Battery health: age, cycles if you know them, and how long it holds charge now',
-      'Corrosion on terminals, frayed cables, cracked housings',
+    titleKey: 'checklists.electronics.title',
+    pointKeys: [
+      'checklists.electronics.points.power',
+      'checklists.electronics.points.temperature',
+      'checklists.electronics.points.battery',
+      'checklists.electronics.points.damage',
     ],
   },
   {
-    title: 'Tents, awnings and rooftop tents',
-    points: [
-      'Every zip run end to end — a failed zip is the single most common complaint',
-      'Waterproofing: any delamination, perished seam tape, or leaks you know of',
-      'All poles, pegs, guys and the bag present; poles free of cracks and bent sections',
-      'Mould or musty smell — say so honestly; it does not wash out',
+    titleKey: 'checklists.tents.title',
+    pointKeys: [
+      'checklists.tents.points.zips',
+      'checklists.tents.points.waterproofing',
+      'checklists.tents.points.parts',
+      'checklists.tents.points.mould',
     ],
   },
   {
-    title: 'Packs, clothing and boots',
-    points: [
-      'Zips, buckles, straps and stitching — anything already pulling loose?',
-      'Fading, staining, and whether any waterproof membrane still beads water',
-      'Boots: sole wear and any separation at the welt',
+    titleKey: 'checklists.packs.title',
+    pointKeys: [
+      'checklists.packs.points.fastenings',
+      'checklists.packs.points.fabric',
+      'checklists.packs.points.boots',
     ],
   },
-];
+] as const;
 
-export default function ConditionGuidePage() {
+export default async function ConditionGuidePage() {
+  const t = await getTranslations('ConditionGuide');
   return (
     <main className="fg-help fg-condition-page max-w-[760px] mx-auto px-4 py-10">
       <h1
@@ -140,17 +133,17 @@ export default function ConditionGuidePage() {
           letterSpacing: '-0.01em',
         }}
       >
-        Condition guide
+        {t('title')}
       </h1>
       <p
         className="fg-help-intro text-sm mt-2"
         style={{ color: 'var(--text-tertiary)', lineHeight: 1.6 }}
       >
-        Buyers here are buying sight-unseen, so a condition grade is a promise.
-        These are the definitions we hold everyone to — sellers and buyers
-        alike. Grade honestly: an accurate <strong>Fair</strong> with the fault
-        described sells faster, and with far less grief, than an optimistic{' '}
-        <strong>Good</strong> that arrives and disappoints.
+        {t('intro.prefix')}{' '}
+        <strong>{t('grades.fair.label')}</strong>{' '}
+        {t('intro.middle')}{' '}
+        <strong>{t('grades.good.label')}</strong>{' '}
+        {t('intro.suffix')}
       </p>
 
       <div className="fg-grade-list mt-8 flex flex-col gap-4">
@@ -168,13 +161,13 @@ export default function ConditionGuidePage() {
               className="text-lg"
               style={{ color: 'var(--text-primary)', fontWeight: 600 }}
             >
-              {g.label}
+              {t(g.labelKey)}
             </h2>
             <p
               className="text-sm mt-1"
               style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}
             >
-              {g.headline}
+              {t(g.headlineKey)}
             </p>
 
             <p
@@ -186,16 +179,16 @@ export default function ConditionGuidePage() {
                 letterSpacing: '0.04em',
               }}
             >
-              What it means
+              {t('whatItMeans')}
             </p>
             <ul className="flex flex-col gap-1">
-              {g.means.map((m) => (
+              {g.meansKeys.map((key) => (
                 <li
-                  key={m}
+                  key={key}
                   className="text-sm"
                   style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}
                 >
-                  • {m}
+                  • {t(key)}
                 </li>
               ))}
             </ul>
@@ -205,9 +198,9 @@ export default function ConditionGuidePage() {
               style={{ color: 'var(--text-tertiary)', lineHeight: 1.6 }}
             >
               <strong style={{ color: 'var(--text-secondary)' }}>
-                Not this:
+                {t('notThisLabel')}
               </strong>{' '}
-              {g.notThis}
+              {t(g.notThisKey)}
             </p>
           </section>
         ))}
@@ -217,16 +210,16 @@ export default function ConditionGuidePage() {
         className="fg-section-title text-xl mt-10"
         style={{ color: 'var(--text-primary)', fontWeight: 600 }}
       >
-        Check these before you grade
+        {t('checkTitle')}
       </h2>
       <p className="text-sm mt-1" style={{ color: 'var(--text-tertiary)' }}>
-        Two minutes here saves a dispute later.
+        {t('checkIntro')}
       </p>
 
       <div className="fg-checklist mt-4 flex flex-col gap-3">
         {CHECKLISTS.map((c) => (
           <section
-            key={c.title}
+            key={c.titleKey}
             className="fg-check-card rounded-[10px] p-5"
             style={{
               background: 'var(--bg-inset)',
@@ -237,16 +230,16 @@ export default function ConditionGuidePage() {
               className="text-base"
               style={{ color: 'var(--text-primary)', fontWeight: 600 }}
             >
-              {c.title}
+              {t(c.titleKey)}
             </h3>
             <ul className="flex flex-col gap-1 mt-2">
-              {c.points.map((p) => (
+              {c.pointKeys.map((key) => (
                 <li
-                  key={p}
+                  key={key}
                   className="text-sm"
                   style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}
                 >
-                  • {p}
+                  • {t(key)}
                 </li>
               ))}
             </ul>
@@ -258,17 +251,14 @@ export default function ConditionGuidePage() {
         className="text-sm mt-4"
         style={{ color: 'var(--text-tertiary)', lineHeight: 1.6 }}
       >
-        The grades above apply to every listing on the platform, whatever the
-        category. Additional terms apply to regulated categories, including
-        the extra points to check before you grade an item in one of them. See
-        the{' '}
+        {t('regulated.bodyPrefix')}{' '}
         <Link
           href="/members/regulated-items"
           style={{ color: 'var(--red)', textDecoration: 'none' }}
         >
-          Regulated Items Annex
+          {t('regulated.annex')}
         </Link>
-        , available to registered members.
+        {t('regulated.membersOnly')}
       </p>
 
       <div
@@ -279,24 +269,20 @@ export default function ConditionGuidePage() {
           className="text-base"
           style={{ color: 'var(--text-primary)', fontWeight: 600 }}
         >
-          If the item does not match its grade
+          {t('mismatch.title')}
         </h2>
         <p
           className="text-sm mt-1"
           style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}
         >
-          The buyer confirms the item arrived as described before the
-          seller is paid. If it did not, raise it from your order page before
-          confirming — our team reviews it, and the seller is not paid while
-          we do. Sellers who consistently over-grade lose their standing on
-          the platform.
+          {t('mismatch.body')}
         </p>
         <p className="text-sm mt-3">
           <Link
             href="/how-selling-works"
             style={{ color: 'var(--red)', textDecoration: 'none' }}
           >
-            How selling works →
+            {t('mismatch.howSelling')}
           </Link>
         </p>
       </div>

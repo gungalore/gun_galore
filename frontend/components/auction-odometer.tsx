@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useCountdown } from '@/lib/use-countdown';
 import { formatPrice } from '@/lib/utils';
 
@@ -78,6 +79,8 @@ export function AuctionOdometer({
   footnote?: React.ReactNode;
   clockOffsetMs?: number;
 }) {
+  const t = useTranslations('ListingDetail');
+  const tListing = useTranslations('ListingCard');
   const ms = useCountdown(endTime, clockOffsetMs);
   const ended = !endTime || ms <= 0;
 
@@ -145,16 +148,48 @@ export function AuctionOdometer({
   const rollClass = flip === 0 ? '' : flip % 2 === 0 ? 'rollA' : 'rollB';
   const decorClass = decorate ? '' : 'odo-quiet';
 
-  const rings: Array<{ label: string; value: number; span: number; colour: string }> = [
+  const rings: Array<{
+    key: 'days' | 'hrs' | 'min' | 'sec';
+    label: string;
+    value: number;
+    span: number;
+    colour: string;
+  }> = [
     // A week is an arbitrary span for the days arc — days have no natural
     // wrap — but it makes the ring read as "filling up" over a normal listing
     // run rather than sitting at nothing.
     ...(dd > 0
-      ? [{ label: 'days', value: Math.min(dd, 7), span: 7, colour: gold }]
+      ? [
+          {
+            key: 'days' as const,
+            label: t('odometer.labelDays'),
+            value: Math.min(dd, 7),
+            span: 7,
+            colour: gold,
+          },
+        ]
       : []),
-    { label: 'hrs', value: hh, span: 24, colour: gold },
-    { label: 'min', value: mm, span: 60, colour: lastMinute ? hot : gold },
-    { label: 'sec', value: ss, span: 60, colour: hot },
+    {
+      key: 'hrs' as const,
+      label: t('odometer.labelHours'),
+      value: hh,
+      span: 24,
+      colour: gold,
+    },
+    {
+      key: 'min' as const,
+      label: t('odometer.labelMinutes'),
+      value: mm,
+      span: 60,
+      colour: lastMinute ? hot : gold,
+    },
+    {
+      key: 'sec' as const,
+      label: t('odometer.labelSeconds'),
+      value: ss,
+      span: 60,
+      colour: hot,
+    },
   ];
 
   return (
@@ -162,10 +197,10 @@ export function AuctionOdometer({
       <div className="odo-head">
         <span className="odo-livewrap">
           <span className="odo-live" aria-hidden />
-          LIVE
+          {t('odometer.live')}
         </span>
         <span className="odo-count" key={bidCount}>
-          {bidCount} bid{bidCount === 1 ? '' : 's'}
+          {tListing('bids', { count: bidCount })}
         </span>
       </div>
 
@@ -176,7 +211,9 @@ export function AuctionOdometer({
           digit. */}
       <div className="odo-priceline">
         <span aria-live="polite" aria-atomic="true">
-          <span className="sr-only">{`Current bid ${amountLabel}`}</span>
+          <span className="sr-only">
+            {t('odometer.currentBidAria', { amount: amountLabel })}
+          </span>
         </span>
         <span className="odo-price" aria-hidden="true">
           <span>R&nbsp;</span>
@@ -207,11 +244,16 @@ export function AuctionOdometer({
       <div className="odo-rings" role="timer" aria-live="off">
         <span className="sr-only">
           {ended
-            ? 'Auction ended'
-            : `${dd > 0 ? `${dd} days ` : ''}${hh} hours ${mm} minutes ${ss} seconds remaining`}
+            ? t('odometer.auctionEnded')
+            : t(
+                dd > 0
+                  ? 'odometer.remainingWithDays'
+                  : 'odometer.remainingNoDays',
+                { days: dd, hours: hh, minutes: mm, seconds: ss },
+              )}
         </span>
         {rings.map((r) => (
-          <span className="odo-ring" key={r.label} aria-hidden>
+          <span className="odo-ring" key={r.key} aria-hidden>
             <svg viewBox="0 0 44 44" width="44" height="44">
               <circle
                 cx="22"
@@ -235,7 +277,7 @@ export function AuctionOdometer({
                 strokeDashoffset={ended ? 100 : arcOffset(r.value, r.span)}
                 transform="rotate(-90 22 22)"
               />
-              {r.label === 'sec' && !ended && (
+              {r.key === 'sec' && !ended && (
                 <line
                   className="odo-sweep"
                   x1="22"
@@ -249,7 +291,7 @@ export function AuctionOdometer({
                 />
               )}
             </svg>
-            <span className={`odo-num ${lastMinute && r.label !== 'hrs' ? 'odo-urgent' : ''}`}>
+            <span className={`odo-num ${lastMinute && r.key !== 'hrs' ? 'odo-urgent' : ''}`}>
               {String(r.value).padStart(2, '0')}
             </span>
             <span className="odo-lbl">{r.label}</span>

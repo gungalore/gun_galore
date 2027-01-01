@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -20,6 +21,7 @@ interface ListingSummary {
 }
 
 export default function CancelButton({ listingId }: { listingId: string }) {
+  const t = useTranslations('MyListings');
   const { getToken } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -73,13 +75,13 @@ export default function CancelButton({ listingId }: { listingId: string }) {
         };
         const message = Array.isArray(body.message)
           ? body.message.join(', ')
-          : (body.message ?? `Error ${res.status}`);
+          : (body.message ?? t('errorStatus', { status: res.status }));
         throw new Error(message);
       }
       router.refresh();
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Cancel failed');
+      setError(err instanceof Error ? err.message : t('cancelFailed'));
     } finally {
       setBusy(false);
     }
@@ -92,7 +94,7 @@ export default function CancelButton({ listingId }: { listingId: string }) {
         className="fg-button fg-button--danger fg-button--sm"
         style={{ background: 'transparent', color: 'var(--danger-edge)', border: '1.5px solid var(--danger-edge)' }}
       >
-        Cancel
+        {t('cancelButton')}
       </button>
     );
   }
@@ -134,50 +136,44 @@ export default function CancelButton({ listingId }: { listingId: string }) {
           className="text-base mb-2"
           style={{ color: 'var(--text-primary)', fontWeight: 500 }}
         >
-          {blockedByBids ? 'This auction can’t be cancelled' : 'Cancel this listing?'}
+          {blockedByBids ? t('auctionCannotCancel') : t('cancelThisListing')}
         </p>
 
         {loadingSummary ? (
           <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-            Checking what this will affect…
+            {t('checkingImpact')}
           </p>
         ) : blockedByBids ? (
           <p
             className="text-sm"
             style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
           >
-            This auction has bids on it and can no longer be cancelled. Let it
-            run, or contact support if something is wrong.
+            {t('auctionCannotCancelBody')}
           </p>
         ) : summary ? (
           <div className="space-y-3 text-sm" style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>
             <p>
-              The listing will be removed from search and the marketplace.
-              You can't undo this - relist it later if you change your mind.
+              {t('cancelListingBody')}
             </p>
             <p className="text-xs">
-              Old cancelled listings are archived and their photos are removed
-              to keep storage costs down. Order and payment records are kept.
+              {t('cancelArchiveBody')}
             </p>
 
             {summary.listingType === 'TAKE_A_SHOT' && (
               <p className="text-xs">
-                Any pending offers on this listing will be declined.
-                Buyers can't re-offer on a cancelled listing.
+                {t('cancelOffersBody')}
               </p>
             )}
 
             {summary.listingType === 'BUY_NOW' && (
               <p className="text-xs">
-                If a buyer is mid-checkout, their session will fail.
-                If they've already paid, cancel via the transaction page
-                (refund) instead.
+                {t('cancelCheckoutBody')}
               </p>
             )}
           </div>
         ) : (
           <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-            Could not load listing details — proceed with caution.
+            {t('cancelLoadDetailsFailed')}
           </p>
         )}
 
@@ -198,7 +194,7 @@ export default function CancelButton({ listingId }: { listingId: string }) {
               onClick={() => setOpen(false)}
               className="fg-button fg-button--secondary fg-button--sm flex-1 py-2 rounded text-sm"
             >
-              {loadingSummary ? 'Close' : 'Got it'}
+              {loadingSummary ? t('close') : t('gotIt')}
             </button>
           ) : (
             <>
@@ -214,7 +210,7 @@ export default function CancelButton({ listingId }: { listingId: string }) {
                   cursor: 'pointer',
                 }}
               >
-                Keep listing
+                {t('keepListing')}
               </button>
               <button
                 type="button"
@@ -228,7 +224,7 @@ export default function CancelButton({ listingId }: { listingId: string }) {
                   cursor: busy ? 'not-allowed' : 'pointer',
                 }}
               >
-                {busy ? 'Cancelling…' : 'Yes, cancel'}
+                {busy ? t('cancelling') : t('yesCancel')}
               </button>
             </>
           )}

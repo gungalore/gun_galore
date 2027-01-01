@@ -1,4 +1,7 @@
+'use client';
+
 import { useId } from 'react';
+import { useTranslations } from 'next-intl';
 import { sanitiseParcelInput } from '@/lib/parcel-size';
 import styles from './parcel-measuring-diagram.module.css';
 
@@ -30,6 +33,8 @@ export function ParcelMeasuringDiagram({
   idPrefix,
   className,
 }: Props) {
+  const t = useTranslations('SharedForms');
+  const tSell = useTranslations('SellListing');
   const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const idBase = idPrefix ?? `parcel-${reactId}`;
   const markerId = `parcel-arrow-${reactId}`;
@@ -46,12 +51,12 @@ export function ParcelMeasuringDiagram({
     <div
       className={`${styles.root}${className ? ` ${className}` : ''}`}
       role="group"
-      aria-label="Packed parcel measurements"
+      aria-label={tSell('delivery.parcelMeasurements')}
       aria-describedby={helpId}
     >
       <div className={styles.footer}>
         <label className={styles.weight} htmlFor={weightId}>
-          <span className={styles.weightLabel}>Packed weight (kg)</span>
+          <span className={styles.weightLabel}>{t('parcel.packedWeight')}</span>
           <span className={styles.weightBox}>
             <input
               id={weightId}
@@ -59,7 +64,7 @@ export function ParcelMeasuringDiagram({
               type="text"
               inputMode="decimal"
               data-field-flat
-              aria-label="Packed weight (kg)"
+              aria-label={t('parcel.packedWeight')}
               autoComplete="off"
               spellCheck={false}
               placeholder="2.5"
@@ -67,7 +72,7 @@ export function ParcelMeasuringDiagram({
               onChange={(e) => set('weightKg')(e.target.value)}
             />
             <span className={styles.unit} aria-hidden="true">
-              kg
+              {t('parcel.unitKg')}
             </span>
           </span>
         </label>
@@ -75,9 +80,7 @@ export function ParcelMeasuringDiagram({
 
       <div className={styles.sketch}>
         <p id={helpId} className={styles.srOnly}>
-          Parcel measuring guide. Length (L) runs along the long top edge,
-          width (W) across the front bottom edge and height (H) up the front
-          left edge. Measure the outer box at its widest points.
+          {t('parcel.help')}
         </p>
 
         <svg
@@ -151,10 +154,10 @@ export function ParcelMeasuringDiagram({
 
           <g className={styles.symbols}>
             <text x="353.5" y="84">
-              L
+              {t('parcel.symbolLength')}
             </text>
             <text x="405" y="425">
-              W
+              {t('parcel.symbolWidth')}
             </text>
           </g>
         </svg>
@@ -163,10 +166,10 @@ export function ParcelMeasuringDiagram({
           className={`${styles.field} ${styles.fieldLength}`}
           htmlFor={lengthId}
         >
-          <span className={styles.fieldName}>Length (cm)</span>
+          <span className={styles.fieldName}>{t('parcel.length')}</span>
           <span className={styles.control}>
             <span className={styles.symbol} aria-hidden="true">
-              L
+              {t('parcel.symbolLength')}
             </span>
             <input
               id={lengthId}
@@ -174,7 +177,7 @@ export function ParcelMeasuringDiagram({
               type="text"
               inputMode="decimal"
               data-field-flat
-              aria-label="Length (cm)"
+              aria-label={t('parcel.length')}
               autoComplete="off"
               spellCheck={false}
               placeholder="40"
@@ -182,7 +185,7 @@ export function ParcelMeasuringDiagram({
               onChange={(e) => set('lengthCm')(e.target.value)}
             />
             <span className={styles.unit} aria-hidden="true">
-              cm
+              {t('parcel.unitCm')}
             </span>
           </span>
         </label>
@@ -191,10 +194,10 @@ export function ParcelMeasuringDiagram({
           className={`${styles.field} ${styles.fieldWidth}`}
           htmlFor={widthId}
         >
-          <span className={styles.fieldName}>Width (cm)</span>
+          <span className={styles.fieldName}>{t('parcel.width')}</span>
           <span className={styles.control}>
             <span className={styles.symbol} aria-hidden="true">
-              W
+              {t('parcel.symbolWidth')}
             </span>
             <input
               id={widthId}
@@ -202,7 +205,7 @@ export function ParcelMeasuringDiagram({
               type="text"
               inputMode="decimal"
               data-field-flat
-              aria-label="Width (cm)"
+              aria-label={t('parcel.width')}
               autoComplete="off"
               spellCheck={false}
               placeholder="30"
@@ -210,7 +213,7 @@ export function ParcelMeasuringDiagram({
               onChange={(e) => set('widthCm')(e.target.value)}
             />
             <span className={styles.unit} aria-hidden="true">
-              cm
+              {t('parcel.unitCm')}
             </span>
           </span>
         </label>
@@ -219,10 +222,10 @@ export function ParcelMeasuringDiagram({
           className={`${styles.field} ${styles.fieldHeight}`}
           htmlFor={heightId}
         >
-          <span className={styles.fieldName}>Height (cm)</span>
+          <span className={styles.fieldName}>{t('parcel.height')}</span>
           <span className={styles.control}>
             <span className={styles.symbol} aria-hidden="true">
-              H
+              {t('parcel.symbolHeight')}
             </span>
             <input
               id={heightId}
@@ -230,7 +233,7 @@ export function ParcelMeasuringDiagram({
               type="text"
               inputMode="decimal"
               data-field-flat
-              aria-label="Height (cm)"
+              aria-label={t('parcel.height')}
               autoComplete="off"
               spellCheck={false}
               placeholder="10"
@@ -238,7 +241,7 @@ export function ParcelMeasuringDiagram({
               onChange={(e) => set('heightCm')(e.target.value)}
             />
             <span className={styles.unit} aria-hidden="true">
-              cm
+              {t('parcel.unitCm')}
             </span>
           </span>
         </label>

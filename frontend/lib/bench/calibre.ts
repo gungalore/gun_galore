@@ -23,6 +23,15 @@
  * apart.
  */
 
+/**
+ * Translator compatible with next-intl's `getTranslations` / `useTranslations`.
+ * The keys below live in the `BenchTail` message namespace.
+ */
+export type CalibreTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
 /** `.308"` — how a calibre is written on a shelf and in the picker. Empty when there is none. */
 export function formatCalibre(inches: number | null | undefined): string {
   if (inches == null || !Number.isFinite(inches)) return '';
@@ -45,6 +54,25 @@ export const CALIBRE_UNKNOWN = 'Calibre unknown';
 
 /** The chip-sized version of the same statement — a chip is one short line. */
 export const CALIBRE_UNKNOWN_SHORT = 'no calibre';
+
+/** `BenchTail` keys for the two unknown-calibre messages above. */
+export const CALIBRE_UNKNOWN_KEY = 'calibreUnknown';
+export const CALIBRE_UNKNOWN_SHORT_KEY = 'calibreUnknownShort';
+
+/**
+ * The unknown-calibre label in the active locale.
+ *
+ * Without a translator the original English constant is returned, so existing
+ * callers and specs keep working unchanged.
+ */
+export function calibreUnknownText(translate?: CalibreTranslator): string {
+  return translate ? translate(CALIBRE_UNKNOWN_KEY) : CALIBRE_UNKNOWN;
+}
+
+/** The chip-sized unknown-calibre label in the active locale, English by default. */
+export function calibreUnknownShortText(translate?: CalibreTranslator): string {
+  return translate ? translate(CALIBRE_UNKNOWN_SHORT_KEY) : CALIBRE_UNKNOWN_SHORT;
+}
 
 /**
  * The strings a search should match a calibre on.

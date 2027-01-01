@@ -12,6 +12,7 @@ import {
 } from '@/components/admin/admin-ui';
 import { AdminDrawer } from '@/components/admin/admin-drawer';
 import { useAdminSession } from '@/components/admin/admin-session';
+import { PushPerformanceCard } from '@/components/admin/push-performance-card';
 import { useAdminPoll } from '@/lib/use-admin-poll';
 import {
   adminFetch,
@@ -903,6 +904,8 @@ function DemandTab({ period }: { period: Period }) {
           </>
         )}
       </NeonCard>
+
+      <PushPerformanceCard period={period} />
 
       <NeonCard title="Conversion funnel">
         {funnel.loading && !funnel.data ? (

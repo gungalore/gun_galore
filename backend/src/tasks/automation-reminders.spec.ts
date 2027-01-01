@@ -452,7 +452,7 @@ describe('WishlistAlertsService.sweepEndingSoonAuctions', () => {
           .mockResolvedValue(watchers.map((userId) => ({ userId }))),
       },
     };
-    const notifications = { persist: jest.fn().mockResolvedValue(undefined) };
+    const notifications = { persist: jest.fn().mockResolvedValue('n1') };
     const push = { sendToUser: jest.fn().mockResolvedValue(undefined) };
     const service = new WishlistAlertsService(
       prisma as never,

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { addToCart, removeFromCart, useCart, type CartItem } from '@/lib/cart-store';
 
 // Add-to-cart for the listing detail page. Rendered for ACTIVE BUY_NOW
@@ -8,6 +9,7 @@ import { addToCart, removeFromCart, useCart, type CartItem } from '@/lib/cart-st
 // cart) that aren't the viewer's own (the parent gates this). A cart may mix
 // sellers (Phase 8d) — no single-seller prompt.
 export function AddToCartButton({ item }: { item: CartItem }) {
+  const t = useTranslations('ListingWidgets');
   const cart = useCart();
   const inCart = cart.some((i) => i.listingId === item.listingId);
 
@@ -22,16 +24,16 @@ export function AddToCartButton({ item }: { item: CartItem }) {
           className="flex-1 py-3 rounded-[6px] text-[14.5px] lg:text-[13.5px] text-center"
           style={{ background: 'var(--bg-card)', border: '0.5px solid var(--red)', color: 'var(--red)', fontFamily: 'var(--font-head)', fontWeight: 700 }}
         >
-          In cart ✓ — View cart
+          {t('addToCart.inCart')}
         </Link>
         <button
           type="button"
           onClick={() => removeFromCart(item.listingId)}
           className="px-3 py-3 rounded-[6px] text-sm"
           style={{ border: '0.5px solid var(--border)', color: 'var(--text-tertiary)' }}
-          aria-label="Remove from cart"
+          aria-label={t('addToCart.removeAria')}
         >
-          Remove
+          {t('addToCart.remove')}
         </button>
       </div>
     );
@@ -57,7 +59,17 @@ export function AddToCartButton({ item }: { item: CartItem }) {
       // replaces block+text-center so the icon sits on the text baseline
       // instead of just floating inline before it.
       className="flex w-full items-center justify-center gap-1.5 py-3 rounded-[6px] text-[14.5px] lg:text-[13.5px] text-center mb-3"
-      style={{ background: 'var(--action-secondary-bg)', color: 'var(--action-secondary-ink)', fontFamily: 'var(--font-head)', fontWeight: 700 }}
+      // Outlined secondary on purpose: Buy on Marketplace above is the one
+      // filled purchase CTA for this state. Add to cart stays a real,
+      // keyboard-accessible action — it just no longer competes visually
+      // with the primary.
+      style={{
+        background: 'transparent',
+        border: '1.5px solid var(--border-visible)',
+        color: 'var(--text-primary)',
+        fontFamily: 'var(--font-head)',
+        fontWeight: 600,
+      }}
     >
       <svg
         aria-hidden
@@ -74,7 +86,7 @@ export function AddToCartButton({ item }: { item: CartItem }) {
         <circle cx="20" cy="21" r="1" />
         <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
       </svg>
-      Add to cart
+      {t('addToCart.add')}
     </button>
   );
 }

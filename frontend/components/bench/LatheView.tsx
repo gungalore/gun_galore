@@ -28,9 +28,12 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { LatheViewProps } from '@/components/bench/contract';
 import { DIM_KEYS, fmtLength, profile, type Dims, type Point, type Units } from '@/lib/bench/geometry';
 import { Btn, usePhone } from './primitives';
+
+type BenchTranslator = (key: string, values?: Record<string, string | number>) => string;
 
 /* ── Ported constants ───────────────────────────────────────────────────
    Every one of these is the prototype's, in the prototype's units. The
@@ -298,9 +301,10 @@ function readoutOf(
   cal: number | null,
   snap: string | null,
   units: Units,
+  t: BenchTranslator,
 ): { title: string; sub: string } | null {
   if (cal === null) return null;
-  const from = `${fmtLength(cal, units)} from the head`;
+  const from = t('latheFromHead', { length: fmtLength(cal, units) });
   if (snap) {
     const st = stations(D).find((s) => s.k === snap);
     if (st && st.dia) {
@@ -309,14 +313,14 @@ function readoutOf(
         sub: from,
       };
     }
-    return { title: `${snap} = ${fmtLength(cal, units)}`, sub: 'from the head' };
+    return { title: `${snap} = ${fmtLength(cal, units)}`, sub: t('latheFromHeadShort') };
   }
   /* No station under the ring, and the ring is on the nose: give the distance
      and say why there is no diameter, rather than printing a modelled one. */
   if (cal > noseStart(P, D)) {
     return {
       title: from,
-      sub: 'The nose curve is illustrative.',
+      sub: t('latheNoseNote'),
     };
   }
   return {
@@ -423,6 +427,7 @@ export default function LatheView({
   onToast,
 }: LatheViewProps) {
   const phone = usePhone();
+  const t = useTranslations('BenchCore');
   /* A parent that rebuilds an equal-but-new dims object must not tear down the
      WebGL context, so the scene is keyed on the FIGURES, not the reference. */
   const sig = DIM_KEYS.map((k) => dims[k]).join('|');
@@ -468,8 +473,8 @@ export default function LatheView({
    * effect would tear down the GL context to change a string.
    */
   const canvasLabel = name
-    ? `Three-dimensional view of ${name}. Use the calliper slider to measure.`
-    : 'Three-dimensional view of the cartridge. Use the calliper slider to measure.';
+    ? t('latheCanvasNamed', { name })
+    : t('latheCanvasDefault');
   const canvasLabelRef = useRef(canvasLabel);
   useEffect(() => {
     canvasLabelRef.current = canvasLabel;
@@ -486,6 +491,10 @@ export default function LatheView({
   useEffect(() => {
     onToastRef.current = onToast;
   }, [onToast]);
+  const savedToastRef = useRef('');
+  useEffect(() => {
+    savedToastRef.current = t('latheSnapshotSaved');
+  }, [t]);
 
   const [failed, setFailed] = useState(false);
   const [showDims, setShowDims] = useState(true);
@@ -494,12 +503,17 @@ export default function LatheView({
 
   const P = useMemo(() => profile(D), [D]);
   const specs = useMemo(() => dimSpecs(D), [D]);
-  const readout = useMemo(() => readoutOf(D, P, cal, snap, units), [D, P, cal, snap, units]);
+  const readout = useMemo(
+    () => readoutOf(D, P, cal, snap, units, t),
+    [D, P, cal, snap, units, t],
+  );
 
   const calText =
     cal === null
-      ? 'Slide to measure'
-      : `${snap ? `${snap} · ` : ''}${fmtLength(cal, units)} from the head`;
+      ? t('latheSlideToMeasure')
+      : `${snap ? `${snap} · ` : ''}${t('latheFromHead', {
+          length: fmtLength(cal, units),
+        })}`;
 
   /* The snap writes the hot letter out to the card, and the card's own hover
      writes back in — so the callback must not be a dependency of anything that
@@ -1506,7 +1520,7 @@ export default function LatheView({
           a.click();
           a.remove();
           URL.revokeObjectURL(url);
-          onToastRef.current?.('Snapshot saved');
+          onToastRef.current?.(savedToastRef.current);
         }, 'image/png');
       };
 
@@ -1624,7 +1638,7 @@ export default function LatheView({
           className="mono num"
           style={{ fontSize: '11.5px', color: 'var(--text-secondary)', marginTop: '2px' }}
         >
-          {readout ? readout.sub : 'Slide the calliper to measure.'}
+          {readout ? readout.sub : t('latheSlideCalliper')}
         </div>
       </div>
 
@@ -1649,7 +1663,7 @@ export default function LatheView({
             whiteSpace: 'nowrap',
           }}
         >
-          Calliper
+          {t('latheCalliper')}
         </span>
         <input
           type="range"
@@ -1658,7 +1672,7 @@ export default function LatheView({
           step={1}
           value={cal === null ? 0 : Math.round(cal * 10)}
           onChange={(e) => applyCal(Number(e.target.value) / 10)}
-          aria-label="Calliper position along the cartridge"
+          aria-label={t('latheCalliperAria')}
           aria-valuetext={calText}
           style={{
             flex: '1 1 140px',
@@ -1691,19 +1705,19 @@ export default function LatheView({
               display: 'inline-block',
             }}
           />
-          Dimensions
+          {t('latheDimensions')}
         </Btn>
         <Btn size={btnSize} onClick={() => applyCal(null)} disabled={cal === null}>
-          Clear
+          {t('latheClear')}
         </Btn>
         {/* SPEC §6.3: side-on, dimensions on, calliper cleared, exported as
             `<slug>-dimensions.png` with the cartridge named in the corner. */}
         <Btn
           size={btnSize}
-          title="Face the model on, turn the dimensions on and save a picture"
+          title={t('latheShowAllTitle')}
           onClick={() => showAllRef.current?.()}
         >
-          Show all
+          {t('latheShowAll')}
         </Btn>
       </div>
       {/* No hint line here: SpecCard prints one directly beneath this view and

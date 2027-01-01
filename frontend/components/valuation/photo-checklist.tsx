@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { PhotoChecklistItem } from '../../lib/valuation-api';
 
 /**
@@ -6,6 +7,7 @@ import type { PhotoChecklistItem } from '../../lib/valuation-api';
  * checklist. Required items are marked; nothing blocks, it only guides.
  */
 export function PhotoChecklist({ items }: { items: PhotoChecklistItem[] }) {
+  const t = useTranslations('ValuationUi');
   if (items.length === 0) return null;
   return (
     <div
@@ -16,7 +18,7 @@ export function PhotoChecklist({ items }: { items: PhotoChecklistItem[] }) {
         className="text-xs uppercase mb-3"
         style={{ color: 'var(--text-tertiary)', letterSpacing: '0.08em' }}
       >
-        Photos to include
+        {t('photosToInclude')}
       </p>
       <ul className="flex flex-col gap-2.5" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
         {items
@@ -42,7 +44,7 @@ export function PhotoChecklist({ items }: { items: PhotoChecklistItem[] }) {
                 </span>
                 {item.required && (
                   <span style={{ color: 'var(--red)', marginLeft: 6, fontSize: 11 }}>
-                    required
+                    {t('required')}
                   </span>
                 )}
                 <span className="block text-xs" style={{ color: 'var(--text-tertiary)' }}>

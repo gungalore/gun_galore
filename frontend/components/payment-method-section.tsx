@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type {
   PaymentMethodOption,
   PaymentProvider,
@@ -55,6 +56,7 @@ export function PaymentMethodSection({
   disabled?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const t = useTranslations('CheckoutFlow');
   // Zero rails or one rail = nothing to choose (Peach's hosted page presents
   // the actual card/EFT options), so the block hides and the buyer only sees Pay.
   if (methods.length <= 1) return null;
@@ -66,7 +68,7 @@ export function PaymentMethodSection({
   return (
     <div className="mb-3">
       <p className="text-sm mb-3" style={{ color: 'var(--text-secondary)' }}>
-        Payment method
+        {t('paymentMethod.heading')}
       </p>
 
       {/* Selected-rail review row — always visible, one row for one rail. */}
@@ -110,7 +112,7 @@ export function PaymentMethodSection({
               cursor: 'pointer',
             }}
           >
-            {showCards ? 'Done' : 'Change'}
+            {showCards ? t('paymentMethod.done') : t('common.change')}
           </button>
         )}
       </div>

@@ -1,11 +1,12 @@
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 
 /**
  * Numbered paginator with a windowed page list (1 … 4 5 6 … 20) plus
  * Prev/Next. Server component — `hrefFor` is a closure provided by the page
  * that builds the URL for a given page number (preserving its own filters).
  */
-export function Pagination({
+export async function Pagination({
   currentPage,
   totalPages,
   hrefFor,
@@ -14,6 +15,7 @@ export function Pagination({
   totalPages: number;
   hrefFor: (page: number) => string;
 }) {
+  const t = await getTranslations('Pagination');
   if (totalPages <= 1) return null;
 
   const shown = new Set<number>([1, totalPages]);
@@ -31,7 +33,7 @@ export function Pagination({
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={t('label')}
       className="fg-pagination flex justify-center items-center gap-1.5 mt-10 flex-wrap"
     >
       {currentPage > 1 && (
@@ -40,7 +42,7 @@ export function Pagination({
           rel="prev"
           className="fg-page-link"
         >
-          ← Prev
+          {t('prev')}
         </Link>
       )}
       {items.map((it, i) =>
@@ -65,7 +67,7 @@ export function Pagination({
           rel="next"
           className="fg-page-link"
         >
-          Next →
+          {t('next')}
         </Link>
       )}
     </nav>

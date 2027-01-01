@@ -33,9 +33,15 @@
 // ────────────────────────────────────────────────────────────────────
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import { mergeReviewQueue } from '@/lib/document-review-rules';
 import { MotivationApiError } from '@/lib/motivations-api';
 import type { AddedUpload, PickableKind } from '@/lib/motivations-api';
+import {
+  licenceDocumentLabel,
+  motivationErrorMessage,
+} from '@/lib/licence-copy';
 
 type Filed = { id: string; name: string; kind: string; confident: boolean };
 
@@ -49,6 +55,8 @@ export default function BulkCapture({
   onAdd: (kind: string, file: File) => Promise<AddedUpload | undefined>;
   onRefile: (uploadId: string, kind: string) => Promise<void>;
 }) {
+  const t = useTrackerT();
+  const tCopy = useTranslations('LicenceCopy');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(
@@ -82,7 +90,9 @@ export default function BulkCapture({
       } catch (ex) {
         failed.push(
           `${file.name}: ${
-            ex instanceof MotivationApiError ? ex.message : 'did not upload'
+            ex instanceof MotivationApiError
+              ? motivationErrorMessage(ex, tCopy)
+              : t('bulkCaptureDidNotUpload')
           }`,
         );
       }
@@ -118,13 +128,10 @@ export default function BulkCapture({
         </span>
         <span className="min-w-0">
           <span className="block text-[13.5px] font-medium">
-            Send everything at once
+            {t('bulkCaptureHeading')}
           </span>
           <span className="block text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
-            No need to say which is which — we read each one to work out what
-            it is, and show you what we made of them. JPG, PNG, WebP or PDF, up
-            to 10 MB each. On an iPhone, choose from your photo library rather
-            than from Files.
+            {t('bulkCaptureIntro')}
           </span>
         </span>
       </label>
@@ -135,8 +142,10 @@ export default function BulkCapture({
           on, capped at the total. */}
       {progress && (
         <p className="mt-2 text-[12.5px]" aria-live="polite">
-          Uploading {Math.min(progress.done + 1, progress.total)} of{' '}
-          {progress.total}…
+          {t('bulkCaptureUploading', {
+            done: Math.min(progress.done + 1, progress.total),
+            total: progress.total,
+          })}
         </p>
       )}
 
@@ -153,7 +162,7 @@ export default function BulkCapture({
           }}
         >
           <p className="text-[13px] font-medium">
-            Here is what we made of them — change any that are wrong
+            {t('bulkCaptureReviewHeading')}
           </p>
           <ul className="mt-2 space-y-2">
             {filed.map((f) => (
@@ -168,13 +177,13 @@ export default function BulkCapture({
                       a model's best guess. */}
                   {!f.confident && (
                     <span className="ml-2 text-[11.5px] text-[var(--gold-strong)]">
-                      not sure
+                      {t('bulkCaptureNotSure')}
                     </span>
                   )}
                 </span>
                 <select
                   value={f.kind}
-                  aria-label={`Document type for ${f.name}`}
+                  aria-label={t('bulkCaptureDocTypeAria', { name: f.name })}
                   className="min-h-[44px] rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--field-bg)] px-2 py-1 text-[13px]"
                   onChange={async (e) => {
                     const next = e.target.value;
@@ -188,7 +197,7 @@ export default function BulkCapture({
                 >
                   {pickable.map((k) => (
                     <option key={k.kind} value={k.kind}>
-                      {k.label}
+                      {licenceDocumentLabel(k.kind, k.label, tCopy)}
                     </option>
                   ))}
                 </select>
@@ -200,7 +209,7 @@ export default function BulkCapture({
             onClick={() => setFiled([])}
             className="mt-2 min-h-[44px] px-1 text-[12px] underline underline-offset-2"
           >
-            These are right
+            {t('bulkCaptureTheseAreRight')}
           </button>
         </div>
       )}

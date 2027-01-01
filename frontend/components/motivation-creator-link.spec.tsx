@@ -1,7 +1,17 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { MotivationCreatorLink } from './motivation-creator-link';
+import enMessages from '@/messages/en.json';
+
+function withEnglish(ui: React.ReactNode) {
+  return (
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      {ui}
+    </NextIntlClientProvider>
+  );
+}
 
 const auth = vi.hoisted(() => ({ isSignedIn: false }));
 const gtag = vi.fn();
@@ -18,7 +28,7 @@ beforeEach(() => {
 
 describe('MotivationCreatorLink', () => {
   it('keeps the quiet hero placement as a single inline link, not a card', () => {
-    render(<MotivationCreatorLink placement="hero_inline" />);
+    render(withEnglish(<MotivationCreatorLink placement="hero_inline" />));
     const link = screen.getByRole('link', {
       name: /Bought a firearm\? Create a motivation · R295/i,
     });
@@ -30,7 +40,7 @@ describe('MotivationCreatorLink', () => {
 
   it('goes straight to the application when signed in', () => {
     auth.isSignedIn = true;
-    render(<MotivationCreatorLink placement="tools_rail" />);
+    render(withEnglish(<MotivationCreatorLink placement="tools_rail" />));
     const link = screen.getByRole('link', { name: /Create a motivation/i });
     expect(link.getAttribute('href')).toBe('/licence-centre/applications');
     expect(link.textContent).toContain('Licence application · R295');
@@ -38,7 +48,7 @@ describe('MotivationCreatorLink', () => {
   });
 
   it('uses the public motivation entry point for signed-out visitors', () => {
-    render(<MotivationCreatorLink placement="tools_rail" />);
+    render(withEnglish(<MotivationCreatorLink placement="tools_rail" />));
     expect(
       screen
         .getByRole('link', { name: /Create a motivation/i })
@@ -47,7 +57,7 @@ describe('MotivationCreatorLink', () => {
   });
 
   it('reports the placement and tool on click', () => {
-    render(<MotivationCreatorLink placement="tools_rail" />);
+    render(withEnglish(<MotivationCreatorLink placement="tools_rail" />));
     fireEvent.click(screen.getByRole('link', { name: /Create a motivation/i }));
     expect(gtag).toHaveBeenCalledWith('event', 'member_tool_click', {
       tool: 'motivation',

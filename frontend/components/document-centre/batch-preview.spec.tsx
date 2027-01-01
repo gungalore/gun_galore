@@ -6,6 +6,10 @@ import BatchReview from './batch-preview';
 import { type BatchCard } from './upload-batch';
 import type { IdentifyVerdict } from '@/lib/licence-centre-api';
 
+vi.mock('next-intl', async () =>
+  (await import('./test-intl')).createDocCentreModuleMock(),
+);
+
 beforeAll(() => {
   URL.createObjectURL = vi.fn(() => 'blob:mock');
   URL.revokeObjectURL = vi.fn();

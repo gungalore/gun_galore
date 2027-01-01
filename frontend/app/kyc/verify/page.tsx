@@ -39,6 +39,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 import { useStandalone } from '@/lib/use-standalone';
 import { KYC_RETURN_KEY, safeReturnPath } from '@/lib/kyc-return';
@@ -98,6 +99,7 @@ const primary: React.CSSProperties = {
 
 export default function KycVerifyPage() {
   const router = useRouter();
+  const t = useTranslations('KycVerify');
   const params = useSearchParams();
   const { getToken, isLoaded, isSignedIn } = useAuth();
   // ⚠️ SSR-SAFE, AND THAT MATTERS HERE. Both render false on the server and
@@ -179,9 +181,9 @@ export default function KycVerifyPage() {
       if (!res.ok) throw new Error('status');
       setStatus((await res.json()) as KycStatus);
     } catch {
-      setError('We could not load your verification. Please refresh.');
+      setError(t('loadError'));
     }
-  }, [url, authHeaders]);
+  }, [url, authHeaders, t]);
 
   useEffect(() => {
     if (!actionToken && (!isLoaded || !isSignedIn)) return;
@@ -256,13 +258,13 @@ export default function KycVerifyPage() {
         setError(
           Array.isArray(data.message)
             ? data.message[0]
-            : (data.message ?? 'Something went wrong. Please try again.'),
+            : (data.message ?? t('genericError')),
         );
         return null;
       }
       return data;
     } catch {
-      setError('We could not reach the server. Check your connection.');
+      setError(t('networkError'));
       return null;
     } finally {
       setBusy(false);
@@ -297,9 +299,9 @@ export default function KycVerifyPage() {
   const step = status?.nextStep ?? 'consent';
 
   const rail: StepRailStep[] = [
-    { label: 'Consent', complete: !!status?.steps.consent },
-    { label: 'Your details', complete: !!status?.steps.details },
-    { label: 'Verify', complete: step === 'done' },
+    { label: t('stepConsent'), complete: !!status?.steps.consent },
+    { label: t('stepDetails'), complete: !!status?.steps.details },
+    { label: t('stepVerify'), complete: step === 'done' },
   ];
   // ⚠️ StepRail's `current` is ONE-BASED — it reads steps[current - 1] to draw
   // the mobile row. A zero here makes that undefined and the whole rail
@@ -319,15 +321,14 @@ export default function KycVerifyPage() {
           className="text-xl mb-1"
           style={{ color: 'var(--text-primary)', fontWeight: 500 }}
         >
-          Verify your identity
+          {t('title')}
         </h1>
         <section style={card} className="p-4 mt-6 flex flex-col gap-3">
           <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
-            Verification finished.
+            {t('verificationFinished')}
           </p>
           <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            This page opened in a separate browser, so your sign-in did not
-            come with it. Head back to the ALL Outdoor app to continue.
+            {t('separateBrowser')}
           </p>
           <a
             href={target}
@@ -338,7 +339,7 @@ export default function KycVerifyPage() {
               textDecoration: 'none',
             }}
           >
-            Return to ALL Outdoor
+            {t('returnToApp')}
           </a>
         </section>
       </main>
@@ -348,11 +349,10 @@ export default function KycVerifyPage() {
   return (
     <main className="fg-task mx-auto w-full max-w-lg px-4 py-8">
       <h1 className="text-xl mb-1" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-        Verify your identity
+        {t('title')}
       </h1>
       <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>
-        Sellers verify once. It takes a couple of minutes and needs your ID
-        document and your phone.
+        {t('intro')}
       </p>
 
       <StepRail steps={rail} current={railIndex} />
@@ -369,7 +369,7 @@ export default function KycVerifyPage() {
 
       {!status && !error && (
         <p className="text-sm mt-6" style={{ color: 'var(--text-tertiary)' }}>
-          Loading…
+          {t('loading')}
         </p>
       )}
 
@@ -400,20 +400,14 @@ export default function KycVerifyPage() {
               the current flow does, so saying so would be false.
             */}
             <span>
-              I consent to ALL Outdoor verifying my identity using my SA ID
-              number, date of birth, ID document and a live selfie. My ID
-              document and selfie are captured and checked by Didit, our
-              identity-verification provider, which reads the document, checks
-              that the selfie is of a live person and compares the two faces.
-              The result is reviewed by our staff where needed — all in
-              accordance with POPIA and the{' '}
+              {t('consentText')}{' '}
               <a
                 href="/privacy"
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ color: 'var(--red)' }}
               >
-                Privacy Policy
+                {t('privacyPolicy')}
               </a>
               .
             </span>
@@ -424,7 +418,7 @@ export default function KycVerifyPage() {
             disabled={!consented || busy}
             style={{ ...primary, marginTop: 16, opacity: !consented || busy ? 0.5 : 1 }}
           >
-            {busy ? 'Saving…' : 'I agree — continue'}
+            {busy ? t('saving') : t('agreeContinue')}
           </button>
         </section>
       )}
@@ -433,7 +427,7 @@ export default function KycVerifyPage() {
       {status && step === 'details' && (
         <section style={card} className="p-4 mt-6 flex flex-col gap-3">
           <label className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            SA ID number
+            {t('saIdNumber')}
             <input
               inputMode="numeric"
               maxLength={13}
@@ -443,11 +437,11 @@ export default function KycVerifyPage() {
             />
           </label>
           <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            <span>Date of birth</span>
+            <span>{t('dateOfBirth')}</span>
             <DateField
               value={dob}
               onChange={setDob}
-              label="Date of birth"
+              label={t('dateOfBirth')}
               reach="far"
               style={{ ...field, marginTop: 4 }}
             />
@@ -461,7 +455,7 @@ export default function KycVerifyPage() {
               opacity: busy || idNumber.length !== 13 || !dob ? 0.5 : 1,
             }}
           >
-            {busy ? 'Checking…' : 'Continue'}
+            {busy ? t('checking') : t('continue')}
           </button>
         </section>
       )}
@@ -470,12 +464,12 @@ export default function KycVerifyPage() {
       {status && step === 'verify' && (
         <section style={card} className="p-4 mt-6">
           <p className="text-sm mb-3" style={{ color: 'var(--text-primary)' }}>
-            Now photograph your ID and take a selfie.
+            {t('photographNow')}
           </p>
           <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
             {handheld
-              ? 'Have your ID document to hand. It takes about a minute.'
-              : 'This part has to happen on a phone — a laptop camera cannot resolve the detail on an ID card.'}
+              ? t('haveIdReady')
+              : t('phoneOnly')}
           </p>
 
           {hostedUrl ? (
@@ -491,7 +485,7 @@ export default function KycVerifyPage() {
             />
           ) : (
             <button type="button" onClick={startVerification} disabled={busy} style={primary}>
-              {busy ? 'Starting…' : 'Start'}
+              {busy ? t('starting') : t('start')}
             </button>
           )}
         </section>
@@ -501,11 +495,10 @@ export default function KycVerifyPage() {
       {status && step === 'waiting' && (
         <section style={card} className="p-4 mt-6">
           <p className="text-sm mb-2" style={{ color: 'var(--text-primary)' }}>
-            Checking your documents…
+            {t('checkingDocuments')}
           </p>
           <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            This usually takes under a minute. You can leave this page — we will
-            email you either way.
+            {t('waitingBody')}
           </p>
           {hostedUrl && (
             <HandOff
@@ -526,11 +519,10 @@ export default function KycVerifyPage() {
       {status && step === 'review' && (
         <section style={card} className="p-4 mt-6">
           <p className="text-sm mb-2" style={{ color: 'var(--text-primary)' }}>
-            We are reviewing your verification.
+            {t('reviewing')}
           </p>
           <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            Somebody is looking at it by hand. You do not need to do anything —
-            we will email you when it is done.
+            {t('reviewBody')}
           </p>
         </section>
       )}
@@ -538,12 +530,12 @@ export default function KycVerifyPage() {
       {status && step === 'done' && (
         <section style={card} className="p-4 mt-6 flex flex-col gap-3">
           <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
-            ✓ You are verified.
+            {t('verified')}
           </p>
           <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
             {target === '/profile'
-              ? 'Taking you to your profile…'
-              : 'Taking you back…'}
+              ? t('toProfile')
+              : t('takingBack')}
           </p>
           {/*
             ⚠️ THE ROUND-TRIP NEEDS A DOOR. Didit's hosted page ends on its own
@@ -553,7 +545,7 @@ export default function KycVerifyPage() {
             on a dead-end "you are verified" card with no way onward.
           */}
           <button type="button" onClick={finish} style={primary}>
-            {target === '/profile' ? 'Go to my profile' : 'Continue to ALL Outdoor'}
+            {target === '/profile' ? t('goToProfile') : t('continueToApp')}
           </button>
         </section>
       )}
@@ -561,7 +553,7 @@ export default function KycVerifyPage() {
       {status && step === 'failed' && (
         <section style={card} className="p-4 mt-6">
           <p className="text-sm mb-2" style={{ color: 'var(--text-primary)' }}>
-            We could not verify your identity.
+            {t('failed')}
           </p>
           {/*
             ⚠️ DELIBERATELY GENERIC, AND IT MUST STAY THAT WAY. Naming the check
@@ -569,7 +561,7 @@ export default function KycVerifyPage() {
             which field to correct next time.
           */}
           <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            Please contact support and we will help you sort it out.
+            {t('failedBody')}
           </p>
         </section>
       )}
@@ -597,6 +589,7 @@ function HandOff({
   handheld: boolean;
   standalone: boolean;
 }) {
+  const t = useTranslations('KycVerify');
   return (
     <div className="mt-4 flex flex-col gap-3">
       {handheld && (
@@ -606,7 +599,7 @@ function HandOff({
             onClick={() => openHosted(hostedUrl, standalone)}
             style={primary}
           >
-            {standalone ? 'Continue in your browser' : 'Continue'}
+            {standalone ? t('continueInBrowser') : t('continue')}
           </button>
           {standalone && (
             // Saying so beats a member wondering why the app "left".
@@ -614,8 +607,7 @@ function HandOff({
               className="text-xs text-center -mt-1"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              This opens a browser tab. Come back here when you are done — this
-              screen updates on its own.
+              {t('opensTabNote')}
             </p>
           )}
         </>
@@ -624,8 +616,8 @@ function HandOff({
       <div className="flex flex-col items-center gap-2 pt-2">
         <p className="text-xs text-center" style={{ color: 'var(--text-tertiary)' }}>
           {handheld
-            ? 'Or scan this with another phone'
-            : 'Scan this with your phone to carry on there'}
+            ? t('orScanAnotherPhone')
+            : t('scanWithPhone')}
         </p>
         {/*
           A plain <img> against a QR renderer rather than a bundled library:
@@ -638,7 +630,7 @@ function HandOff({
         */}
         <img
           src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(hostedUrl)}`}
-          alt="Scan to continue on your phone"
+          alt={t('scanAlt')}
           width={180}
           height={180}
           style={{ background: '#fff', padding: 8, borderRadius: 6 }}
@@ -659,10 +651,10 @@ function HandOff({
           }}
         >
           {smsSent
-            ? `Sent to ${phoneMasked ?? 'your phone'}`
+            ? t('sentTo', { target: phoneMasked ?? t('yourPhone') })
             : cooldown > 0
-              ? `Send me the link (${cooldown}s)`
-              : 'Send me the link by SMS'}
+              ? t('sendLinkCooldown', { cooldown })
+              : t('sendLinkSms')}
         </button>
       )}
     </div>

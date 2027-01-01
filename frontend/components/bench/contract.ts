@@ -31,11 +31,11 @@ import type { Dims, Units } from '@/lib/bench/geometry';
 /** The weight bands the finder offers. Values match the API's `weight` query. */
 export type WeightBand = 'any' | 'lte100' | '100to150' | 'gte150';
 
-export const WEIGHT_BANDS: { id: WeightBand; label: string }[] = [
-  { id: 'any', label: 'Any gr' },
-  { id: 'lte100', label: '≤ 100 gr' },
-  { id: '100to150', label: '100–150 gr' },
-  { id: 'gte150', label: '150 gr +' },
+export const WEIGHT_BANDS: { id: WeightBand; label: string; labelKey: string }[] = [
+  { id: 'any', label: 'Any gr', labelKey: 'contractWeightBandAny' },
+  { id: 'lte100', label: '≤ 100 gr', labelKey: 'contractWeightBandLte100' },
+  { id: '100to150', label: '100–150 gr', labelKey: 'contractWeightBand100to150' },
+  { id: 'gte150', label: '150 gr +', labelKey: 'contractWeightBandGte150' },
 ];
 
 /**
@@ -111,22 +111,23 @@ export function projectileName(row: {
   bulletMaker: string;
   bulletType: string;
   bulletCategory?: string | null;
-}): string {
+}, bulletWord = 'bullet'): string {
   const maker = row.bulletMaker === UNKNOWN_MAKER ? '' : row.bulletMaker.trim();
   const type = row.bulletType.trim();
   if (maker && type) return `${maker} ${type}`;
   if (maker) return maker;
   if (type) return type;
   const cat = row.bulletCategory?.trim();
-  return cat && cat !== 'OTHER' ? cat : 'bullet';
+  return cat && cat !== 'OTHER' ? cat : bulletWord;
 }
 
 /** `projectileName` plus the group's weight — the label the log stores. */
 export function bulletLabel(
   row: { bulletMaker: string; bulletType: string; bulletCategory?: string | null },
   weightGr: number,
+  bulletWord?: string,
 ): string {
-  return `${projectileName(row)} ${weightGr} gr`;
+  return `${projectileName(row, bulletWord)} ${weightGr} gr`;
 }
 
 /**
@@ -139,11 +140,11 @@ export function bulletLabel(
  * own bullet weight with its own start and max. Nothing on screen may
  * suggest a charge for a 145 gr bullet may be used with a 155 gr one.
  */
-export const WEIGHT_TOLERANCES: { id: number; label: string }[] = [
-  { id: 0, label: 'Exact' },
-  { id: 5, label: '± 5 gr' },
-  { id: 10, label: '± 10 gr' },
-  { id: 15, label: '± 15 gr' },
+export const WEIGHT_TOLERANCES: { id: number; label: string; labelKey: string }[] = [
+  { id: 0, label: 'Exact', labelKey: 'contractToleranceExact' },
+  { id: 5, label: '± 5 gr', labelKey: 'contractTolerance5' },
+  { id: 10, label: '± 10 gr', labelKey: 'contractTolerance10' },
+  { id: 15, label: '± 15 gr', labelKey: 'contractTolerance15' },
 ];
 
 export const DEFAULT_TOLERANCE = 5;

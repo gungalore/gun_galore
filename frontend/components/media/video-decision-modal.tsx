@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 export function VideoDecisionModal({
   reason,
   onReupload,
@@ -11,6 +13,7 @@ export function VideoDecisionModal({
   onReview: () => void;
   onDelete: () => void;
 }) {
+  const t = useTranslations('SharedWidgets');
   return (
     <div
       style={{
@@ -25,7 +28,7 @@ export function VideoDecisionModal({
       }}
       role="dialog"
       aria-modal="true"
-      aria-label="Video needs attention"
+      aria-label={t('videoDecisionModalAttention')}
     >
       <div
         style={{
@@ -41,15 +44,13 @@ export function VideoDecisionModal({
           className="text-xs uppercase mb-2"
           style={{ color: 'var(--red)', letterSpacing: '0.1em', fontWeight: 500 }}
         >
-          Video needs attention
+          {t('videoDecisionModalAttention')}
         </p>
         <h2 className="text-xl mb-2" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-          We could not approve this video
+          {t('videoDecisionModalHeading')}
         </h2>
         <p className="text-sm mb-5" style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          {reason} Your photos are still fine. Your listing can go live with
-          the photos, and the video will appear once approved if you send it for
-          review. Reviews can take up to 24 hours.
+          {reason} {t('videoDecisionModalBody')}
         </p>
 
         <div className="flex flex-col gap-2">
@@ -59,7 +60,7 @@ export function VideoDecisionModal({
             className="w-full px-4 py-2.5 rounded-[6px] text-sm"
             style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', fontWeight: 500 }}
           >
-            Send for admin review
+            {t('videoDecisionModalReview')}
           </button>
           <button
             type="button"
@@ -67,7 +68,7 @@ export function VideoDecisionModal({
             className="w-full px-4 py-2.5 rounded-[6px] text-sm"
             style={{ background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border-visible)' }}
           >
-            Upload another video
+            {t('videoDecisionModalReupload')}
           </button>
           <button
             type="button"
@@ -75,7 +76,7 @@ export function VideoDecisionModal({
             className="w-full px-4 py-2.5 rounded-[6px] text-sm"
             style={{ background: 'transparent', color: 'var(--danger-edge)', border: '1.5px solid var(--danger-edge)' }}
           >
-            Delete video
+            {t('videoDecisionModalDelete')}
           </button>
         </div>
       </div>

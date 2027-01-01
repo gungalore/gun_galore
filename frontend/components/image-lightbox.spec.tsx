@@ -18,6 +18,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ImageLightbox } from './image-lightbox';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 const IMAGES = [
   { id: 'one', url: 'https://example.test/one.jpg' },
   { id: 'two', url: 'https://example.test/two.jpg' },

@@ -1,5 +1,6 @@
 import { exposureProblem } from './exposure';
 import { MIN_FILL } from './guidance';
+import type { ScanEngineTranslate } from './shapes';
 
 // ────────────────────────────────────────────────────────────────────
 // WHEN THE SCANNER MAY SHOOT BY ITSELF.
@@ -323,19 +324,32 @@ export function holdComplete(heldMs: number): boolean {
  * caption saying "hold still" while the real blocker is the light is the exact
  * failure that made the old version impossible to report on.
  */
-export function autoHint(b: AutoBlocker | null, documentName: string): string {
+export function autoHint(
+  b: AutoBlocker | null,
+  documentName: string,
+  t?: ScanEngineTranslate,
+): string {
   switch (b) {
     case 'empty':
-      return `Put the ${documentName} inside the corners.`;
+      return (
+        t?.('autoHintEmpty', { document: documentName }) ??
+        `Put the ${documentName} inside the corners.`
+      );
     case 'small':
-      return `Move closer — fill more of the frame with the ${documentName}.`;
+      return (
+        t?.('autoHintSmall', { document: documentName }) ??
+        `Move closer — fill more of the frame with the ${documentName}.`
+      );
     case 'light':
-      return 'Fix the lighting above first.';
+      return t?.('autoHintLight') ?? 'Fix the lighting above first.';
     case 'steady':
-      return 'Hold still…';
+      return t?.('autoHintSteady') ?? 'Hold still…';
     case 'off':
-      return `Put the ${documentName} inside the corners, then take the photo.`;
+      return (
+        t?.('autoHintOff', { document: documentName }) ??
+        `Put the ${documentName} inside the corners, then take the photo.`
+      );
     default:
-      return 'Got it — hold still.';
+      return t?.('autoHintDefault') ?? 'Got it — hold still.';
   }
 }

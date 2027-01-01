@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { OfferPriceLine } from './offer-price-line';
+
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
 
 describe('OfferPriceLine', () => {
   it('renders only the per-item price for a single item', () => {

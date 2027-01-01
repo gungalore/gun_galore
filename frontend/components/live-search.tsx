@@ -4,7 +4,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useViewerFetch } from '@/lib/use-viewer-fetch';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { formatPrice } from '@/lib/utils';
+import { PWA_SEARCH_FOCUS_EVENT } from '@/components/pwa/pwa-menu-events';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -84,10 +86,23 @@ function makeIdBase(rawId: string): string {
   return `ls-${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
 }
 
-function typeLabel(t: SearchHit['listingType']): string {
-  if (t === 'BUY_NOW') return 'Marketplace';
-  if (t === 'AUCTION') return 'Auction';
-  return 'Take a Shot';
+// A search box can be mounted but display:none: the shell header row and the
+// page's own box co-exist on "/" at different breakpoints, and the desktop
+// nav's field stays in the DOM on phones. A programmatic focus request must
+// only be consumed by a box the member can actually see and type into.
+function focusIfVisible(input: HTMLInputElement | null): boolean {
+  if (!input) return false;
+  if (input.getClientRects().length === 0) return false;
+  input.focus();
+  return true;
+}
+
+function typeLabelKey(
+  t: SearchHit['listingType'],
+): 'marketplace' | 'auction' | 'takeAShot' {
+  if (t === 'BUY_NOW') return 'marketplace';
+  if (t === 'AUCTION') return 'auction';
+  return 'takeAShot';
 }
 
 // Each module gets a small colour accent so the user can scan results
@@ -106,7 +121,7 @@ export function LiveSearch({
   // gated category among many, and Firearms is membersOnly/not publicVisible
   // in the seed — surfacing it in the FIRST thing a signed-out visitor reads
   // is the advertising-platform risk the members-only gate exists to avoid.
-  placeholder = 'Search camping, optics, fishing gear…',
+  placeholder,
   className,
   style,
   variant,
@@ -142,6 +157,7 @@ export function LiveSearch({
   // that is always on screen must never steal focus on page load.
   autoFocus?: boolean;
 }) {
+  const t = useTranslations('Search');
   const router = useRouter();
   const { viewerFetch } = useViewerFetch();
   const [q, setQ] = useState(defaultValue ?? '');
@@ -164,6 +180,7 @@ export function LiveSearch({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -202,6 +219,36 @@ export function LiveSearch({
       document.removeEventListener('mousedown', onDocClick);
       document.removeEventListener('keydown', onKey);
     };
+  }, []);
+
+  // One-shot ?focus=search handoff from the header Search action / Menu sheet.
+  // The visible field takes focus and the marker is dropped from the URL
+  // without a navigation (keeping the App Router's history.state), so a later
+  // remount or Back/Forward does not steal focus again.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('focus') !== 'search') return;
+    if (!focusIfVisible(inputRef.current)) return;
+    params.delete('focus');
+    const qs = params.toString();
+    window.history.replaceState(
+      { ...(window.history.state ?? {}) },
+      '',
+      `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`,
+    );
+  }, []);
+
+  // The Menu sheet's Search action asks an already-mounted field to focus
+  // instead of navigating to the same URL (which would not remount this
+  // component and so would never run the mount effect above).
+  useEffect(() => {
+    const onFocusRequest = () => {
+      focusIfVisible(inputRef.current);
+    };
+    window.addEventListener(PWA_SEARCH_FOCUS_EVENT, onFocusRequest);
+    return () =>
+      window.removeEventListener(PWA_SEARCH_FOCUS_EVENT, onFocusRequest);
   }, []);
 
   // Debounced fetch.
@@ -380,8 +427,9 @@ export function LiveSearch({
     >
       <form onSubmit={onSubmit} style={variant === 'attached' ? { flex: 1 } : undefined}>
         <input
+          ref={inputRef}
           type="search"
-          placeholder={placeholder}
+          placeholder={placeholder ?? t('placeholder')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => {
@@ -394,7 +442,7 @@ export function LiveSearch({
           // shared field fill is not painted twice. Everything else paints
           // itself from the --field-bg base rule / inputStyle.
           data-field-flat={variant === 'attached' ? '' : undefined}
-          aria-label="Search listings"
+          aria-label={t('searchListings')}
           autoComplete="off"
           // Undefined for every existing caller, so nothing that renders this
           // box today changes behaviour.
@@ -423,8 +471,8 @@ export function LiveSearch({
           : hitCount === 0
             ? busy
               ? ''
-              : `No results for ${q}`
-            : `${hitCount} suggestion${hitCount === 1 ? '' : 's'} available. Use the up and down arrow keys to review.`}
+              : t('noResultsPlain', { q })
+            : t('suggestionsAvailable', { hitCount })}
       </span>
 
       {/* `hits !== null` is already folded into panelOpen; repeated here so
@@ -455,16 +503,16 @@ export function LiveSearch({
               }}
             >
               {busy
-                ? 'Searching…'
+                ? t('searching')
                 : searchFailed
-                  ? 'Search is unavailable just now — try again in a moment.'
-                  : `No results for “${q}”`}
+                  ? t('unavailable')
+                  : t('noResultsQuoted', { q })}
             </div>
           ) : (
             <ul
               id={listboxId}
               role="listbox"
-              aria-label="Search suggestions"
+              aria-label={t('suggestions')}
               style={{ listStyle: 'none', margin: 0, padding: 0 }}
             >
               {hits.map((h, i) => {
@@ -570,7 +618,7 @@ export function LiveSearch({
                           }}
                         >
                           <span style={{ fontWeight: 500 }}>
-                            {typeLabel(h.listingType)}
+                            {t(typeLabelKey(h.listingType))}
                           </span>
                           <span style={{ color: 'var(--text-tertiary)' }}>
                             · {h.category.name}
@@ -627,7 +675,7 @@ export function LiveSearch({
                     textAlign: 'left',
                   }}
                 >
-                  See all results for &ldquo;{q}&rdquo; →
+                  {t('seeAll', { q })}
                 </button>
               </li>
             </ul>

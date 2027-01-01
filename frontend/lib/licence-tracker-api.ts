@@ -131,6 +131,7 @@ async function request<T>(
   path: string,
   init: RequestInit = {},
   fallback?: T,
+  translate?: TrackerTranslator,
 ): Promise<T> {
   const token = await getToken();
   const res = await fetch(`${API_URL}/licence-centre/tracking${path}`, {
@@ -144,7 +145,9 @@ async function request<T>(
 
   if (res.status === 413) {
     throw new LicenceApiError(
-      'That is too large for us to take. Please try again.',
+      translate
+        ? translate('trackerApiErrorTooLarge')
+        : 'That is too large for us to take. Please try again.',
       413,
     );
   }
@@ -157,7 +160,9 @@ async function request<T>(
     const message = Array.isArray(body.message)
       ? body.message.join(' ')
       : (body.message ??
-        'We checked SAPS for this application recently. Repeated enquiries are answered with a block page, so please try again later.');
+        (translate
+          ? translate('trackerApiErrorCooldown')
+          : 'We checked SAPS for this application recently. Repeated enquiries are answered with a block page, so please try again later.'));
     throw new TrackerCooldownError(message, body.retryAfter ?? null);
   }
 
@@ -168,7 +173,10 @@ async function request<T>(
     );
     const message = Array.isArray(body.message)
       ? body.message.join(' ')
-      : (body.message ?? 'Something went wrong. Please try again in a moment.');
+      : (body.message ??
+        (translate
+          ? translate('trackerApiErrorGeneric')
+          : 'Something went wrong. Please try again in a moment.'));
     throw new LicenceApiError(message, res.status, body.code);
   }
 
@@ -181,35 +189,63 @@ export const licenceTrackerApi = {
    * guessing from a 404. ⚠️ NOT gated server-side; falls back to OFF, because
    * an unreachable answer is not a reason to show a form that cannot work.
    */
-  status: (t: TokenGetter) =>
-    request<{ enabled: boolean }>(t, '/status', {}, { enabled: false }),
+  status: (t: TokenGetter, translate?: TrackerTranslator) =>
+    request<{ enabled: boolean }>(
+      t,
+      '/status',
+      {},
+      { enabled: false },
+      translate,
+    ),
 
   /** The member's active trackers, newest first. */
-  list: async (t: TokenGetter): Promise<TrackerView[]> => {
+  list: async (
+    t: TokenGetter,
+    translate?: TrackerTranslator,
+  ): Promise<TrackerView[]> => {
     const body = await request<{ trackers: TrackerView[] }>(
       t,
       '',
       {},
       { trackers: [] },
+      translate,
     );
     return body?.trackers ?? [];
   },
 
-  get: (t: TokenGetter, id: string) =>
-    request<TrackerDetail>(t, `/${encodeURIComponent(id)}`),
+  get: (t: TokenGetter, id: string, translate?: TrackerTranslator) =>
+    request<TrackerDetail>(
+      t,
+      `/${encodeURIComponent(id)}`,
+      {},
+      undefined,
+      translate,
+    ),
 
-  create: (t: TokenGetter, body: CreateTrackerBody) =>
-    request<TrackerView>(t, '', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+  create: (
+    t: TokenGetter,
+    body: CreateTrackerBody,
+    translate?: TrackerTranslator,
+  ) =>
+    request<TrackerView>(
+      t,
+      '',
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+      undefined,
+      translate,
+    ),
 
   /** Deactivates. The member's own history survives them tidying the list. */
-  remove: (t: TokenGetter, id: string) =>
+  remove: (t: TokenGetter, id: string, translate?: TrackerTranslator) =>
     request<{ id: string; active: boolean }>(
       t,
       `/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
+      undefined,
+      translate,
     ),
 
   /**
@@ -217,29 +253,61 @@ export const licenceTrackerApi = {
    * Sends no token; the browser's same-origin cookies carry the gate
    * declaration. Nothing is saved server-side.
    */
-  guestCheck: (body: CreateTrackerBody) =>
-    request<GuestCheckView>(async () => null, '/check', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+  guestCheck: (body: CreateTrackerBody, translate?: TrackerTranslator) =>
+    request<GuestCheckView>(
+      async () => null,
+      '/check',
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+      undefined,
+      translate,
+    ),
 
   /** Ask SAPS now. Cooldown-gated — a 429 is a TrackerCooldownError. */
-  check: (t: TokenGetter, id: string) =>
-    request<TrackerView>(t, `/${encodeURIComponent(id)}/check`, {
-      method: 'POST',
-    }),
+  check: (t: TokenGetter, id: string, translate?: TrackerTranslator) =>
+    request<TrackerView>(
+      t,
+      `/${encodeURIComponent(id)}/check`,
+      {
+        method: 'POST',
+      },
+      undefined,
+      translate,
+    ),
 
   /** A milestone the member recorded themselves. Always source MEMBER. */
-  addEvent: (t: TokenGetter, id: string, body: AddEventBody) =>
-    request<TrackerDetail>(t, `/${encodeURIComponent(id)}/events`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+  addEvent: (
+    t: TokenGetter,
+    id: string,
+    body: AddEventBody,
+    translate?: TrackerTranslator,
+  ) =>
+    request<TrackerDetail>(
+      t,
+      `/${encodeURIComponent(id)}/events`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+      undefined,
+      translate,
+    ),
 };
 
 // ────────────────────────────────────────────────────────────────────
 // Presentation helpers. Pure, so the component specs can hold them still.
 // ────────────────────────────────────────────────────────────────────
+
+/**
+ * Translator compatible with next-intl's `getTranslations` / `useTranslations`.
+ * The keys below live in the `LicenceTrackerPack` message namespace.
+ */
+export type TrackerTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
 
 /**
  * What to call this application on screen.
@@ -248,16 +316,19 @@ export const licenceTrackerApi = {
  * rifle ("My first .308"), and a list of eight application numbers is the
  * least readable version of the same screen.
  */
-export function trackerLabel(t: {
-  label?: string | null;
-  applicationNumber?: string | null;
-  reference?: string | null;
-}): string {
+export function trackerLabel(
+  t: {
+    label?: string | null;
+    applicationNumber?: string | null;
+    reference?: string | null;
+  },
+  translate?: TrackerTranslator,
+): string {
   return (
     t.label?.trim() ||
     t.applicationNumber?.trim() ||
     t.reference?.trim() ||
-    'Your application'
+    (translate ? translate('trackerApiYourApplication') : 'Your application')
   );
 }
 
@@ -267,7 +338,17 @@ export const KIND_LABELS: Record<TrackerKind, string> = {
   RENEWAL: 'Renewal',
 };
 
-export function kindLabel(kind: string): string {
+/** The `LicenceTrackerPack` keys for the three tracker kinds. */
+export const KIND_MESSAGE_KEYS: Record<TrackerKind, string> = {
+  COMPETENCY: 'trackerApiKindCompetency',
+  FIREARM_LICENCE: 'trackerApiKindFirearmLicence',
+  RENEWAL: 'trackerApiKindRenewal',
+};
+
+export function kindLabel(
+  kind: string,
+  _translate?: TrackerTranslator,
+): string {
   return KIND_LABELS[kind as TrackerKind] ?? kind;
 }
 
@@ -362,19 +443,42 @@ const UNREAD: TrackingTone = {
   line: 'var(--border)',
 };
 
-export function statusTone(status: string | null | undefined): TrackingTone {
+/** The `LicenceTrackerPack` keys for the statuses SAPS prints. */
+export const STATUS_MESSAGE_KEYS: Record<string, string> = {
+  approved: 'trackerApiStatusApproved',
+  refused: 'trackerApiStatusRefused',
+  cancelled: 'trackerApiStatusCancelled',
+  'card ready for collection': 'trackerApiStatusCardReadyForCollection',
+  'card printed': 'trackerApiStatusCardPrinted',
+  'in preparation': 'trackerApiStatusInPreparation',
+  'in circulation': 'trackerApiStatusInCirculation',
+  'received at cfr': 'trackerApiStatusReceivedAtCfr',
+  'sent to cfr': 'trackerApiStatusSentToCfr',
+  'for consideration': 'trackerApiStatusForConsideration',
+  'payment received': 'trackerApiStatusPaymentReceived',
+};
+
+/** The `LicenceTrackerPack` key for the never-read pill. */
+export const UNREAD_STATUS_KEY = 'trackerApiStatusUnread';
+
+export function statusTone(
+  status: string | null | undefined,
+  _translate?: TrackerTranslator,
+): TrackingTone {
   const raw = status?.trim();
-  if (!raw) return UNREAD;
-  return (
-    TONE[raw.toLowerCase()] ?? {
-      // ⚠️ THE RAW STRING, NOT A GUESS. A status we do not know is still a
-      // status SAPS printed, and it is the only honest thing to show.
-      label: raw,
-      colour: 'var(--gold)',
-      wash: 'var(--gold-wash)',
-      line: 'var(--gold-line)',
-    }
-  );
+  if (!raw) {
+    return UNREAD;
+  }
+  const known = TONE[raw.toLowerCase()];
+  if (known) return known;
+  return {
+    // ⚠️ THE RAW STRING, NOT A GUESS. A status we do not know is still a
+    // status SAPS printed, and it is the only honest thing to show.
+    label: raw,
+    colour: 'var(--gold)',
+    wash: 'var(--gold-wash)',
+    line: 'var(--gold-line)',
+  };
 }
 
 /**
@@ -438,7 +542,11 @@ export function daysSince(
  *  first is exactly the kind of carelessness that makes the rest look wrong.
  *  No thousands separator: `toLocaleString` writes one differently across
  *  ICU builds, and a day count is not a place to discover that. */
-export function formatDays(days: number): string {
+export function formatDays(
+  days: number,
+  translate?: TrackerTranslator,
+): string {
+  if (translate) return translate('trackerApiDays', { days });
   return `${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
@@ -518,6 +626,59 @@ export const SAPS_STAGES: JourneyStage[] = [
   },
 ];
 
+/** The `LicenceTrackerPack` keys for each rung's label and blurb. */
+export const SAPS_STAGE_MESSAGE_KEYS: Record<
+  string,
+  { label: string; blurb: string }
+> = {
+  'payment received': {
+    label: 'trackerApiStagePaymentReceivedLabel',
+    blurb: 'trackerApiStagePaymentReceivedBlurb',
+  },
+  'sent to cfr': {
+    label: 'trackerApiStageSentToCfrLabel',
+    blurb: 'trackerApiStageSentToCfrBlurb',
+  },
+  'received at cfr': {
+    label: 'trackerApiStageReceivedAtCfrLabel',
+    blurb: 'trackerApiStageReceivedAtCfrBlurb',
+  },
+  'in preparation': {
+    label: 'trackerApiStageInPreparationLabel',
+    blurb: 'trackerApiStageInPreparationBlurb',
+  },
+  'in circulation': {
+    label: 'trackerApiStageInCirculationLabel',
+    blurb: 'trackerApiStageInCirculationBlurb',
+  },
+  'for consideration': {
+    label: 'trackerApiStageForConsiderationLabel',
+    blurb: 'trackerApiStageForConsiderationBlurb',
+  },
+  approved: {
+    label: 'trackerApiStageApprovedLabel',
+    blurb: 'trackerApiStageApprovedBlurb',
+  },
+  'card printed': {
+    label: 'trackerApiStageCardPrintedLabel',
+    blurb: 'trackerApiStageCardPrintedBlurb',
+  },
+  'card ready for collection': {
+    label: 'trackerApiStageCardReadyLabel',
+    blurb: 'trackerApiStageCardReadyBlurb',
+  },
+};
+
+/** One rung's label and blurb in the member's language, when available. */
+export function localizedStage(
+  stage: JourneyStage,
+  translate?: TrackerTranslator,
+): { label: string; blurb: string } {
+  const keys = SAPS_STAGE_MESSAGE_KEYS[stage.status];
+  if (!translate || !keys) return { label: stage.label, blurb: stage.blurb };
+  return { label: stage.label, blurb: translate(keys.blurb) };
+}
+
 /**
  * The statuses that end the process rather than moving it along.
  *
@@ -539,6 +700,21 @@ export const TERMINAL_STAGES: Record<string, { label: string; blurb: string }> =
     },
   };
 
+/** The `LicenceTrackerPack` keys for the two terminal statuses. */
+export const TERMINAL_STAGE_MESSAGE_KEYS: Record<
+  string,
+  { label: string; blurb: string }
+> = {
+  refused: {
+    label: 'trackerApiTerminalRefusedLabel',
+    blurb: 'trackerApiTerminalRefusedBlurb',
+  },
+  cancelled: {
+    label: 'trackerApiTerminalCancelledLabel',
+    blurb: 'trackerApiTerminalCancelledBlurb',
+  },
+};
+
 /**
  * Where a status sits on the ladder, or `null` when it does not.
  *
@@ -556,10 +732,15 @@ export function stageFor(status: string | null | undefined): number | null {
 /** The terminal status this is, if it is one. */
 export function terminalFor(
   status: string | null | undefined,
+  translate?: TrackerTranslator,
 ): { label: string; blurb: string } | null {
   const raw = status?.trim().toLowerCase();
   if (!raw) return null;
-  return TERMINAL_STAGES[raw] ?? null;
+  const stage = TERMINAL_STAGES[raw];
+  if (!stage) return null;
+  const keys = TERMINAL_STAGE_MESSAGE_KEYS[raw];
+  if (!translate || !keys) return stage;
+  return { label: stage.label, blurb: translate(keys.blurb) };
 }
 
 /**
@@ -693,13 +874,25 @@ export function formatDay(iso: string | null): string {
  * is the wait is the least useful sentence available; the server sends the
  * instant, so we name it.
  */
-export function retryMessage(retryAfter: string | null): string {
+export function retryMessage(
+  retryAfter: string | null,
+  translate?: TrackerTranslator,
+): string {
   if (!retryAfter) {
-    return 'We checked SAPS for this application recently. Please try again later.';
+    return translate
+      ? translate('trackerApiRetryPlain')
+      : 'We checked SAPS for this application recently. Please try again later.';
   }
   const d = new Date(retryAfter);
   if (Number.isNaN(d.getTime())) {
-    return 'We checked SAPS for this application recently. Please try again later.';
+    return translate
+      ? translate('trackerApiRetryPlain')
+      : 'We checked SAPS for this application recently. Please try again later.';
+  }
+  if (translate) {
+    return translate('trackerApiRetryWithTime', {
+      when: formatWhen(retryAfter),
+    });
   }
   return `Checked recently — repeated enquiries are answered with a block page. You can ask again after ${formatWhen(retryAfter)}.`;
 }

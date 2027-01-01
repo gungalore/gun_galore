@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 /** The ready-to-post ad. Serial-like identifiers are already redacted by the backend. */
 export function AdPreviewCard({
@@ -8,6 +9,7 @@ export function AdPreviewCard({
 }: {
   ad: { title: string; bullets: string[]; priceZar: number; description?: string | null };
 }) {
+  const t = useTranslations('ValuationUi');
   const [copied, setCopied] = useState(false);
 
   function copy() {
@@ -47,7 +49,7 @@ export function AdPreviewCard({
         className="mt-4 rounded-[6px] px-3 py-1.5 text-xs font-medium"
         style={{ background: 'var(--bg-inset)', color: 'var(--text-primary)', border: '1px solid var(--border-visible)', cursor: 'pointer' }}
       >
-        {copied ? 'Copied' : 'Copy ad text'}
+        {copied ? t('copied') : t('copyAdText')}
       </button>
     </div>
   );

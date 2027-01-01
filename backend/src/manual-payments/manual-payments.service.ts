@@ -1357,7 +1357,7 @@ export class ManualPaymentsService {
           kind: 'PAYOUT',
           ref: p.orderReference ?? p.id,
           reason: `Seller ${p.seller.username ?? '(no username)'}: ${
-            p.seller.kycStatus !== 'VERIFIED' ? 'KYC not verified' : 'profile incomplete'
+            p.seller.kycStatus !== 'VERIFIED' ? 'identity not verified' : 'profile incomplete'
           } — payout held until verified`,
         });
         continue;

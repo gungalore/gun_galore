@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -32,20 +33,6 @@ const labelStyle = {
 // data and no network call, so the operator can review the template without a
 // real transaction or a live dealer token.
 const TEST_TOKEN = 'test-preview';
-const TEST_SUMMARY: PortalSummary = {
-  status: 'SENT',
-  requiresIdentity: true,
-  dealerEmail: 'test@example.com',
-  dealerName: 'Wildman Cape Gate (test dealer)',
-  listing: {
-    title: 'Example bolt-action rifle (test listing)',
-    make: 'Example',
-    model: 'Bolt Action',
-    calibre: '.308 Win',
-    serialNumber: 'TEST-1234',
-    firearmType: 'Rifle',
-  },
-};
 
 const fieldStyle = {
   width: '100%',
@@ -61,6 +48,7 @@ const fieldStyle = {
 
 export default function DealerPortalPage() {
   const params = useParams<{ token: string }>();
+  const t = useTranslations('DealerPortal');
   const token = params?.token;
   const isPreview = token === TEST_TOKEN;
   const [summary, setSummary] = useState<PortalSummary | null>(null);
@@ -79,9 +67,23 @@ export default function DealerPortalPage() {
   useEffect(() => {
     if (!token) return;
     if (token === TEST_TOKEN) {
-      setSummary(TEST_SUMMARY);
-      setSerial(TEST_SUMMARY.listing.serialNumber ?? '');
-      setDealerName(TEST_SUMMARY.dealerName ?? '');
+      const preview: PortalSummary = {
+        status: 'SENT',
+        requiresIdentity: true,
+        dealerEmail: 'test@example.com',
+        dealerName: t('testDealerName'),
+        listing: {
+          title: t('testListingTitle'),
+          make: 'Example',
+          model: t('testModel'),
+          calibre: '.308 Win',
+          serialNumber: 'TEST-1234',
+          firearmType: 'Rifle',
+        },
+      };
+      setSummary(preview);
+      setSerial(preview.listing.serialNumber ?? '');
+      setDealerName(preview.dealerName ?? '');
       return;
     }
     let cancelled = false;
@@ -95,7 +97,7 @@ export default function DealerPortalPage() {
             message?: string;
           };
           if (!cancelled) {
-            setLoadError(j.message ?? 'This dealer link is not available.');
+            setLoadError(j.message ?? t('linkUnavailableFallback'));
           }
           return;
         }
@@ -108,13 +110,13 @@ export default function DealerPortalPage() {
           setResult({ status: 'APPROVED' });
         }
       } catch {
-        if (!cancelled) setLoadError('Network error — try again shortly.');
+        if (!cancelled) setLoadError(t('networkError'));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, t]);
 
   async function submit() {
     if (!token || !summary) return;
@@ -138,12 +140,12 @@ export default function DealerPortalPage() {
         confidence?: number;
       };
       if (!res.ok) {
-        setError(j.message ?? `Could not submit (HTTP ${res.status}).`);
+        setError(j.message ?? t('submitErrorHttp', { status: res.status }));
         return;
       }
       setResult({ status: j.status ?? 'PENDING_ADMIN_REVIEW', confidence: j.confidence });
     } catch {
-      setError('Network error — try again shortly.');
+      setError(t('networkError'));
     } finally {
       setSubmitting(false);
     }
@@ -153,7 +155,7 @@ export default function DealerPortalPage() {
     return (
       <main className="fg-task max-w-lg mx-auto px-4 py-16">
         <h1 className="text-xl font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>
-          Dealer link unavailable
+          {t('dealerLinkUnavailable')}
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
           {loadError}
@@ -166,7 +168,7 @@ export default function DealerPortalPage() {
     return (
       <main className="fg-task max-w-lg mx-auto px-4 py-16">
         <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-          Loading the dealer form…
+          {t('loadingForm')}
         </p>
       </main>
     );
@@ -177,15 +179,15 @@ export default function DealerPortalPage() {
     return (
       <main className="fg-task max-w-lg mx-auto px-4 py-16">
         <h1 className="text-xl font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>
-          {approved ? 'Dealership confirmed' : 'Submitted for review'}
+          {approved ? t('dealershipConfirmed') : t('submittedForReview')}
         </h1>
         <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           {approved
-            ? 'Thank you. Your dealership is verified and the firearm is recorded as stocked with you. We have notified the seller and buyer.'
-            : 'Thank you. Your submission is with our team for a quick review. You do not need to resubmit.'}
+            ? t('confirmedBody')
+            : t('submittedBody')}
         </p>
         <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-          Reference: {summary.listing.title}
+          {t('reference')} {summary.listing.title}
         </p>
       </main>
     );
@@ -197,14 +199,13 @@ export default function DealerPortalPage() {
         className="text-xs uppercase mb-2"
         style={{ color: 'var(--red)', letterSpacing: '0.06em', fontWeight: 600 }}
       >
-        Dealer stock confirmation
+        {t('dealerStockConfirmation')}
       </p>
       <h1 className="text-xl font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>
         {summary.listing.title}
       </h1>
       <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-        The seller has nominated you as the stocking dealer for this firearm.
-        Confirm the details below and acknowledge that it is in your stock.
+        {t('intro')}
       </p>
 
       {isPreview && (
@@ -217,9 +218,8 @@ export default function DealerPortalPage() {
             lineHeight: 1.55,
           }}
         >
-          <strong style={{ color: 'var(--red)' }}>Test preview.</strong>{' '}
-          This is the dealer form template with sample data. It is not connected
-          to a sale and nothing can be submitted from this page.
+          <strong style={{ color: 'var(--red)' }}>{t('testPreviewTitle')}</strong>{' '}
+          {t('testPreviewBody')}
         </div>
       )}
 
@@ -228,7 +228,7 @@ export default function DealerPortalPage() {
         style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)', lineHeight: 1.6 }}
       >
         <div style={{ color: 'var(--text-tertiary)', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-          Firearm
+          {t('firearm')}
         </div>
         <div style={{ color: 'var(--text-primary)' }}>
           {[summary.listing.firearmType, summary.listing.make, summary.listing.model, summary.listing.calibre]
@@ -238,30 +238,27 @@ export default function DealerPortalPage() {
       </div>
 
       <label className="block mb-3">
-        <span style={labelStyle}>Serial number</span>
+        <span style={labelStyle}>{t('serialNumber')}</span>
         <input
           value={serial}
           onChange={(e) => setSerial(e.target.value)}
           style={fieldStyle}
-          placeholder="Serial number on the firearm"
+          placeholder={t('serialPlaceholder')}
         />
       </label>
 
       <label className="block mb-3">
-        <span style={labelStyle}>Dealer / business name</span>
+        <span style={labelStyle}>{t('dealerBusinessName')}</span>
         <input
           value={dealerName}
           onChange={(e) => setDealerName(e.target.value)}
           style={fieldStyle}
-          placeholder="Trading name"
+          placeholder={t('tradingName')}
         />
       </label>
 
       <label className="block mb-3">
-        <span style={labelStyle}>
-          Dealer stamp — must show your business name, company registration
-          number, address, contact number and SAPS dealer licence number
-        </span>
+        <span style={labelStyle}>{t('dealerStampLabel')}</span>
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
@@ -272,10 +269,7 @@ export default function DealerPortalPage() {
       </label>
 
       <label className="block mb-3">
-        <span style={labelStyle}>
-          SAPS 350(a) — Dealer&rsquo;s Return: Stock Received, filled in with
-          this firearm&rsquo;s make, model, calibre and serial number
-        </span>
+        <span style={labelStyle}>{t('saps350Label')}</span>
         <input
           type="file"
           accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
@@ -293,8 +287,7 @@ export default function DealerPortalPage() {
           style={{ marginTop: 3 }}
         />
         <span className="text-sm" style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-          I confirm that this firearm is in my possession and dealer-stocked
-          with me, and that the details above match the firearm.
+          {t('acknowledgement')}
         </span>
       </label>
 
@@ -321,10 +314,10 @@ export default function DealerPortalPage() {
         className="fg-button w-full"
       >
         {isPreview
-          ? 'Preview only — submission disabled'
+          ? t('previewDisabled')
           : submitting
-            ? 'Submitting…'
-            : 'Confirm dealership and stock'}
+            ? t('submitting')
+            : t('confirmButton')}
       </button>
     </main>
   );

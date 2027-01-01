@@ -16,6 +16,7 @@
  */
 
 import { useId, type CSSProperties } from 'react';
+import { useTranslations } from 'next-intl';
 import type { LoadChartProps } from '@/components/bench/contract';
 import { MS } from '@/lib/bench/geometry';
 
@@ -71,6 +72,7 @@ export default function LoadChart({
   maxFps,
   animate = true,
 }: LoadChartProps) {
+  const t = useTranslations('BenchCore');
   const imperial = units === 'imperial';
   // Scoped per chart: two cards in one session must not share a clip path.
   const wipeId = `bench-chart-wipe-${useId().replace(/:/g, '')}`;
@@ -81,7 +83,7 @@ export default function LoadChart({
   const v1 = maxFps === null ? null : imperial ? maxFps : Math.round(maxFps * MS);
   const known = [v0, v1].filter((v): v is number => v !== null);
 
-  const caption = 'the line joins the start and max points only';
+  const caption = t('chartCaption');
 
   // No velocity at either end means there is no y-axis to build. Say so
   // rather than drawing an empty frame the eye will try to read.
@@ -89,10 +91,10 @@ export default function LoadChart({
     return (
       <div style={{ padding: '16px 20px' }}>
         <div style={headRow}>
-          <div style={headLabel}>Charge vs velocity</div>
+          <div style={headLabel}>{t('chartTitle')}</div>
         </div>
         <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', padding: '24px 0' }}>
-          No velocities for this load.
+          {t('chartNoVelocities')}
         </div>
       </div>
     );
@@ -122,8 +124,9 @@ export default function LoadChart({
     xs.push({ x: X(x), label: String(x) });
   }
 
-  const start = v0 === null ? null : { x: X(startGr), y: Y(v0), ly: Y(v0) + 18, label: 'start' };
-  const max = v1 === null ? null : { x: X(maxGr), y: Y(v1), ly: Y(v1) - 12, label: 'max' };
+  const start =
+    v0 === null ? null : { x: X(startGr), y: Y(v0), ly: Y(v0) + 18, label: t('chartStart') };
+  const max = v1 === null ? null : { x: X(maxGr), y: Y(v1), ly: Y(v1) - 12, label: t('chartMax') };
   const points = [start, max].filter((p): p is NonNullable<typeof p> => p !== null);
 
   const unit = imperial ? 'fps' : 'm/s';
@@ -137,11 +140,16 @@ export default function LoadChart({
    * fact instead, and it names WHICH end is missing.
    */
   const missingEnd = v0 === null ? 'start' : v1 === null ? 'max' : null;
-  const note = missingEnd === null ? caption : `no velocity given for the ${missingEnd} charge`;
+  const note =
+    missingEnd === null
+      ? caption
+      : missingEnd === 'start'
+        ? t('chartNoVelocityStart')
+        : t('chartNoVelocityMax');
 
   const summary = [
-    v0 !== null ? `start ${startGr} gr at ${v0} ${unit}` : null,
-    v1 !== null ? `max ${maxGr} gr at ${v1} ${unit}` : null,
+    v0 !== null ? t('chartSummaryStart', { gr: startGr, velocity: v0, unit }) : null,
+    v1 !== null ? t('chartSummaryMax', { gr: maxGr, velocity: v1, unit }) : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -149,7 +157,7 @@ export default function LoadChart({
   return (
     <div style={{ padding: '16px 20px' }}>
       <div style={headRow}>
-        <div style={headLabel}>Charge vs velocity</div>
+        <div style={headLabel}>{t('chartTitle')}</div>
         <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{note}</div>
       </div>
 
@@ -159,7 +167,7 @@ export default function LoadChart({
         width={W}
         height={H}
         role="img"
-        aria-label={`Charge against velocity — ${summary}.`}
+        aria-label={t('chartAria', { summary })}
         // The font is set on the root so every <text> inherits it: var() is
         // reliable in a style block, less so as a presentation attribute.
         style={{ display: 'block', width: '100%', height: 'auto', fontFamily: 'var(--font-sans)' }}
@@ -194,7 +202,7 @@ export default function LoadChart({
         ))}
 
         <text x={W - R} y={216} textAnchor="end" fontSize={10} style={axis}>
-          charge, gr
+          {t('chartXAxis')}
         </text>
         <text x={L - 8} y={12} textAnchor="end" fontSize={10} style={axis}>
           {unit}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   AttributionControl,
   Map as MapLibreMap,
@@ -97,6 +98,7 @@ export function RouteMap({
   hasKey,
   className,
 }: RouteMapProps) {
+  const t = useTranslations('CommunityRoutes');
   const envConfig = useMemo(() => readRouteMapConfig(), []);
   const resolvedHasKey = hasKey ?? envConfig.hasKey;
   const resolvedStyleUrl = styleUrl ?? envConfig.styleUrl;
@@ -429,7 +431,7 @@ export function RouteMap({
   return (
     <section
       className={className}
-      aria-label="Route map"
+      aria-label={t('routeMap')}
       style={{
         background: 'var(--bg-inset)',
         border: '0.5px solid var(--border)',
@@ -442,12 +444,12 @@ export function RouteMap({
           className="text-[11px] font-medium uppercase tracking-[0.04em]"
           style={{ color: 'var(--text-tertiary)' }}
         >
-          Route map
+          {t('routeMap')}
         </h2>
         <div className="flex items-center gap-2">
           {terrainUnavailable && (
             <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-              3D terrain unavailable.
+              {t('terrainUnavailable')}
             </span>
           )}
           <button
@@ -462,7 +464,7 @@ export function RouteMap({
               border: '1px solid var(--border-visible)',
             }}
           >
-            {is3D ? '2D map' : '3D terrain'}
+            {is3D ? t('map2d') : t('terrain3d')}
           </button>
         </div>
       </div>

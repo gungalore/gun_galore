@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 /**
  * Shared bid stepper UI + tier-table helpers, used by both the
  * website's AuctionPanel and the SMS-link /a/<token> auction page.
@@ -56,6 +58,7 @@ export function BidStepper({
    */
   size?: 'default' | 'large';
 }) {
+  const t = useTranslations('ListingWidgets');
   const inc = bidIncrement(valueCents);
   const canDecrement = valueCents - inc >= minCents;
   const btnSize = size === 'large' ? 56 : 40;
@@ -83,7 +86,7 @@ export function BidStepper({
           type="button"
           onClick={() => canDecrement && onChange(valueCents - inc)}
           disabled={!canDecrement}
-          aria-label="Decrease bid"
+          aria-label={t('bidStepper.decrease')}
           style={{
             width: btnSize,
             height: btnSize,
@@ -119,7 +122,7 @@ export function BidStepper({
         <button
           type="button"
           onClick={() => onChange(valueCents + inc)}
-          aria-label="Increase bid"
+          aria-label={t('bidStepper.increase')}
           style={{
             width: btnSize,
             height: btnSize,
@@ -147,7 +150,10 @@ export function BidStepper({
           color: 'var(--text-tertiary)',
         }}
       >
-        Steps by {formatRandStrict(inc)} · Minimum {formatRandStrict(minCents)}
+        {t('bidStepper.footer', {
+          increment: formatRandStrict(inc),
+          minimum: formatRandStrict(minCents),
+        })}
       </p>
     </div>
   );

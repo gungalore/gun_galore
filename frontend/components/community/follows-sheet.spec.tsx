@@ -3,6 +3,24 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+vi.mock('next-intl', async () => {
+  const en = (await import('@/messages/en.json')).default as unknown as Record<
+    string,
+    Record<string, string>
+  >;
+  return {
+    useTranslations:
+      (namespace: string) =>
+      (key: string, values?: Record<string, unknown>): string => {
+        let message = en[namespace]?.[key] ?? key;
+        for (const [name, value] of Object.entries(values ?? {})) {
+          message = message.split(`{${name}}`).join(String(value));
+        }
+        return message;
+      },
+  };
+});
+
 vi.mock('../../lib/auth', () => ({
   useAuth: () => ({ getToken: async () => 't' }),
 }));

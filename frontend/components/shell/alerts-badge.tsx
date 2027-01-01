@@ -2,10 +2,9 @@
 
 // Shared "unresolved alerts" badge (Phase 1 PWA nav).
 //
-// This polling used to live inside BottomTabBar. With the installed PWA
-// swapping the five-tab bar for a single Menu launcher, both surfaces still
-// need the same number (browser tabs on the Account glyph, the PWA menu on its
-// Notifications shortcut). One provider mounted once in AppShell owns the
+// This polling used to live inside BottomTabBar. The persistent tabs (Account
+// glyph), the More sheet's Notifications shortcut and the installed PWA home
+// all need the same number. One provider mounted once in AppShell owns the
 // single 15s poll and mirrors the count onto the home-screen app icon; the
 // consumers are pure context reads, so the count cannot disagree between
 // surfaces and two bars can never run two polls.

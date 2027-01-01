@@ -7,6 +7,48 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { SpecCard } from './SpecCard';
 import type { SpecCardSpec } from './contract';
 
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const { useEnglishTranslations } = await import('@/lib/test-next-intl');
+  /*
+   * The header's case types and origins live in the BenchTail fragment. Kept
+   * inline here so the spec exercises the real messages without importing the
+   * fragment the root catalogue is assembled from.
+   */
+  const tail = createTranslator({
+    locale: 'en',
+    namespace: 'BenchTail',
+    messages: {
+      BenchTail: {
+        specTextCaseRimless: 'Rimless',
+        specTextCaseRimmed: 'Rimmed',
+        specTextCaseBelted: 'Belted',
+        specTextCaseRebated: 'Rebated',
+        specTextOriginUs: 'United States',
+        specTextOriginGb: 'United Kingdom',
+        specTextOriginDe: 'Germany',
+        specTextOriginFi: 'Finland',
+        specTextOriginSe: 'Sweden',
+        specTextOriginAt: 'Austria',
+        specTextOriginCz: 'Czech Republic',
+        specTextOriginCh: 'Switzerland',
+        specTextOriginFr: 'France',
+        specTextOriginIt: 'Italy',
+        specTextOriginBe: 'Belgium',
+        specTextOriginRu: 'Russia',
+        specTextOriginZa: 'South Africa',
+        specTextOriginNo: 'Norway',
+        specTextOriginEs: 'Spain',
+      },
+    },
+  });
+  return {
+    useTranslations: (namespace: string) =>
+      namespace === 'BenchTail' ? tail : useEnglishTranslations(namespace),
+    useLocale: () => 'en',
+  };
+});
+
 /*
  * ⚠️ jsdom DOES NOT LAY ANYTHING OUT. Every element it renders is 0 × 0, so
  * the audit's actual measurement — scrollWidth 760 against a clientWidth of

@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
 import { useAuth, SignInButton } from '../../lib/auth';
+import { CartSignInCta } from '@/components/cart-sign-in-cta';
+import { cartSignInHref, checkoutNeedsSignIn } from '@/lib/cart-sign-in';
+import type { Locale } from '@/i18n/config';
 import {
   useCart,
   removeFromCart,
@@ -63,15 +67,19 @@ import {
   type OrderDetail,
 } from '@/lib/order-page';
 import { removeOrderLine } from '@/lib/order-removal';
-import { deliveryLabel } from '@/lib/delivery-methods';
+import {
+  DELIVERY_DESCRIPTION_KEYS,
+  DELIVERY_LABEL_KEYS,
+  deliveryLabel,
+  type DeliveryLabel,
+} from '@/lib/delivery-methods';
 import type { Address } from '@/lib/types';
 import type { Me } from '@/lib/types';
 
-// Two-crumb trail — Breadcrumbs renders nothing for fewer than two, so this
-// is the shortest trail that still shows. Same on every state below (empty,
+// The two-crumb trail (Home / Cart) is built inside the component below so
+// its labels can be translated. It is the same on every state (empty,
 // payments-coming-soon, populated): the page's place in the site doesn't
 // change with what's in the cart.
-const CART_TRAIL: Crumb[] = [{ label: 'Home', href: '/' }, { label: 'Cart' }];
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -97,15 +105,42 @@ interface GroupQuoteState {
   unavailableReason?: string;
 }
 
-/** Human description of a group's chosen hand-over. */
-function groupMethodDescription(group: CartClassGroup): string | undefined {
-  return group.options.find((option) => option.method === group.method)
-    ?.description;
+/** Human description of a group's chosen hand-over, translated when known. */
+function groupMethodDescription(
+  group: CartClassGroup,
+  t: (key: string) => string,
+): string | undefined {
+  const option = group.options.find((item) => item.method === group.method);
+  if (!option) return undefined;
+  const key = DELIVERY_DESCRIPTION_KEYS[option.label as DeliveryLabel];
+  return key ? t(key) : option.description;
+}
+
+/** The shared lib label (Courier / Private / Dealer Stock), translated. */
+function localizedDeliveryLabel(
+  method: string,
+  t: (key: string) => string,
+): string {
+  const label = deliveryLabel(method);
+  const key = DELIVERY_LABEL_KEYS[label as DeliveryLabel];
+  return key ? t(key) : label;
 }
 
 export default function CartPage() {
+  const t = useTranslations('CartPage');
+  const tc = useTranslations('CheckoutFlow');
+  const tShared = useTranslations('SharedHelperLabels');
+  const locale = useLocale() as Locale;
+  // Signed-out visitors may review the localStorage cart; only checkout (and
+  // the unpaid-order controls) need a session. See the CTA/guard below.
+  const signInHref = cartSignInHref(locale);
+  const cartTrail: Crumb[] = [
+    { label: t('trail.home'), href: '/' },
+    { label: t('trail.cart') },
+  ];
   const items = useCart();
-  const { getToken } = useAuth();
+  const { getToken, isLoaded, isSignedIn } = useAuth();
+  const signedOut = checkoutNeedsSignIn(isLoaded, isSignedIn);
   // The payment picker is ENABLED now (operator 2026-11-27): the selected
   // provider rides on POST /orders/checkout and locks the single order capture.
   const {
@@ -203,7 +238,7 @@ export default function CartPage() {
   const sellerNames: Record<string, string> = {};
   for (const item of items) {
     sellerNames[item.listingId] =
-      item.sellerUsername?.trim() || 'Anonymous seller';
+      item.sellerUsername?.trim() || t('anonymousSeller');
   }
   const conflicted = hasConflictedGroup(sellerGroups);
   const collectionAckNeeded = needsCollectionPapersAck(sellerGroups);
@@ -338,6 +373,14 @@ export default function CartPage() {
 
   // Fetch the member's default address once so the cart can open on it.
   useEffect(() => {
+    // Wait for the session to resolve. A signed-out visitor has no address
+    // book and no /users/me profile to read, so skip BOTH member-only fetches:
+    // the delivery block falls back to a typed one-off address instead.
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      setAddressBookLoaded(true);
+      return;
+    }
     if (profileFetchedRef.current) return;
     profileFetchedRef.current = true;
     let cancelled = false;
@@ -403,7 +446,7 @@ export default function CartPage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isLoaded, isSignedIn]);
 
   // ── Reconcile an existing unpaid-order marker once on load ─────────────
   // A paid order means those items are bought: drop their cart lines and the
@@ -411,6 +454,12 @@ export default function CartPage() {
   // so the buyer can try again). An awaiting-payment order shows the resume
   // banner.
   useEffect(() => {
+    // /orders/:id is member-only. Without a session do not probe it (and do
+    // not show resume/cancel controls that could only 401): the local cart
+    // lines stay in localStorage and the marker is reconciled after sign-in
+    // brings the member back to /cart.
+    if (!isLoaded) return;
+    if (!isSignedIn) return;
     if (pendingReconciledRef.current) return;
     pendingReconciledRef.current = true;
     const marker = getPendingOrder();
@@ -419,10 +468,13 @@ export default function CartPage() {
     (async () => {
       try {
         const token = await getToken();
+        // No session token: skip the member-only order read entirely. The
+        // marker stays put until a signed-in visit can reconcile it.
+        if (!token) return;
         const res = await fetch(
           `${API_URL}/orders/${encodeURIComponent(marker.orderId)}`,
           {
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            headers: { Authorization: `Bearer ${token}` },
             cache: 'no-store',
           },
         );
@@ -457,7 +509,7 @@ export default function CartPage() {
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isLoaded, isSignedIn]);
 
   const addrComplete =
     addr.street.trim() &&
@@ -610,12 +662,24 @@ export default function CartPage() {
       removeLocally(item.listingId);
       return;
     }
+    if (!isSignedIn) {
+      // The backend owns these reserved lines, so removing one needs the
+      // session that created the order. Sign-in returns to the cart.
+      window.location.assign(signInHref);
+      return;
+    }
+    const token = await getToken();
+    if (!token) {
+      // Session ended while the page was open: no member-only order calls
+      // without a token; sign in again and come back to the cart.
+      window.location.assign(signInHref);
+      return;
+    }
     setRemovingId(item.listingId);
     try {
-      const token = await getToken();
-      const headers: Record<string, string> = token
-        ? { Authorization: `Bearer ${token}` }
-        : {};
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${token}`,
+      };
       // The DELETE endpoint takes the line's TRANSACTION id, so read the order
       // first. If it is gone, fall back to a local delete.
       const orderRes = await fetch(
@@ -654,6 +718,7 @@ export default function CartPage() {
       const outcome = await removeOrderLine({
         orderId: pendingOrderId,
         transactionId,
+        translate: tShared,
         request: (path, init) =>
           fetch(`${API_URL}${path}`, {
             ...init,
@@ -699,7 +764,7 @@ export default function CartPage() {
       }
     } catch (e) {
       setRemoveError(
-        e instanceof Error ? e.message : 'Could not remove that item.',
+        e instanceof Error ? e.message : t('errors.removeFailed'),
       );
     } finally {
       setRemovingId(null);
@@ -727,17 +792,25 @@ export default function CartPage() {
   // ── Pending-order banner actions ───────────────────────────────────────
   async function resumePendingOrder() {
     if (!pendingOrderId || pendingBusy) return;
+    if (!isSignedIn) {
+      window.location.assign(signInHref);
+      return;
+    }
     setPendingBusy('resume');
     setError(null);
     try {
       const token = await getToken();
+      if (!token) {
+        window.location.assign(signInHref);
+        return;
+      }
       const res = await fetch(
         `${API_URL}/orders/${encodeURIComponent(pendingOrderId)}/resume`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            Authorization: `Bearer ${token}`,
           },
         },
       );
@@ -748,7 +821,7 @@ export default function CartPage() {
         message?: string;
       };
       if (!res.ok) {
-        throw new Error(data.message || 'Could not resume this payment.');
+        throw new Error(data.message || t('errors.resumeFailed'));
       }
       if (data.paid) {
         clearPendingOrder();
@@ -765,10 +838,10 @@ export default function CartPage() {
         window.location.href = data.redirectUrl;
         return;
       }
-      throw new Error('The payment gateway did not return a payment link.');
+      throw new Error(t('errors.paymentLinkMissing'));
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : 'Could not resume this payment.',
+        e instanceof Error ? e.message : t('errors.resumeFailed'),
       );
     } finally {
       setPendingBusy(null);
@@ -777,17 +850,25 @@ export default function CartPage() {
 
   async function cancelPendingOrder() {
     if (!pendingOrderId || pendingBusy) return;
+    if (!isSignedIn) {
+      window.location.assign(signInHref);
+      return;
+    }
     setPendingBusy('cancel');
     setError(null);
     try {
       const token = await getToken();
+      if (!token) {
+        window.location.assign(signInHref);
+        return;
+      }
       const res = await fetch(
         `${API_URL}/orders/${encodeURIComponent(pendingOrderId)}/cancel`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            Authorization: `Bearer ${token}`,
           },
         },
       );
@@ -798,13 +879,13 @@ export default function CartPage() {
         const message = Array.isArray(data.message)
           ? data.message.join(', ')
           : data.message;
-        throw new Error(message || 'Could not cancel this order.');
+        throw new Error(message || t('errors.cancelFailed'));
       }
       clearPendingOrder();
       setPendingOrderId(null);
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : 'Could not cancel this order.',
+        e instanceof Error ? e.message : t('errors.cancelFailed'),
       );
     } finally {
       setPendingBusy(null);
@@ -830,37 +911,46 @@ export default function CartPage() {
     Boolean(removingId);
 
   const checkoutLabel = submitting
-    ? 'Creating your order…'
+    ? t('checkoutLabel.creatingOrder')
     : pendingOrderId
-      ? 'Resume or cancel your unpaid order above'
+      ? t('checkoutLabel.resumeOrCancel')
       : expiredOfferItems.length > 0
-        ? 'Remove the expired offer to continue'
+        ? t('checkoutLabel.removeExpiredOffer')
         : unsupportedTypeItems.length > 0
-      ? 'Remove the unavailable item to continue'
+      ? t('checkoutLabel.removeUnavailable')
       : soldOutItems.length > 0
-        ? 'Remove the sold-out item to continue'
+        ? t('checkoutLabel.removeSoldOut')
         : conflicted
-          ? 'Remove one item from this seller to continue'
+          ? t('checkoutLabel.removeConflicted')
           : needsAddress && !addrComplete
-            ? 'Enter a delivery address to continue'
+            ? t('checkoutLabel.enterAddress')
             : needsAddress && !courierQuotesReady
-              ? 'Delivery isn’t available for this address'
+              ? t('checkoutLabel.deliveryUnavailable')
               : collectionAckNeeded && !collectionAck
-                ? 'Confirm the collection details to continue'
+                ? t('checkoutLabel.confirmCollection')
                 : paymentLoading
-                  ? 'Loading payment methods…'
+                  ? t('checkoutLabel.loadingPayment')
                   : paymentProvider == null
-                    ? 'Payment is temporarily unavailable'
-                    : 'Continue to payment';
+                    ? t('checkoutLabel.paymentUnavailable')
+                    : t('checkoutLabel.continueToPayment');
 
   async function checkout() {
+    // Signed-out checkout click: redirect to sign-in with a return path to
+    // the (localised) cart. The cart stays in localStorage and there is no
+    // guest checkout.
+    if (checkoutNeedsSignIn(isLoaded, isSignedIn)) {
+      window.location.assign(signInHref);
+      return;
+    }
     if (checkoutDisabled) return;
     setSubmitting(true);
     setError(null);
     try {
       const token = await getToken();
       if (!token) {
-        setError('Please sign in to check out.');
+        // The session ended between render and click (or was still resolving
+        // when the button was pressed): same sign-in round trip, no error.
+        window.location.assign(signInHref);
         return;
       }
       const lines = buildCartCheckoutLines(sellerGroups, {
@@ -937,19 +1027,19 @@ export default function CartPage() {
           )
         ) {
           throw new Error(
-            'These items are reserved by your unpaid order. Resume or cancel it above before starting a new checkout.',
+            t('errors.reservedByUnpaidOrder'),
           );
         }
         throw new Error(
           message ||
-            'Checkout failed. An item may no longer be available — refresh and try again.',
+            t('errors.checkoutFailed'),
         );
       }
       // 200: one order payment session. Store the marker BEFORE leaving the
       // origin so the complete page and the cart can find the order again.
       const { orderId, redirectUrl, paymentId } = data;
       if (!orderId) {
-        throw new Error('Checkout did not return an order. Please try again.');
+        throw new Error(t('errors.checkoutNoOrder'));
       }
       if (redirectUrl) {
         setPendingOrder({
@@ -967,7 +1057,7 @@ export default function CartPage() {
       setError(
         e instanceof Error
           ? e.message
-          : 'Something went wrong reaching checkout. Please try again.',
+          : t('errors.checkoutGeneric'),
       );
     } finally {
       setSubmitting(false);
@@ -978,7 +1068,7 @@ export default function CartPage() {
   if (comingSoon) {
     return (
       <main className="gg-fg-cart max-w-[var(--content-max)] mx-auto px-4 py-8">
-        <Breadcrumbs trail={CART_TRAIL} className="mb-6" />
+        <Breadcrumbs trail={cartTrail} className="mb-6" />
         <PaymentsComingSoon />
       </main>
     );
@@ -988,16 +1078,15 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <main className="gg-fg-cart gg-fg-cart--empty max-w-[var(--content-max)] mx-auto px-4 py-16 text-center">
-        <Breadcrumbs trail={CART_TRAIL} className="mb-6 justify-center" />
+        <Breadcrumbs trail={cartTrail} className="mb-6 justify-center" />
         <h1 className="fg-page-title fg-page-title--compact mb-3" style={{ color: 'var(--text-primary)' }}>
-          Your cart is empty
+          {t('empty.title')}
         </h1>
         <p className="gg-fg-empty-copy text-sm mb-6" style={{ color: 'var(--text-tertiary)' }}>
-          Add buy-now items to your cart and check out in one payment. Each
-          seller ships their own parcel.
+          {t('empty.body')}
         </p>
         <Link href="/" className="fg-button">
-          Browse the marketplace
+          {t('empty.browse')}
         </Link>
       </main>
     );
@@ -1008,21 +1097,42 @@ export default function CartPage() {
   return (
     <DistanceProvider ids={items.map((item) => item.listingId)}>
       <main className="gg-fg-cart max-w-[var(--content-max)] mx-auto px-4 py-8">
-        <Breadcrumbs trail={CART_TRAIL} className="mb-6" />
+        <Breadcrumbs trail={cartTrail} className="mb-6" />
         <h1 className="fg-page-title fg-page-title--compact mb-2" style={{ color: 'var(--text-primary)' }}>
-          Your cart
+          {t('title')}
         </h1>
         <p className="gg-fg-lead text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
           {groupCount === 1 ? (
-            <>All from <strong>{sellerGroups[0].sellerName}</strong>. </>
+            <>
+              {t('lead.allFrom')}{' '}
+              <strong>{sellerGroups[0].sellerName}</strong>.{' '}
+            </>
           ) : (
-            <>From <strong>{groupCount} sellers</strong> — each seller ships and is paid
-          separately. </>
+            <>
+              {t('lead.from')}{' '}
+              <strong>
+                {t('lead.sellersCount', { count: groupCount })}
+              </strong>{' '}
+              {t('lead.separately')}{' '}
+            </>
           )}
-          One payment. You choose delivery once per seller group. The total is
-          the item prices plus the delivery prices shown for your chosen
-          options.
+          {t('lead.paymentNote')}
         </p>
+
+        {/* Signed-out visitors can review the cart (localStorage) but there is
+            no guest checkout. The notice points at the CTA; the checkout
+            guard redirects to sign-in if the button is reached by keyboard or
+            a stale render. */}
+        {signedOut && (
+          <div className="gg-fg-banner gg-fg-banner--quiet p-3 mb-4" role="status">
+            <p
+              className="text-xs m-0"
+              style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
+            >
+              {t('signIn.body')}
+            </p>
+          </div>
+        )}
 
         {/* Unpaid order banner — the cart was already handed to the gateway. */}
         {pendingOrderId && (
@@ -1031,9 +1141,7 @@ export default function CartPage() {
             style={{ border: '1.5px solid var(--warning)', background: 'var(--warning-wash)' }}
           >
             <p className="text-xs flex-1" style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-              You have an unpaid payment for this cart. Removing an item updates
-              that order and opens a fresh payment session — or resume the
-              existing one rather than paying twice.
+              {t('pending.body')}
             </p>
             <div className="flex gap-2 flex-shrink-0">
               <button
@@ -1043,7 +1151,9 @@ export default function CartPage() {
                 aria-busy={pendingBusy === 'resume'}
                 className="fg-button gg-fg-sm"
               >
-                {pendingBusy === 'resume' ? 'Opening…' : 'Resume payment'}
+                {pendingBusy === 'resume'
+                  ? t('pending.opening')
+                  : t('pending.resumePayment')}
               </button>
               <button
                 type="button"
@@ -1052,7 +1162,9 @@ export default function CartPage() {
                 aria-busy={pendingBusy === 'cancel'}
                 className="fg-button fg-button--quiet gg-fg-sm"
               >
-                {pendingBusy === 'cancel' ? 'Cancelling…' : 'Cancel order'}
+                {pendingBusy === 'cancel'
+                  ? t('pending.cancelling')
+                  : t('pending.cancelOrder')}
               </button>
             </div>
           </div>
@@ -1092,8 +1204,8 @@ export default function CartPage() {
                   <span style={{ fontWeight: 500 }}>{seller.sellerName}</span>
                   <span className="ml-auto">
                     {seller.classes.length > 1
-                      ? 'two delivery groups'
-                      : 'one delivery group'}
+                      ? t('deliveryGroups.two')
+                      : t('deliveryGroups.one')}
                   </span>
                 </div>
 
@@ -1106,7 +1218,12 @@ export default function CartPage() {
                   return (
                     <section
                       key={group.key}
-                      aria-label={`${group.deliveryClass === 'FIREARM' ? 'Firearms' : 'Accessories'} from ${seller.sellerName}`}
+                      aria-label={t(
+                        group.deliveryClass === 'FIREARM'
+                          ? 'groupAria.firearms'
+                          : 'groupAria.accessories',
+                        { seller: seller.sellerName },
+                      )}
                       style={{ borderTop: '0.5px solid var(--border)' }}
                     >
                       {/* Group header — the ONE toggle for every line below. */}
@@ -1117,12 +1234,11 @@ export default function CartPage() {
                             style={{ color: 'var(--text-primary)', fontWeight: 600 }}
                           >
                             {group.deliveryClass === 'FIREARM'
-                              ? 'Firearms'
-                              : 'Accessories'}
+                              ? t('group.firearms')
+                              : t('group.accessories')}
                           </p>
                           <p className="text-[11px] m-0" style={{ color: 'var(--text-tertiary)' }}>
-                            {group.options.find((o) => o.method === group.method)
-                              ?.description ?? groupMethodDescription(group)}
+                            {groupMethodDescription(group, tc)}
                           </p>
                         </div>
                         <CartDeliveryToggle
@@ -1136,18 +1252,21 @@ export default function CartPage() {
                           className="px-3 py-2 text-xs m-0"
                           style={{ background: 'var(--red-wash)', color: 'var(--red)', lineHeight: 1.5 }}
                         >
-                          These items need different delivery methods, so they
-                          can’t share one seller group. Remove one to continue.
+                          {t('groupConflict')}
                         </p>
                       )}
 
                       {group.items.map((item) => {
                         const units = Math.max(1, item.quantity ?? 1);
                         const isOfferLine = Boolean(item.offerId);
-                        const offerTime =
-                          isOfferLine && nowMs != null
-                            ? offerCartRemaining(item.offerExpiresAt, nowMs)
-                            : null;
+                          const offerTime =
+                            isOfferLine && nowMs != null
+                              ? offerCartRemaining(
+                                  item.offerExpiresAt,
+                                  nowMs,
+                                  tShared,
+                                )
+                              : null;
                         const max = maxQtyFor(item.listingId, item.isFirearm);
                         const lineSoldOut = soldOutItems.includes(item);
                         const lineInvalid = unsupportedTypeItems.includes(item);
@@ -1192,8 +1311,10 @@ export default function CartPage() {
                                     className="text-[11px] mt-1"
                                     style={{ color: 'var(--text-secondary)', fontWeight: 600 }}
                                   >
-                                    Accepted offer — {formatPrice(item.price)} each ×{' '}
-                                    {units}; price and quantity locked.
+                                    {t('item.acceptedOffer', {
+                                      price: formatPrice(item.price),
+                                      units,
+                                    })}
                                   </p>
                                   {offerTime && (
                                     <p
@@ -1206,8 +1327,10 @@ export default function CartPage() {
                                       }}
                                     >
                                       {offerTime.expired
-                                        ? 'Offer expired — remove this line to continue.'
-                                        : `Offer held for ${offerTime.label}.`}
+                                        ? t('item.offerExpired')
+                                        : t('item.offerHeld', {
+                                            time: offerTime.label,
+                                          })}
                                     </p>
                                   )}
                                 </>
@@ -1219,12 +1342,11 @@ export default function CartPage() {
                                   new payment session). */}
                               {lineInvalid ? (
                                 <p className="text-xs mt-1.5" style={{ color: 'var(--red)', lineHeight: 1.4 }}>
-                                  This item can’t be bought in a cart — remove
-                                  it to continue.
+                                  {t('item.invalid')}
                                 </p>
                               ) : lineSoldOut ? (
                                 <p className="text-xs mt-1.5" style={{ color: 'var(--red)', lineHeight: 1.4 }}>
-                                  Sold out while it sat in your cart — remove it to continue.
+                                  {t('item.soldOut')}
                                 </p>
                               ) : pendingOrderId ||
                                 isOfferLine ||
@@ -1245,7 +1367,9 @@ export default function CartPage() {
                                       value={qtyDraft[item.listingId] ?? String(units)}
                                       min={1}
                                       max={max}
-                                      aria-label={`Quantity for ${item.title}`}
+                                      aria-label={t('item.quantityAria', {
+                                        title: item.title,
+                                      })}
                                       onChange={(next) => {
                                         setQtyDraft((draft) => ({
                                           ...draft,
@@ -1265,7 +1389,7 @@ export default function CartPage() {
                                     />
                                   </div>
                                   <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                                    {max} available
+                                    {t('item.available', { count: max })}
                                   </span>
                                 </div>
                               ) : null}
@@ -1282,7 +1406,9 @@ export default function CartPage() {
                                   className="block text-xs"
                                   style={{ color: 'var(--text-tertiary)', fontVariantNumeric: 'tabular-nums' }}
                                 >
-                                  {formatPrice(item.price)} each
+                                  {t('item.each', {
+                                    price: formatPrice(item.price),
+                                  })}
                                 </span>
                               )}
                             </div>
@@ -1297,7 +1423,9 @@ export default function CartPage() {
                                     type="button"
                                     onClick={() => saveForLater(item.listingId)}
                                     disabled={savingId === item.listingId}
-                                    aria-label={`Save ${item.title} for later`}
+                                    aria-label={t('actions.saveForLaterAria', {
+                                      title: item.title,
+                                    })}
                                     className="gg-fg-mini text-xs px-2 py-1"
                                     style={{
                                       border: '0.5px solid var(--border)',
@@ -1306,17 +1434,22 @@ export default function CartPage() {
                                       cursor: savingId === item.listingId ? 'wait' : 'pointer',
                                     }}
                                   >
-                                    {savingId === item.listingId ? 'Saving…' : 'Save for later'}
+                                    {savingId === item.listingId
+                                      ? t('actions.saving')
+                                      : t('actions.saveForLater')}
                                   </button>
                                 ) : (
                                   <SignInButton mode="modal">
                                     <button
                                       type="button"
-                                      aria-label={`Sign in to save ${item.title} for later`}
+                                      aria-label={t(
+                                        'actions.signInToSaveAria',
+                                        { title: item.title },
+                                      )}
                                       className="gg-fg-mini text-xs px-2 py-1"
                                       style={{ border: '0.5px solid var(--border)', color: 'var(--text-secondary)' }}
                                     >
-                                      Save for later
+                                      {t('actions.saveForLater')}
                                     </button>
                                   </SignInButton>
                                 ))}
@@ -1329,10 +1462,12 @@ export default function CartPage() {
                                   removeLockedByPendingOrder
                                 }
                                 aria-busy={busy}
-                                aria-label={`Remove ${item.title}`}
+                                aria-label={t('actions.removeAria', {
+                                  title: item.title,
+                                })}
                                 title={
                                   removeLockedByPendingOrder
-                                    ? 'Accepted-offer lines are locked into an unpaid order. Cancel the whole order above to remove it.'
+                                    ? t('actions.offerLocked')
                                     : undefined
                                 }
                                 className="gg-fg-mini text-xs px-2 py-1"
@@ -1347,7 +1482,9 @@ export default function CartPage() {
                                       : 'pointer',
                                 }}
                               >
-                                {busy ? 'Removing…' : 'Remove'}
+                                {busy
+                                  ? t('actions.removing')
+                                  : t('actions.remove')}
                               </button>
                             </div>
                           </div>
@@ -1366,10 +1503,17 @@ export default function CartPage() {
                             {courierState?.unavailableReason
                               ? courierState.unavailableReason
                               : courierState?.option
-                                ? `Delivery — ${courierState.option.label}${courierState.option.detail ? ` · ${courierState.option.detail}` : ''}`
+                                ? courierState.option.detail
+                                  ? t('deliveryRow.withDetail', {
+                                      label: courierState.option.label,
+                                      detail: courierState.option.detail,
+                                    })
+                                  : t('deliveryRow.withoutDetail', {
+                                      label: courierState.option.label,
+                                    })
                                 : needsAddress && !addrComplete
-                                  ? 'Delivery — add your address to see the price'
-                                  : 'Delivery — calculating…'}
+                                  ? t('deliveryRow.addAddress')
+                                  : t('deliveryRow.calculating')}
                           </span>
                         </div>
                       )}
@@ -1381,10 +1525,12 @@ export default function CartPage() {
                           className="px-3 py-2 text-xs m-0"
                           style={{ borderTop: '0.5px solid var(--border)', background: 'var(--bg-inset)', color: 'var(--text-tertiary)' }}
                         >
-                          {deliveryLabel(group.method)} — no delivery charge.
+                          {t('deliveryRow.firearmCharge', {
+                            method: localizedDeliveryLabel(group.method, tc),
+                          })}
                           {group.method === 'PRIVATE_ARRANGE'
-                            ? ' You and the seller arrange the hand-over.'
-                            : ' The transfer happens through a licensed dealer.'}
+                            ? ` ${t('deliveryRow.firearmArrange')}`
+                            : ` ${t('deliveryRow.firearmDealer')}`}
                         </p>
                       )}
                       {group.deliveryClass === 'GOODS' && group.method === 'COLLECTION' && (
@@ -1392,7 +1538,7 @@ export default function CartPage() {
                           className="px-3 py-2 text-xs m-0"
                           style={{ borderTop: '0.5px solid var(--border)', background: 'var(--bg-inset)', color: 'var(--text-tertiary)' }}
                         >
-                          Private — collect in person. No delivery charge.
+                          {t('deliveryRow.collectInPerson')}
                         </p>
                       )}
                       {group.deliveryClass === 'GOODS' && group.method === 'PRIVATE_ARRANGE' && (
@@ -1400,8 +1546,7 @@ export default function CartPage() {
                           className="px-3 py-2 text-xs m-0"
                           style={{ borderTop: '0.5px solid var(--border)', background: 'var(--bg-inset)', color: 'var(--text-tertiary)' }}
                         >
-                          Private — arrange the hand-over with the seller. No
-                          delivery charge.
+                          {t('deliveryRow.arrangeHandover')}
                         </p>
                       )}
                     </section>
@@ -1423,8 +1568,7 @@ export default function CartPage() {
                   className="mt-0.5"
                 />
                 <span>
-                  I’ll collect the vehicle/trailer in person and receive the
-                  registration and roadworthy papers from the seller at handover.
+                  {t('collectionAck')}
                 </span>
               </label>
             )}
@@ -1437,14 +1581,16 @@ export default function CartPage() {
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div className="min-w-0">
                     <h2 className="fg-section-title text-base" style={{ color: 'var(--text-primary)' }}>
-                      Delivery
+                      {t('delivery.heading')}
                     </h2>
                     <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
                       {deliveryOpen
-                        ? 'Choose the address and speed'
+                        ? t('delivery.choose')
                         : deliveryDestination
-                          ? `Deliver to ${deliveryDestination}`
-                          : 'Add a delivery address'}
+                          ? t('delivery.deliverTo', {
+                              destination: deliveryDestination,
+                            })
+                          : t('delivery.addAddress')}
                     </p>
                   </div>
                   <button
@@ -1455,7 +1601,9 @@ export default function CartPage() {
                     }}
                     className="fg-button fg-button--quiet gg-fg-sm flex-shrink-0"
                   >
-                    {deliveryOpen ? 'Hide' : 'Change'}
+                    {deliveryOpen
+                      ? t('delivery.hide')
+                      : t('delivery.change')}
                   </button>
                 </div>
 
@@ -1464,14 +1612,23 @@ export default function CartPage() {
                     <div className="mb-4">
                       {!addressBookLoaded && !hasDeliveryAddress ? (
                         <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                          Loading your address…
+                          {t('delivery.loadingAddress')}
                         </p>
                       ) : (
                         <DeliveryAddressSummary
-                          label={hasDeliveryAddress ? 'Delivery to' : 'Select Delivery Address'}
+                          label={
+                            hasDeliveryAddress
+                              ? t('delivery.deliveryToLabel')
+                              : t('delivery.selectAddress')
+                          }
                           address={hasDeliveryAddress ? addressLine : ''}
                           incomplete={hasDeliveryAddress && !addrComplete}
-                          changeLabel={hasDeliveryAddress ? 'Change' : 'Select'}
+                          incompleteMessage={tc('common.incompleteAddress')}
+                          changeLabel={
+                            hasDeliveryAddress
+                              ? t('delivery.change')
+                              : t('delivery.select')
+                          }
                           buttonRef={addressTriggerRef}
                           onChange={() => setAddressDialogOpen(true)}
                         />
@@ -1485,6 +1642,9 @@ export default function CartPage() {
                         selectedAddressId={addressId}
                         requireCoords={false}
                         getToken={getToken}
+                        // Signed-out: skip the member-only address book and
+                        // treat the typed address as a one-off for this cart.
+                        canSaveToBook={isSignedIn}
                         onClose={() => setAddressDialogOpen(false)}
                         onSelect={(a: Address) => {
                           addressChosenRef.current = true;
@@ -1526,7 +1686,10 @@ export default function CartPage() {
                           setChosenDelivery((prev) => ({ ...prev, [groupKey]: option }))
                         }
                         onGroups={setDeliveryGroups}
-                        getToken={getToken}
+                        // The delivery-options endpoint is public, but a
+                        // signed-out visitor must not trigger a token refresh
+                        // on every quote. Send no token when there is no session.
+                        getToken={isSignedIn ? getToken : undefined}
                         sellerNames={sellerNames}
                       />
                     </div>
@@ -1535,7 +1698,7 @@ export default function CartPage() {
                   <div className="mb-4 space-y-1">
                     {deliveryGroups.length === 0 ? (
                       <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                        Add a delivery address to see delivery options.
+                        {t('delivery.addAddressToSeeOptions')}
                       </p>
                     ) : (
                       deliveryGroups.map((group) => {
@@ -1543,7 +1706,7 @@ export default function CartPage() {
                         const sellerName =
                           group.sellerName ??
                           sellerNames[group.listingIds[0]] ??
-                          'Seller';
+                          t('sellerFallback');
                         return (
                           <p
                             key={group.groupKey}
@@ -1554,8 +1717,11 @@ export default function CartPage() {
                             {group.unavailableReason
                               ? group.unavailableReason
                               : chosen
-                                ? `${chosen.label} — ${formatPrice(chosen.priceCents)}`
-                                : 'Choose a delivery option'}
+                                ? t('delivery.summaryOption', {
+                                    label: chosen.label,
+                                    price: formatPrice(chosen.priceCents),
+                                  })
+                                : t('delivery.chooseOption')}
                           </p>
                         );
                       })
@@ -1577,8 +1743,7 @@ export default function CartPage() {
                 className="text-xs mb-2"
                 style={{ color: 'var(--red)', lineHeight: 1.5 }}
               >
-                Card payments are temporarily unavailable. Please try again in a
-                moment.
+                {t('paymentUnavailable')}
               </p>
             )}
           </div>
@@ -1587,7 +1752,9 @@ export default function CartPage() {
           <div className="lg:sticky lg:top-20 min-w-0">
             <div className="fg-card fg-card--compact gg-fg-cart-summary p-4 mb-4">
               <div className="flex justify-between text-sm py-1">
-                <span style={{ color: 'var(--text-tertiary)' }}>Items ({unitCount})</span>
+                <span style={{ color: 'var(--text-tertiary)' }}>
+                  {t('summary.itemsCount', { count: unitCount })}
+                </span>
                 <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
                   {formatPrice(totals.itemsSubtotalCents)}
                 </span>
@@ -1598,7 +1765,7 @@ export default function CartPage() {
                 <>
                   <div className="flex justify-between text-sm py-1 gap-3">
                     <span style={{ color: 'var(--text-tertiary)' }}>
-                      Shipping
+                      {t('summary.shipping')}
                     </span>
                     <span
                       style={{
@@ -1608,15 +1775,15 @@ export default function CartPage() {
                       }}
                     >
                       {shippingUnavailable
-                        ? 'Unavailable'
+                        ? t('summary.unavailable')
                         : shippingPending
-                          ? 'Calculating…'
+                          ? t('summary.calculating')
                           : formatPrice(totals.shippingCents)}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm py-1 gap-3">
                     <span style={{ color: 'var(--text-tertiary)' }}>
-                      Shipping handling
+                      {t('summary.shippingHandling')}
                     </span>
                     <span
                       style={{
@@ -1628,7 +1795,7 @@ export default function CartPage() {
                       {shippingUnavailable
                         ? '—'
                         : shippingPending
-                          ? 'Calculating…'
+                          ? t('summary.calculating')
                           : formatPrice(totals.shippingHandlingCents)}
                     </span>
                   </div>
@@ -1638,7 +1805,9 @@ export default function CartPage() {
                 className="flex justify-between text-sm py-2 mt-1"
                 style={{ borderTop: '0.5px solid var(--border)' }}
               >
-                <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Total</span>
+                <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                  {t('summary.total')}
+                </span>
                 <span style={{ color: 'var(--text-primary)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                   {formatPrice(totals.totalCents)}
                 </span>
@@ -1651,16 +1820,20 @@ export default function CartPage() {
               </p>
             )}
 
-            <button
-              type="button"
-              disabled={checkoutDisabled}
-              onClick={checkout}
-              className="fg-button gg-fg-cart-cta block w-full py-3 text-sm text-center"
-            >
-              {checkoutLabel}
-            </button>
+            {signedOut ? (
+              <CartSignInCta className="fg-button gg-fg-cart-cta block w-full py-3 text-sm text-center" />
+            ) : (
+              <button
+                type="button"
+                disabled={checkoutDisabled}
+                onClick={checkout}
+                className="fg-button gg-fg-cart-cta block w-full py-3 text-sm text-center"
+              >
+                {checkoutLabel}
+              </button>
+            )}
             <p className="text-xs mt-2 text-center" style={{ color: 'var(--text-tertiary)' }}>
-              The seller is only paid once delivery is confirmed — or 48 hours after a courier delivery if no issue is raised.
+              {t('summary.sellerPaidNote')}
             </p>
 
             <div className="fg-card fg-card--compact mt-4 p-4">
@@ -1683,7 +1856,7 @@ export default function CartPage() {
               className="text-[11px] uppercase"
               style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}
             >
-              Total
+              {t('summary.total')}
             </p>
             <p
               className="text-sm font-semibold"
@@ -1692,14 +1865,18 @@ export default function CartPage() {
               {formatPrice(totals.totalCents)}
             </p>
           </div>
-          <button
-            type="button"
-            disabled={checkoutDisabled}
-            onClick={checkout}
-            className="fg-button gg-fg-cart-cta flex-1 py-3 text-sm text-center"
-          >
-            {checkoutLabel}
-          </button>
+          {signedOut ? (
+            <CartSignInCta className="fg-button gg-fg-cart-cta flex-1 py-3 text-sm text-center" />
+          ) : (
+            <button
+              type="button"
+              disabled={checkoutDisabled}
+              onClick={checkout}
+              className="fg-button gg-fg-cart-cta flex-1 py-3 text-sm text-center"
+            >
+              {checkoutLabel}
+            </button>
+          )}
         </div>
       </div>
       {/* Spacer so the fixed bar never covers the last content/sidebar row. */}

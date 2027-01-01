@@ -1,18 +1,21 @@
 import {
   Controller,
   Post,
+  Put,
   Delete,
   Get,
   Body,
+  Param,
   Query,
   UseGuards,
   HttpCode,
 } from '@nestjs/common';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { PushService } from './push.service';
 import { SubscribeDto } from './dto/subscribe.dto';
+import { UpdatePushPreferencesDto } from './dto/update-push-preferences.dto';
 
 /**
  * /push routes.
@@ -30,6 +33,12 @@ import { SubscribeDto } from './dto/subscribe.dto';
  *                                     "Enabled" vs "Enable" toggle.
  *   POST   /push/subscribe          — AUTH. Registers a new endpoint.
  *   DELETE /push/subscribe?endpoint=… — AUTH. Removes one endpoint.
+ *   GET    /push/preferences        — AUTH. Member push policy settings
+ *                                     (get-or-create with defaults).
+ *   PUT    /push/preferences        — AUTH. Full or partial update; validates
+ *                                     IANA zone, minutes 0–1439, categories.
+ *   POST   /push/click/:token       — PUBLIC. Token-only, idempotent click
+ *                                     stamp; always 204 (no existence oracle).
  */
 @Controller('push')
 export class PushController {
@@ -66,6 +75,7 @@ export class PushController {
       auth: dto.keys.auth,
       userAgent: dto.userAgent,
       categories: dto.categories,
+      timezone: dto.timezone,
     });
   }
 
@@ -76,5 +86,36 @@ export class PushController {
     @Query('endpoint') endpoint: string,
   ) {
     return this.push.unsubscribe(userId, endpoint);
+  }
+
+  @Get('preferences')
+  @UseGuards(AuthGuard)
+  async preferences(@CurrentUser() userId: string) {
+    return this.push.getPreferences(userId);
+  }
+
+  @Put('preferences')
+  @UseGuards(AuthGuard)
+  async updatePreferences(
+    @CurrentUser() userId: string,
+    @Body() dto: UpdatePushPreferencesDto,
+  ) {
+    return this.push.updatePreferences(userId, {
+      timezone: dto.timezone,
+      quietHoursEnabled: dto.quietHoursEnabled,
+      quietStartMinute: dto.quietStartMinute,
+      quietEndMinute: dto.quietEndMinute,
+      dailyCap: dto.dailyCap,
+      mutedCategories: dto.mutedCategories,
+    });
+  }
+
+  // Public, token-only, rate-limited. Returns 204 for known AND unknown tokens
+  // so the endpoint cannot be used to probe whether a delivery exists.
+  @Post('click/:token')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  async click(@Param('token') token: string): Promise<void> {
+    await this.push.recordClick(token);
   }
 }

@@ -86,7 +86,43 @@ function copyForStatus(status: number): string {
   return 'The bench could not load. Try again.';
 }
 
-export function benchErrorCopy(e: unknown): string {
+/**
+ * Translator compatible with next-intl's `getTranslations` / `useTranslations`.
+ * The error keys live in the `BenchTail` message namespace.
+ */
+export type BenchErrorCopyTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+/**
+ * The `BenchTail` key for a failure, chosen from the status and never the body.
+ *
+ * Exported so a surface that already owns a translated error map (the Bench
+ * page's `BenchCore.pageError*` keys) can pick its sentence without matching
+ * on the English copy itself.
+ */
+export function benchErrorKey(e: unknown): string {
+  const status = e instanceof BenchApiError ? e.status : 0;
+  if (status === 401 || status === 403) return 'benchApiErrorSignIn';
+  if (status === 404) return 'benchApiErrorGone';
+  if (status === 400 || status === 413) return 'benchApiErrorTooBig';
+  return 'benchApiErrorLoad';
+}
+
+/**
+ * What to put on the screen when a bench call fails, in the active locale.
+ *
+ * Callers with a translator pass it in (for example
+ * `benchErrorCopy(e, useTranslations('BenchTail'))`); without one the original
+ * English copy is returned so existing callers and specs keep working
+ * unchanged.
+ */
+export function benchErrorCopy(
+  e: unknown,
+  translate?: BenchErrorCopyTranslator,
+): string {
+  if (translate) return translate(benchErrorKey(e));
   return copyForStatus(e instanceof BenchApiError ? e.status : 0);
 }
 

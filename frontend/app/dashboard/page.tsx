@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { serverAuth as auth } from '../../lib/auth-server';
 import { TrustDashboard, SellerTier } from '@/lib/types';
 import {
@@ -28,10 +29,17 @@ const TIER_COLOR: Record<SellerTier, string> = {
   DEALER: 'var(--red)',
 };
 
-const TIER_NEXT: Partial<Record<SellerTier, { label: string; req: string }>> = {
-  NEW: { label: 'Established', req: '3 sales + score ≥ 50' },
-  ESTABLISHED: { label: 'Trusted', req: '10 sales + score ≥ 70' },
-  TRUSTED: { label: 'Top Seller', req: '25 sales + score ≥ 85' },
+type NextRequirementKey =
+  | 'trust.nextReq.established'
+  | 'trust.nextReq.trusted'
+  | 'trust.nextReq.topSeller';
+
+const TIER_NEXT: Partial<
+  Record<SellerTier, { tier: SellerTier; reqKey: NextRequirementKey }>
+> = {
+  NEW: { tier: 'ESTABLISHED', reqKey: 'trust.nextReq.established' },
+  ESTABLISHED: { tier: 'TRUSTED', reqKey: 'trust.nextReq.trusted' },
+  TRUSTED: { tier: 'TOP_SELLER', reqKey: 'trust.nextReq.topSeller' },
 };
 
 function ScoreBar({ value, max, label }: { value: number; max: number; label: string }) {
@@ -55,6 +63,10 @@ function ScoreBar({ value, max, label }: { value: number; max: number; label: st
 export default async function DashboardPage() {
   const { userId, getToken } = await auth();
   if (!userId) redirect('/sign-in?redirect_url=/dashboard');
+
+  const t = await getTranslations('Dashboard');
+  // Tier pills reuse the public tier labels from the account hub.
+  const accountT = await getTranslations('Account');
 
   const token = await getToken();
   const headers = { Authorization: `Bearer ${token}` };
@@ -112,14 +124,14 @@ export default async function DashboardPage() {
             className="fg-m-link text-sm font-medium"
             style={{ color: 'var(--red)', textDecoration: 'none', paddingTop: 4 }}
           >
-            Value My Item →
+            {t('headerLinks.valueItem')}
           </Link>
           <Link
             href="/my/orders"
             className="fg-m-link text-sm"
             style={{ color: 'var(--text-tertiary)', textDecoration: 'none', paddingTop: 4 }}
           >
-            View orders →
+            {t('headerLinks.viewOrders')}
           </Link>
         </div>
       </div>
@@ -131,7 +143,7 @@ export default async function DashboardPage() {
       {!data ? (
         <div className="fg-m-state fg-m-state--error" style={{ padding: '24px 20px' }}>
           <p className="fg-m-state-title" style={{ margin: 0 }}>
-            Could not load dashboard data.
+            {t('loadError')}
           </p>
         </div>
       ) : (
@@ -145,7 +157,7 @@ export default async function DashboardPage() {
             <div className="flex items-start justify-between mb-5">
               <div>
                 <p className="fg-m-label text-xs uppercase mb-1" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
-                  Trust Score (private)
+                  {t('trust.scorePrivate')}
                 </p>
                 <p className="fg-m-amount text-4xl font-medium" style={{ color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
                   {data.trustScore}
@@ -161,10 +173,10 @@ export default async function DashboardPage() {
                     border: `0.5px solid ${TIER_COLOR[data.sellerTier]}40`,
                   }}
                 >
-                  {sellerTierLabel(data.sellerTier)}
+                  {sellerTierLabel(data.sellerTier, accountT)}
                 </p>
                 <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
-                  {data.totalSales} sale{data.totalSales !== 1 ? 's' : ''}
+                  {t('trust.salesCount', { count: data.totalSales })}
                 </p>
               </div>
             </div>
@@ -183,7 +195,7 @@ export default async function DashboardPage() {
                   key={spec.key}
                   value={bars?.[spec.key] ?? 0}
                   max={spec.max}
-                  label={spec.label}
+                  label={t(spec.labelKey)}
                 />
               ))}
             </div>
@@ -193,8 +205,11 @@ export default async function DashboardPage() {
                 className="mt-4 pt-4 text-xs"
                 style={{ borderTop: '0.5px solid var(--border-divider)', color: 'var(--text-tertiary)' }}
               >
-                Next tier: <span style={{ color: 'var(--text-secondary)' }}>{TIER_NEXT[data.sellerTier]!.label}</span>
-                {' '}— {TIER_NEXT[data.sellerTier]!.req}
+                {t('trust.nextTier')}{' '}
+                <span style={{ color: 'var(--text-secondary)' }}>
+                  {sellerTierLabel(TIER_NEXT[data.sellerTier]!.tier, accountT)}
+                </span>{' '}
+                — {t(TIER_NEXT[data.sellerTier]!.reqKey)}
               </div>
             )}
           </div>
@@ -206,12 +221,12 @@ export default async function DashboardPage() {
             style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
           >
             <p className="fg-m-label text-xs uppercase mb-4" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
-              Recent ratings
+              {t('ratings.recent')}
             </p>
 
             {data.recentRatings.length === 0 ? (
               <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-                No ratings yet.
+                {t('ratings.empty')}
               </p>
             ) : (
               <div className="space-y-4">
@@ -219,7 +234,7 @@ export default async function DashboardPage() {
                   <div key={r.id}>
                     <div className="flex items-center justify-between mb-0.5">
                       <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                        {r.rater.username ?? 'Anonymous'} · {r.transaction.listing.title.slice(0, 30)}
+                        {r.rater.username ?? t('ratings.anonymous')} · {r.transaction.listing.title.slice(0, 30)}
                       </span>
                       <span style={{ color: 'var(--warning)', fontSize: '13px' }}>
                         {'★'.repeat(r.stars)}{'☆'.repeat(5 - r.stars)}
@@ -249,7 +264,7 @@ export default async function DashboardPage() {
                 <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
                   {/* ⚠️ TOTAL RATINGS, NOT THE RECENT PAGE. The card lists a recent
                       slice; the average is over the seller's whole history. */}
-                  average from {ratingCount} rating{ratingCount !== 1 ? 's' : ''}
+                  {t('ratings.averageFrom', { count: ratingCount })}
                 </span>
               </div>
             )}

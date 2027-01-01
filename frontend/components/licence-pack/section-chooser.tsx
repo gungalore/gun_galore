@@ -32,7 +32,8 @@
 // workaround, it is the only honest one: ask first, create second.
 // ────────────────────────────────────────────────────────────────────
 
-import { LICENCE_TYPES } from '@/lib/licence-labels';
+import { useTrackerT } from '@/lib/use-tracker-t';
+import { localizedLicenceTypes } from '@/lib/licence-labels';
 
 export default function SectionChooser({
   canStart,
@@ -47,6 +48,7 @@ export default function SectionChooser({
   error: string | null;
   onChoose: (value: string) => void;
 }) {
+  const t = useTrackerT();
   return (
     <div className="max-w-[820px]">
       {/* ⚠️ SAY IT BEFORE THEY CLICK, NOT AFTER. The server refuses with a
@@ -66,8 +68,7 @@ export default function SectionChooser({
           {/* Since the paygate, a closed door is far more likely to be the
               payment rail being unavailable than the free beta being full, so
               the notice says neither and simply tells them what still works. */}
-          New applications are not open right now. You can still finish one you
-          have already started.
+          {t('sectionChooserClosed')}
         </p>
       )}
 
@@ -80,8 +81,8 @@ export default function SectionChooser({
       )}
 
       <ul className="space-y-2">
-        {LICENCE_TYPES.map((t) => (
-          <li key={t.value}>
+        {localizedLicenceTypes(t).map((option) => (
+          <li key={option.value}>
             <button
               type="button"
               // ⚠️ EVERY CARD GOES DOWN WHILE ONE IS WORKING, not just the one
@@ -90,17 +91,19 @@ export default function SectionChooser({
               // first is in flight spends one of those five on an application
               // the member did not mean to start and cannot delete.
               disabled={busy !== null || !canStart}
-              onClick={() => onChoose(t.value)}
+              onClick={() => onChoose(option.value)}
               className="gg-tile gg-tile-lift w-full rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg-card)] p-3 text-left hover:bg-[var(--bg-card-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="text-[11px] font-medium uppercase tracking-[.09em] text-[var(--text-tertiary)]">
-                {t.section}
+                {option.section}
               </span>
               <span className="block text-[15px] font-medium text-[var(--text-primary)]">
-                {t.label}
+                {option.label}
               </span>
               <span className="block text-[13px] text-[var(--text-secondary)]">
-                {busy === t.value ? 'Starting…' : t.blurb}
+                {busy === option.value
+                  ? t('sectionChooserStarting')
+                  : option.blurb}
               </span>
             </button>
           </li>
@@ -112,9 +115,7 @@ export default function SectionChooser({
           cannot be flipped — and by then they have an MO number. Said at the
           moment of choosing, it costs them nothing to get right. */}
       <p className="mt-4 text-[12.5px] text-[var(--text-tertiary)]">
-        Each section asks different questions and needs different documents, so
-        this is fixed once the application starts. Applying under two sections
-        means two applications.
+        {t('sectionChooserFootnote')}
       </p>
     </div>
   );

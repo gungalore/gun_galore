@@ -11,6 +11,7 @@
 // is the CTA.
 
 import type { CSSProperties } from 'react';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   /** How many users saved/watch this listing. */
@@ -20,20 +21,22 @@ interface Props {
   /** Optional override style — used to place the pill inline next
    * to the price block. */
   style?: CSSProperties;
-  /** Optional copy override. Defaults to "Saved by N people". The
+  /** Optional copy override. Defaults to the localised saved-by label. The
    * number is always Wishlist (WatchedListing) saves - not auction
    * `AuctionWatch` opt-ins - so do not relabel it "watching". */
   label?: (n: number) => string;
 }
 
-const DEFAULT_LABEL = (n: number) => `Saved by ${n} ${n === 1 ? 'person' : 'people'}`;
-
 export function SocialProofPill({
   count,
   minCount = 1,
   style,
-  label = DEFAULT_LABEL,
+  label,
 }: Props) {
+  const t = useTranslations('SmallShared');
+  const resolvedLabel =
+    label ??
+    ((n: number) => t('socialProofSaved', { count: n }));
   // Threshold gate — below the caller's floor we render nothing. Returning
   // null is intentional; callers don't need to wrap in conditionals.
   if (!Number.isFinite(count) || count < Math.max(1, minCount)) return null;
@@ -55,7 +58,7 @@ export function SocialProofPill({
         lineHeight: 1.3,
         ...style,
       }}
-      title={label(count)}
+      title={resolvedLabel(count)}
     >
       {/* Small heart icon — repurposed from WishlistButton — gives
           the count a visual referent without spelling it out. */}
@@ -68,7 +71,7 @@ export function SocialProofPill({
       >
         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
       </svg>
-      {label(count)}
+      {resolvedLabel(count)}
     </span>
   );
 }

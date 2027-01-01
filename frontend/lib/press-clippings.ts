@@ -1,5 +1,15 @@
 import type { NewsIncident } from './motivations-api';
 
+/**
+ * Translator supplied by a client component for the `SmallShared` namespace.
+ * `locale` is used only to pick the date shape; omitting the translator keeps
+ * the original English helpers and signatures unchanged.
+ */
+export type PressClippingTranslate = {
+  (key: string, values?: Record<string, string | number>): string;
+  locale?: string;
+};
+
 // ────────────────────────────────────────────────────────────────────
 // PRESS CLIPPINGS — pure helpers behind the "Reported near you" picker.
 //
@@ -93,9 +103,15 @@ export function crimeTypeLabel(crimeType: string | null): string | null {
 }
 
 /** "3 km away", or null when the incident carries no distance. */
-export function formatDistanceKm(distanceKm: number | null): string | null {
+export function formatDistanceKm(
+  distanceKm: number | null,
+  t?: PressClippingTranslate,
+): string | null {
   if (distanceKm === null || Number.isNaN(distanceKm)) return null;
-  return `${Math.max(0, Math.round(distanceKm))} km away`;
+  const distance = Math.max(0, Math.round(distanceKm));
+  return t
+    ? t('pressDistanceAway', { distance })
+    : `${distance} km away`;
 }
 
 /**
@@ -103,10 +119,14 @@ export function formatDistanceKm(distanceKm: number | null): string | null {
  * licence-centre-api.ts, pinned to UTC so a date the paper printed never
  * shifts a day depending on the reader's own timezone.
  */
-export function formatPublishedOn(publishedOn: string): string {
+export function formatPublishedOn(
+  publishedOn: string,
+  t?: PressClippingTranslate,
+): string {
   const d = new Date(publishedOn);
   if (Number.isNaN(d.getTime())) return publishedOn;
-  return d.toLocaleDateString('en-ZA', {
+  const locale = t?.locale?.toLowerCase().startsWith('af') ? 'af-ZA' : 'en-ZA';
+  return d.toLocaleDateString(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -121,11 +141,12 @@ export function formatPublishedOn(publishedOn: string): string {
  */
 export function incidentMetaLine(
   incident: Pick<NewsIncident, 'distanceKm' | 'sourceName' | 'publishedOn'>,
+  t?: PressClippingTranslate,
 ): string {
   const parts: string[] = [];
-  const distance = formatDistanceKm(incident.distanceKm);
+  const distance = formatDistanceKm(incident.distanceKm, t);
   if (distance) parts.push(distance);
   parts.push(incident.sourceName);
-  parts.push(formatPublishedOn(incident.publishedOn));
+  parts.push(formatPublishedOn(incident.publishedOn, t));
   return parts.join(' · ');
 }

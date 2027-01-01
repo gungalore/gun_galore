@@ -31,6 +31,7 @@
 
 import type { CSSProperties } from 'react';
 import { useId, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import type { BenchBullet } from '@/lib/bench/api';
 import { CALIBRE_UNKNOWN_SHORT, formatCalibre } from '@/lib/bench/calibre';
 import { bulletKey, type BenchRailProps } from './contract';
@@ -85,6 +86,7 @@ function CheckIcon() {
  * they are not saved at all.
  */
 export function SavedBadge({ style }: { style?: CSSProperties }) {
+  const t = useTranslations('BenchCore');
   return (
     <span
       style={{
@@ -97,7 +99,7 @@ export function SavedBadge({ style }: { style?: CSSProperties }) {
       }}
     >
       <CheckIcon />
-      Saved
+      {t('railSaved')}
     </span>
   );
 }
@@ -152,8 +154,8 @@ function chipRow(size: BenchSize): CSSProperties {
  * matching every calibre, so the chip must not read as a blank or as a bare
  * quote mark where a figure belongs.
  */
-export function benchBulletName(b: BenchBullet): string {
-  return `${formatCalibre(b.calibreIn) || CALIBRE_UNKNOWN_SHORT} ${b.weightGr} gr`;
+export function benchBulletName(b: BenchBullet, unknownCalibre = CALIBRE_UNKNOWN_SHORT): string {
+  return `${formatCalibre(b.calibreIn) || unknownCalibre} ${b.weightGr} gr`;
 }
 
 /* ── The shared sections ────────────────────────────────────────────── */
@@ -184,6 +186,7 @@ export function BenchSections({
   size = 'desktop',
 }: BenchRailProps & { size?: BenchSize }) {
   const uid = useId();
+  const t = useTranslations('BenchCore');
   const row = chipRow(size);
 
   /**
@@ -212,7 +215,7 @@ export function BenchSections({
     <>
       <section aria-labelledby={`${uid}-powders`}>
         <h3 id={`${uid}-powders`} style={SECTION_HEAD}>
-          Powders · {bench.powders.length}
+          {t('railPowdersHeading', { count: bench.powders.length })}
         </h3>
         <div style={{ ...row, marginBottom: 14 }}>
           {bench.powders.map((p) => (
@@ -224,7 +227,7 @@ export function BenchSections({
               onRemove={() => onRemove('powderIds', p.id)}
               // The powder, not "this chip": the name is read on its own, out
               // of the list of buttons, with no chip beside it for context.
-              removeLabel={`Remove ${p.name} from your bench`}
+              removeLabel={t('railRemoveFromBench', { name: p.name })}
             >
               {p.name}
             </Chip>
@@ -232,15 +235,15 @@ export function BenchSections({
           {/* The three Adds read "Add, Add, Add" to a reader running the
               button list, so each one names its own shelf. The visible word
               stays "Add" — the section heading carries it for everyone else. */}
-          <Chip add size={size} ariaLabel="Add powder" onClick={onAddPowder}>
-            Add
+          <Chip add size={size} ariaLabel={t('railAddPowder')} onClick={onAddPowder}>
+            {t('railAdd')}
           </Chip>
         </div>
       </section>
 
       <section aria-labelledby={`${uid}-bullets`}>
         <h3 id={`${uid}-bullets`} style={SECTION_HEAD}>
-          Bullets · {bullets.length}
+          {t('railBulletsHeading', { count: bullets.length })}
         </h3>
         <div style={{ ...row, marginBottom: 14 }}>
           {bullets.map((b) => {
@@ -261,7 +264,9 @@ export function BenchSections({
                 // THE CHIP. A member with a .270 and a .308 150 gr on the bench
                 // hears "Remove 150 gr from your bench" twice over and cannot
                 // tell which projectile is about to go.
-                removeLabel={`Remove ${benchBulletName(b)} from your bench`}
+                removeLabel={t('railRemoveFromBench', {
+                  name: benchBulletName(b, t('railNoCalibre')),
+                })}
               >
                 {/*
                   🚨 THE CALIBRE LEADS THE CHIP. "150 gr" names four different
@@ -287,7 +292,7 @@ export function BenchSections({
                       : { fontSize: 11, fontStyle: 'italic', opacity: 0.75 }
                   }
                 >
-                  {calibre || CALIBRE_UNKNOWN_SHORT}
+                  {calibre || t('railNoCalibre')}
                 </span>
                 {/* ⚠️ A SPACE, NOT A GAP. The 6px flex gap between the two
                     spans is not in the accessible name, so without this the
@@ -304,15 +309,15 @@ export function BenchSections({
               </Chip>
             );
           })}
-          <Chip add size={size} ariaLabel="Add bullet" onClick={onAddBullet}>
-            Add
+          <Chip add size={size} ariaLabel={t('railAddBullet')} onClick={onAddBullet}>
+            {t('railAdd')}
           </Chip>
         </div>
       </section>
 
       <section aria-labelledby={`${uid}-cartridges`}>
         <h3 id={`${uid}-cartridges`} style={SECTION_HEAD}>
-          Cartridges · {bench.cartridges.length}
+          {t('railCartridgesHeading', { count: bench.cartridges.length })}
         </h3>
         {/* No trailing margin: the rail closes on its card padding and the
             sheet on its own footer spacing, so one here would double up. */}
@@ -324,13 +329,13 @@ export function BenchSections({
               size={size}
               onClick={() => onToggle('cartridgeKeys', c.key)}
               onRemove={() => onRemove('cartridgeKeys', c.key)}
-              removeLabel={`Remove ${c.name} from your bench`}
+              removeLabel={t('railRemoveFromBench', { name: c.name })}
             >
               {c.name}
             </Chip>
           ))}
-          <Chip add size={size} ariaLabel="Add cartridge" onClick={onAddCartridge}>
-            Add
+          <Chip add size={size} ariaLabel={t('railAddCartridge')} onClick={onAddCartridge}>
+            {t('railAdd')}
           </Chip>
         </div>
       </section>
@@ -341,6 +346,7 @@ export function BenchSections({
 /* ── The rail ───────────────────────────────────────────────────────── */
 
 export default function BenchRail({ signedIn = true, ...props }: BenchRailProps) {
+  const t = useTranslations('BenchCore');
   return (
     /* `bench` is repeated here even though the page root carries it. Every
        control below is styled by a `.bench .x` descendant rule, so a rail
@@ -354,7 +360,7 @@ export default function BenchRail({ signedIn = true, ...props }: BenchRailProps)
        The overflow is therefore written here, where it cannot silently fail. */
     <aside
       className="bench"
-      aria-label="My bench"
+      aria-label={t('railMyBench')}
       style={{
         width: 280,
         flex: 'none',
@@ -384,7 +390,7 @@ export default function BenchRail({ signedIn = true, ...props }: BenchRailProps)
           }}
         >
           <div className="head" style={{ fontSize: 15 }}>
-            My bench
+            {t('railMyBench')}
           </div>
           {/* The one control the rail carries that is about saving: a member's
               bench persists on every change (hence the badge), a guest's does
@@ -392,7 +398,7 @@ export default function BenchRail({ signedIn = true, ...props }: BenchRailProps)
           {signedIn ? <SavedBadge /> : <GuestPrompt compact />}
         </div>
         <p style={{ margin: '0 0 14px', fontSize: 11.5, color: 'var(--text-tertiary)' }}>
-          {signedIn ? BENCH_HINT : GUEST_BENCH_HINT}
+          {signedIn ? t('railHint') : t('railGuestHint')}
         </p>
 
         <BenchSections {...props} />

@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, render } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import LicenceCardCapture from './licence-card-capture';
+import enMessages from '@/messages/en.json';
+import afMessages from '@/messages/af.json';
 
 // ────────────────────────────────────────────────────────────────────
 // THE WRAPPER THAT RUNS THE SCANNER TWICE.
@@ -52,7 +55,9 @@ function mount() {
   const onDone = vi.fn();
   const onClose = vi.fn();
   render(
-    <LicenceCardCapture onSide={onSide} onDone={onDone} onClose={onClose} />,
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      <LicenceCardCapture onSide={onSide} onDone={onDone} onClose={onClose} />
+    </NextIntlClientProvider>,
   );
   return { onSide, onDone, onClose };
 }
@@ -123,5 +128,23 @@ describe('what it refuses to treat as an error', () => {
   it('says there are two pictures, on both passes', () => {
     mount();
     expect(scanner.current!.subtitle).toMatch(/[Tt]wo pictures/);
+  });
+});
+
+describe('Afrikaans capture copy', () => {
+  it('renders the approved Afrikaans front-pass copy', () => {
+    render(
+      <NextIntlClientProvider locale="af" messages={afMessages}>
+        <LicenceCardCapture
+          onSide={vi.fn()}
+          onDone={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(scanner.current!.title).toBe(
+      'Fotografeer die VOORKANT van jou lisensie',
+    );
+    expect(scanner.current!.subtitle).toContain('Twee foto’s in totaal');
   });
 });

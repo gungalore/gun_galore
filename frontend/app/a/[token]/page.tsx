@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 import { Logo } from '@/components/brand/Logo';
 import { apiFetch } from '@/lib/api';
 import { withDiagnostics } from '@/lib/scan/diag-flag';
@@ -102,6 +103,7 @@ export default async function ActionTokenPage({
 }) {
   const { token } = await params;
   const diag = (await searchParams)?.diag === '1';
+  const t = await getTranslations('ActionOffer');
 
   // Server-side fetch + catch the friendly-error responses from the
   // backend (404 / 410 / 403). On any other failure we show a generic
@@ -115,7 +117,8 @@ export default async function ActionTokenPage({
       cache: 'no-store',
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
+    const message =
+      err instanceof Error ? err.message : t('pageUnknownError');
     // apiFetch throws "API <status>: <body>" — pluck out the status if
     // present so the error screen can pick the right copy.
     const m = message.match(/^API (\d+):/);
@@ -202,14 +205,14 @@ function LogoHeader() {
   );
 }
 
-function PageFootnote() {
+async function PageFootnote() {
+  const t = await getTranslations('ActionOffer');
   return (
     <p className="fg-auth-foot">
-      This is a single-use link from ALL Outdoor. It expires after use
-      and does not sign you into your account.
+      {t('pageFootnote')}
       <br />
-      Need full account access?{' '}
-      <a href="/sign-in">Sign in →</a>
+      {t('pageNeedAccountAccess')}{' '}
+      <a href="/sign-in">{t('pageSignIn')}</a>
     </p>
   );
 }

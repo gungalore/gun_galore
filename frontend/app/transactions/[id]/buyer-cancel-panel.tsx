@@ -3,18 +3,22 @@
 import { useState } from 'react';
 import { useAuth } from '../../../lib/auth';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 const API_URL =
   process.env.INTERNAL_API_URL ??
   process.env.NEXT_PUBLIC_API_URL ??
   'http://localhost:3001/api';
 
-const REASONS: { value: string; label: string }[] = [
-  { value: 'Changed my mind', label: 'Changed my mind' },
-  { value: 'Found a better option', label: 'Found a better option' },
-  { value: 'Seller communication issue', label: 'Seller not responding' },
-  { value: 'Ordered by mistake', label: 'Ordered by mistake' },
-  { value: 'other', label: 'Other (explain)' },
+const REASONS: { value: string; labelKey: string }[] = [
+  { value: 'Changed my mind', labelKey: 'cancelReasonChangedMind' },
+  { value: 'Found a better option', labelKey: 'cancelReasonBetterOption' },
+  {
+    value: 'Seller communication issue',
+    labelKey: 'cancelReasonSellerNotResponding',
+  },
+  { value: 'Ordered by mistake', labelKey: 'cancelReasonOrderedByMistake' },
+  { value: 'other', labelKey: 'cancelReasonOther' },
 ];
 
 // Buyer-initiated cancellation REQUEST (Phase 4 rework). Buyers can no longer
@@ -27,6 +31,7 @@ const REASONS: { value: string; label: string }[] = [
 // not a platform refund. Only rendered when the order is actually requestable
 // (gates on the parent).
 export default function BuyerCancelPanel({ txId }: { txId: string }) {
+  const t = useTranslations('TxPanels');
   const { getToken } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -54,12 +59,12 @@ export default function BuyerCancelPanel({ txId }: { txId: string }) {
       });
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
-        throw new Error(e.message ?? `Error ${res.status}`);
+        throw new Error(e.message ?? t('errorHttp', { status: res.status }));
       }
       setOpen(false);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Request failed');
+      setError(err instanceof Error ? err.message : t('requestFailed'));
     } finally {
       setBusy(false);
     }
@@ -69,18 +74,17 @@ export default function BuyerCancelPanel({ txId }: { txId: string }) {
     return (
       <div className="rounded-lg border border-[var(--border)] p-4">
         <p className="text-sm font-medium text-[var(--text-primary)] mb-1">
-          Need to cancel?
+          {t('needToCancel')}
         </p>
         <p className="text-xs text-[var(--text-tertiary)] mb-3">
-          This item hasn&apos;t been dispatched yet. Request a cancellation and
-          our team will review it — the order is frozen while we do.
+          {t('cancelIntro')}
         </p>
         <button
           type="button"
           onClick={() => setOpen(true)}
           className="text-sm px-3 py-1.5 rounded-md border-[1.5px] border-[var(--danger-edge)] text-[var(--danger-edge)] hover:bg-[var(--danger-fill)]/10"
         >
-          Request cancellation
+          {t('requestCancellation')}
         </button>
       </div>
     );
@@ -89,18 +93,12 @@ export default function BuyerCancelPanel({ txId }: { txId: string }) {
   return (
     <div className="rounded-lg border-[1.5px] border-[var(--danger-edge)] p-4">
       <p className="text-sm font-medium text-[var(--text-primary)] mb-2">
-        Request a cancellation?
+        {t('requestCancellationTitle')}
       </p>
       <p className="text-xs text-[var(--text-tertiary)] mb-3">
-        We&apos;ll freeze the order and review your request. Any refund is
-        processed by our team — a <strong>4% transaction handling fee</strong>{' '}
-        is retained to cover payment costs we have already paid, and delivery
-        is also retained once a courier waybill has been booked. Once the item
-        has been dispatched you cannot cancel: if the item never arrives,
-        raise a dispute from this order page and payment stays held while we
-        review the tracking. For a condition or description issue, message the
-        seller from this order — that is between you and the seller, not a
-        platform refund. Tell us why:
+        {t.rich('cancelDisclosure', {
+          strong: (chunks) => <strong>{chunks}</strong>,
+        })}
       </p>
       <div className="space-y-1.5 mb-3">
         {REASONS.map((r) => (
@@ -115,7 +113,7 @@ export default function BuyerCancelPanel({ txId }: { txId: string }) {
               checked={choice === r.value}
               onChange={() => setChoice(r.value)}
             />
-            {r.label}
+            {t(r.labelKey)}
           </label>
         ))}
       </div>
@@ -124,7 +122,7 @@ export default function BuyerCancelPanel({ txId }: { txId: string }) {
           value={otherText}
           onChange={(e) => setOtherText(e.target.value)}
           rows={2}
-          placeholder="Briefly explain (min 3 characters)"
+          placeholder={t('cancelOtherPlaceholder')}
           className="w-full px-3 py-2 mb-3 rounded text-sm bg-[var(--field-bg)] border border-[var(--border)] text-[var(--text-primary)] outline-none"
         />
       )}
@@ -136,7 +134,7 @@ export default function BuyerCancelPanel({ txId }: { txId: string }) {
           disabled={busy}
           className="flex-1 py-2 rounded text-sm border border-[var(--border)] text-[var(--text-secondary)]"
         >
-          Keep order
+          {t('keepOrder')}
         </button>
         <button
           type="button"
@@ -145,7 +143,7 @@ export default function BuyerCancelPanel({ txId }: { txId: string }) {
           className="flex-1 py-2 rounded text-sm font-medium text-white disabled:opacity-50"
           style={{ background: 'var(--danger-fill)', color: 'var(--danger-ink)' }}
         >
-          {busy ? 'Requesting…' : 'Request cancellation'}
+          {busy ? t('requesting') : t('requestCancellation')}
         </button>
       </div>
     </div>

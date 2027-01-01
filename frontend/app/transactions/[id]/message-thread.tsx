@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 
 const API_URL =
@@ -28,6 +29,7 @@ export default function MessageThread({
   viewerId: string;
   buyerId: string;
 }) {
+  const t = useTranslations('TxMain');
   const { getToken } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
@@ -75,12 +77,12 @@ export default function MessageThread({
       });
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
-        throw new Error(e.message ?? `Error ${res.status}`);
+        throw new Error(e.message ?? t('errorStatus', { status: res.status }));
       }
       setText('');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Message failed');
+      setError(err instanceof Error ? err.message : t('messageFailed'));
     } finally {
       setBusy(false);
     }
@@ -89,22 +91,25 @@ export default function MessageThread({
   return (
     <div className="rounded-lg border border-[var(--border)] p-4">
       <p className="text-sm font-medium text-[var(--text-primary)] mb-1">
-        Messages
+        {t('messagesTitle')}
       </p>
       <p className="text-xs text-[var(--text-tertiary)] mb-3">
-        Keep it on ALL Outdoor — phone numbers, emails and links are removed
-        automatically.
+        {t('messagesPrivacyNote')}
       </p>
 
       <div className="space-y-2 mb-3 max-h-72 overflow-y-auto">
         {messages.length === 0 && (
           <p className="text-xs text-[var(--text-tertiary)]">
-            No messages yet — say hello.
+            {t('noMessages')}
           </p>
         )}
         {messages.map((m) => {
           const mine = m.senderId === viewerId;
-          const who = mine ? 'You' : m.senderId === buyerId ? 'Buyer' : 'Seller';
+          const who = mine
+            ? t('you')
+            : m.senderId === buyerId
+              ? t('buyer')
+              : t('seller');
           return (
             <div
               key={m.id}
@@ -116,7 +121,7 @@ export default function MessageThread({
             >
               <p className="text-[10px] uppercase tracking-wide text-[var(--text-tertiary)] mb-0.5">
                 {who}
-                {m.wasModerated ? ' · edited' : ''}
+                {m.wasModerated ? ` ${t('editedSuffix')}` : ''}
               </p>
               <p className="text-[var(--text-primary)] whitespace-pre-wrap">
                 {m.content}
@@ -134,7 +139,7 @@ export default function MessageThread({
           onChange={(e) => setText(e.target.value)}
           rows={2}
           maxLength={2000}
-          placeholder="Type a message…"
+          placeholder={t('messagePlaceholder')}
           className="flex-1 px-3 py-2 rounded text-sm bg-[var(--field-bg)] border border-[var(--border)] text-[var(--text-primary)] outline-none resize-none"
         />
         <button
@@ -144,7 +149,7 @@ export default function MessageThread({
           className="self-end px-4 py-2 rounded text-sm font-medium text-white disabled:opacity-50"
           style={{ background: 'var(--action-primary-bg)' }}
         >
-          {busy ? '…' : 'Send'}
+          {busy ? '…' : t('send')}
         </button>
       </div>
     </div>

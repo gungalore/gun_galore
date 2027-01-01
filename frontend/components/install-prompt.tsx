@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { InstallAnimation } from './install-animation';
 import { installPlatform, useInstallPrompt } from '@/lib/use-install-prompt';
 import { useWishlist } from '@/lib/use-wishlist';
@@ -129,6 +130,7 @@ export function InstallPrompt() {
 }
 
 function InstallPromptBody() {
+  const t = useTranslations('InstallHelp');
   const { canInstall, isInstalled, isIosSafari, isIosNonSafari, promptInstall } =
     useInstallPrompt();
   const pathname = usePathname();
@@ -477,28 +479,28 @@ function InstallPromptBody() {
   // Primary-button copy adapts to the path.
   const primaryLabel = canInstall
     ? busy
-      ? 'Opening…'
-      : 'Install app'
+      ? t('opening')
+      : t('installApp')
     : isIosNonSafari
-      ? 'Open in Safari'
+      ? t('openInSafari')
       : isIosSafari
-        ? 'Show me how'
+        ? t('showMeHow')
         : isChromiumDesktop
-          ? 'How to install'
-          : 'Add to home screen';
+          ? t('howToInstall')
+          : t('addToHomeScreen');
   const subtitle = isIosNonSafari
-    ? 'iPhone apps install through Safari — we’ll show you how.'
+    ? t('subtitleIosNonSafari')
     : isChromiumDesktop && !isMobile
-      ? 'Install it as an app — faster, fullscreen, one click from your desktop. Free, no store needed.'
-      : 'Add it to your home screen for the full experience — free, no store needed.';
+      ? t('subtitleDesktop')
+      : t('subtitleMobile');
 
   // Shorter than the popup's subtitle — one line, and it must survive being
   // truncated on a 320px phone, so the important word comes first.
   const barSubtitle = isIosNonSafari
-    ? 'Installs from Safari \u2014 tap to see how'
+    ? t('barSubtitleIosNonSafari')
     : isIosSafari
-      ? 'Two taps to your home screen \u2014 free'
-      : 'Free \u2014 no app store needed';
+      ? t('barSubtitleIosSafari')
+      : t('barSubtitleDefault');
 
   if (!showPopup && !helpOpen && !showBar) return null;
 
@@ -523,9 +525,10 @@ function InstallPromptBody() {
           }}
         >
           <div
+            data-install-popup="true"
             role="dialog"
             aria-modal="true"
-            aria-label="Get the ALL Outdoor app"
+            aria-label={t('popupAria', { brand: BRAND_NAME })}
             onClick={(e) => e.stopPropagation()}
             style={{
               position: 'relative',
@@ -547,7 +550,7 @@ function InstallPromptBody() {
             <button
               type="button"
               onClick={() => dismissLater('popup')}
-              aria-label="Close"
+              aria-label={t('close')}
               style={{
                 position: 'absolute',
                 top: 12,
@@ -594,7 +597,7 @@ function InstallPromptBody() {
                   margin: 0,
                 }}
               >
-                Get the {BRAND_NAME} app
+                {t('popupTitle', { brand: BRAND_NAME })}
               </p>
               <p
                 style={{
@@ -617,11 +620,7 @@ function InstallPromptBody() {
                 margin: '2px 0 0',
               }}
             >
-              {[
-                'One-tap launch from your home screen',
-                'Faster & fullscreen — no browser bars',
-                'Never miss an auction, offer or sale',
-              ].map((b) => (
+              {[t('benefitOne'), t('benefitTwo'), t('benefitThree')].map((b) => (
                 <div
                   key={b}
                   style={{
@@ -696,7 +695,7 @@ function InstallPromptBody() {
                   padding: '6px 2px',
                 }}
               >
-                Maybe later
+                {t('maybeLater')}
               </button>
               <button
                 type="button"
@@ -712,7 +711,7 @@ function InstallPromptBody() {
                   padding: '6px 2px',
                 }}
               >
-                Don&rsquo;t show this again
+                {t('dontShowAgain')}
               </button>
             </div>
           </div>
@@ -723,7 +722,7 @@ function InstallPromptBody() {
               to { opacity: 1; transform: translateY(0) scale(1); }
             }
             @media (prefers-reduced-motion: reduce) {
-              [aria-label="Get the ALL Outdoor app"] { animation: none !important; }
+              [data-install-popup="true"], [data-install-bar="true"] { animation: none !important; }
             }
           `}</style>
         </div>
@@ -733,7 +732,7 @@ function InstallPromptBody() {
         <div
           data-install-bar="true"
           role="region"
-          aria-label={`Get the ${BRAND_NAME} app`}
+          aria-label={t('popupAria', { brand: BRAND_NAME })}
           style={{
             position: 'fixed',
             left: 0,
@@ -813,7 +812,7 @@ function InstallPromptBody() {
                 textOverflow: 'ellipsis',
               }}
             >
-              Get the {BRAND_NAME} app
+              {t('popupTitle', { brand: BRAND_NAME })}
             </p>
             <p
               style={{
@@ -844,12 +843,12 @@ function InstallPromptBody() {
               cursor: busy ? 'wait' : 'pointer',
             }}
           >
-            {canInstall ? 'Install' : 'Get it'}
+            {canInstall ? t('install') : t('getIt')}
           </button>
           <button
             type="button"
             onClick={() => dismissLater('bar')}
-            aria-label="Not now"
+            aria-label={t('notNow')}
             style={{
               flex: '0 0 auto',
               width: 30,
@@ -915,6 +914,7 @@ function InstallHelpModal({
   onInstall: () => void;
   onClose: () => void;
 }) {
+  const t = useTranslations('InstallHelp');
   // Reset is unnecessary: the modal unmounts on close, so a reopened sheet
   // starts on "Copy link" again rather than lying about a stale copy.
   const [copied, setCopied] = useState(false);
@@ -974,7 +974,7 @@ function InstallHelpModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="How to install ALL Outdoor"
+      aria-label={t('helpAria', { brand: BRAND_NAME })}
       onClick={onClose}
       style={{
         position: 'fixed',
@@ -1017,7 +1017,7 @@ function InstallHelpModal({
           <>
             <div>
               <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>
-                Open ALL Outdoor in Safari to install
+                {t('openInSafariTitle', { brand: BRAND_NAME })}
               </p>
               <p
                 style={{
@@ -1027,9 +1027,10 @@ function InstallHelpModal({
                   margin: 0,
                 }}
               >
-                On iPhone, home-screen apps can only be added from{' '}
-                <strong>Safari</strong>. You&rsquo;re in another browser — open
-                ALL Outdoor in Safari, then add it to your home screen.
+                {t.rich('iosNonSafariBody', {
+                  brand: BRAND_NAME,
+                  safari: (chunks) => <strong>{chunks}</strong>,
+                })}
               </p>
             </div>
             <div style={{ display: 'flex', gap: 8, width: '100%' }}>
@@ -1048,7 +1049,7 @@ function InstallHelpModal({
                   cursor: 'pointer',
                 }}
               >
-                Open in Safari
+                {t('openInSafari')}
               </button>
               <button
                 type="button"
@@ -1066,7 +1067,7 @@ function InstallHelpModal({
                   cursor: 'pointer',
                 }}
               >
-                {copied ? 'Copied' : 'Copy link'}
+                {copied ? t('copied') : t('copyLink')}
               </button>
             </div>
             <p
@@ -1077,8 +1078,10 @@ function InstallHelpModal({
                 margin: 0,
               }}
             >
-              If nothing opens, tap your browser&rsquo;s{' '}
-              <strong>⋯ / share</strong> menu → <strong>Open in Safari</strong>.
+              {t.rich('iosFallbackHelp', {
+                browserMenu: (chunks) => <strong>{chunks}</strong>,
+                safari: (chunks) => <strong>{chunks}</strong>,
+              })}
             </p>
             <div
               style={{
@@ -1098,8 +1101,11 @@ function InstallHelpModal({
                 margin: 0,
               }}
             >
-              Then in Safari: tap <strong>Share</strong> (the box with an arrow)
-              → <strong>Add to Home Screen</strong> → <strong>Add</strong>.
+              {t.rich('iosSafariStepsAfterHandoff', {
+                share: (chunks) => <strong>{chunks}</strong>,
+                addHome: (chunks) => <strong>{chunks}</strong>,
+                add: (chunks) => <strong>{chunks}</strong>,
+              })}
             </p>
           </>
         ) : isIos ? (
@@ -1116,7 +1122,7 @@ function InstallHelpModal({
             </div>
             <div>
               <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>
-                Add ALL Outdoor to your home screen
+                {t('addToHomeScreenTitleBrand', { brand: BRAND_NAME })}
               </p>
               <p
                 style={{
@@ -1126,8 +1132,11 @@ function InstallHelpModal({
                   margin: 0,
                 }}
               >
-                In Safari: tap <strong>Share</strong> (the box with an arrow) →
-                <strong> Add to Home Screen</strong> → <strong>Add</strong>.
+                {t.rich('iosSafariSteps', {
+                  share: (chunks) => <strong>{chunks}</strong>,
+                  addHome: (chunks) => <strong>{chunks}</strong>,
+                  add: (chunks) => <strong>{chunks}</strong>,
+                })}
               </p>
             </div>
           </>
@@ -1135,8 +1144,8 @@ function InstallHelpModal({
           <div>
             <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>
               {canInstall || isDesktop
-                ? 'Install the ALL Outdoor app'
-                : 'Add ALL Outdoor to your home screen'}
+                ? t('installTitle', { brand: BRAND_NAME })
+                : t('addToHomeScreenTitleBrand', { brand: BRAND_NAME })}
             </p>
             {canInstall ? (
               <p
@@ -1147,8 +1156,10 @@ function InstallHelpModal({
                   margin: '0 0 4px',
                 }}
               >
-                Tap <strong>Install</strong> below to add ALL Outdoor to your home
-                screen.
+                {t.rich('tapInstallBody', {
+                  brand: BRAND_NAME,
+                  install: (chunks) => <strong>{chunks}</strong>,
+                })}
               </p>
             ) : isDesktop ? (
               // Desktop Chrome/Edge, native prompt not (yet) offered — steps use
@@ -1164,16 +1175,22 @@ function InstallHelpModal({
                   }}
                 >
                   <li>
-                    Look for the <strong>install icon</strong> — a small screen
-                    with a down-arrow (<strong>⊕</strong>) — at the right end of
-                    the address bar, and click it.
+                    {t.rich('desktopStepOne', {
+                      icon: (chunks) => <strong>{chunks}</strong>,
+                      symbol: (chunks) => <strong>{chunks}</strong>,
+                    })}
                   </li>
                   <li>
-                    Don&rsquo;t see it? Open the browser menu (<strong>⋮</strong>,
-                    top-right) → <strong>Install ALL Outdoor…</strong>.
+                    {t.rich('desktopStepTwo', {
+                      brand: BRAND_NAME,
+                      dots: (chunks) => <strong>{chunks}</strong>,
+                      installItem: (chunks) => <strong>{chunks}</strong>,
+                    })}
                   </li>
                   <li>
-                    Click <strong>Install</strong> to confirm.
+                    {t.rich('desktopStepThree', {
+                      install: (chunks) => <strong>{chunks}</strong>,
+                    })}
                   </li>
                 </ol>
                 <p
@@ -1184,8 +1201,7 @@ function InstallHelpModal({
                     margin: '8px 0 0',
                   }}
                 >
-                  ALL Outdoor opens in its own window and lives in your taskbar /
-                  apps — no store needed.
+                  {t('desktopFootnote', { brand: BRAND_NAME })}
                 </p>
               </>
             ) : (
@@ -1200,15 +1216,21 @@ function InstallHelpModal({
                   }}
                 >
                   <li>
-                    Open your browser&rsquo;s menu — the <strong>⋮</strong> (or
-                    <strong> ⋯</strong>) icon, usually top-right.
+                    {t.rich('androidStepOne', {
+                      dots: (chunks) => <strong>{chunks}</strong>,
+                      more: (chunks) => <strong>{chunks}</strong>,
+                    })}
                   </li>
                   <li>
-                    Tap <strong>Add to Home screen</strong> (or{' '}
-                    <strong>Install app</strong> if you see it).
+                    {t.rich('androidStepTwo', {
+                      addHome: (chunks) => <strong>{chunks}</strong>,
+                      installApp: (chunks) => <strong>{chunks}</strong>,
+                    })}
                   </li>
                   <li>
-                    Confirm <strong>Add</strong>.
+                    {t.rich('androidStepThree', {
+                      add: (chunks) => <strong>{chunks}</strong>,
+                    })}
                   </li>
                 </ol>
                 <p
@@ -1219,9 +1241,7 @@ function InstallHelpModal({
                     margin: '8px 0 0',
                   }}
                 >
-                  On some phones only &ldquo;Add to Home screen&rdquo; is
-                  available — that still puts an ALL Outdoor icon on your home
-                  screen; it just opens in your browser.
+                  {t('androidFootnote', { brand: BRAND_NAME })}
                 </p>
               </>
             )}
@@ -1244,7 +1264,7 @@ function InstallHelpModal({
               cursor: 'pointer',
             }}
           >
-            Install
+            {t('install')}
           </button>
         )}
         <button
@@ -1262,7 +1282,7 @@ function InstallHelpModal({
             cursor: 'pointer',
           }}
         >
-          {!isIos && canInstall ? 'Not now' : 'Got it'}
+          {!isIos && canInstall ? t('notNow') : t('gotIt')}
         </button>
       </div>
     </div>

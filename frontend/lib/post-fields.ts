@@ -7,7 +7,12 @@
 // — suggestions only, free text is always accepted.
 
 import type { PostTypeKey } from './post-types';
-import { entriesFor, labelFor, type VocabKey } from './post-vocab';
+import {
+  entriesFor,
+  labelFor,
+  type VocabKey,
+  type VocabTranslator,
+} from './post-vocab';
 
 export type DetailValue = string | number | string[];
 
@@ -35,13 +40,90 @@ export function chipLabel(value: string): string {
 }
 
 /** Suggestions for a field, or [] when it has none. */
-export function suggestionsFor(field: PostFieldDef) {
-  return field.vocab ? entriesFor(field.vocab) : [];
+export function suggestionsFor(field: PostFieldDef, t?: VocabTranslator) {
+  return field.vocab ? entriesFor(field.vocab, t) : [];
 }
 
 /** `slug` values are normalised by the backend; `label` values are verbatim. */
 export function storeMode(field: PostFieldDef): 'slug' | 'label' {
   return field.kind === 'text' ? 'label' : 'slug';
+}
+
+/**
+ * Translator accepted by the optional localisation hooks below. Components
+ * pass next-intl's `t` for the `CommunityThread` namespace; omitting it keeps
+ * the English labels (and every existing caller) unchanged.
+ */
+export type PostFieldTranslator = (key: string) => string;
+
+/**
+ * Message keys for the user-facing copy in these field definitions. The maps
+ * are keyed by the English fallback so the static definitions stay readable.
+ */
+const FIELD_LABEL_KEYS: Record<string, string> = {
+  Topic: 'fieldTopic',
+  Purpose: 'fieldPurpose',
+  Facilities: 'fieldFacilities',
+  'Bait / method': 'fieldBaitMethod',
+  'Activity / condition': 'fieldActivityCondition',
+  Species: 'fieldSpecies',
+  Calibre: 'fieldCalibre',
+  'Shot distance': 'fieldShotDistance',
+  Type: 'fieldType',
+  Model: 'fieldModel',
+  Cartridge: 'fieldCartridge',
+  'Bullet weight': 'fieldBulletWeight',
+  'Tested charge': 'fieldTestedCharge',
+  'Test result': 'fieldTestResult',
+  'Water type': 'fieldWaterType',
+  Size: 'fieldSize',
+  'Trip length': 'fieldTripLength',
+  'Site type': 'fieldSiteType',
+  Nights: 'fieldNights',
+  Category: 'fieldCategory',
+  Rating: 'fieldRating',
+  Condition: 'fieldCondition',
+  Context: 'fieldContext',
+  'Date (when it happened)': 'fieldDate',
+};
+
+const FIELD_PLACEHOLDER_KEYS: Record<string, string> = {
+  'e.g. .308 Win': 'fieldEg308',
+  'e.g. 6.5 Creedmoor': 'fieldEgCreedmoor',
+  'e.g. Tikka T3x': 'fieldEgTikka',
+  'e.g. .30-06': 'fieldEg3006',
+  'e.g. 1.5 MOA': 'fieldEgMoa',
+};
+
+const FIELD_HINT_KEYS: Record<string, string> = {
+  'Model name only — never a serial number.': 'fieldModelHint',
+  'Tap the calendar, or type yyyy-mm-dd.': 'fieldDateHint',
+};
+
+const FIELD_SUFFIX_KEYS: Record<string, string> = {
+  days: 'fieldDaysSuffix',
+  nights: 'fieldNightsSuffix',
+};
+
+/** Return a copy of a field with its copy translated when a translator is given. */
+function localizeField(
+  field: PostFieldDef,
+  t?: PostFieldTranslator,
+): PostFieldDef {
+  if (!t) return field;
+  const labelKey = FIELD_LABEL_KEYS[field.label];
+  const placeholderKey = field.placeholder
+    ? FIELD_PLACEHOLDER_KEYS[field.placeholder]
+    : undefined;
+  const hintKey = field.hint ? FIELD_HINT_KEYS[field.hint] : undefined;
+  const suffixKey = field.suffix ? FIELD_SUFFIX_KEYS[field.suffix] : undefined;
+  return {
+    ...field,
+    ...(labelKey ? { label: t(labelKey) } : {}),
+    ...(placeholderKey ? { placeholder: t(placeholderKey) } : {}),
+    ...(hintKey ? { hint: t(hintKey) } : {}),
+    ...(suffixKey ? { suffix: t(suffixKey) } : {}),
+  };
 }
 
 const FLAIR_LABELS: Partial<Record<PostTypeKey, string>> = {
@@ -168,8 +250,12 @@ const COMMON_FIELDS: PostFieldDef[] = [
   },
 ];
 
-export function detailFieldsFor(type: PostTypeKey): PostFieldDef[] {
-  return [...(SPECIFIC_FIELDS[type] ?? []), ...COMMON_FIELDS];
+export function detailFieldsFor(
+  type: PostTypeKey,
+  t?: PostFieldTranslator,
+): PostFieldDef[] {
+  const fields = [...(SPECIFIC_FIELDS[type] ?? []), ...COMMON_FIELDS];
+  return t ? fields.map((field) => localizeField(field, t)) : fields;
 }
 
 /** localStorage key for the per-type "remembered" detail selections. */
@@ -263,8 +349,14 @@ function formatDate(iso: string): string {
 }
 
 /** Display text for a slug-mode value: the vocab label if known, else chipLabel. */
-function displaySlug(field: PostFieldDef, value: string): string {
-  return (field.vocab ? labelFor(field.vocab, value) : undefined) ?? chipLabel(value);
+function displaySlug(
+  field: PostFieldDef,
+  value: string,
+  t?: VocabTranslator,
+): string {
+  return (
+    (field.vocab ? labelFor(field.vocab, value, t) : undefined) ?? chipLabel(value)
+  );
 }
 
 /**
@@ -272,10 +364,14 @@ function displaySlug(field: PostFieldDef, value: string): string {
  * category, skipping anything unset. Arrays come back as `items` so the caller
  * can render them as chips.
  */
-export function describePostDetails(type: PostTypeKey, post: PostDetailSource): PostDetailEntry[] {
+export function describePostDetails(
+  type: PostTypeKey,
+  post: PostDetailSource,
+  t?: PostFieldTranslator,
+): PostDetailEntry[] {
   const src = post as Record<string, unknown>;
   const out: PostDetailEntry[] = [];
-  for (const field of detailFieldsFor(type)) {
+  for (const field of detailFieldsFor(type, t)) {
     const raw = src[field.key];
     if (raw === undefined || raw === null || raw === '') continue;
     if (Array.isArray(raw)) {
@@ -284,7 +380,7 @@ export function describePostDetails(type: PostTypeKey, post: PostDetailSource): 
           key: field.key,
           label: field.label,
           text: '',
-          items: raw.map((v) => displaySlug(field, String(v))),
+          items: raw.map((v) => displaySlug(field, String(v), t)),
         });
       }
       continue;
@@ -307,7 +403,11 @@ export function describePostDetails(type: PostTypeKey, post: PostDetailSource): 
       continue;
     }
     if (field.kind === 'single') {
-      out.push({ key: field.key, label: field.label, text: displaySlug(field, String(raw)) });
+      out.push({
+        key: field.key,
+        label: field.label,
+        text: displaySlug(field, String(raw), t),
+      });
       continue;
     }
     out.push({ key: field.key, label: field.label, text: String(raw) });

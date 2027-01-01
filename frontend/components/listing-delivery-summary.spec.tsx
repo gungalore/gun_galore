@@ -1,8 +1,17 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ListingDeliverySummary } from './listing-delivery-summary';
+
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const messages = (await import('@/messages/en.json')).default as unknown as import('use-intl/core').AbstractIntlMessages;
+  return {
+    useTranslations: (namespace: string) =>
+      createTranslator({ locale: 'en', messages, namespace }),
+  };
+});
 
 // ⚠️ THE TWO-OPTION TOGGLE, WITH THE SHARED LABELS. The old block listed four
 // enum-flavoured labels ("Courier delivery", "Dealer transfer", "Meet in

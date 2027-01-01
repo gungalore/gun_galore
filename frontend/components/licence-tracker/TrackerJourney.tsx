@@ -4,6 +4,7 @@ import {
   daysSince,
   formatDay,
   formatDays,
+  localizedStage,
   observations,
   SAPS_STAGES,
   stageFor,
@@ -12,6 +13,7 @@ import {
   type TrackerView,
 } from '@/lib/licence-tracker-api';
 import TrackerStatusBadge from './TrackerStatusBadge';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import TrackerTimeline from './TrackerTimeline';
 
 // ────────────────────────────────────────────────────────────────────
@@ -51,12 +53,13 @@ function Tag({ children }: { children: React.ReactNode }) {
  * the rest rather than guessing it.
  */
 function DaysCounter({ submittedOn }: { submittedOn: string | null }) {
+  const t = useTrackerT();
   const days = daysSince(submittedOn);
 
   if (days === null) {
     return (
       <p className="m-0 text-[12.5px] leading-[1.5] text-[var(--text-tertiary)]">
-        Add the date you lodged it and we will show how long it has been.
+        {t('trackerJourneyAddDate')}
       </p>
     );
   }
@@ -64,9 +67,9 @@ function DaysCounter({ submittedOn }: { submittedOn: string | null }) {
   return (
     <p className="m-0 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
       <span className="text-[19px] font-medium text-[var(--text-primary)]">
-        {formatDays(days)}
+        {formatDays(days, t)}
       </span>{' '}
-      since you lodged it on {formatDay(submittedOn)}.
+      {t('trackerJourneyDaysOn', { date: formatDay(submittedOn) })}
     </p>
   );
 }
@@ -88,14 +91,15 @@ function StageLadder({
   /** Statuses actually present in the recorded history, lower-cased. */
   seen: Set<string>;
 }) {
+  const t = useTrackerT();
   const at = stageFor(status);
-  const terminal = terminalFor(status);
+  const terminal = terminalFor(status, t);
   const unplaced = status?.trim() && at === null && terminal === null;
 
   return (
     <section className="mt-4">
       <h2 className="m-0 mb-2 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
-        The usual path
+        {t('trackerJourneyUsualPath')}
       </h2>
 
       {terminal && (
@@ -111,16 +115,16 @@ function StageLadder({
 
       {unplaced && (
         <p className="m-0 mb-3 text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
-          SAPS is showing a status that is not on this path:{' '}
-          <strong className="font-medium">{status}</strong>. That is not a
-          warning — it is a status we do not have a place for, so we have not
-          guessed at one.
+          {t('trackerJourneyUnplaced')}{' '}
+          <strong className="font-medium">{status}</strong>
+          {t('trackerJourneyUnplacedRest')}
         </p>
       )}
 
       <ol className="m-0 list-none p-0">
         {SAPS_STAGES.map((stage, i) => {
           const here = !terminal && at === i;
+          const copy = localizedStage(stage, t);
           return (
             <li
               key={stage.status}
@@ -148,13 +152,15 @@ function StageLadder({
                         : 'var(--text-secondary)',
                     }}
                   >
-                    {stage.label}
+                    {copy.label}
                   </span>
-                  {here && <Tag>you are here</Tag>}
-                  {!here && seen.has(stage.status) && <Tag>seen before</Tag>}
+                  {here && <Tag>{t('trackerJourneyYouAreHere')}</Tag>}
+                  {!here && seen.has(stage.status) && (
+                    <Tag>{t('trackerJourneySeenBefore')}</Tag>
+                  )}
                 </span>
                 <span className="mt-0.5 block text-[12px] leading-[1.5] text-[var(--text-tertiary)]">
-                  {stage.blurb}
+                  {copy.blurb}
                 </span>
               </span>
             </li>
@@ -163,9 +169,7 @@ function StageLadder({
       </ol>
 
       <p className="m-0 mt-3 text-[11.5px] leading-[1.5] text-[var(--text-tertiary)]">
-        This is the order these usually follow. SAPS can skip a stage, repeat
-        one, or answer with one we have not seen — and we are not SAPS, so this
-        is not a decision about your application.
+        {t('trackerJourneyFootnote')}
       </p>
     </section>
   );
@@ -178,6 +182,7 @@ export default function TrackerJourney({
   tracker: TrackerView;
   events: TrackerEventView[];
 }) {
+  const t = useTrackerT();
   const seen = new Set(
     events
       .map((e) => e.status?.trim().toLowerCase())
@@ -200,7 +205,7 @@ export default function TrackerJourney({
       {(said?.statusDescription || said?.nextStep) && (
         <div className="mt-3 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg-inset)] px-3 py-2">
           <p className="m-0 text-[10.5px] uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
-            In SAPS&rsquo;s own words
+            {t('trackerJourneyInSapsWords')}
           </p>
           {said?.statusDescription && (
             <p className="m-0 mt-1 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
@@ -209,7 +214,9 @@ export default function TrackerJourney({
           )}
           {said?.nextStep && (
             <p className="m-0 mt-1 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
-              <span className="font-medium">Next step: </span>
+              <span className="font-medium">
+                {t('trackerJourneyNextStep')}{' '}
+              </span>
               {said.nextStep}
             </p>
           )}
@@ -218,7 +225,7 @@ export default function TrackerJourney({
 
       <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-          Where it stands
+          {t('trackerJourneyWhereItStands')}
         </span>
         <TrackerStatusBadge
           status={tracker.status}

@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useTranslations } from 'next-intl';
 import { detectDocument } from '@/lib/scan/detect-client';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -38,6 +39,7 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 type Phase = 'ready' | 'sending' | 'sent' | 'error' | 'done';
 
 export default function ScanHandoffPage() {
+  const t = useTranslations('ScanPages');
   const params = useSearchParams();
   const token = params.get('t') ?? '';
   const dest = params.get('dest') ?? '';
@@ -127,12 +129,10 @@ export default function ScanHandoffPage() {
             // It is the single likeliest failure on this screen: the link is on
             // a fifteen-minute clock and the member walked off to find a folder.
             if (res.status === 401 || res.status === 403) {
-              throw new Error(
-                'This link has expired. Scan the code on your computer screen again to get a fresh one — nothing you already sent is lost.',
-              );
+              throw new Error(t('handoffLinkExpired'));
             }
             const text = await res.text().catch(() => '');
-            let msg = 'That upload did not go through.';
+            let msg = t('handoffUploadFailed');
             try {
               const parsed = JSON.parse(text) as { message?: string };
               if (parsed.message) msg = parsed.message;
@@ -145,7 +145,7 @@ export default function ScanHandoffPage() {
           ok += 1;
         } catch (e) {
           setErr(
-            (e instanceof Error && e.message) || 'That upload did not go through.',
+            (e instanceof Error && e.message) || t('handoffUploadFailed'),
           );
           // Keep what has not been tried yet, so "Send the rest" is a real
           // option and nobody has to re-photograph what already landed.
@@ -163,7 +163,7 @@ export default function ScanHandoffPage() {
       setSent((n) => n + ok);
       setPhase('sent');
     },
-    [token, dest, motivationId, kind, single],
+    [token, dest, motivationId, kind, single, t],
   );
 
   const finish = useCallback(async () => {
@@ -181,8 +181,8 @@ export default function ScanHandoffPage() {
   if (!token) {
     return (
       <Shell>
-        <h1 style={h1}>That link is incomplete</h1>
-        <p style={p}>Scan the code on your computer screen again.</p>
+        <h1 style={h1}>{t('handoffIncompleteTitle')}</h1>
+        <p style={p}>{t('handoffIncompleteBody')}</p>
       </Shell>
     );
   }
@@ -217,10 +217,10 @@ export default function ScanHandoffPage() {
           multiDefault={!single}
           title={
             dest === 'kyc'
-              ? 'Photograph your ID'
+              ? t('handoffTitleId')
               : dest === 'motivation'
-                ? 'Photograph your documents'
-                : 'Photograph the document'
+                ? t('handoffTitleMotivation')
+                : t('handoffTitleDocument')
           }
           // ⚠️ THE PHONE ARRIVES WITH NO CONTEXT AT ALL. A member points a
           // camera at a QR code on a screen and lands on a full-screen
@@ -235,10 +235,10 @@ export default function ScanHandoffPage() {
           // by anyone in the room — see this file's header.
           subtitle={
             dest === 'kyc'
-              ? 'It goes straight to your verification at your computer.'
+              ? t('handoffSubtitleId')
               : dest === 'motivation'
-                ? 'They go straight to your motivation at your computer.'
-                : 'It goes straight to your documents at your computer.'
+                ? t('handoffSubtitleMotivation')
+                : t('handoffSubtitleDocument')
           }
           // ⚠️ THE CAMERA CLOSES BEFORE THE UPLOAD IS JUDGED. The scanner
           // shows its own "Saved" screen the moment it hands the files over,
@@ -260,16 +260,16 @@ export default function ScanHandoffPage() {
         <Shell>
           {phase === 'sending' && (
             <>
-              <h1 style={h1}>Sending…</h1>
-              <p style={p}>Keep this page open until it finishes.</p>
+              <h1 style={h1}>{t('handoffSendingTitle')}</h1>
+              <p style={p}>{t('handoffSendingBody')}</p>
             </>
           )}
           {phase === 'error' && (
             <>
               <h1 style={h1}>
                 {batchOk > 0
-                  ? `${batchOk} of ${batchTotal} sent`
-                  : 'That did not go through'}
+                  ? t('handoffBatchSent', { batchOk, batchTotal })
+                  : t('handoffErrorTitle')}
               </h1>
               <p style={p}>{err}</p>
               {/* ⚠️ THE REST, NOT THE LOT. Reopening the camera here means
@@ -281,7 +281,7 @@ export default function ScanHandoffPage() {
                   style={btn}
                   onClick={() => void upload(pending)}
                 >
-                  Send the {pending.length === 1 ? 'last one' : `other ${pending.length}`}
+                  {t('handoffSendRemaining', { count: pending.length })}
                 </button>
               )}
               <button
@@ -293,7 +293,7 @@ export default function ScanHandoffPage() {
                 }
                 onClick={() => setOpen(true)}
               >
-                {batchOk > 0 ? 'Scan another' : 'Try again'}
+                {batchOk > 0 ? t('handoffScanAnother') : t('handoffTryAgain')}
               </button>
               {sent > 0 && (
                 <button
@@ -306,7 +306,7 @@ export default function ScanHandoffPage() {
                   }}
                   onClick={() => void finish()}
                 >
-                  I am finished
+                  {t('handoffFinished')}
                 </button>
               )}
             </>
@@ -320,13 +320,10 @@ export default function ScanHandoffPage() {
               offering the camera. */}
           {phase === 'done' && (
             <>
-              <h1 style={h1}>All done</h1>
+              <h1 style={h1}>{t('handoffDoneTitle')}</h1>
               <p style={p}>
-                {sent === 1
-                  ? 'Your document is on your computer.'
-                  : `Your ${sent} documents are on your computer.`}{' '}
-                You can put the phone down and carry on at the desk — this link
-                is now closed.
+                {t('handoffDoneDocuments', { sent })}{' '}
+                {t('handoffDoneFooter')}
               </p>
             </>
           )}
@@ -334,35 +331,34 @@ export default function ScanHandoffPage() {
             <>
               <h1 style={h1}>
                 {sent === 0
-                  ? 'Nothing sent yet'
+                  ? t('handoffNothingSentTitle')
                   : // A count is right for a pack and wrong for an ID: only one
                     // ever lands, and a second attempt replaced the first rather
                     // than adding to it, so "2 documents sent" would be untrue.
                     single
-                    ? 'Your ID is sent'
-                    : `${sent} ${sent === 1 ? 'document' : 'documents'} sent`}
+                    ? t('handoffIdSentTitle')
+                    : t('handoffDocumentsSentTitle', { sent })}
               </h1>
               <p style={p}>
                 {sent === 0
                   ? single
-                    ? 'Open the camera to photograph your ID.'
-                    : 'Open the camera to photograph a document.'
+                    ? t('handoffOpenCameraIdBody')
+                    : t('handoffOpenCameraDocumentBody')
                   : single
-                    ? 'Carry on at your computer — it has moved on to the next step. Take it again here if the photo was poor.'
-                    : 'They are on your computer screen now. You can scan more, or say you are done.'}
+                    ? t('handoffCarryOnIdBody')
+                    : t('handoffCarryOnDocumentsBody')}
               </p>
               {trimmed && (
                 <p style={{ ...p, color: 'var(--red)' }}>
-                  Only the first photo was sent. Identity verification takes one
-                  ID document — the side with your photograph on it.
+                  {t('handoffTrimmedNotice')}
                 </p>
               )}
               <button type="button" style={btn} onClick={() => setOpen(true)}>
                 {sent > 0
                   ? single
-                    ? 'Take it again'
-                    : 'Scan another'
-                  : 'Open the camera'}
+                    ? t('handoffTakeAgain')
+                    : t('handoffScanAnother')
+                  : t('handoffOpenCamera')}
               </button>
               {sent > 0 && (
                 <button
@@ -370,7 +366,7 @@ export default function ScanHandoffPage() {
                   style={{ ...btn, background: 'transparent', color: 'var(--text-secondary)', border: '1.5px solid var(--border-visible)' }}
                   onClick={() => void finish()}
                 >
-                  I am finished
+                  {t('handoffFinished')}
                 </button>
               )}
             </>

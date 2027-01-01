@@ -6,17 +6,20 @@
 // /checkout/complete which confirms the result. Inventing a third "Payment"
 // step would be claiming we host a payment screen we don't.
 //
-// Presentational only — no hooks — so the server-rendered checkout page can
-// mount it directly.
+// Presentational only — the only hook is next-intl's translator, which works
+// in both the server-rendered checkout page and the client confirmation page.
+
+import { useTranslations } from 'next-intl';
 
 const STEPS = [
-  { n: 1, label: 'Delivery & payment' },
-  { n: 2, label: 'Confirmation' },
+  { n: 1, labelKey: 'progress.deliveryAndPayment' },
+  { n: 2, labelKey: 'progress.confirmation' },
 ] as const;
 
 export function CheckoutProgress({ current }: { current: 1 | 2 }) {
+  const t = useTranslations('CheckoutFlow');
   return (
-    <nav aria-label="Checkout progress" className="mb-6">
+    <nav aria-label={t('progress.ariaLabel')} className="mb-6">
       <ol
         className="flex items-center gap-2 text-xs"
         style={{ listStyle: 'none', margin: 0, padding: 0 }}
@@ -82,7 +85,7 @@ export function CheckoutProgress({ current }: { current: 1 | 2 }) {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {step.label}
+                {t(step.labelKey)}
               </span>
             </li>
           );

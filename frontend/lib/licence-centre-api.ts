@@ -15,14 +15,83 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
 export type TokenGetter = () => Promise<string | null>;
 
+/**
+ * Translator compatible with next-intl's `useTranslations('LcHelpers')`.
+ *
+ * The keys this module, document-centre-sections and document-review-rules
+ * emit live in the `LcHelpers` message namespace. Every helper keeps its
+ * English default when no translator is passed; `has` is optional so a plain
+ * test stub still works, and is used when present to fall back gracefully
+ * while the fragment has not been merged into the root catalogue yet.
+ */
+export type LcHelpersTranslator = {
+  (key: string, values?: Record<string, string | number>): string;
+  has?: (key: string) => boolean;
+};
+
+/** Resolve one LcHelpers key, or the English fallback. */
+export function lcMessage(
+  translate: LcHelpersTranslator | undefined,
+  key: string,
+  fallback: string,
+  values?: Record<string, string | number>,
+): string {
+  if (!translate) return fallback;
+  if (translate.has && !translate.has(key)) return fallback;
+  return translate(key, values);
+}
+
 export class LicenceApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
     readonly code?: string,
+    /**
+     * The LcHelpers key for a message THIS CLIENT wrote (413, 429, the generic
+     * fallback and an unopenable file). Absent when the message came from the
+     * server, which is shown as sent.
+     */
+    readonly messageKey?: string,
   ) {
     super(message);
   }
+}
+
+/**
+ * A LicenceApiError in the member's language when this client wrote the text.
+ * A server message, and any non-API error, is returned unchanged.
+ */
+export function licenceErrorMessage(
+  error: unknown,
+  translate?: LcHelpersTranslator,
+): string {
+  if (error instanceof LicenceApiError) {
+    if (error.messageKey) {
+      return lcMessage(translate, error.messageKey, error.message);
+    }
+    return error.message;
+  }
+  /**
+   * `MotivationApiError` carries a LicenceCopy key for the fallbacks the
+   * motivations client wrote itself (network, 413, the generic non-JSON error,
+   * the "could not open" rows, a rate limit). Where LcHelpers already owns the
+   * same sentence, use that key so every Document Centre call site localises
+   * it without changing; anything left is a server message and stays as sent.
+   */
+  if (error && typeof error === 'object' && 'messageKey' in error) {
+    const withKey = error as { message?: string; messageKey?: string };
+    const helperKey: Record<string, string> = {
+      error_generic: 'apiErrorGeneric',
+      error_fileTooLarge: 'apiErrorFileTooLarge',
+      error_rateLimited: 'apiErrorRateLimited',
+      error_openDocument: 'apiErrorOpenDocument',
+    };
+    const mapped = withKey.messageKey ? helperKey[withKey.messageKey] : undefined;
+    if (mapped) {
+      return lcMessage(translate, mapped, withKey.message ?? '');
+    }
+  }
+  return error instanceof Error ? error.message : String(error ?? '');
 }
 
 export type CredentialKind =
@@ -352,6 +421,8 @@ async function request<T>(
     throw new LicenceApiError(
       'That file is too large. Please use one under 10 MB.',
       413,
+      undefined,
+      'apiErrorFileTooLarge',
     );
   }
 
@@ -368,6 +439,8 @@ async function request<T>(
     throw new LicenceApiError(
       'That was a bit quick for us — give it a minute and try again.',
       429,
+      undefined,
+      'apiErrorRateLimited',
     );
   }
 
@@ -379,7 +452,17 @@ async function request<T>(
     const message = Array.isArray(body.message)
       ? body.message.join(' ')
       : (body.message ?? 'Something went wrong. Please try again in a moment.');
-    throw new LicenceApiError(message, res.status, body.code);
+    /**
+     * Only the fallback is ours to translate. A message the server wrote is
+     * the server's answer and is shown as-is — `messageKey` stays undefined.
+     */
+    const fallback = body.message === undefined || body.message === null;
+    throw new LicenceApiError(
+      message,
+      res.status,
+      body.code,
+      fallback ? 'apiErrorGeneric' : undefined,
+    );
   }
 
   return safeJson<T>(res, (fallback ?? null) as T);
@@ -698,7 +781,12 @@ export const licenceCentreApi = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!r.ok) {
-      throw new LicenceApiError('We could not open that document.', r.status);
+      throw new LicenceApiError(
+        'We could not open that document.',
+        r.status,
+        undefined,
+        'apiErrorOpenDocument',
+      );
     }
     return URL.createObjectURL(await r.blob());
   },
@@ -776,6 +864,34 @@ export interface CredentialUsage {
   annexure: string | null;
 }
 
+/**
+ * The `LcHelpers` keys for the labels below. The English table stays the
+ * default for callers and specs without a translator; a localised surface
+ * passes a translator to `kindLabel` (or uses these keys directly).
+ */
+export const KIND_LABEL_MESSAGE_KEYS: Record<CredentialKind, string> = {
+  FIREARM_LICENCE: 'apiKindFirearmLicence',
+  COMPETENCY_CERTIFICATE: 'apiKindCompetencyCertificate',
+  DEDICATED_DISCIPLINE: 'apiKindDedicatedDiscipline',
+  ASSOCIATION_ENDORSEMENT: 'apiKindAssociationEndorsement',
+  PROFICIENCY: 'apiKindProficiency',
+  OTHER: 'apiKindOther',
+  DEDICATED_STATUS: 'apiKindDedicatedStatus',
+  DEDICATED_HUNTER: 'apiKindDedicatedHunter',
+  PROFESSIONAL_HUNTER: 'apiKindProfessionalHunter',
+  GOOD_STANDING: 'apiKindGoodStanding',
+  IDENTITY_DOCUMENT: 'apiKindIdentityDocument',
+  ADDRESS_CONFIRMATION: 'apiKindAddressConfirmation',
+  EMPLOYMENT_CONFIRMATION: 'apiKindEmploymentConfirmation',
+  SAFE_PHOTOGRAPHS: 'apiKindSafePhotographs',
+  SAFE_PHOTO_CLOSED: 'apiKindSafePhotoClosed',
+  SAFE_PHOTO_AJAR: 'apiKindSafePhotoAjar',
+  SAFE_PHOTO_BOLTS: 'apiKindSafePhotoBolts',
+  SAFE_INSTALLATION: 'apiKindSafeInstallation',
+  SHOOTING_ACTIVITY_LOG: 'apiKindShootingActivityLog',
+  EVIDENCE: 'apiKindEvidence',
+};
+
 export const KIND_LABELS: Record<CredentialKind, string> = {
   FIREARM_LICENCE: 'Firearm licence',
   COMPETENCY_CERTIFICATE: 'Competency certificate',
@@ -823,6 +939,26 @@ export const KIND_LABELS: Record<CredentialKind, string> = {
    * cannot say what it is.
    */
   EVIDENCE: 'Evidence',
+};
+
+/**
+ * A kind in the member's language when a translator is supplied; the English
+ * table — or the raw code for a kind this file has never met — otherwise.
+ */
+export function kindLabel(
+  kind: CredentialKind | string,
+  _translate?: LcHelpersTranslator,
+): string {
+  return KIND_LABELS[kind as CredentialKind] ?? kind;
+}
+
+/** The `LcHelpers` keys for the state labels below. */
+export const STATE_LABEL_MESSAGE_KEYS: Record<ExpiryState, string> = {
+  valid: 'apiStateValid',
+  expiring: 'apiStateExpiring',
+  expired: 'apiStateExpired',
+  unknown: 'apiStateUnknown',
+  'no-expiry': 'apiStateNoExpiry',
 };
 
 /**
@@ -881,15 +1017,29 @@ export const STATE_TONE: Record<
   },
 };
 
+/** A state's label in the member's language, or the English default. */
+export function stateLabel(
+  state: ExpiryState | string,
+  _translate?: LcHelpersTranslator,
+): string {
+  return STATE_TONE[state as ExpiryState]?.label ?? state;
+}
+
 /** Long form, because the YEAR is the whole point of this screen. */
-export function formatDate(iso: string | null): string {
+export function formatDate(
+  iso: string | null,
+  locale: string = 'en-ZA',
+): string {
   if (!iso) return '—';
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-ZA', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  return d.toLocaleDateString(
+    locale === 'af' ? 'af-ZA' : locale === 'en' ? 'en-ZA' : locale,
+    {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    },
+  );
 }

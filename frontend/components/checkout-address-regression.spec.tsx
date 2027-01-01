@@ -8,6 +8,8 @@ import {
   within,
 } from '@testing-library/react';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // ── The 2026-11-26 delivery-address regression ───────────────────────────
 // @ruanda reported "I am unable to select a different delivery address to
 // ship the product". Two failures stacked:

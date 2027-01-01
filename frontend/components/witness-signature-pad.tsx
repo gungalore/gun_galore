@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 // ────────────────────────────────────────────────────────────────────
 // SIGNING WITH A FINGER.
@@ -24,6 +25,7 @@ export default function WitnessSignaturePad({
   /** The PNG data URL, or null once cleared. */
   onChange: (dataUrl: string | null) => void;
 }) {
+  const t = useTranslations('OfflineUi');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const dirty = useRef(false);
@@ -126,11 +128,11 @@ export default function WitnessSignaturePad({
         onPointerCancel={end}
         data-testid="signature-pad"
         className="h-40 w-full touch-none rounded border border-[var(--border)] bg-white"
-        aria-label="Sign here"
+        aria-label={t('WitnessSignaturePad_ariaLabel')}
       />
       <div className="mt-2 flex items-center justify-between">
         <p className="text-xs text-[var(--text-secondary)]">
-          Sign with your finger, or your mouse.
+          {t('WitnessSignaturePad_hint')}
         </p>
         <button
           type="button"
@@ -138,7 +140,7 @@ export default function WitnessSignaturePad({
           disabled={!hasInk}
           className="text-xs text-[var(--text-secondary)] underline disabled:opacity-40"
         >
-          Clear
+          {t('WitnessSignaturePad_clear')}
         </button>
       </div>
     </div>

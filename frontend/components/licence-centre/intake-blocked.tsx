@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { IntakeBlocked as Blocked } from '@/lib/motivations-api';
 
 /**
@@ -16,6 +17,7 @@ export default function IntakeBlocked({
   busy: boolean;
   onSwitch: (licenceType: string) => void;
 }) {
+  const t = useTranslations('LicenceInterview');
   return (
     <main className="mx-auto w-full max-w-[720px] px-4 pb-12 pt-5">
       <div
@@ -23,14 +25,13 @@ export default function IntakeBlocked({
         style={{ borderColor: 'var(--red)', background: 'var(--red-wash)' }}
       >
         <p className="m-0 text-[12px] uppercase tracking-[0.12em] text-[var(--action-primary-bg)]">
-          This firearm cannot go under this section
+          {t('intakeBlockedEyebrow')}
         </p>
         <p className="mt-2 text-[14px] leading-6 text-[var(--text-primary)]">
           {blocked.message}
         </p>
         <p className="mt-2 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-          Switching keeps the answers and documents already on this application.
-          Nothing is lost.
+          {t('intakeBlockedSwitchKeeps')}
         </p>
       </div>
 
@@ -49,14 +50,13 @@ export default function IntakeBlocked({
                 color: 'var(--text-primary)',
               }}
             >
-              Move this application to {s.label}
+              {t('intakeBlockedMoveTo', { label: s.label })}
             </button>
           ))}
         </div>
       ) : (
         <p className="mt-4 text-[13px] text-[var(--text-secondary)]">
-          Start a new application from your Licence Centre with the right
-          section for this firearm.
+          {t('intakeBlockedStartNew')}
         </p>
       )}
 
@@ -64,7 +64,7 @@ export default function IntakeBlocked({
         href="/licence-centre/applications"
         className="mt-4 inline-block text-[13px] text-[var(--text-secondary)] underline"
       >
-        Back to my applications
+        {t('intakeBlockedBack')}
       </a>
     </main>
   );

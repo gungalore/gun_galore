@@ -61,3 +61,81 @@ export const LISTING_TYPE_LABELS: Record<string, string> = {
   TAKE_A_SHOT: 'Take a Shot',
   AUCTION: 'Auction',
 };
+
+/**
+ * Translator compatible with next-intl's `getTranslations` / `useTranslations`.
+ * The keys below live in the shared `HelperLabels` namespace.
+ */
+export type LabelTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+/** Message keys for the condition labels (`HelperLabels`). */
+export const CONDITION_LABEL_KEYS: Record<string, string> = {
+  NEW: 'conditionNew',
+  LIKE_NEW: 'conditionLikeNew',
+  GOOD: 'conditionGood',
+  FAIR: 'conditionFair',
+  POOR: 'conditionPoor',
+};
+
+/** Message keys for the province labels (`HelperLabels`). */
+export const PROVINCE_LABEL_KEYS: Record<string, string> = {
+  EASTERN_CAPE: 'provinceEasternCape',
+  FREE_STATE: 'provinceFreeState',
+  GAUTENG: 'provinceGauteng',
+  KWAZULU_NATAL: 'provinceKwazuluNatal',
+  LIMPOPO: 'provinceLimpopo',
+  MPUMALANGA: 'provinceMpumalanga',
+  NORTH_WEST: 'provinceNorthWest',
+  NORTHERN_CAPE: 'provinceNorthernCape',
+  WESTERN_CAPE: 'provinceWesternCape',
+};
+
+/** Message keys for the seller-tier labels (`HelperLabels`). */
+export const TIER_LABEL_KEYS: Record<string, string> = {
+  NEW: 'tierNewSeller',
+  ESTABLISHED: 'tierEstablished',
+  TRUSTED: 'tierTrusted',
+  TOP_SELLER: 'tierTopSeller',
+  DEALER: 'tierDealer',
+};
+
+/** Message keys for the listing-type labels (`HelperLabels`). */
+export const LISTING_TYPE_LABEL_KEYS: Record<string, string> = {
+  BUY_NOW: 'listingTypeBuyNow',
+  TAKE_A_SHOT: 'listingTypeTakeAShot',
+  AUCTION: 'listingTypeAuction',
+};
+
+function localisedLabel(
+  table: Record<string, string>,
+  keys: Record<string, string>,
+  code: string,
+  t?: LabelTranslator,
+): string {
+  const key = keys[code];
+  if (t && key) return t(key);
+  return table[code] ?? code;
+}
+
+/** Localised condition label; English fallback when no translator is supplied. */
+export function conditionLabel(condition: string, t?: LabelTranslator): string {
+  return localisedLabel(CONDITION_LABELS, CONDITION_LABEL_KEYS, condition, t);
+}
+
+/** Localised province label; English fallback when no translator is supplied. */
+export function provinceLabel(province: string, t?: LabelTranslator): string {
+  return localisedLabel(PROVINCE_LABELS, PROVINCE_LABEL_KEYS, province, t);
+}
+
+/** Localised seller-tier label; English fallback when no translator is supplied. */
+export function tierLabel(tier: string, t?: LabelTranslator): string {
+  return localisedLabel(TIER_LABELS, TIER_LABEL_KEYS, tier, t);
+}
+
+/** Localised listing-type label; English fallback when no translator is supplied. */
+export function listingTypeLabel(type: string, t?: LabelTranslator): string {
+  return localisedLabel(LISTING_TYPE_LABELS, LISTING_TYPE_LABEL_KEYS, type, t);
+}

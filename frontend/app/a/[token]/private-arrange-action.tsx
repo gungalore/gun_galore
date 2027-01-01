@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BRAND_NAME } from '../../../lib/brand';
+import { useTranslations } from 'next-intl';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -43,6 +43,7 @@ export function PrivateArrangeActionPage({
   token: string;
   payload: PrivateArrangeActionPayload;
 }) {
+  const t = useTranslations('ActionTx');
   const [view, setView] = useState<View>('choice');
   const [message, setMessage] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -53,6 +54,7 @@ export function PrivateArrangeActionPage({
   const tx = payload.transaction;
   const isSeller = payload.role === 'seller';
   const stillHeld = tx.paymentStatus === 'HELD';
+  const reference = tx.orderReference ?? tx.id.slice(-8).toUpperCase();
 
   async function callAction(
     endpoint: string,
@@ -72,7 +74,7 @@ export function PrivateArrangeActionPage({
         };
         const text = Array.isArray(payload.message)
           ? payload.message.join(', ')
-          : (payload.message ?? `Error ${res.status}`);
+          : (payload.message ?? t('errorStatus', { status: res.status }));
         setMessage(text);
         setView('error');
         return;
@@ -89,7 +91,7 @@ export function PrivateArrangeActionPage({
       setMessage(
         err instanceof Error
           ? err.message
-          : `Couldn't reach ${BRAND_NAME} - try again in a moment.`,
+          : t('reachError'),
       );
       setView('error');
     }
@@ -98,32 +100,32 @@ export function PrivateArrangeActionPage({
   if (!stillHeld) {
     const closed: Record<string, { title: string; body: string }> = {
       DISPUTED: {
-        title: 'This handover is under review',
-        body: 'Our team has been alerted to check whether the handover happened. No money will move while it is disputed.',
+        title: t('privateClosedDisputedTitle'),
+        body: t('privateClosedDisputedBody'),
       },
       PENDING_ADMIN_VERIFICATION: {
-        title: 'This handover is being checked',
-        body: 'Our team is reviewing this order before any money moves. We will be in touch if we need anything.',
+        title: t('privateClosedPendingTitle'),
+        body: t('privateClosedPendingBody'),
       },
       RELEASED: {
-        title: 'This handover is complete',
-        body: 'The buyer confirmed receipt and the seller has been paid. Nothing else is needed.',
+        title: t('privateClosedReleasedTitle'),
+        body: t('privateClosedReleasedBody'),
       },
       REFUNDED: {
-        title: 'This order was refunded',
-        body: 'No handover needs to be confirmed. The buyer has been refunded.',
+        title: t('privateClosedRefundedTitle'),
+        body: t('privateClosedRefundedBody'),
       },
     };
     const copy = closed[tx.paymentStatus] ?? {
-      title: 'This handover is closed',
-      body: 'This order is no longer waiting for a handover confirmation.',
+      title: t('privateClosedDefaultTitle'),
+      body: t('privateClosedDefaultBody'),
     };
     return (
       <Card>
         <h1 style={heading}>{copy.title}</h1>
         <p style={bodyText}>{copy.body}</p>
         <p style={finePrint}>
-          Reference {tx.orderReference ?? tx.id.slice(-8).toUpperCase()}
+          {t('reference', { reference })}
         </p>
       </Card>
     );
@@ -133,17 +135,19 @@ export function PrivateArrangeActionPage({
     return (
       <Card>
         <h1 style={heading}>
-          {outcome === 'disputed' ? 'Handover reported' : 'Done'}
+          {outcome === 'disputed'
+            ? t('privateDoneReportedTitle')
+            : t('doneTitle')}
         </h1>
         <p style={bodyText}>
           {outcome === 'disputed'
-            ? 'Our team has been alerted to check whether the handover happened. The payment stays held while they do. If you received the item but it is not as expected, message the seller from the order page or lodge a complaint — that is between you and the seller, not a platform refund.'
+            ? t('privateDoneReportedBody')
             : outcome === 'delivered'
-              ? 'Marked as delivered. We have asked the buyer to confirm receipt.'
-              : 'Receipt confirmed. The seller has been paid.'}
+              ? t('privateDoneDeliveredBody')
+              : t('privateDoneReceivedBody')}
         </p>
         <p style={finePrint}>
-          Reference {tx.orderReference ?? tx.id.slice(-8).toUpperCase()}
+          {t('reference', { reference })}
         </p>
       </Card>
     );
@@ -152,8 +156,8 @@ export function PrivateArrangeActionPage({
   if (view === 'submitting') {
     return (
       <Card>
-        <h1 style={heading}>Working…</h1>
-        <p style={bodyText}>Hang tight, this will only take a moment.</p>
+        <h1 style={heading}>{t('working')}</h1>
+        <p style={bodyText}>{t('privateWorkingBody')}</p>
       </Card>
     );
   }
@@ -161,14 +165,14 @@ export function PrivateArrangeActionPage({
   if (view === 'error') {
     return (
       <Card>
-        <h1 style={heading}>That didn&apos;t work</h1>
+        <h1 style={heading}>{t('privateErrorTitle')}</h1>
         <p style={bodyText}>{message}</p>
         <button
           type="button"
           onClick={() => setView('choice')}
           style={secondaryButton}
         >
-          Back
+          {t('back')}
         </button>
       </Card>
     );
@@ -177,21 +181,13 @@ export function PrivateArrangeActionPage({
   if (view === 'dispute') {
     return (
       <Card>
-        <h1 style={heading}>Report that the handover did not happen</h1>
-        <p style={bodyText}>
-          Use this only if the item was never handed over or the seller is
-          unreachable. The payment stays held while our team reviews whether
-          the handover happened.
-        </p>
-        <p style={bodyText}>
-          If you received the item but it is not as expected, that is between
-          you and the seller — message the seller from the order page or lodge
-          a complaint; it is not a platform refund.
-        </p>
+        <h1 style={heading}>{t('privateReportHandover')}</h1>
+        <p style={bodyText}>{t('privateDisputeBody1')}</p>
+        <p style={bodyText}>{t('privateDisputeBody2')}</p>
         <textarea
           value={reason}
           onChange={(event) => setReason(event.target.value)}
-          placeholder="What happened? (optional)"
+          placeholder={t('privateDisputePlaceholder')}
           rows={4}
           style={textarea}
         />
@@ -204,14 +200,14 @@ export function PrivateArrangeActionPage({
           }
           style={primaryButton}
         >
-          Report it
+          {t('privateReportIt')}
         </button>
         <button
           type="button"
           onClick={() => setView('choice')}
           style={secondaryButton}
         >
-          Back
+          {t('back')}
         </button>
       </Card>
     );
@@ -220,19 +216,18 @@ export function PrivateArrangeActionPage({
   if (isSeller && tx.deliveredAt) {
     return (
       <Card>
-        <h1 style={heading}>Marked delivered</h1>
-        <p style={bodyText}>
-          We have asked the buyer to confirm receipt. Your payment is released
-          when they confirm, or automatically 5 days after you accepted the sale.
-        </p>
+        <h1 style={heading}>{t('privateSellerDeliveredTitle')}</h1>
+        <p style={bodyText}>{t('privateSellerDeliveredBody')}</p>
         <p style={finePrint}>
-          Reference {tx.orderReference ?? tx.id.slice(-8).toUpperCase()}
+          {t('reference', { reference })}
         </p>
       </Card>
     );
   }
 
-  const primaryLabel = isSeller ? 'Item delivered' : 'Item received';
+  const primaryLabel = isSeller
+    ? t('privateItemDelivered')
+    : t('privateItemReceived');
   const primaryEndpoint = isSeller
     ? 'private-arrange-delivered'
     : 'private-arrange-received';
@@ -240,15 +235,15 @@ export function PrivateArrangeActionPage({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <Card>
-        <p style={eyebrow}>Private arrangement</p>
+        <p style={eyebrow}>{t('privateArrangement')}</p>
         <h1 style={heading}>{tx.listingTitle}</h1>
         <p style={bodyText}>
-          Hi {payload.greeting}. {isSeller
-            ? "Arrange the handover with the buyer, then confirm it here when you've handed the item over."
-            : 'The seller has been asked to confirm the handover. Confirm here once you have your item.'}
+          {t(isSeller ? 'privateIntroSeller' : 'privateIntroBuyer', {
+            greeting: payload.greeting,
+          })}
         </p>
         <p style={finePrint}>
-          Reference {tx.orderReference ?? tx.id.slice(-8).toUpperCase()}
+          {t('reference', { reference })}
         </p>
       </Card>
 
@@ -265,12 +260,12 @@ export function PrivateArrangeActionPage({
           onClick={() => setView('dispute')}
           style={secondaryButton}
         >
-          Report that the handover did not happen
+          {t('privateReportHandover')}
         </button>
         <p style={finePrint}>
           {isSeller
-            ? 'Your payment is released when the buyer confirms receipt, or automatically 5 days after you accepted the sale.'
-            : 'Confirming releases the seller’s payment immediately.'}
+            ? t('privateSellerPaidNote')
+            : t('privateBuyerConfirmNote')}
         </p>
       </Card>
     </div>

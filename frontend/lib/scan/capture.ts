@@ -11,6 +11,7 @@ import { DECODE_MAX_EDGE, OUTPUT_MAX_EDGE } from './framing';
 import { edgeMargin } from './guidance';
 import { bestCandidate } from './quad-score';
 import { refineCorners } from './corner-refine';
+import type { ScanEngineTranslate } from './shapes';
 
 /**
  * How sure the seeded detector must be before its corners replace the box.
@@ -915,30 +916,38 @@ export interface Verdict {
  * can do is notice, and say so, and let them take it again — which fixes it
  * completely and costs three seconds.
  */
-export function verdicts(r: ScanResult): Verdict[] {
+export function verdicts(r: ScanResult, t?: ScanEngineTranslate): Verdict[] {
   const out: Verdict[] = [];
   if (r.report.glare > 0.015) {
     out.push({
       level: 'note',
-      text: 'There is a glare on it. Tilting the phone a little, or moving out from under the light, will clear it.',
+      text:
+        t?.('verdictsGlare') ??
+        'There is a glare on it. Tilting the phone a little, or moving out from under the light, will clear it.',
     });
   }
   if (r.report.sharpness < 3.5) {
     out.push({
       level: 'note',
-      text: 'This one came out soft. Holding still for a moment before you tap will read better.',
+      text:
+        t?.('verdictsSoft') ??
+        'This one came out soft. Holding still for a moment before you tap will read better.',
     });
   }
   if (r.report.meanLuma < 55) {
     out.push({
       level: 'note',
-      text: 'It is quite dark. More light on the document will help.',
+      text:
+        t?.('verdictsDark') ??
+        'It is quite dark. More light on the document will help.',
     });
   }
   if (r.source === 'frame') {
     out.push({
       level: 'warn',
-      text: 'We could not find the edges, so we used the frame. Check the corners and drag them if they are wrong.',
+      text:
+        t?.('verdictsFrame') ??
+        'We could not find the edges, so we used the frame. Check the corners and drag them if they are wrong.',
     });
   } else if (r.sourceEdge < 1400) {
     // ⚠️ THE CAMERA STREAM IS NOT THE STILL CAMERA. A browser gives us video
@@ -948,14 +957,18 @@ export function verdicts(r: ScanResult): Verdict[] {
     // better than handing over something unreadable.
     out.push({
       level: 'note',
-      text: 'The camera gave us a small image, so fine print may not read. Filling more of the frame with the document, or choosing a file taken with your normal camera app, will be sharper.',
+      text:
+        t?.('verdictsSmallImage') ??
+        'The camera gave us a small image, so fine print may not read. Filling more of the frame with the document, or choosing a file taken with your normal camera app, will be sharper.',
     });
   } else if (r.ink < 0.06) {
     // Almost no print in what we cropped — most often the mat or folder the
     // document was lying on, whose edge is stronger than the document's own.
     out.push({
       level: 'warn',
-      text: 'There is very little writing in this crop, so we may have caught the mat or folder underneath instead of the document. Worth a look before you use it.',
+      text:
+        t?.('verdictsLittleWriting') ??
+        'There is very little writing in this crop, so we may have caught the mat or folder underneath instead of the document. Worth a look before you use it.',
     });
   }
   return out;

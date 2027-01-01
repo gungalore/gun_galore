@@ -1,7 +1,9 @@
 'use client';
 
 import { ReactNode } from 'react';
+import { useDocCentreT } from './use-doc-centre-t';
 import { SectionView } from '@/lib/document-centre-sections';
+import { localizedSectionSummary } from './labels';
 
 // ────────────────────────────────────────────────────────────────────
 // ONE SECTION OF THE DOCUMENT CENTRE.
@@ -31,7 +33,11 @@ export default function DocumentSection({
   onAdd: (() => void) | null;
   children: ReactNode;
 }) {
-  const { section, count, summary, emptied } = view;
+  const t = useDocCentreT();
+  const { section, count, emptied } = view;
+  // A view built with a translator is already localised; an English view (the
+  // default for callers that pass none) still gets the DocCentre summary.
+  const summary = view.localized ? view.summary : localizedSectionSummary(view, t);
   // ⚠️ FORCED SHUT WHEN A FILTER EMPTIED IT. Its summary already says "None
   // of these here"; opening it would show that sentence twice, once as a
   // heading and once as an empty state.
@@ -64,7 +70,7 @@ export default function DocumentSection({
           </svg>
           <span className="min-w-0">
             <span className="dc-section-title block text-[14.5px] font-medium text-[var(--text-primary)]">
-              {section.title}
+              {t(`sectionTitle_${section.id}`)}
             </span>
             <span className="dc-section-summary mt-0.5 block truncate text-[12px] text-[var(--text-tertiary-on-card)]">
               {summary}
@@ -81,7 +87,7 @@ export default function DocumentSection({
           {count === 0 ? (
             <div className="flex flex-wrap items-center justify-between gap-3 px-2.5 py-2.5">
               <span className="min-w-0 text-[12.5px] text-[var(--text-tertiary-on-card)]">
-                {section.emptyLine}
+                {t(`sectionEmpty_${section.id}`)}
               </span>
               {onAdd && (
                 <button
@@ -89,7 +95,7 @@ export default function DocumentSection({
                   onClick={onAdd}
                   className="min-h-[44px] rounded-[6px] px-2 text-[13px] font-medium text-[var(--red)] hover:underline"
                 >
-                  Add
+                  {t('section_add')}
                 </button>
               )}
             </div>

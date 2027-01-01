@@ -1,7 +1,19 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import TrackerStatusBadge, { badgeState } from './TrackerStatusBadge';
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) =>
+    (
+      {
+        trackerBadgeNoRecords: 'SAPS has no record yet',
+        trackerBadgeError: 'We could not read it',
+        trackerBadgeAsking: 'Asking SAPS…',
+        trackerApiStatusUnread: 'No status read yet',
+      } as Record<string, string>
+    )[key] ?? key,
+}));
 
 // ────────────────────────────────────────────────────────────────────
 // TWO AXES, FOUR STATES, AND THEY MUST NOT COLLAPSE INTO EACH OTHER.

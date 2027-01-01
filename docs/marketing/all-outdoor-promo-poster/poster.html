@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en-ZA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1080, initial-scale=1" />
+    <title>ALL Outdoor — Facebook group promo poster</title>
+    <link rel="icon" href="data:," />
+    <style>
+      @font-face {
+        font-family: "League Spartan";
+        src: url("../../../frontend/app/fonts/league-spartan-variable.woff2") format("woff2");
+        font-weight: 500 800;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: "Montserrat";
+        src: url("../../../frontend/app/fonts/montserrat-variable.woff2") format("woff2");
+        font-weight: 300 700;
+        font-style: normal;
+        font-display: block;
+      }
+
+      :root {
+        --forest: #102019;
+        --forest-2: #173127;
+        --paper: #f5eddf;
+        --paper-bright: #fffcf5;
+        --ink: #17241d;
+        --body-light: #c8d0c7;
+        --gold: #f2a64a;
+        --rust: #b45309;
+        --rule-on-dark: rgba(255, 247, 234, 0.16);
+        --rule-on-paper: #d8ceba;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1350px;
+        margin: 0;
+        overflow: hidden;
+        background: var(--forest);
+      }
+
+      body {
+        font-family: "Montserrat", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
+
+      .poster {
+        position: relative;
+        display: flex;
+        width: 1080px;
+        height: 1350px;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--forest);
+        color: #fff8ea;
+      }
+
+      /* ── Header ───────────────────────────────────────────────────────── */
+
+      .topbar {
+        display: flex;
+        height: 96px;
+        flex: 0 0 96px;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--rule-on-dark);
+        padding: 0 56px;
+        background: var(--forest);
+      }
+
+      .logo {
+        display: block;
+        width: auto;
+        height: 44px;
+      }
+
+      .topbar-copy {
+        text-align: right;
+        text-transform: uppercase;
+      }
+
+      .topbar-kicker {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--gold);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.19em;
+      }
+
+      .topbar-title {
+        display: block;
+        color: #fbf4e6;
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: 0.105em;
+      }
+
+      /* ── Hero photograph + message ────────────────────────────────────── */
+
+      .hero {
+        position: relative;
+        height: 490px;
+        flex: 0 0 490px;
+        overflow: hidden;
+        background: #22332a;
+      }
+
+      .hero-photo {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 53%;
+      }
+
+      .hero::after {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(
+            180deg,
+            rgba(8, 19, 13, 0.32) 0%,
+            rgba(8, 19, 13, 0.02) 24%,
+            rgba(8, 19, 13, 0.18) 46%,
+            rgba(8, 19, 13, 0.82) 80%,
+            #102019 100%
+          ),
+          linear-gradient(
+            90deg,
+            rgba(8, 19, 13, 0.84) 0%,
+            rgba(8, 19, 13, 0.4) 54%,
+            rgba(8, 19, 13, 0.02) 83%
+          );
+        content: "";
+      }
+
+      .hero-copy {
+        position: absolute;
+        z-index: 1;
+        right: 56px;
+        bottom: 39px;
+        left: 56px;
+      }
+
+      .hero-eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 16px;
+        color: var(--gold);
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: 0.145em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .hero-eyebrow::before {
+        display: block;
+        width: 38px;
+        height: 3px;
+        flex: 0 0 38px;
+        background: var(--gold);
+        content: "";
+      }
+
+      h1 {
+        margin: 0;
+        color: #fffaf0;
+        font-family: "League Spartan", "Arial Black", sans-serif;
+        font-size: 118px;
+        font-weight: 800;
+        letter-spacing: -0.045em;
+        line-height: 0.84;
+        text-transform: uppercase;
+      }
+
+      h1 span {
+        color: #ffb867;
+      }
+
+      .hero-sub {
+        margin: 18px 0 0;
+        color: #f5eddf;
+        font-size: 26px;
+        font-weight: 500;
+        letter-spacing: -0.008em;
+        line-height: 1.35;
+      }
+
+      /* ── Three proof points ───────────────────────────────────────────── */
+
+      .benefits {
+        display: grid;
+        height: 214px;
+        flex: 0 0 214px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding: 22px 56px 20px;
+        background:
+          radial-gradient(70% 135% at 16% 0%, #193126 0%, transparent 64%),
+          var(--forest);
+      }
+
+      .benefit {
+        min-width: 0;
+        padding: 0 24px;
+        border-left: 1px solid var(--rule-on-dark);
+      }
+
+      .benefit:first-child {
+        padding-left: 0;
+        border-left: 0;
+      }
+
+      .benefit:last-child {
+        padding-right: 0;
+      }
+
+      .benefit-icon {
+        display: flex;
+        width: 47px;
+        height: 47px;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 12px;
+        border: 1px solid rgba(244, 179, 103, 0.43);
+        border-radius: 50%;
+        background: rgba(244, 179, 103, 0.09);
+        color: var(--gold);
+      }
+
+      .benefit:first-child .benefit-icon {
+        border-color: var(--gold);
+        background: var(--gold);
+        color: var(--forest);
+      }
+
+      .benefit-icon svg {
+        width: 25px;
+        height: 25px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.9;
+      }
+
+      .benefit h2 {
+        margin: 0 0 7px;
+        color: #fff8ea;
+        font-family: "League Spartan", "Arial Black", sans-serif;
+        font-size: 31px;
+        font-weight: 800;
+        letter-spacing: -0.018em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .benefit:first-child h2 {
+        color: var(--gold);
+      }
+
+      .benefit p {
+        margin: 0;
+        color: var(--body-light);
+        font-size: 19px;
+        font-weight: 500;
+        line-height: 1.4;
+      }
+
+      /* ── Community + Motivation cards ─────────────────────────────────── */
+
+      .more {
+        height: 302px;
+        flex: 0 0 302px;
+        padding: 21px 56px 23px;
+        background:
+          radial-gradient(circle at 92% 10%, rgba(231, 178, 112, 0.2), transparent 29%),
+          var(--paper);
+        color: var(--ink);
+      }
+
+      .more-head {
+        display: flex;
+        height: 24px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+
+      .more-kicker {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0;
+        color: #924b1b;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: 0.13em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .more-kicker::before {
+        display: block;
+        width: 32px;
+        height: 3px;
+        background: var(--rust);
+        content: "";
+      }
+
+      .more-note {
+        margin: 0;
+        color: #616c61;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.085em;
+        text-transform: uppercase;
+      }
+
+      .cards {
+        display: grid;
+        height: 222px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+      }
+
+      .card {
+        position: relative;
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 22px;
+        padding: 21px 28px 20px;
+      }
+
+      .card.community {
+        border: 1.5px solid var(--rule-on-paper);
+        background: var(--paper-bright);
+        color: var(--ink);
+      }
+
+      .card.motivation {
+        border: 1.5px solid #375446;
+        background:
+          radial-gradient(100% 170% at 100% 100%, #214536 0%, transparent 61%),
+          var(--forest-2);
+        color: #fff8ea;
+      }
+
+      .card-head {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        margin-bottom: 11px;
+      }
+
+      .card-icon {
+        display: flex;
+        width: 43px;
+        height: 43px;
+        flex: 0 0 43px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 13px;
+      }
+
+      .community .card-icon {
+        background: #fce9cd;
+        color: #9a4b18;
+      }
+
+      .motivation .card-icon {
+        background: var(--gold);
+        color: var(--forest);
+      }
+
+      .card-icon svg {
+        width: 25px;
+        height: 25px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.9;
+      }
+
+      .card-label {
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        line-height: 1.15;
+        text-transform: uppercase;
+      }
+
+      .community .card-label {
+        color: #95501e;
+      }
+
+      .motivation .card-label {
+        color: #f4b367;
+      }
+
+      .card h3 {
+        margin: 0 0 7px;
+        font-family: "League Spartan", "Arial Black", sans-serif;
+        font-size: 36px;
+        font-weight: 800;
+        letter-spacing: -0.021em;
+        line-height: 1.02;
+      }
+
+      .card p {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 500;
+        line-height: 1.35;
+      }
+
+      .community p {
+        color: #556258;
+      }
+
+      .motivation p {
+        color: #c6d1c7;
+      }
+
+      .card-arrow {
+        position: absolute;
+        top: 22px;
+        right: 24px;
+        display: flex;
+        width: 35px;
+        height: 35px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-family: Arial, sans-serif;
+        font-size: 23px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .community .card-arrow {
+        background: #fce9cd;
+        color: #8e4818;
+      }
+
+      .motivation .card-arrow {
+        background: var(--gold);
+        color: var(--forest);
+      }
+
+      /* ── Footer: CTA + partners ───────────────────────────────────────── */
+
+      .footer {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        background: var(--forest);
+      }
+
+      .cta-band {
+        display: flex;
+        height: 134px;
+        flex: 0 0 134px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 15px 56px 17px;
+        background:
+          radial-gradient(90% 150% at 3% 100%, #8f3e09 0%, transparent 63%),
+          var(--rust);
+        color: #fff8ea;
+      }
+
+      .footer-kicker {
+        margin: 0 0 5px;
+        color: #ffe4c2;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: 0.125em;
+        line-height: 1.2;
+        text-transform: uppercase;
+      }
+
+      .footer-url {
+        margin: 0;
+        color: #fffdf6;
+        font-family: "League Spartan", "Arial Black", sans-serif;
+        font-size: 56px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        line-height: 0.96;
+      }
+
+      .footer-url span {
+        display: inline-block;
+        margin-left: 7px;
+        color: #ffd59f;
+        font-family: Arial, sans-serif;
+        font-size: 45px;
+        font-weight: 400;
+        line-height: 1;
+        transform: translateY(-3px);
+      }
+
+      .qr {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .qr-box {
+        display: flex;
+        width: 100px;
+        height: 100px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        background: #fff6e6;
+      }
+
+      .qr-box img {
+        display: block;
+        width: 82px;
+        height: 82px;
+      }
+
+      .qr-copy {
+        width: 84px;
+        margin: 0;
+        color: #fff1dd;
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 0.105em;
+        line-height: 1.45;
+        text-transform: uppercase;
+      }
+
+      .partners-band {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 15px 56px 17px;
+        background:
+          radial-gradient(70% 170% at 100% 100%, #193126 0%, transparent 64%),
+          var(--forest);
+      }
+
+      .partners-label {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 12px;
+        margin: 0;
+        color: #f3b56b;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: 0.125em;
+        line-height: 1.25;
+        text-transform: uppercase;
+      }
+
+      .partners-label::before {
+        display: block;
+        width: 28px;
+        height: 3px;
+        background: var(--gold);
+        content: "";
+      }
+
+      .partner-logos {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 13px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .partner-logos li {
+        display: flex;
+        width: 166px;
+        height: 80px;
+        flex: 0 1 166px;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-radius: 10px;
+        background: #ffffff;
+      }
+
+      .partner-logos img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="poster" aria-label="ALL Outdoor promotional poster">
+      <header class="topbar">
+        <img
+          class="logo"
+          src="../../../frontend/public/brand/logo-horizontal-dark-transparent.svg"
+          alt="ALL Outdoor"
+        />
+        <div class="topbar-copy">
+          <span class="topbar-kicker">South Africa’s</span>
+          <span class="topbar-title">Outdoor store</span>
+        </div>
+      </header>
+
+      <section class="hero" aria-labelledby="poster-headline">
+        <img
+          class="hero-photo"
+          src="../../../frontend/public/sell-bg.jpg"
+          alt="Camping gear and boots set out on a mountain ledge at sunrise"
+        />
+        <div class="hero-copy">
+          <p class="hero-eyebrow">Any &amp; all outdoor gear</p>
+          <h1 id="poster-headline">Gear up.<br /><span>Get outside.</span></h1>
+          <p class="hero-sub">
+            Buy it. Sell it. Get out there.<br />
+            New &amp; secondhand gear, all in one place.
+          </p>
+        </div>
+      </section>
+
+      <section class="benefits" aria-label="Why ALL Outdoor">
+        <article class="benefit">
+          <div class="benefit-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M20.4 13.3 13.3 6.2A2 2 0 0 0 12 5.6H6a2 2 0 0 0-2 2v6a2 2 0 0 0 .6 1.4l7.1 7.1a2 2 0 0 0 2.8 0l5.9-5.9a2 2 0 0 0 0-2.9Z" />
+              <circle cx="8.3" cy="8.3" r="1.15" />
+            </svg>
+          </div>
+          <h2>List for FREE</h2>
+          <p>Success fee only when sold.</p>
+        </article>
+
+        <article class="benefit">
+          <div class="benefit-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3.2 4.7 6v5.2c0 4.3 3 7.7 7.3 9.5 4.3-1.8 7.3-5.2 7.3-9.5V6L12 3.2Z" />
+              <path d="m8.7 12 2.2 2.2 4.4-4.7" />
+            </svg>
+          </div>
+          <h2>Buyer Protection</h2>
+          <p>On every sale.</p>
+        </article>
+
+        <article class="benefit">
+          <div class="benefit-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="5" cy="18.2" r="2.4" />
+              <circle cx="19" cy="5.8" r="2.4" />
+              <path d="M7.4 18.2H13a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5.4" />
+              <path d="m16 3.3 3 2.5-3 2.5" />
+            </svg>
+          </div>
+          <h2>Courier arranged</h2>
+          <p>For eligible gear,<br />seller → buyer.</p>
+        </article>
+      </section>
+
+      <section class="more" aria-label="More from ALL Outdoor">
+        <div class="more-head">
+          <p class="more-kicker">More than a store</p>
+          <p class="more-note">For the outdoor life</p>
+        </div>
+
+        <div class="cards">
+          <article class="card community">
+            <div class="card-head">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M4.4 5.2h15.2v10.3H9.8L5.4 19v-3.5H4.4V5.2Z" />
+                  <circle cx="8.5" cy="10.3" r=".8" />
+                  <circle cx="12" cy="10.3" r=".8" />
+                  <circle cx="15.5" cy="10.3" r=".8" />
+                </svg>
+              </div>
+              <span class="card-label">Community</span>
+            </div>
+            <h3>Share your favourite outdoor memory.</h3>
+            <p>Tell your story on the Community page.</p>
+            <span class="card-arrow" aria-hidden="true">→</span>
+          </article>
+
+          <article class="card motivation">
+            <div class="card-head">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M6.2 3.2h8l3.6 3.6v14H6.2V3.2Z" />
+                  <path d="M14.2 3.2v3.8h3.6" />
+                  <path d="m12.8 8.8-4.2 6h3.2l-1.1 4.3 4.7-6.5h-3.1l.5-3.8Z" />
+                </svg>
+              </div>
+              <span class="card-label">Motivation Creator</span>
+            </div>
+            <h3>New firearm licence application?</h3>
+            <p>Create your Motivation instantly.</p>
+            <span class="card-arrow" aria-hidden="true">→</span>
+          </article>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div class="cta-band">
+          <div>
+            <p class="footer-kicker">Find your next adventure at</p>
+            <p class="footer-url">alloutdoor.co.za <span aria-hidden="true">→</span></p>
+          </div>
+          <div class="qr">
+            <div class="qr-box">
+              <img src="./qr-alloutdoor.svg" alt="QR code linking to alloutdoor.co.za" />
+            </div>
+            <p class="qr-copy">Scan to explore</p>
+          </div>
+        </div>
+
+        <div class="partners-band">
+          <p class="partners-label">Partnered with</p>
+          <ul class="partner-logos" aria-label="Payment and delivery partners">
+            <li>
+              <img src="../../../frontend/public/partners/absa.png" alt="Absa" />
+            </li>
+            <li>
+              <img
+                src="../../../frontend/public/partners/peach-payments.png"
+                alt="Peach Payments"
+              />
+            </li>
+            <li>
+              <img src="../../../frontend/public/partners/bobgo.png" alt="Bob Go" />
+            </li>
+            <li>
+              <img src="../../../frontend/public/partners/ozow.png" alt="Ozow" />
+            </li>
+          </ul>
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>

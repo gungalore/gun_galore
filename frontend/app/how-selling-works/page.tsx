@@ -1,73 +1,72 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 
-export const metadata: Metadata = {
-  title: 'How selling works',
-  // Three selling modes. The count is stated in three places (here, the
-  // intro line, and the sell-flow HelpTip on /listings/new) — keep them in
-  // step.
-  description:
-    'The three ways to sell on ALL Outdoor — Marketplace, Auction and Take a Shot — what each is, who it suits and how it works.',
-  alternates: { canonical: '/how-selling-works' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('HowSellingWorks');
+  return {
+    title: t('title'),
+    // Three selling modes. The count is stated in three places (here, the
+    // intro line, and the sell-flow HelpTip on /listings/new) — keep them in
+    // step.
+    description: t('description'),
+    alternates: { canonical: '/how-selling-works' },
+  };
+}
 
 // Keep this copy in sync with the SELL_MODES cards on /listings/new.
 // NOTE: never the word "escrow", and never advertise funds-holding — we
 // present as an online store. Phrase mechanics as when the seller is PAID.
-const MODES: {
-  name: string;
-  tagline: string;
-  bestFor: string[];
-  how: string[];
-}[] = [
+const MODES = [
   {
-    name: 'Marketplace',
-    tagline: 'A fixed price — the fastest, cleanest way to sell.',
-    bestFor: [
-      'Everyday gear with a known, fair market price',
-      'When you just want it sold without waiting',
-      'Selling several identical units (set a quantity and the listing stays live until they all sell)',
+    nameKey: 'modes.marketplace.name',
+    taglineKey: 'modes.marketplace.tagline',
+    bestForKeys: [
+      'modes.marketplace.bestFor.knownPrice',
+      'modes.marketplace.bestFor.quickSale',
+      'modes.marketplace.bestFor.multipleUnits',
     ],
-    how: [
-      'You set one price — that is the listed price and the price the buyer pays. Listing is free. When it sells, our Success Fee is deducted from your payout. It is based on the item’s category and charged on the item price only (rates range from 7% to 9%, with a R10 minimum).',
-      'The buyer taps Buy and pays the listed price plus delivery — no waiting, no negotiation.',
-      'You are paid out once the buyer confirms delivery, or automatically 48 hours after delivery if no issue is raised.',
-      'List more than one unit by setting the quantity; the listing stays up until every unit is sold.',
+    howKeys: [
+      'modes.marketplace.how.price',
+      'modes.marketplace.how.buyerPays',
+      'modes.marketplace.how.payout',
+      'modes.marketplace.how.quantity',
     ],
   },
   {
-    name: 'Auction',
-    tagline: 'Let buyers compete and bid the price up.',
-    bestFor: [
-      'Rare, collectible or high-demand items',
-      "When you're not sure how high the price could go",
-      'When you want a deadline that creates urgency',
+    nameKey: 'modes.auction.name',
+    taglineKey: 'modes.auction.tagline',
+    bestForKeys: [
+      'modes.auction.bestFor.rare',
+      'modes.auction.bestFor.unsurePrice',
+      'modes.auction.bestFor.deadline',
     ],
-    how: [
-      'You set a reserve and a duration. The opening bid is set automatically at 30% below your reserve, and buyers bid up from there.',
-      'The reserve is hidden from bidders — the item only sells if bidding reaches it. Longer runs need a higher reserve (3 days from R2,500 up to 14 days from R10,000), and a high reserve can always choose a shorter run.',
-      'Bids in the final 2 minutes extend the end time by 2 minutes, so nobody wins by sniping at the last second.',
-      'Because the bidding sets the price, the winning bid is the sale price. Our Platform Fee is a flat 10%, split 5% / 5%: the buyer pays 5% of the hammer plus delivery at checkout, and you pay 5% of the hammer from your payout.',
+    howKeys: [
+      'modes.auction.how.reserve',
+      'modes.auction.how.hiddenReserve',
+      'modes.auction.how.extension',
+      'modes.auction.how.fee',
     ],
   },
   {
-    name: 'Take a Shot',
-    tagline: 'Buyers name their price; you decide.',
-    bestFor: [
-      "Items that are hard to price, or where you're open to offers",
-      'When you want to test what buyers will actually pay',
-      'When negotiation suits you better than a fixed price',
+    nameKey: 'modes.takeAShot.name',
+    taglineKey: 'modes.takeAShot.tagline',
+    bestForKeys: [
+      'modes.takeAShot.bestFor.hardToPrice',
+      'modes.takeAShot.bestFor.testBuyers',
+      'modes.takeAShot.bestFor.negotiation',
     ],
-    how: [
-      'Buyers send you an offer. You can accept, decline, or counter once.',
-      'Set an optional hidden auto-accept price — offers at or above it are flagged to you for one-tap confirmation. Declining any offer needs a reason and records a strike (genuine buyer concerns go to admin review instead); keep your listings accurate — three strikes suspends selling on your account. Countering is always penalty-free.',
-      'The offer sets the price. On a Marketplace listing the agreed price is your sale price and the category-based Success Fee is deducted from your payout; on an auction the flat 5% / 5% split applies.',
-      'As with every sale, you are paid out once delivery is confirmed, or automatically 48 hours after delivery if no issue is raised.',
+    howKeys: [
+      'modes.takeAShot.how.offer',
+      'modes.takeAShot.how.autoAccept',
+      'modes.takeAShot.how.price',
+      'modes.takeAShot.how.payout',
     ],
   },
-];
+] as const;
 
-export default function HowSellingWorksPage() {
+export default async function HowSellingWorksPage() {
+  const t = await getTranslations('HowSellingWorks');
   return (
     <main className="fg-help fg-selling-page max-w-[760px] mx-auto px-4 py-10">
       <h1
@@ -78,18 +77,16 @@ export default function HowSellingWorksPage() {
           letterSpacing: '-0.01em',
         }}
       >
-        How selling works
+        {t('title')}
       </h1>
       <p className="fg-help-intro text-sm mt-2" style={{ color: 'var(--text-tertiary)' }}>
-        There are three ways to list an item on ALL Outdoor. Pick the one that
-        fits what you&apos;re selling — you can always change it before it goes
-        live.
+        {t('intro')}
       </p>
 
       <div className="fg-selling-list mt-8 flex flex-col gap-4">
         {MODES.map((m) => (
           <section
-            key={m.name}
+            key={m.nameKey}
             className="fg-card fg-selling-card rounded-[10px] p-5"
             style={{
               background: 'var(--bg-card)',
@@ -100,29 +97,29 @@ export default function HowSellingWorksPage() {
               className="text-lg"
               style={{ color: 'var(--text-primary)', fontWeight: 600 }}
             >
-              {m.name}
+              {t(m.nameKey)}
             </h2>
             <p
               className="text-sm mt-1"
               style={{ color: 'var(--text-secondary)' }}
             >
-              {m.tagline}
+              {t(m.taglineKey)}
             </p>
 
             <p
               className="fg-kicker text-xs mt-4 mb-1"
               style={{ color: 'var(--text-tertiary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}
             >
-              Best for
+              {t('labels.bestFor')}
             </p>
             <ul className="flex flex-col gap-1">
-              {m.bestFor.map((b) => (
+              {m.bestForKeys.map((key) => (
                 <li
-                  key={b}
+                  key={key}
                   className="text-sm"
                   style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}
                 >
-                  • {b}
+                  • {t(key)}
                 </li>
               ))}
             </ul>
@@ -131,16 +128,16 @@ export default function HowSellingWorksPage() {
               className="fg-kicker text-xs mt-4 mb-1"
               style={{ color: 'var(--text-tertiary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}
             >
-              How it works
+              {t('labels.howItWorks')}
             </p>
             <ul className="flex flex-col gap-1">
-              {m.how.map((h) => (
+              {m.howKeys.map((key) => (
                 <li
-                  key={h}
+                  key={key}
                   className="text-sm"
                   style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}
                 >
-                  • {h}
+                  • {t(key)}
                 </li>
               ))}
             </ul>
@@ -163,36 +160,27 @@ export default function HowSellingWorksPage() {
         style={{ background: 'var(--bg-inset)', border: '0.5px solid var(--border)' }}
       >
         <h2 className="text-base" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-          Selling in a regulated category?
+          {t('regulated.title')}
         </h2>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          Some categories are open to registered members only, and an item
-          that requires a licence or permit cannot be couriered. By law it is
-          handed over through an authorised dealer and the buyer collects it
-          there once the paperwork is done. You will be asked for the
-          identifying and licence details the law requires when you list, and
-          the listing is checked before it goes live. Additional terms apply
-          to regulated categories, and some categories may not be listed at
-          all. See the{' '}
+          {t('regulated.bodyPrefix')}{' '}
           <Link href="/members/regulated-items" style={{ color: 'var(--red)', textDecoration: 'underline' }}>
-            Regulated Items Annex
+            {t('regulated.annex')}
           </Link>
-          , available to registered members.
+          {t('regulated.membersOnly')}
         </p>
       </div>
 
       <p className="fg-body-copy text-sm mt-6" style={{ color: 'var(--text-secondary)' }}>
-        Whichever you choose, the basics are the same: listing is free,
-        listings are checked before they go live, you are{' '}
-        <strong style={{ color: 'var(--text-primary)' }}>paid out once delivery is confirmed — or automatically 48 hours after delivery if no issue is raised</strong>,
-        and you are shown{' '}
-        <strong style={{ color: 'var(--text-primary)' }}>both numbers — what you receive and what buyers will see</strong>{' '}
-        before you publish. Delivery is quoted at checkout and paid by the
-        buyer. The bands and a worked example are on our{' '}
+        {t('basics.prefix')}{' '}
+        <strong style={{ color: 'var(--text-primary)' }}>{t('basics.paidOut')}</strong>
+        {t('basics.andShown')}{' '}
+        <strong style={{ color: 'var(--text-primary)' }}>{t('basics.bothNumbers')}</strong>{' '}
+        {t('basics.suffix')}{' '}
         <Link href="/fees" style={{ color: 'var(--red)', textDecoration: 'underline' }}>
-          Fees
+          {t('basics.feesLink')}
         </Link>{' '}
-        page.
+        {t('basics.pageEnd')}
       </p>
 
       <div className="fg-cta-row mt-6 flex flex-wrap gap-3">
@@ -201,14 +189,14 @@ export default function HowSellingWorksPage() {
           className="fg-button inline-block text-sm px-5 py-2.5 rounded-[6px]"
           style={{ background: 'var(--action-primary-bg)', color: '#fff', fontWeight: 500 }}
         >
-          Start selling
+          {t('cta.startSelling')}
         </Link>
         <Link
           href="/faq"
           className="fg-button fg-button--quiet inline-block text-sm px-5 py-2.5 rounded-[6px]"
           style={{ border: '0.5px solid var(--border)', color: 'var(--text-secondary)' }}
         >
-          More FAQs
+          {t('cta.moreFaqs')}
         </Link>
       </div>
     </main>

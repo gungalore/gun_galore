@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 import { requestPushIntent } from '../../lib/push-intent';
 
@@ -52,10 +53,13 @@ interface InquiryThread {
   messages: InquiryMessage[];
 }
 
-function whenLabel(iso: string): string {
+function whenLabel(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
+  return d.toLocaleDateString(locale === 'af' ? 'af-ZA' : 'en-ZA', {
+    day: 'numeric',
+    month: 'short',
+  });
 }
 
 /**
@@ -73,6 +77,8 @@ export function SellerQuestionsCard({
   initialInquiryId?: string | null;
 }) {
   const { getToken, isSignedIn } = useAuth();
+  const t = useTranslations('Dashboard');
+  const locale = useLocale();
   const [items, setItems] = useState<InquiryListRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -116,18 +122,18 @@ export function SellerQuestionsCard({
           cache: 'no-store',
         });
         if (!res.ok) {
-          setErr('Could not load that conversation.');
+          setErr(t('inbox.errors.loadThread'));
           return;
         }
         setThread((await res.json()) as InquiryThread);
         void loadList();
       } catch {
-        setErr('Could not load that conversation.');
+        setErr(t('inbox.errors.loadThread'));
       } finally {
         setThreadLoading(false);
       }
     },
-    [getToken, loadList],
+    [getToken, loadList, t],
   );
 
   useEffect(() => {
@@ -194,7 +200,7 @@ export function SellerQuestionsCard({
         setErr(
           Array.isArray(data.message)
             ? data.message.join(', ')
-            : data.message ?? 'Could not send your reply.',
+            : data.message ?? t('inbox.errors.sendReply'),
         );
         return;
       }
@@ -228,7 +234,7 @@ export function SellerQuestionsCard({
           Array.isArray(data.message)
             ? data.message.join(', ')
             : data.message ??
-                'That media was not accepted. Photos and video are screened for contact details.',
+                t('inbox.errors.mediaNotAccepted'),
         );
         return;
       }
@@ -256,22 +262,20 @@ export function SellerQuestionsCard({
           letterSpacing: '0.05em',
         }}
       >
-        Messages
+        {t('inbox.heading')}
       </p>
 
       {items === null ? (
         <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-          Loading…
+          {t('inbox.loading')}
         </p>
       ) : failed ? (
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          We could not load your inquiries just now — this is not the same as
-          having none. Refresh to try again.
+          {t('inbox.loadFailed')}
         </p>
       ) : items.length === 0 ? (
         <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-          No messages yet. When someone contacts you about a listing, it
-          lands here.
+          {t('inbox.empty')}
         </p>
       ) : selectedId && thread ? (
         <div>
@@ -292,8 +296,14 @@ export function SellerQuestionsCard({
               </Link>
               <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
                 {thread.role === 'SELLER'
-                  ? `Buyer: ${thread.buyer.username ?? 'Anonymous'}`
-                  : `Seller: ${thread.seller.username ?? 'Anonymous'}`}
+                  ? t('inbox.thread.buyerName', {
+                      name:
+                        thread.buyer.username ?? t('inbox.thread.anonymous'),
+                    })
+                  : t('inbox.thread.sellerName', {
+                      name:
+                        thread.seller.username ?? t('inbox.thread.anonymous'),
+                    })}
               </p>
             </div>
             <button
@@ -312,13 +322,13 @@ export function SellerQuestionsCard({
                 padding: 0,
               }}
             >
-              ← All inquiries
+              {t('inbox.thread.back')}
             </button>
           </div>
 
           {threadLoading && (
             <p className="text-xs mb-2" style={{ color: 'var(--text-tertiary)' }}>
-              Loading…
+              {t('inbox.loading')}
             </p>
           )}
 
@@ -344,13 +354,15 @@ export function SellerQuestionsCard({
                     style={{ color: 'var(--text-tertiary)' }}
                   >
                     {mineByRole
-                      ? 'You'
+                      ? t('inbox.thread.you')
                       : thread.role === 'SELLER'
-                        ? 'Buyer'
-                        : 'Seller'}
-                    {m.wasModerated ? ' · contact details removed' : ''}
+                        ? t('inbox.thread.buyer')
+                        : t('inbox.thread.seller')}
+                    {m.wasModerated
+                      ? ` ${t('inbox.thread.contactRemoved')}`
+                      : ''}
                     {' · '}
-                    {whenLabel(m.createdAt)}
+                    {whenLabel(m.createdAt, locale)}
                   </p>
                   {m.content && (
                     <p
@@ -407,8 +419,7 @@ export function SellerQuestionsCard({
               className="text-[11px] mb-2"
               style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
             >
-              A cleaned-up version of the seller&apos;s reply may be published
-              in FAQ about item.
+              {t('inbox.thread.buyerFaqNote')}
             </p>
           )}
 
@@ -417,8 +428,8 @@ export function SellerQuestionsCard({
             maxLength={2000}
             placeholder={
               thread.role === 'SELLER'
-                ? 'Reply to the buyer — no phone numbers, emails or links.'
-                : 'Message the seller — no phone numbers, emails or links.'
+                ? t('inbox.thread.replyPlaceholder')
+                : t('inbox.thread.messagePlaceholder')
             }
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -449,7 +460,7 @@ export function SellerQuestionsCard({
                     : 'pointer',
               }}
             >
-              {busy ? 'Sending…' : 'Send'}
+              {busy ? t('inbox.sending') : t('inbox.send')}
             </button>
           </div>
 
@@ -461,9 +472,7 @@ export function SellerQuestionsCard({
               className="text-[11px] mt-2"
               style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
             >
-              Your reply may be published in this listing&apos;s public FAQ about
-              item.
-              Don&apos;t include personal details.
+              {t('inbox.thread.sellerFaqNote')}
             </p>
           )}
 
@@ -474,7 +483,7 @@ export function SellerQuestionsCard({
               style={{ borderTop: '0.5px solid var(--border-divider)' }}
             >
               <p className="text-[11px] mb-2" style={{ color: 'var(--text-tertiary)' }}>
-                Answer with photos or a video (screened before sending):
+                {t('inbox.sellerMedia.heading')}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <label
@@ -485,7 +494,7 @@ export function SellerQuestionsCard({
                     cursor: 'pointer',
                   }}
                 >
-                  Photos
+                  {t('inbox.sellerMedia.photos')}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
@@ -504,7 +513,7 @@ export function SellerQuestionsCard({
                     cursor: 'pointer',
                   }}
                 >
-                  Video
+                  {t('inbox.sellerMedia.video')}
                   <input
                     type="file"
                     accept="video/mp4,video/quicktime,video/webm"
@@ -533,13 +542,15 @@ export function SellerQuestionsCard({
                         : 1,
                   }}
                 >
-                  Attach &amp; send
+                  {t('inbox.sellerMedia.attachAndSend')}
                 </button>
               </div>
               {(attachImages.length > 0 || attachVideo) && (
                 <p className="text-[11px] mt-1" style={{ color: 'var(--text-tertiary)' }}>
                   {attachImages.length > 0
-                    ? `${attachImages.length} photo${attachImages.length === 1 ? '' : 's'}`
+                    ? t('inbox.sellerMedia.photoCount', {
+                        count: attachImages.length,
+                      })
                     : ''}
                   {attachImages.length > 0 && attachVideo ? ' · ' : ''}
                   {attachVideo ? attachVideo.name : ''}
@@ -557,7 +568,9 @@ export function SellerQuestionsCard({
       ) : selectedId ? (
         <div>
           <p className="text-sm mb-2" style={{ color: 'var(--text-tertiary)' }}>
-            {threadLoading ? 'Opening the conversation…' : 'No conversation to show.'}
+            {threadLoading
+              ? t('inbox.thread.opening')
+              : t('inbox.thread.noConversation')}
           </p>
           <button
             type="button"
@@ -575,7 +588,7 @@ export function SellerQuestionsCard({
               padding: 0,
             }}
           >
-            ← All inquiries
+            {t('inbox.thread.back')}
           </button>
           {err && (
             <p className="text-xs mt-2" style={{ color: 'var(--red)' }}>
@@ -625,22 +638,26 @@ export function SellerQuestionsCard({
                       letterSpacing: '0.05em',
                     }}
                   >
-                    {q.role === 'SELLER' ? 'Buyer asked' : 'You asked'}
-                    {q.unread > 0 ? ` · ${q.unread} new` : ''}
+                    {q.role === 'SELLER'
+                      ? t('inbox.list.buyerAsked')
+                      : t('inbox.list.youAsked')}
+                    {q.unread > 0
+                      ? ` · ${t('inbox.list.unreadNew', { count: q.unread })}`
+                      : ''}
                   </span>
                 </div>
                 <p
                   className="text-sm leading-snug mb-1"
                   style={{ color: 'var(--text-primary)' }}
                 >
-                  {q.lastMessage?.preview || 'No messages yet'}
+                  {q.lastMessage?.preview || t('inbox.list.noMessages')}
                 </p>
                 <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
                   {q.role === 'SELLER'
-                    ? q.counterparty.username ?? 'Anonymous buyer'
-                    : q.counterparty.username ?? 'Seller'}
+                    ? q.counterparty.username ?? t('inbox.list.anonymousBuyer')
+                    : q.counterparty.username ?? t('inbox.thread.seller')}
                   {' · '}
-                  {whenLabel(q.lastMessageAt)}
+                  {whenLabel(q.lastMessageAt, locale)}
                 </p>
               </button>
             </li>

@@ -271,7 +271,10 @@ const serwist = new Serwist({
     // section, so its precached markup changed — bump so installed apps
     // re-fetch the document with the new client chunk instead of keeping the
     // old offline page. No caching strategy or private route changed.
-    { url: '/offline', revision: 'offline-v2' },
+    // 2026-12-28 — the offline document gained localized copy/metadata, so
+    // its precached markup changed again. Installed apps re-fetch it; the
+    // navigation fallback and caching rules are unchanged.
+    { url: '/offline', revision: 'offline-v3' },
   ],
   // Controlled "prompt-to-update" — deliberately NOT auto-activating.
   // With skipWaiting/clientsClaim TRUE, a freshly deployed SW seizes an
@@ -436,6 +439,39 @@ async function syncAppBadge(): Promise<void> {
   }
 }
 
+/**
+ * Absolute HTTP(S) URL, or null. Used ONLY for the push click beacon — the
+ * notification's navigation target still goes through `stripToAppPath()`, so a
+ * tunnel/dev absolute URL in `url` never leaves the member's current host.
+ */
+function absoluteHttpUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || value === '') return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Best-effort click-attribution POST. The backend mints an absolute `clickUrl`
+ * (POST, no body, 204 for known and unknown tokens). Never throws and never
+ * rejects: attribution is not worth a broken notification tap.
+ * `no-cors` because the click endpoint lives on the API origin and the opaque
+ * response is expected/ignored; `keepalive` lets the request outlive the tap.
+ */
+function postClickBeacon(url: string | null): Promise<void> {
+  if (!url) return Promise.resolve();
+  try {
+    return fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true })
+      .then(() => undefined)
+      .catch(() => undefined);
+  } catch {
+    return Promise.resolve();
+  }
+}
+
 self.addEventListener('push', (event) => {
   const e = event as PushEvent;
   if (!e.data) return;
@@ -444,6 +480,8 @@ self.addEventListener('push', (event) => {
     body?: string;
     url?: string;
     tag?: string;
+    clickToken?: string;
+    clickUrl?: string;
   } = {};
   try {
     payload = e.data.json();
@@ -459,6 +497,13 @@ self.addEventListener('push', (event) => {
   // follows one leaves the installed app for a dead domain. Reducing it to a
   // path means the tap resolves against whatever host the member is on.
   const target = stripToAppPath(payload.url ?? '/', self.location.origin);
+  // Click attribution rides on the notification payload (flat, alongside
+  // title/body/url/tag) and is copied onto Notification.data so the tap
+  // handler can beacon it. Only an absolute http(s) value is kept; a relative
+  // or malformed clickUrl is dropped rather than guessed at.
+  const clickUrl = absoluteHttpUrl(payload.clickUrl);
+  const clickToken =
+    typeof payload.clickToken === 'string' ? payload.clickToken : undefined;
   e.waitUntil(
     (async () => {
       // ⚠️ TYPED AS AN INTERSECTION, NOT A LITERAL. `renotify` and `timestamp`
@@ -488,7 +533,11 @@ self.addEventListener('push', (event) => {
         // Without this the shade shows no time on the notification, and iOS
         // sorts it by when the push service happened to deliver it.
         timestamp: Date.now(),
-        data: { url: target },
+        data: {
+          url: target,
+          ...(clickUrl ? { clickUrl } : {}),
+          ...(clickToken ? { clickToken } : {}),
+        },
         requireInteraction: false,
       };
       await self.registration.showNotification(title, options);
@@ -503,40 +552,57 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   const e = event as NotificationEvent;
   e.notification.close();
+  const data = (e.notification.data ?? {}) as {
+    url?: string;
+    clickUrl?: unknown;
+    clickToken?: unknown;
+  };
   const target = stripToAppPath(
-    (e.notification.data as { url?: string } | undefined)?.url ?? '/',
+    data.url ?? '/',
     self.location.origin,
   );
+  // ⚠️ ATTRIBUTION MUST NEVER HOLD UP THE TAP. Start the beacon before any
+  // window work, but only await it AFTER the focus/open has been attempted.
+  // A slow or unreachable API therefore cannot delay the member's app opening.
+  // Older notifications (shown before this worker shipped) have no clickUrl,
+  // and the beacon is simply skipped.
+  const tracked = postClickBeacon(absoluteHttpUrl(data.clickUrl));
   e.waitUntil(
     (async () => {
       await syncAppBadge();
-      // A path can be handed to an existing window; a URL on somebody else's
-      // origin cannot (WindowClient.navigate rejects cross-origin), so it goes
-      // to openWindow and lands wherever the member's browser decides.
-      if (!target.startsWith('/')) {
-        await self.clients.openWindow(target);
-        return;
-      }
-      const absolute = new URL(target, self.location.origin).href;
-      const allClients = await self.clients.matchAll({
-        type: 'window',
-        includeUncontrolled: true,
-      });
-      // Prefer focusing an existing tab on the same origin — saves a
-      // hard reload and preserves session state.
-      for (const client of allClients) {
-        if ('focus' in client) {
-          try {
-            await (client as WindowClient).navigate(absolute);
-            await (client as WindowClient).focus();
-            return;
-          } catch {
-            /* fall through to openWindow */
+      await (async () => {
+        // A path can be handed to an existing window; a URL on somebody else's
+        // origin cannot (WindowClient.navigate rejects cross-origin), so it goes
+        // to openWindow and lands wherever the member's browser decides.
+        if (!target.startsWith('/')) {
+          await self.clients.openWindow(target);
+          return;
+        }
+        const absolute = new URL(target, self.location.origin).href;
+        const allClients = await self.clients.matchAll({
+          type: 'window',
+          includeUncontrolled: true,
+        });
+        // Prefer focusing an existing tab on the same origin — saves a
+        // hard reload and preserves session state.
+        for (const client of allClients) {
+          if ('focus' in client) {
+            try {
+              await (client as WindowClient).navigate(absolute);
+              await (client as WindowClient).focus();
+              return;
+            } catch {
+              /* fall through to openWindow */
+            }
           }
         }
-      }
-      // Nothing to focus → open fresh.
-      await self.clients.openWindow(absolute);
+        // Nothing to focus → open fresh.
+        await self.clients.openWindow(absolute);
+      })();
+      // Keep the event alive until the beacon settles (usually already done)
+      // so the worker is not torn down with the POST still in flight. This is
+      // strictly after the window action, so it adds no delay to opening.
+      await tracked;
     })(),
   );
 });

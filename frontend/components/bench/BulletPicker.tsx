@@ -55,7 +55,8 @@
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { CALIBRE_UNKNOWN, calibreSearchTokens, formatCalibre } from '@/lib/bench/calibre';
+import { useTranslations } from 'next-intl';
+import { calibreSearchTokens, calibreUnknownText, formatCalibre } from '@/lib/bench/calibre';
 import type { BenchBulletOption, BulletPickerProps } from './contract';
 import { bulletKey } from './contract';
 import { IconX, OverlayShell, usePhone } from './primitives';
@@ -154,6 +155,8 @@ export function BulletPicker({
   onClose,
   onAdd,
 }: BulletPickerProps) {
+  const t = useTranslations('BenchPickers');
+  const tail = useTranslations('BenchTail');
   const titleId = useId();
   const searchId = useId();
   const phone = usePhone();
@@ -290,11 +293,11 @@ export function BulletPicker({
           className="head"
           style={{ flex: 1, margin: 0, fontSize: phone ? 18 : 20 }}
         >
-          Add a bullet
+          {t('bulletPickerTitle')}
         </h2>
         <IconX
           onClick={onClose}
-          label="Close"
+          label={t('bulletPickerClose')}
           size={phone ? 'mobile' : 'desktop'}
           glyph={phone ? 18 : 16}
         />
@@ -309,14 +312,14 @@ export function BulletPicker({
       <div style={{ flex: 'none', padding: phone ? '0 16px 10px' : '0 20px 10px' }}>
         <div className="field">
           <label htmlFor={searchId} className="sr-only">
-            Search bullets by calibre or weight
+            {t('bulletPickerSearchLabel')}
           </label>
           <input
             id={searchId}
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Calibre or weight — try 308 150"
+            placeholder={t('bulletPickerSearchPlaceholder')}
             autoComplete="off"
             data-autofocus
             spellCheck={false}
@@ -341,7 +344,10 @@ export function BulletPicker({
             color: 'var(--text-tertiary)',
           }}
         >
-          Showing {shown.length} of {filtered.length} bullets — refine your search to see the rest.
+          {t('bulletPickerShowingTruncated', {
+            shown: String(shown.length),
+            total: String(filtered.length),
+          })}
         </div>
       ) : null}
 
@@ -399,10 +405,10 @@ export function BulletPicker({
               hunting for a typo they never made.
             */}
             {bullets.length === 0
-              ? 'No bullets are loaded yet.'
+              ? t('bulletPickerEmptyLoaded')
               : term.trim()
-                ? 'Nothing matches that calibre or weight.'
-                : 'No bullets to show.'}
+                ? t('bulletPickerEmptyNoMatch')
+                : t('bulletPickerEmptyNoShow')}
           </div>
         ) : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -468,7 +474,7 @@ export function BulletPicker({
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {CALIBRE_UNKNOWN}
+                      {calibreUnknownText(tail)}
                     </span>
                   )}
                   {/* ⚠️ A SPACE, NOT A GAP. The 10px flex gap is not in the
@@ -538,7 +544,7 @@ export function BulletPicker({
                         >
                           <path d="M5 12l5 5 9-10" />
                         </svg>
-                        On your bench
+                        {t('bulletPickerOnBench')}
                       </span>
                     </div>
                   </li>
@@ -567,7 +573,10 @@ export function BulletPicker({
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {formatLoads(b.loads)} load{b.loads === 1 ? '' : 's'}
+                      {t('bulletPickerLoadCount', {
+                        count: b.loads,
+                        formatted: formatLoads(b.loads),
+                      })}
                     </span>
                   </button>
                 </li>
@@ -596,13 +605,9 @@ export function BulletPicker({
           // One line on the phone: the only place that says why the maker is
           // not on the row, so it cannot be dropped for the sake of a row of
           // list.
-          <>A bullet here is a weight in a calibre; the maker&apos;s name does not change the row.</>
+          <>{t('bulletPickerMakerNotePhone')}</>
         ) : (
-          <>
-            A bullet here is a weight in a calibre — whose name is on the box does not change the
-            row, so every maker&apos;s 150 gr .308&quot; is this one row. The calibre still counts:
-            a 150 gr .308&quot; and a 150 gr .277&quot; are different bullets and will not swap.
-          </>
+          <>{t('bulletPickerMakerNoteDesktop')}</>
         )}
       </div>
 
@@ -611,10 +616,16 @@ export function BulletPicker({
           the same reason the line above the list does. */}
       <span role="status" aria-live="polite" className="sr-only">
         {loading
-          ? 'Loading bullets'
+          ? t('bulletPickerLoading')
           : truncated > 0
-            ? `${filtered.length} bullets, showing the first ${shown.length}`
-            : `${filtered.length} bullet${filtered.length === 1 ? '' : 's'}`}
+            ? t('bulletPickerStatusShowing', {
+                total: String(filtered.length),
+                shown: String(shown.length),
+              })
+            : t('bulletPickerStatusCount', {
+                count: filtered.length,
+                formatted: String(filtered.length),
+              })}
       </span>
     </OverlayShell>
   );

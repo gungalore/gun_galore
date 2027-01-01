@@ -609,6 +609,7 @@ export class ActionTokensController {
           select: {
             id: true,
             title: true,
+            listingType: true,
             price: true,
             referenceNumber: true,
             images: {
@@ -632,6 +633,7 @@ export class ActionTokensController {
       listing: {
         id: offer.listing.id,
         title: offer.listing.title,
+        listingType: offer.listing.listingType,
         listPrice: offer.listing.price,
         reference: offer.listing.referenceNumber,
         primaryImageUrl: offer.listing.images[0]?.url ?? null,

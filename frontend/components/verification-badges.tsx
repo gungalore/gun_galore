@@ -1,6 +1,7 @@
 'use client';
 
 import type { PublicVerification } from '@/lib/community-api';
+import { useTranslations } from 'next-intl';
 
 /**
  * Compact, boolean-only trust ticks shown next to a public username. The API
@@ -14,13 +15,14 @@ export function VerificationBadges({
   verification?: PublicVerification | null;
   size?: 'sm' | 'md';
 }) {
+  const t = useTranslations('Verification');
   if (!verification) return null;
 
   const items = [
     {
       key: 'id',
-      label: 'ID',
-      title: 'ID verified',
+      label: t('id'),
+      title: t('idVerified'),
       show: verification.idVerified,
       icon: (
         <>
@@ -32,8 +34,8 @@ export function VerificationBadges({
     },
     {
       key: 'phone',
-      label: 'Phone',
-      title: 'Phone verified',
+      label: t('phone'),
+      title: t('phoneVerified'),
       show: verification.phoneVerified,
       icon: (
         <path d="M4.2 2.2h3.2l.8 2.7-1.7 1a7.4 7.4 0 0 0 2.4 2.4l1-1.7 2.7.8v3.2c0 .7-.6 1.2-1.3 1.2A10.8 10.8 0 0 1 3 3.5c0-.7.5-1.3 1.2-1.3Z" />
@@ -41,8 +43,8 @@ export function VerificationBadges({
     },
     {
       key: 'email',
-      label: 'Email',
-      title: 'Email verified',
+      label: t('email'),
+      title: t('emailVerified'),
       show: verification.emailVerified,
       icon: (
         <>

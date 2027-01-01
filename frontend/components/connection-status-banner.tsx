@@ -17,6 +17,7 @@
 // viewport above all chrome.
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useTranslations } from 'next-intl';
 
 function getSnapshot(): boolean {
   if (typeof navigator === 'undefined') return true;
@@ -40,6 +41,7 @@ function getServerSnapshot(): boolean {
 }
 
 export function ConnectionStatusBanner() {
+  const t = useTranslations('SmallShared');
   const online = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   // The user-visible state (with 500 ms debounce on first drop so a
   // momentary connection blip doesn't flash the bar).
@@ -98,8 +100,8 @@ export function ConnectionStatusBanner() {
       }}
     >
       {showOffline
-        ? "You're offline — actions paused."
-        : 'Back online — you can keep going.'}
+        ? t('connectionOffline')
+        : t('connectionOnline')}
     </div>
   );
 }

@@ -6,18 +6,20 @@
 // when the user toggles "Show resolved") render at ~60% opacity with
 // a checkmark + "Resolved Xh ago" timestamp.
 //
-// Tap an item → router.push(item.url). This does NOT mark the item
-// resolved — the user has to act on the linked entity (accept the
-// offer, dispatch the sale, etc.) to clear it. The only way an item
-// disappears from this list is via:
-//   * Server-side auto-resolve when the linked entity state changes.
-//   * The × dismiss button (only for dismissible: true items).
+// Tapping the row or its action pill opens the linked entity so the member
+// can act on it; that action resolves the notification server-side. Every
+// active row also carries its own Clear button to dismiss just that row
+// (without resolving the task). Server-side auto-resolve remains the third
+// exit when the linked entity changes state.
 
 import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
+import { localizeNotificationCopy } from '@/lib/notification-copy';
 import {
   notificationActionLabel,
   notificationHref,
   timeAgo,
+  type NotificationCopyTranslate,
   type NotificationItem as N,
 } from '@/lib/notifications';
 
@@ -157,8 +159,16 @@ export function NotificationItem({
   item: N;
   onDismiss: (id: string) => void;
 }) {
+  const t = useTranslations('Inbox');
+  const locale = useLocale();
+  const tNotificationCopy = useTranslations('NotificationCopy');
+  const copy = localizeNotificationCopy(item, locale, (key, values) =>
+    tNotificationCopy(key, values),
+  );
+  const translate: NotificationCopyTranslate = (key, values) => t(key, values);
   const resolved = item.resolvedAt != null;
   const url = notificationHref(item);
+  const actionLabel = notificationActionLabel(item.type, translate);
 
   const inner = (
     <>
@@ -190,7 +200,7 @@ export function NotificationItem({
             textDecoration: resolved ? 'line-through' : 'none',
           }}
         >
-          {item.title}
+          {copy.title}
         </span>
         <span
           style={{
@@ -203,10 +213,10 @@ export function NotificationItem({
             WebkitBoxOrient: 'vertical' as const,
           }}
         >
-          {item.body}
+          {copy.body}
           {!resolved && !item.dismissible && (
             <span style={{ color: 'var(--text-tertiary)', marginLeft: 4 }}>
-              · Action needed →
+              {t('notifications.item.actionNeededSuffix')}
             </span>
           )}
         </span>
@@ -219,8 +229,10 @@ export function NotificationItem({
           }}
         >
           {resolved && item.resolvedAt
-            ? `✓ Resolved ${timeAgo(item.resolvedAt)}`
-            : timeAgo(item.createdAt)}
+            ? t('notifications.item.resolved', {
+                ago: timeAgo(item.resolvedAt, translate),
+              })
+            : timeAgo(item.createdAt, translate)}
         </span>
       </span>
     </>
@@ -239,8 +251,9 @@ export function NotificationItem({
     // them.
     //
     // The rail is 2px of brand red down the leading edge, plus a faint tint.
-    // Colour is not the only signal — action-required rows also carry the
-    // "Act" pill and no dismiss ×, and informational rows carry the reverse.
+    // Action-required rows keep that emphasis and their named action pill.
+    // Every active row — action-required or informational — now also carries
+    // its own Clear button; informational rows' action pill is neutral.
     <li
       style={{
         display: 'flex',
@@ -281,9 +294,13 @@ export function NotificationItem({
           row was advertising and did nothing when tapped — the literal "Tap to
           act" that never acted. Everything that says "act" now navigates.
         */}
-        {!resolved && !item.dismissible && (
+        {!resolved && (
           <span
-            aria-label="Action needed"
+            aria-label={
+              !item.dismissible
+                ? t('notifications.item.actionNeededAria')
+                : undefined
+            }
             style={{
               fontSize: 10,
               fontWeight: 600,
@@ -291,28 +308,32 @@ export function NotificationItem({
               letterSpacing: 0.6,
               padding: '4px 8px',
               borderRadius: 6,
-              background: 'var(--red-wash)',
-              color: 'var(--red)',
+              background: item.dismissible
+                ? 'var(--bg-inset)'
+                : 'var(--red-wash)',
+              color: item.dismissible ? 'var(--text-secondary)' : 'var(--red)',
+              border: item.dismissible ? '1px solid var(--border)' : 'none',
               flexShrink: 0,
               whiteSpace: 'nowrap',
             }}
           >
-            {notificationActionLabel(item.type)}
+            {actionLabel}
           </span>
         )}
       </Link>
 
-      {!resolved && item.dismissible && (
+      {!resolved && (
         // ⚠️ IT WAS A BARE "×" IN FAINT GREY — a 18px glyph on a transparent
         // ground that read as decoration, not a control, and was the single
         // thing members could not find ("how do I get rid of this?"). It is
-        // now a bordered, labelled pill with a real touch target, so "clear
-        // this" is legible before it is tapped. Kept as a sibling of the Link
-        // (never inside it) so clearing never navigates.
+        // now a bordered, labelled pill with a real touch target, and every
+        // active row gets one — including action-required rows. Kept as a
+        // sibling of the Link (never inside it) so clearing never navigates
+        // or resolves the linked task.
         <button
           type="button"
-          aria-label="Clear this notification"
-          title="Clear this notification"
+          aria-label={t('notifications.item.clearAria')}
+          title={t('notifications.item.clearAria')}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -331,7 +352,9 @@ export function NotificationItem({
             lineHeight: 1,
             cursor: 'pointer',
             padding: '8px 11px',
-            minHeight: 34,
+            // 44px minimum touch target. The pill keeps its compact visual
+            // proportions; the extra height is symmetric touch slop.
+            minHeight: 44,
             flexShrink: 0,
             whiteSpace: 'nowrap',
           }}
@@ -339,7 +362,7 @@ export function NotificationItem({
           <span aria-hidden style={{ fontSize: 14, lineHeight: 1 }}>
             ×
           </span>
-          Clear
+          {t('notifications.item.clear')}
         </button>
       )}
     </li>

@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { FeeCalculator } from '../payments/fee.calculator';
 import { ListingsService } from './listings.service';
 import { ListingsController } from './listings.controller';
+import { ListingDraftsService } from './listing-drafts.service';
+import { ListingDraftsController } from './listing-drafts.controller';
+import { ListingDraftsCleanupService } from './listing-drafts.scheduler';
 import { FirearmLicenceService } from './firearm-licence.service';
 import { PriceEstimateService } from './price-estimate.service';
 import { ParcelResearchService } from './parcel-research.service';
@@ -34,6 +37,9 @@ import { ContentAccessGuard } from '../auth/content-access.guard';
   // moment a listing goes live.
   imports: [CategoriesModule, WishlistAlertsModule, KycModule],
   controllers: [
+    // MUST stay before ListingsController: every literal /listings/drafts/...
+    // route has to be registered before the generic /listings/:id routes.
+    ListingDraftsController,
     ListingsController,
     ListingQuestionsController,
     SellerQuestionsController,
@@ -45,6 +51,12 @@ import { ContentAccessGuard } from '../auth/content-access.guard';
   // exported for the Ask GG chat's estimateResaleValue tool, RETIRED
   // 2026-09-07; AskGgModule no longer imports this module at all.
   providers: [
+    // Sell-form server draft (one expiring draft per seller + staged media).
+    ListingDraftsService,
+    // Every-15-minutes 5-day expiry sweep. ScheduleModule.forRoot() is loaded
+    // globally by TasksModule; the explorer picks @Cron providers from every
+    // module, so this provider works from ListingsModule.
+    ListingDraftsCleanupService,
     ListingsService,
     // Dependency-free calculator — BUY_NOW listings are priced by marking up
     // the seller's ask at create/update time.
@@ -60,6 +72,15 @@ import { ContentAccessGuard } from '../auth/content-access.guard';
     OptionalAuthGuard,
     ContentAccessGuard,
   ],
-  exports: [ListingsService, ListingQuestionsService, PriceEstimateService],
+  exports: [
+    ListingsService,
+    ListingQuestionsService,
+    PriceEstimateService,
+    // Exported so the account-deletion flow can call
+    // discardForAccountDeletion(userId) BEFORE deleting the User row (the
+    // User cascade alone would drop the ownership rows and orphan the staged
+    // Cloudinary assets).
+    ListingDraftsService,
+  ],
 })
 export class ListingsModule {}

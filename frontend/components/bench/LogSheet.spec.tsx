@@ -5,6 +5,57 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import LogSheet from './LogSheet';
 import type { CartridgeHead, LoadRow } from '@/lib/bench/api';
 
+/*
+ * The sheet now takes its copy from next-intl. These are the English Bench
+ * picker messages used by the component, kept inline so the spec exercises the
+ * real ICU messages without importing the messages fragment the app catalogue
+ * is assembled from. Any other namespace still uses the shared catalogue.
+ */
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const { useEnglishTranslations } = await import('@/lib/test-next-intl');
+  const translator = createTranslator({
+    locale: 'en',
+    namespace: 'BenchPickers',
+    messages: {
+      BenchPickers: {
+        logSheetTitle: 'Log this load',
+        logSheetClose: 'Close',
+        logSheetSubtitle:
+          'Based on the start charge of {start} gr. Your entry stays in your own log.',
+        logSheetLoad: 'Load',
+        logSheetCartridge: 'Cartridge',
+        logSheetBullet: 'Bullet',
+        logSheetPowder: 'Powder',
+        logSheetChargeGr: 'Charge, gr',
+        logSheetCoalMm: 'COAL, mm',
+        logSheetPrimer: 'Primer',
+        logSheetPrimerPlaceholder: 'e.g. CCI BR-2',
+        logSheetCase: 'Case',
+        logSheetCasePlaceholder: 'e.g. Lapua, 3rd firing',
+        logSheetDate: 'Date',
+        logSheetDatePlaceholder: 'YYYY-MM-DD',
+        logSheetReadsAs: 'reads as {value} {unit}',
+        logSheetCoalMaximum: 'the maximum is {length}',
+        logSheetCoalOverMax: 'COAL OVER MAX',
+        logSheetCoalDiff: 'COAL −{diff} MAX',
+        logSheetCheckCharge: 'CHECK THIS CHARGE · {multiple}× the max',
+        logSheetAboveMax: 'ABOVE MAX {max}',
+        logSheetBelowStart: 'BELOW START {start}',
+        logSheetSave: 'Save to load log',
+        logSheetSaving: 'Saving…',
+        logSheetResultsNote: 'Results (velocity, group) are added after the range.',
+        logSheetCancel: 'Cancel',
+      },
+    },
+  });
+  return {
+    useTranslations: (namespace: string) =>
+      namespace === 'BenchPickers' ? translator : useEnglishTranslations(namespace),
+    useLocale: () => 'en',
+  };
+});
+
 /**
  * THE BENCH — what the log sheet makes of what was typed.
  *

@@ -18,6 +18,37 @@ export const POST_TYPE_LABELS = {
 
 export type PostTypeKey = keyof typeof POST_TYPE_LABELS;
 
+/**
+ * Message keys for the display labels, in the `CommunityFeed` namespace.
+ * `POST_TYPE_LABELS` stays the English fallback for callers without a
+ * translator; localised components pass their translator to `postTypeLabel`.
+ */
+export const POST_TYPE_LABEL_KEYS = {
+  GENERAL: 'typeGeneral',
+  MEMES_FUNNIES: 'typeMemesFunnies',
+  EDUCATIONAL: 'typeEducational',
+  HIKING: 'typeHiking',
+  HUNTING: 'typeHunting',
+  FIREARMS_SHOOTING: 'typeFirearmsShooting',
+  RELOADING: 'typeReloading',
+  FISHING: 'typeFishing',
+  OVERLANDING_4X4: 'typeOverlanding4x4',
+  CAMPING_BUSHCRAFT: 'typeCampingBushcraft',
+  GEAR_REVIEWS: 'typeGearReviews',
+  QUESTIONS_ADVICE: 'typeQuestionsAdvice',
+} as const satisfies Record<PostTypeKey, string>;
+
+export type PostTypeLabelKey =
+  (typeof POST_TYPE_LABEL_KEYS)[PostTypeKey];
+
+/**
+ * The message key for a post type's display label. Unknown types fall back to
+ * the General & Community label, matching `postTypeLabel`.
+ */
+export function postTypeLabelKey(type: string): PostTypeLabelKey {
+  return POST_TYPE_LABEL_KEYS[type as PostTypeKey] ?? 'typeGeneral';
+}
+
 export const POST_TYPE_ORDER: PostTypeKey[] = [
   'GENERAL',
   'MEMES_FUNNIES',
@@ -80,6 +111,10 @@ export function isRouteCapable(type: string): boolean {
   return (ROUTE_CAPABLE_TYPES as readonly string[]).includes(type);
 }
 
-export function postTypeLabel(type: string): string {
+export function postTypeLabel(
+  type: string,
+  t?: (key: string) => string,
+): string {
+  if (t) return t(postTypeLabelKey(type));
   return POST_TYPE_LABELS[type as PostTypeKey] ?? 'General & Community';
 }

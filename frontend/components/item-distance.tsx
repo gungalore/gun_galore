@@ -1,7 +1,8 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useDistanceKm } from '@/lib/distance-context';
-import { DISTANCE_TOOLTIP, formatDistanceKm } from '@/lib/distance-format';
+import { distanceTooltip, formatDistanceKm } from '@/lib/distance-format';
 
 // ────────────────────────────────────────────────────────────────────
 // "150km ⓘ" — THE WHOLE DISTANCE AFFORDANCE.
@@ -21,14 +22,16 @@ export default function ItemDistance({
   listingId: string;
   className?: string;
 }) {
+  const t = useTranslations('ListingWidgets');
   const km = useDistanceKm(listingId);
   const label = formatDistanceKm(km);
   if (!label) return null;
+  const tooltip = distanceTooltip(t);
   return (
     <span
       className={className}
-      title={DISTANCE_TOOLTIP}
-      aria-label={`${label} from your shared location. ${DISTANCE_TOOLTIP}`}
+      title={tooltip}
+      aria-label={t('itemDistance.aria', { distance: label, tooltip })}
       style={{
         display: 'inline-flex',
         alignItems: 'center',

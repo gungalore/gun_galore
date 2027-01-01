@@ -25,6 +25,7 @@
  */
 
 import { useId, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import { completeDims, paths, type Dims, type Paths, fmtLength, type Units } from '@/lib/bench/geometry';
 import { BULLET_FILL, BULLET_STROKE, CASE_FILL, CASE_STROKE } from './CartridgeThumb';
 import type { CartridgeDrawing2DProps } from './contract';
@@ -239,6 +240,7 @@ export function CartridgeDrawing2D({
   onHotChange,
   animate,
 }: CartridgeDrawing2DProps) {
+  const t = useTranslations('BenchCore');
   /* Two instances can share a page (the spec card over a results list that
      already shows a thumbnail, and the phase-2 overlay comparison), so the
      arrowhead markers are namespaced. React's ids contain colons, which are
@@ -307,7 +309,7 @@ export function CartridgeDrawing2D({
       width={VIEW_W}
       height={VIEW_H}
       role="group"
-      aria-label="Scale drawing of the cartridge with its dimension letters"
+      aria-label={t('drawingAria')}
       style={{ display: 'block', width: '100%', height: 'auto', fontFamily: MONO }}
     >
       <defs>

@@ -38,6 +38,7 @@
 // ────────────────────────────────────────────────────────────────────
 
 import { useState } from 'react';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import { useRouter } from 'next/navigation';
 import { useFocusTrap } from '@/lib/use-focus-trap';
 import {
@@ -60,6 +61,7 @@ function ConfirmDialog({
   onConfirm: () => void;
   onDismiss: () => void;
 }) {
+  const t = useTrackerT();
   // ⚠️ A REAL TRAP, NOT A .focus() AND A KEY LISTENER. `aria-modal="true"` told
   // a screen reader nothing outside this dialog mattered while Tab walked
   // straight out of it into the page behind — where the member could operate
@@ -90,19 +92,17 @@ function ConfirmDialog({
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-label="Delete this application"
+        aria-label={t('deleteApplicationAriaDialog')}
         tabIndex={-1}
         className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-[8px] p-5 outline-none sm:rounded-[8px]"
         style={{ background: 'var(--bg-card)' }}
       >
         <h2 className="text-[17px] font-medium text-[var(--text-primary)]">
-          Delete {reference}?
+          {t('deleteApplicationHeading', { reference })}
         </h2>
 
         <p className="mt-2 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
-          This deletes your answers, the documents you sent for this
-          application, and the motivation if we have written it. It cannot be
-          undone.
+          {t('deleteApplicationWarning')}
         </p>
 
         {/* ⚠️ THE HALF PEOPLE GET WRONG. Anything in the Document Centre is a
@@ -110,9 +110,7 @@ function ConfirmDialog({
             member cancelling a deletion they actually wanted. The second
             sentence is the one that costs them if we leave it out. */}
         <p className="mt-2.5 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
-          Anything you saved to your Document Centre stays there. Documents
-          that were only ever attached to this application are deleted, so
-          they will not fill in your other applications any more.
+          {t('deleteApplicationDocCentre')}
         </p>
 
         {error && (
@@ -132,7 +130,7 @@ function ConfirmDialog({
             disabled={busy}
             className="rounded-[var(--r-sm)] border-0 bg-[var(--text-primary)] px-5 py-[10px] text-[13.5px] font-medium text-[var(--bg-card)] disabled:opacity-45"
           >
-            Keep it
+            {t('deleteApplicationKeep')}
           </button>
           <button
             type="button"
@@ -140,7 +138,7 @@ function ConfirmDialog({
             disabled={busy}
             className="rounded-[var(--r-sm)] border border-[var(--red)] bg-transparent px-5 py-[10px] text-[13.5px] font-medium text-[var(--red)] disabled:opacity-45"
           >
-            {busy ? 'Deleting…' : 'Delete it'}
+            {busy ? t('deleteApplicationDeleting') : t('deleteApplicationDeleteIt')}
           </button>
         </div>
       </div>
@@ -153,7 +151,7 @@ export default function DeleteApplication({
   motivationId,
   reference,
   className,
-  label = 'Delete application',
+  label,
   onDeleted,
 }: {
   token: TokenGetter;
@@ -181,6 +179,7 @@ export default function DeleteApplication({
    */
   onDeleted?: () => void;
 }) {
+  const t = useTrackerT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -203,7 +202,7 @@ export default function DeleteApplication({
       */}
       <button
         type="button"
-        aria-label={`Delete application ${reference}`}
+        aria-label={t('deleteApplicationAriaTrigger', { reference })}
         onClick={() => {
           setError(null);
           setOpen(true);
@@ -227,7 +226,7 @@ export default function DeleteApplication({
         >
           <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
         </svg>
-        {label}
+        {label ?? t('deleteApplicationDefaultLabel')}
       </button>
 
       {open && (
@@ -253,7 +252,7 @@ export default function DeleteApplication({
               setError(
                 e instanceof MotivationApiError
                   ? e.message
-                  : 'We could not delete it just now.',
+                  : t('deleteApplicationFailed'),
               );
               setBusy(false);
             }

@@ -1,0 +1,194 @@
+ALL OUTDOOR — AFRIKAANS TRANSLATION: CHANGES NEEDED
+===================================================
+
+Purpose: the corrections for the translator agent to apply to the COMPLETE
+current Afrikaans translation (all-outdoor-website-translation-af.txt, 10,163
+rows). Use the English source file (all-outdoor-website-translation-source.txt)
+for the context of every ID.
+
+Return format for the main file: overwrite
+all-outdoor-website-translation-af-changed.txt with the complete 10,163-row
+file, same order, same # header, one ID|Afrikaans row per line. Do not return
+only changed lines or an excerpt. Put notes-only material in
+translator-agent-notes.txt.
+
+LEGEND
+  EDIT FILE  = change this row in the main revised translation file.
+  NOTES ONLY = do not put the answer in the main file; put it in the notes file.
+  HOLD       = leave the existing row unchanged for now; the English source is
+               being corrected first.
+
+
+1. TRANSLATE THESE UNTRANSLATED INTERFACE LABELS — EDIT FILE
+------------------------------------------------------------
+These rows are still English in the returned translation.
+Give a natural, concise Afrikaans label for the visible button and matching
+accessible name. Do not simply leave English.
+
+  WEB-04070  👍 Like
+  WEB-04075  👎 Dislike
+  WEB-04229  Like          (aria-label)
+  WEB-04231  Like          (button label)
+  WEB-04234  Dislike       (aria-label)
+  WEB-04236  Dislike       (button label)
+  WEB-04319  Like          (aria-label)
+  WEB-04321  👍 Like
+  WEB-04323  Dislike       (aria-label)
+  WEB-04325  👎 Dislike
+  WEB-06297  Snap          (camera button)
+  WEB-06298  Snap ✓
+
+Words such as Filters, Item, Video, Model, Bank and FAQ are acceptable Afrikaans
+or names/loan labels and do not need changing.
+
+
+2. INCOMPLETE OR INCORRECT FRAGMENTS — EDIT FILE
+------------------------------------------------
+  WEB-00148
+    Current Afrikaans: Jy het óf
+    Full English context: "Either you've already relisted {payload.listing.title},
+    or the next-highest bidder can no longer be offered it. Nothing has changed —
+    your listing is exactly where you left it."
+    The current translation loses "relisted". Translate the complete idea in
+    natural Afrikaans so the listing title can be inserted.
+
+  WEB-00463
+    English: sign in
+    Current Afrikaans: aan
+    UI context: "We need a phone number on file before checkout. Please sign in
+    to add one, then return to this checkout." This is the link inside that
+    sentence; "aan" is wrong. Use the normal Afrikaans "sign in" wording.
+
+  Please check these short entries against their source CONTEXT for any missing
+  words or wrong fragments. Edit only where the wording does not fit the full
+  sentence; some are simply shorter in Afrikaans.
+    WEB-01486, WEB-02847, WEB-02894, WEB-04777, WEB-05739, WEB-05784,
+    WEB-06193, WEB-01207, WEB-05767, WEB-03462
+
+
+3. CODE-BEARING ROWS — NOTES ONLY
+---------------------------------
+In these 67 rows the current Afrikaans file has Afrikaans words inside {…}
+JavaScript expressions. Do NOT put prose into those expressions and do NOT edit
+the code. Leave these rows unchanged in the main translation file.
+
+For each ID, read the full English source and CONTEXT. In translator-agent-
+notes.txt write the complete natural Afrikaans sentence(s), using plain
+placeholders such as {count} or {name} where a value is inserted. If there are
+different singular/plural or conditional variants, show each variant clearly.
+The developer will convert your wording into the final message format.
+
+  WEB-00277, WEB-00724, WEB-00725, WEB-00742, WEB-00924, WEB-00939,
+  WEB-00980, WEB-01168, WEB-01169, WEB-01342, WEB-01583, WEB-02051,
+  WEB-02342, WEB-02343, WEB-02612, WEB-03287, WEB-03360, WEB-03478,
+  WEB-03485, WEB-03524, WEB-03541, WEB-03690, WEB-03698, WEB-03921,
+  WEB-04269, WEB-04330, WEB-04433, WEB-04466, WEB-04468, WEB-04470,
+  WEB-04625, WEB-04788, WEB-05269, WEB-05461, WEB-05544, WEB-05546,
+  WEB-05569, WEB-05730, WEB-05779, WEB-05789, WEB-05936, WEB-06214,
+  WEB-06302, WEB-06362, WEB-06493, WEB-06596, WEB-06607, WEB-06722,
+  WEB-07041, WEB-07387
+
+  SRV-00463, SRV-00469, SRV-00470, SRV-00471, SRV-00472, SRV-00675,
+  SRV-00786, SRV-01354, SRV-01355, SRV-01358, SRV-01360
+
+  NOTIF-00024, NOTIF-00065, NOTIF-00143, NOTIF-00145, NOTIF-00151,
+  NOTIF-00187
+
+If an ID also appears in section 5 (HOLD), wait for the corrected English
+source and do not spend time on its current wording.
+
+
+4. TERMINOLOGY DECISIONS — NOTES ONLY (APPLY TO ROWS YOU EDIT WHERE AGREED)
+----------------------------------------------------------------------------
+Give one preferred Afrikaans term for each item, with a short reason and any
+alternative to avoid. Apply the choice consistently in rows you edit; do not
+run a mass replacement across the untouched file.
+
+  a) Auto Bid and auto-bid max
+     Current: Outobied / outobiedmaks.
+     Rows include: WEB-00007, WEB-00025, WEB-01269, WEB-01270, WEB-01286,
+     WEB-01287, WEB-01288, WEB-01291, WEB-01318, WEB-01321.
+     Keep these distinct from "oorbied" (outbid) and "outomatiese teenbod"
+     (auto-counter). Please confirm the best term.
+
+  b) Saved items
+     WEB-01980 currently says "Gestoor items". Confirm the correct adjectival
+     form and align it with "Gestoorde soektogte".
+
+  c) Private arrangement
+     Current: Privaatreëling. Occurrences: WEB-00128, WEB-01742, WEB-01744,
+     WEB-02712, WEB-03149, SRV-00378, SRV-00382, SRV-00944, SRV-00953,
+     SRV-00955, SRV-01225, SRV-01230, SRV-01237, HELP-00091, HELP-00093.
+     Confirm spelling and whether the term should be one word or two.
+
+  d) Default landing page
+     Current: Verstek-landingsbladsy (WEB-06574, WEB-06576). Confirm the
+     correct compound. If a short version is needed for a future button, give
+     a natural short alternative.
+
+  e) Product/feature names
+     Aansoekvolger (WEB-01215, WEB-01249, WEB-06822, WEB-07443),
+     Herlaaigereedskap (WEB-06821, WEB-07440),
+     Motiveringskrywer (WEB-05096, WEB-06820, WEB-07442),
+     Dokumentesentrum and Lisensiesentrum (all occurrences).
+     Confirm these sound natural and remain consistent.
+
+  f) Condition grades
+     Goed / Redelik / Swak for Good / Fair / Poor. Confirm these read clearly
+     as condition grades against the full definitions.
+
+  g) Firearm and handover terms
+     Confirm Handelaarvoorraad for Dealer Stock, Handelaaroordrag for dealer
+     transfer, and Privaatreëling for Private arrangement, together with the
+     related handover/dispatch wording. Use a reviewer familiar with South
+     African firearm terminology.
+
+
+5. ON HOLD — SOURCE WORDING BEING CORRECTED; DO NOT EDIT YET
+------------------------------------------------------------
+Leave the existing Afrikaans values unchanged for now. The English source will
+be rewritten first and these rows will then be sent back for retranslation.
+
+  Rows mentioning KYC (not allowed in customer-facing copy):
+    WEB-02405, WEB-02539, WEB-06035, WEB-06613, SRV-00470, SRV-01385,
+    HELP-00084, HELP-00104, HELP-00105, HELP-00107, HELP-00108, HELP-00111,
+    HELP-00153, HELP-00156
+
+  Row mentioning the retired company name Gun Galore:
+    WEB-01889
+
+
+6. NEW FIRST-VISIT PREFERENCE COPY — NOTES ONLY
+------------------------------------------------
+These are new English drafts for the first-visit Language / Theme / Default page
+chooser. They are not part of the current 10,163-row file. Put proposed
+Afrikaans in the notes file; do not add extra rows to the main translation file.
+Keep labels short and natural for buttons.
+
+  Choose your preferences
+  You can change these later in Account.
+  Language
+  Default page
+  Continue
+  Skip for now
+  English
+  Afrikaans
+  We couldn’t save your choices. Please try again.
+
+You can reuse or confirm these existing translated options:
+  Theme = Tema; System = Stelsel; Light = Lig; Dark = Donker
+  Marketplace = Markplek; Auction = Veiling; Community = Gemeenskap
+
+
+7. NOT FOR THE TRANSLATOR — LEAVE ALONE
+---------------------------------------
+The developer will handle these; do not spend time translating or cleaning them:
+  - inferred/server-side candidates, internal codes, CSS, URLs, media queries,
+    test values and retired copy such as "Take a Shot";
+  - the 288 community-vocabulary labels whose display text is currently a slug
+    (the stored value/alias must not be changed; this is an engineering mapping);
+  - source mojibake fixes and the nine affected settings-page source strings;
+  - source code/JS-to-ICU conversion, layout, button-fit tests and release.
+
+Before saving, confirm the main output has all 10,163 rows, the same IDs in the
+same order, no blank values, and that you did not edit the source files.

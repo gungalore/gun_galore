@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useUser } from '@/lib/auth';
 import { trackMemberToolClick } from '@/lib/analytics';
 
@@ -23,6 +24,7 @@ export function MotivationCreatorLink({
 }: {
   placement: 'tools_rail' | 'hero_inline';
 }) {
+  const t = useTranslations('Motivation');
   const { isSignedIn } = useUser();
   const href = motivationHref(isSignedIn);
   const onClick = () =>
@@ -54,7 +56,7 @@ export function MotivationCreatorLink({
           textShadow: '0 1px 6px rgba(0, 0, 0, 0.6)',
         }}
       >
-        Bought a firearm? Create a motivation{' '}
+        {t('boughtFirearm')}{' '}
         <span style={{ color: 'rgba(255, 250, 245, 0.82)', fontWeight: 500 }}>
           · {MOTIVATION_PRICE_LABEL} →
         </span>
@@ -85,9 +87,9 @@ export function MotivationCreatorLink({
         </svg>
       </span>
       <span className="gg-member-tool-copy">
-        <span className="gg-member-tool-title">Create a motivation</span>
+        <span className="gg-member-tool-title">{t('createMotivation')}</span>
         <span className="gg-member-tool-desc">
-          Licence application · {MOTIVATION_PRICE_LABEL}
+          {t('licenceApplication')} {MOTIVATION_PRICE_LABEL}
         </span>
       </span>
     </Link>

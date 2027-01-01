@@ -20,6 +20,7 @@
 // stay readable either way.
 
 import { Fragment, useEffect, useState, type CSSProperties } from 'react';
+import { useTranslations } from 'next-intl';
 
 let introPlayed = false;
 
@@ -28,30 +29,18 @@ const WORD_DURATION_MS = 460;
 const POP_GAP_MS = 120;
 const POP_DURATION_MS = 380;
 
-// The copy, split into the two display lines. `red` marks the words that carry
-// the brand accent. Sellers list free; the seller-paid Success Fee applies only
-// when an item sells.
-const WORD_ROWS: { text: string; red?: boolean }[][] = [
-  // "FREE." in caps so the phone band and the desktop h1 say the same words
-  // (operator, 2026-12-07).
-  [{ text: 'Sellers' }, { text: 'list' }, { text: 'for' }, { text: 'FREE.' }],
-  [
-    { text: 'Success', red: true },
-    { text: 'Fee', red: true },
-    { text: 'only' },
-    { text: 'when' },
-    { text: 'you' },
-    { text: 'sell.' },
-  ],
-];
-
-const WORD_COUNT = WORD_ROWS.reduce((count, row) => count + row.length, 0);
-
-// The pop starts once the last word has landed, not when the last word starts.
-const POP_DELAY_MS =
-  (WORD_COUNT - 1) * WORD_STAGGER_MS + WORD_DURATION_MS + POP_GAP_MS;
-
 export function SellerPromoHeadline() {
+  const t = useTranslations('SellerPromo');
+  const accentWords = new Set(t('accent').split(' '));
+  const wordRows = [
+    { words: t('line1').split(' '), accentLine: false },
+    { words: t('line2').split(' '), accentLine: true },
+  ];
+  const wordCount = wordRows.reduce((count, row) => count + row.words.length, 0);
+  // The pop starts once the last word has landed, not when the last word starts.
+  const popDelayMs =
+    (wordCount - 1) * WORD_STAGGER_MS + WORD_DURATION_MS + POP_GAP_MS;
+
   const [animate] = useState(
     // Server: always draw the from-state (there is no session to consult yet).
     // Client: only if this session has not played it.
@@ -78,7 +67,7 @@ export function SellerPromoHeadline() {
         }
         .gg-seller-headline[data-intro='play'] {
           animation: gg-seller-pop ${POP_DURATION_MS}ms var(--ease-spring) both;
-          animation-delay: ${POP_DELAY_MS}ms;
+          animation-delay: ${popDelayMs}ms;
           /* Centre origin, not left: the 4% growth then stays inside the band's
              padding on both sides instead of pushing the page wider on a phone.
              1.04 is the largest peak that cannot reach the viewport edge at the
@@ -125,34 +114,35 @@ export function SellerPromoHeadline() {
           letterSpacing: '-0.03em',
         }}
       >
-        {WORD_ROWS.map((row, rowIndex) => (
+        {wordRows.map((row, rowIndex) => (
           <Fragment key={rowIndex}>
             <span className="block" style={{ textWrap: 'balance' }}>
-              {row.map((word, indexInRow) => {
+              {row.words.map((word, indexInRow) => {
                 const index = wordIndex++;
+                const red = row.accentLine && accentWords.has(word);
                 return (
                   <Fragment key={`${rowIndex}-${indexInRow}`}>
                     <span
                       className="gg-word"
                       style={
                         {
-                          ...(word.red ? { color: 'var(--red)' } : null),
+                          ...(red ? { color: 'var(--red)' } : null),
                           '--i': index,
                         } as CSSProperties
                       }
                     >
-                      {word.text}
+                      {word}
                     </span>
                     {/* A real space, not a margin: it is what lets the line wrap
                         and what a screen reader hears between words. */}
-                    {indexInRow < row.length - 1 ? ' ' : null}
+                    {indexInRow < row.words.length - 1 ? ' ' : null}
                   </Fragment>
                 );
               })}
             </span>
             {/* The line break is a block span, so the accessible name needs an
                 explicit space between the two sentences. */}
-            {rowIndex < WORD_ROWS.length - 1 ? ' ' : null}
+            {rowIndex < wordRows.length - 1 ? ' ' : null}
           </Fragment>
         ))}
       </h2>

@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import DocumentCentreAdd from '@/components/document-centre-add';
 import CredentialCard from '@/components/document-centre/credential-card';
 import ReviewScreen, {
@@ -40,7 +41,9 @@ import {
   CredentialKind,
   CredentialRow,
   CredentialUsage,
-  KIND_LABELS,
+  kindLabel,
+  licenceErrorMessage,
+  type LcHelpersTranslator,
   LicenceApiError,
   licenceCentreApi,
   type IdentifyVerdict,
@@ -117,15 +120,6 @@ import {
 /** Mirrors UPLOAD_MIME in licence-centre.controller.ts. NO HEIC. */
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
-// This page is still named /licence-centre in the URL and in every API call
-// below — the rename to "Document Centre" was copy-only — so the trail names
-// what the reader sees, not the route.
-const LICENCE_CENTRE_TRAIL: Crumb[] = [
-  { label: 'Home', href: '/' },
-  { label: 'Account', href: '/account' },
-  { label: 'Document Centre' },
-];
-
 /**
  * What a link in the banner calls a document.
  *
@@ -139,10 +133,14 @@ const LICENCE_CENTRE_TRAIL: Crumb[] = [
  * statement of results are two rows carrying the same unit standards, so the
  * page word is the only thing separating the two links.
  */
-function bannerLabel(r: CredentialRow): string {
-  const name = rowName(r, placeRow(r));
-  const page = pageSide(r) ? pageLabel(r) : null;
-  return page && page !== name ? `${page} — ${name}` : name;
+function bannerLabel(
+  r: CredentialRow,
+  format: (page: string, name: string) => string,
+  translate: LcHelpersTranslator,
+): string {
+  const name = rowName(r, placeRow(r), translate);
+  const page = pageSide(r) ? pageLabel(r, translate) : null;
+  return page && page !== name ? format(page, name) : name;
 }
 
 /**
@@ -163,6 +161,8 @@ function BannerDocLinks({
   rows: CredentialRow[];
   onOpen: (id: string) => void;
 }) {
+  const t = useTranslations('LicenceMain');
+  const tHelpers = useTranslations('LcHelpers');
   return (
     <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
       {rows.map((r) => (
@@ -176,7 +176,11 @@ function BannerDocLinks({
             onClick={() => onOpen(r.id)}
             className="py-0.5 text-left text-[13px] font-medium text-[var(--link)] underline underline-offset-2 hover:text-[var(--red-hover)]"
           >
-            {bannerLabel(r)}
+            {bannerLabel(
+              r,
+              (page, name) => t('bannerLabel', { page, name }),
+              tHelpers,
+            )}
           </button>
         </li>
       ))}
@@ -203,6 +207,19 @@ export default function LicenceCentrePage() {
 function DocumentCentre() {
   const { getToken } = useAuth();
   const token = useCallback(() => getToken(), [getToken]);
+  const t = useTranslations('LicenceMain');
+  const tHelpers = useTranslations('LcHelpers');
+  // This page is still named /licence-centre in the URL and in every API call
+  // below — the rename to "Document Centre" was copy-only — so the trail names
+  // what the reader sees, not the route.
+  const trail: Crumb[] = useMemo(
+    () => [
+      { label: t('trailHome'), href: '/' },
+      { label: t('trailAccount'), href: '/account' },
+      { label: t('trailDocumentCentre') },
+    ],
+    [t],
+  );
   /**
    * The document a reminder asked the member to open.
    *
@@ -345,8 +362,15 @@ function DocumentCentre() {
    * See lib/document-centre-sections.ts. Nothing about this is decided here.
    */
   const views = useMemo(
-    () => buildSections({ rows: rows ?? [], usage, chips, query }),
-    [rows, usage, chips, query],
+    () =>
+      buildSections({
+        rows: rows ?? [],
+        usage,
+        chips,
+        query,
+        translate: tHelpers,
+      }),
+    [rows, usage, chips, query, tHelpers],
   );
 
   /**
@@ -601,10 +625,12 @@ function DocumentCentre() {
   if (gate === 'closed') {
     return (
       <main className="fg-armory fg-armory--documents mx-auto max-w-[var(--content-max)] px-4 py-10">
-        <Breadcrumbs trail={LICENCE_CENTRE_TRAIL} className="mb-6" />
-        <h1 className="text-2xl font-semibold">Document Centre</h1>
+        <Breadcrumbs trail={trail} className="mb-6" />
+        <h1 className="text-2xl font-semibold">
+          {t('documentCentreHeading')}
+        </h1>
         <p className="mt-3 text-[var(--text-secondary)]">
-          We are still putting this together. It will appear here when it opens.
+          {t('documentCentreClosed')}
         </p>
       </main>
     );
@@ -617,11 +643,12 @@ function DocumentCentre() {
   if (gate === 'unreachable') {
     return (
       <main className="fg-armory fg-armory--documents mx-auto max-w-[var(--content-max)] px-4 py-10">
-        <Breadcrumbs trail={LICENCE_CENTRE_TRAIL} className="mb-6" />
-        <h1 className="text-2xl font-semibold">Document Centre</h1>
+        <Breadcrumbs trail={trail} className="mb-6" />
+        <h1 className="text-2xl font-semibold">
+          {t('documentCentreHeading')}
+        </h1>
         <p className="mt-3 text-[var(--text-secondary)]">
-          We could not load your documents just now. Nothing has been lost —
-          this is a problem reaching our server, not with your vault.
+          {t('documentCentreUnreachable')}
         </p>
         <button
           type="button"
@@ -632,7 +659,7 @@ function DocumentCentre() {
           className="mt-4 rounded-[6px] px-4 py-2 text-sm"
           style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none' }}
         >
-          Try again
+          {t('documentCentreTryAgain')}
         </button>
       </main>
     );
@@ -687,14 +714,12 @@ function DocumentCentre() {
 
   return (
     <main className="fg-armory fg-armory--documents mx-auto max-w-[var(--content-max)] px-4 py-8">
-      <Breadcrumbs trail={LICENCE_CENTRE_TRAIL} className="mb-6" />
-      <h1 className="text-2xl font-semibold">Document Centre</h1>
+      <Breadcrumbs trail={trail} className="mb-6" />
+      <h1 className="text-2xl font-semibold">
+        {t('documentCentreHeading')}
+      </h1>
       <p className="mt-2 text-[var(--text-secondary)]">
-        Keep your licences, certificates and supporting paperwork in one place,
-        and we will tell you when a renewal is coming up. Your saved documents
-        and details are used automatically when you create a new Motivation —
-        you do not have to upload them again. It is all encrypted on our own
-        server.
+        {t('documentCentreIntro')}
       </p>
 
       {/*
@@ -725,18 +750,24 @@ function DocumentCentre() {
               <p className="font-medium">
                 {needDate.length === 1
                   ? datesMissing.length === 1
-                    ? 'One document still needs a date'
-                    : 'One document still needs its date checked'
+                    ? t('documentCentreNeedDateOneMissing')
+                    : t('documentCentreNeedDateOneChecked')
                   : datesMissing.length === needDate.length
-                    ? `${needDate.length} documents still need a date`
-                    : `${needDate.length} documents still need their dates checked`}
+                    ? t('documentCentreNeedDateManyMissing', {
+                        count: needDate.length,
+                      })
+                    : t('documentCentreNeedDateManyChecked', {
+                        count: needDate.length,
+                      })}
               </p>
               <p className="mt-1 text-[var(--text-secondary)]">
                 {datesMissing.length && datesRead.length
-                  ? `We could not read a date from ${datesMissing.length} of these; the rest were read but not confirmed. Nothing is scheduled until the date is set.`
+                  ? t('documentCentreNeedDateMixedDetail', {
+                      count: datesMissing.length,
+                    })
                   : datesMissing.length
-                    ? 'We could not read a date from these. Add the date, or mark the document as never expiring — nothing is scheduled without one.'
-                    : 'We read the date off the photograph, but nothing is scheduled until you have confirmed it is right.'}
+                    ? t('documentCentreNeedDateAllMissingDetail')
+                    : t('documentCentreNeedDateAllReadDetail')}
               </p>
               <BannerDocLinks rows={needDate} onOpen={openFromBanner} />
             </>
@@ -760,8 +791,10 @@ function DocumentCentre() {
                     system filled in all of them." Everything is filed by us;
                     what sets these apart is that we were not sure of the type. */}
                 {needFiling.length === 1
-                  ? 'We were not sure what type one document is. Open it and check it is in the right box.'
-                  : `We were not sure what type ${needFiling.length} documents are. Open each and check it is in the right box.`}
+                  ? t('documentCentreNeedFilingOne')
+                  : t('documentCentreNeedFilingMany', {
+                      count: needFiling.length,
+                    })}
               </p>
               <BannerDocLinks rows={needFiling} onOpen={openFromBanner} />
             </>
@@ -795,14 +828,16 @@ function DocumentCentre() {
           {rows !== null && rows.length > 0 && (
             <div
               role="group"
-              aria-label="Filter documents"
+              aria-label={t('documentCentreFilterAria')}
               className="flex flex-wrap items-center gap-2"
             >
               <Chip
                 label={
                   counts.renewals === 1
-                    ? '1 renewal due'
-                    : counts.renewals + ' renewals due'
+                    ? t('documentCentreRenewalDueOne')
+                    : t('documentCentreRenewalsDueMany', {
+                        count: counts.renewals,
+                      })
                 }
                 on={chips.includes('renewals')}
                 /* ⚠️ AMBER ONLY ABOVE ZERO. A chip reading "0 renewals due"
@@ -814,14 +849,18 @@ function DocumentCentre() {
               <Chip
                 label={
                   counts.dates === 1
-                    ? '1 date to check'
-                    : counts.dates + ' dates to check'
+                    ? t('documentCentreDateToCheckOne')
+                    : t('documentCentreDatesToCheckMany', {
+                        count: counts.dates,
+                      })
                 }
                 on={chips.includes('dates')}
                 onToggle={() => toggleChip('dates')}
               />
               <Chip
-                label={'In a motivation · ' + counts.motivations}
+                label={t('documentCentreInMotivation', {
+                  count: counts.motivations,
+                })}
                 on={chips.includes('motivations')}
                 onToggle={() => toggleChip('motivations')}
               />
@@ -833,8 +872,10 @@ function DocumentCentre() {
                 <Chip
                   label={
                     counts.duplicates === 1
-                      ? '1 extra copy'
-                      : counts.duplicates + ' extra copies'
+                      ? t('documentCentreExtraCopyOne')
+                      : t('documentCentreExtraCopiesMany', {
+                          count: counts.duplicates,
+                        })
                   }
                   on={chips.includes('duplicates')}
                   warn
@@ -863,8 +904,8 @@ function DocumentCentre() {
                 data-field-flat
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by name, number or calibre"
-                aria-label="Search documents"
+                placeholder={t('documentCentreSearchPlaceholder')}
+                aria-label={t('documentCentreSearchAria')}
                 className="w-full bg-[var(--field-bg)] text-[13px] text-[var(--text-primary)] placeholder:text-[var(--field-placeholder)] focus:outline-none"
               />
             </label>
@@ -889,24 +930,24 @@ function DocumentCentre() {
 
           {loadFailed ? (
             <div className="armory-state armory-state--error mt-4 rounded-[8px] border border-[var(--border)] p-4 text-sm">
-              <p>We could not load your documents just now.</p>
+              <p>{t('documentCentreLoadFailed')}</p>
               <button
                 type="button"
                 className="mt-2 min-h-[44px] rounded-[6px] border border-[var(--border)] px-3 text-sm hover:bg-[var(--bg-card-hover)]"
                 onClick={() => void refresh()}
               >
-                Try again
+                {t('documentCentreTryAgain')}
               </button>
             </div>
           ) : rows === null ? (
             <p className="armory-state mt-4 text-sm text-[var(--text-tertiary-on-card)]">
-              Loading…
+              {t('documentCentreLoading')}
             </p>
           ) : (
             <div className="mt-4">
               {rows.length === 0 && (
                 <p className="armory-state armory-state--empty text-sm text-[var(--text-tertiary-on-card)]">
-                  Nothing here yet. Each section below says what belongs in it.
+                  {t('documentCentreEmpty')}
                 </p>
               )}
               {views.map((v) => (
@@ -934,7 +975,9 @@ function DocumentCentre() {
                             aria-current={
                               n.row.id === selectedId ? 'true' : undefined
                             }
-                            aria-label={n.row.title || 'Photograph of your safe'}
+                            aria-label={
+                              n.row.title || t('documentCentreSafePhotoAria')
+                            }
                             className="block w-full rounded-[4px] p-0.5"
                             style={{
                               border:
@@ -991,11 +1034,11 @@ function DocumentCentre() {
         {/* ── the selected document ───────────────────────────── */}
         <aside
           ref={detailRef}
-          aria-label="Document details"
+          aria-label={t('documentCentreDetailsAria')}
           className="mt-6 min-w-0 lg:mt-0 lg:sticky lg:top-4"
         >
           <h2 className="armory-kicker mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-            Details
+            {t('documentCentreDetailsHeading')}
           </h2>
           {batchOpen ? (
             /* ⚠️ THE COLUMN RESTS WHILE A BATCH IS BEING CHECKED. Operator,
@@ -1004,8 +1047,7 @@ function DocumentCentre() {
                The selected row is not what the member is looking at; the review
                of the new files is. Keeping it here reads as their details. */
             <p className="rounded-[10px] border border-[var(--border)] bg-[var(--bg-card)] p-4 text-sm text-[var(--text-tertiary-on-card)]">
-              Check the files above. Once they are filed, pick one to see its
-              dates.
+              {t('documentCentreCheckFiles')}
             </p>
           ) : loadFailed ? (
             /* ⚠️ NOT A STALE CARD. `refresh` sets loadFailed WITHOUT clearing
@@ -1015,8 +1057,7 @@ function DocumentCentre() {
                untrustworthy. The old grouped list could not do this: its
                loadFailed branch replaced every card. */
             <p className="rounded-[10px] border border-[var(--border)] bg-[var(--bg-card)] p-4 text-sm text-[var(--text-tertiary-on-card)]">
-              We could not re-read your documents just now, so this panel is
-              paused. Try again above.
+              {t('documentCentrePanelPaused')}
             </p>
           ) : selected ? (
             /* A <ul>, because CredentialCard is an <li> — it was written to sit
@@ -1033,7 +1074,7 @@ function DocumentCentre() {
               {partner && (
                 <div
                   role="tablist"
-                  aria-label="Pages of this proficiency"
+                  aria-label={t('documentCentrePagesAria')}
                   className="mb-2 grid grid-cols-2 gap-1 rounded-[10px] bg-[var(--bg-card)] p-1 text-[12.5px] font-medium"
                 >
                   {[selected, partner].map((r) => {
@@ -1052,7 +1093,7 @@ function DocumentCentre() {
                           border: `1px solid ${on ? 'var(--border)' : 'transparent'}`,
                         }}
                       >
-                        {pageLabel(r)}
+                        {pageLabel(r, tHelpers)}
                       </button>
                     );
                   })}
@@ -1084,8 +1125,8 @@ function DocumentCentre() {
           ) : (
             <p className="rounded-[10px] border border-[var(--border)] bg-[var(--bg-card)] p-4 text-sm text-[var(--text-tertiary-on-card)]">
               {visible.length > 0
-                ? 'Pick a document to see its dates, what else it counts as, and what you can do with it.'
-                : 'Nothing to show yet.'}
+                ? t('documentCentrePickDocument')
+                : t('documentCentreNothingToShow')}
             </p>
           )}
         </aside>
@@ -1115,16 +1156,14 @@ function DocumentCentre() {
         href="/licence-centre/applications"
         className="armory-link-card mt-8 flex min-h-[44px] items-center justify-between gap-3 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg-card)] px-4 py-3 text-[14px] font-medium text-[var(--text-primary)] no-underline"
       >
-        Your licence applications
+        {t('documentCentreApplicationsLink')}
         <span aria-hidden="true" className="text-[var(--red)]">
           &rarr;
         </span>
       </Link>
 
       <p className="mt-8 text-xs text-[var(--text-tertiary-on-card)]">
-        We send reminders as a courtesy. Renewing on time remains your
-        responsibility, and the document as printed always governs — if a date
-        here does not match your document, change it here.
+        {t('documentCentreReminderDisclaimer')}
       </p>
     </main>
   );
@@ -1155,6 +1194,8 @@ function AddPanel({
    */
   remaining: number | null;
 }) {
+  const t = useTranslations('LicenceMain');
+  const tHelpers = useTranslations('LcHelpers');
   /**
    * ⚠️ NOTHING IS DECLARED ANY MORE. The type menu that used to sit between
    * the two buttons and the picker is gone (operator, 2026-09-27), so every
@@ -1462,16 +1503,16 @@ function AddPanel({
           } else {
             patchCard(card.id, {
               state: 'failed',
-              err: r?.error ?? 'We could not file that one.',
+              err: r?.error ?? t('addPanelCouldNotFileOne'),
             });
           }
         } catch (err) {
           patchCard(card.id, {
             state: 'failed',
-            err:
-              err instanceof LicenceApiError
-                ? err.message
-                : 'We could not file that one.',
+              err:
+                err instanceof LicenceApiError
+                  ? licenceErrorMessage(err, tHelpers)
+                  : t('addPanelCouldNotFileOne'),
           });
         }
         setProgress({
@@ -1484,8 +1525,8 @@ function AddPanel({
     } catch (ex) {
       setErr(
         ex instanceof LicenceApiError
-          ? ex.message
-          : 'We could not file those just now.',
+          ? licenceErrorMessage(ex, tHelpers)
+          : t('addPanelCouldNotFileThose'),
       );
       // Back to a state the member can retry from, rather than a dead "…".
       for (const c of ready) patchCard(c.id, { state: 'ready' });
@@ -1513,8 +1554,10 @@ function AddPanel({
     const kind = (card.verdict.kind as CredentialKind) || '';
     await enhance([card.prepared ?? card.file], {
       title: kind
-        ? `Crop your ${(KIND_LABELS[kind] ?? kind).toLowerCase()}`
-        : 'Crop the document',
+        ? t('addPanelCropYourKind', {
+            kind: kindLabel(kind, tHelpers).toLowerCase(),
+          })
+        : t('addPanelCropTheDocument'),
       shape: kind ? shapeForKind(kind) : 'a4',
       onDone: (files) => {
         const file = files[0];
@@ -1575,8 +1618,8 @@ function AddPanel({
         state: 'waiting',
         err:
           ex instanceof LicenceApiError
-            ? ex.message
-            : 'We could not sort that one just now.',
+            ? licenceErrorMessage(ex, tHelpers)
+            : t('addPanelCouldNotSortOne'),
       });
     }
   }
@@ -1614,7 +1657,9 @@ function AddPanel({
         failed.push({
           key: nextRejectKey(),
           name: f.name,
-          reason: `We cannot read ${f.type || 'that file type'}. Use a JPG, PNG, WebP or PDF — on an iPhone, pick it from your photo library rather than from Files.`,
+          reason: t('addPanelUnreadableType', {
+            type: f.type || t('addPanelThatFileType'),
+          }),
         });
         return false;
       }
@@ -1622,7 +1667,9 @@ function AddPanel({
         failed.push({
           key: nextRejectKey(),
           name: f.name,
-          reason: `${(f.size / 1024 / 1024).toFixed(1)} MB — over the 10 MB limit. Take it again a little further back.`,
+          reason: t('addPanelFileTooLarge', {
+            megabytes: (f.size / 1024 / 1024).toFixed(1),
+          }),
         });
         return false;
       }
@@ -1661,8 +1708,8 @@ function AddPanel({
       setProgress(null);
       setErr(
         ex instanceof LicenceApiError
-          ? ex.message
-          : 'We could not look at those files just now. Please try again.',
+          ? licenceErrorMessage(ex, tHelpers)
+          : t('addPanelCouldNotLook'),
       );
       return;
     }
@@ -1679,7 +1726,7 @@ function AddPanel({
         unread.push({
           key: nextRejectKey(),
           name: file.name,
-          reason: 'We did not get a reading back for this one.',
+          reason: t('addPanelNoReading'),
           file,
         });
         return;
@@ -1768,6 +1815,12 @@ function AddPanel({
   // phone. On the desktop this page is mostly used from, "scan" means a QR
   // hand-off to a phone — a genuinely longer road — and the file already on
   // the machine is the shorter one. Both are one tap either way.
+  const phaseLabel =
+    progress?.phase === 'filing'
+      ? t('addPanelPhaseFiling')
+      : progress?.phase === 'preparing'
+        ? t('addPanelPhasePreparing')
+        : t('addPanelPhaseReading');
   return (
     <>
       {(queue.length > 0 || rejected.length > 0) && (
@@ -1817,10 +1870,10 @@ function AddPanel({
       {nearCap && (
         <span className="text-xs text-[var(--text-secondary)]">
           {full
-            ? 'Your vault is full. Delete a document to add another.'
+            ? t('addPanelVaultFull')
             : remaining === 1
-              ? 'Room for one more document.'
-              : `Room for ${remaining} more documents.`}
+              ? t('addPanelRoomOne')
+              : t('addPanelRoomMany', { count: remaining ?? 0 })}
         </span>
       )}
       {err && <span className="text-xs text-[var(--red)]">{err}</span>}
@@ -1895,24 +1948,21 @@ function AddPanel({
             <span className="text-[13px] text-[var(--text-primary)]">
               {progress
                 ? progress.total > 1
-                  ? `${
-                      progress.phase === 'filing'
-                        ? 'Filing'
-                        : progress.phase === 'preparing'
-                          ? 'Preparing'
-                          : 'Reading'
-                    } document ${Math.min(progress.done + 1, progress.total)} of ${progress.total}`
-                  : `${
-                      progress.phase === 'filing'
-                        ? 'Filing'
-                        : progress.phase === 'preparing'
-                          ? 'Preparing'
-                          : 'Reading'
-                    } your document`
-                : 'Reading your document'}
+                  ? t('addPanelProgressDocument', {
+                      phase: phaseLabel,
+                      done: Math.min(progress.done + 1, progress.total),
+                      total: progress.total,
+                    })
+                  : t('addPanelProgressYourDocument', { phase: phaseLabel })
+                : t('addPanelReadingYourDocument')}
             </span>
             <span className="gg-nums text-[11.5px] text-[var(--text-tertiary-on-card)]">
-              {progress ? `${progress.done} of ${progress.total} done` : ''}
+              {progress
+                ? t('addPanelProgressDone', {
+                    done: progress.done,
+                    total: progress.total,
+                  })
+                : ''}
             </span>
           </div>
 
@@ -1922,7 +1972,7 @@ function AddPanel({
             aria-valuemin={0}
             aria-valuemax={progress?.total ?? 1}
             aria-valuenow={progress?.done ?? 0}
-            aria-label="Documents read"
+            aria-label={t('addPanelDocumentsReadAria')}
           >
             <div
               className="h-full rounded-[99px] bg-[var(--action-primary-bg)]"
@@ -1936,8 +1986,7 @@ function AddPanel({
           </div>
 
           <p className="mt-2 text-[11.5px] leading-relaxed text-[var(--text-tertiary-on-card)]">
-            Each one is read as it arrives, so this takes a moment. You can
-            leave this page open &mdash; nothing is lost if you wait.
+            {t('addPanelReadingNote')}
           </p>
         </div>
       )}

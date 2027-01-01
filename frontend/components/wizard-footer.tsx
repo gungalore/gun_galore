@@ -15,6 +15,8 @@
 // Two independent functions would drift, and the failure mode is the worst
 // one available — a grey button and an empty "nothing missing" list.
 
+import { useTranslations } from 'next-intl';
+
 interface Props {
   /** Human labels for everything still outstanding in THIS step. */
   missing: string[];
@@ -32,6 +34,7 @@ export function WizardFooter({
   onBack,
   onContinue,
 }: Props) {
+  const t = useTranslations('SellListing');
   const complete = missing.length === 0;
   const isLast = stepNumber >= totalSteps;
 
@@ -46,7 +49,9 @@ export function WizardFooter({
           <p
             className="sell-wizard-missing-title"
           >
-            {isLast ? 'Still needed before you can publish' : 'Still needed to continue'}
+            {isLast
+              ? t('footer.needBeforePublish')
+              : t('footer.needToContinue')}
           </p>
           <ul
             className="sell-wizard-missing-list"
@@ -67,7 +72,7 @@ export function WizardFooter({
             onClick={onBack}
             className="sell-btn sell-btn-quiet gg-press"
           >
-            ← Back
+            {t('footer.back')}
           </button>
         )}
         {onContinue && !isLast && (
@@ -77,7 +82,7 @@ export function WizardFooter({
             disabled={!complete}
             className="sell-btn sell-btn-primary gg-press"
           >
-            Continue →
+            {t('footer.continue')}
           </button>
         )}
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../lib/auth';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 import {
@@ -104,6 +105,7 @@ export function ProfileCompletionModal({
    * parent can close the modal + continue whatever flow led here. */
   onFinishLater?: () => void;
 }) {
+  const t = useTranslations('ProfileCompletionModal');
   const { getToken } = useAuth();
 
   // localStorage draft key — same modal across browser sessions for
@@ -293,7 +295,7 @@ export function ProfileCompletionModal({
         const errBody = (await res.json().catch(() => ({}))) as {
           message?: string;
         };
-        setError(errBody.message ?? `Save failed (${res.status})`);
+        setError(errBody.message ?? t('saveFailed', { status: res.status }));
         return;
       }
       clearDraft(draftKey);
@@ -312,8 +314,8 @@ export function ProfileCompletionModal({
       }
       setError(
         err instanceof Error
-          ? `${err.message} — please try again`
-          : 'Network error — please try again',
+          ? t('errorWithMessage', { message: err.message })
+          : t('networkError'),
       );
     } finally {
       setSubmitting(false);
@@ -327,33 +329,33 @@ export function ProfileCompletionModal({
   // hit on 2026-05-20 — they filled everything and couldn't tell
   // what was wrong).
   const checks: { ok: boolean; label: string }[] = [
-    { ok: firstName.trim().length > 1, label: 'First name (2+ characters)' },
-    { ok: lastName.trim().length > 1, label: 'Surname (2+ characters)' },
+    { ok: firstName.trim().length > 1, label: t('checkFirstName') },
+    { ok: lastName.trim().length > 1, label: t('checkSurname') },
     {
       ok: /^[a-z0-9_]{3,30}$/.test(username.trim().toLowerCase()),
-      label: 'Username (3–30 chars, lowercase letters, digits and underscores only)',
+      label: t('checkUsername'),
     },
     {
       ok: /^\+?\d{9,15}$/.test(phone.trim().replace(/\s/g, '')),
-      label: 'Phone number (9–15 digits, optional leading +, no spaces)',
+      label: t('checkPhone'),
     },
-    { ok: !!addr.street.trim(), label: 'Street address' },
-    { ok: !!addr.city.trim(), label: 'City' },
-    { ok: !!addr.postalCode.trim(), label: 'Postal code' },
-    { ok: !!addr.province, label: 'Province' },
+    { ok: !!addr.street.trim(), label: t('checkStreet') },
+    { ok: !!addr.city.trim(), label: t('checkCity') },
+    { ok: !!addr.postalCode.trim(), label: t('checkPostalCode') },
+    { ok: !!addr.province, label: t('checkProvince') },
     {
       ok: /^\d{13}$/.test(idNumber.replace(/\s/g, '')),
-      label: 'SA ID number (exactly 13 digits)',
+      label: t('checkIdNumber'),
     },
-    { ok: !!bankName.trim(), label: 'Bank' },
-    { ok: !!bankAccountHolder.trim(), label: 'Account holder name' },
+    { ok: !!bankName.trim(), label: t('checkBank') },
+    { ok: !!bankAccountHolder.trim(), label: t('checkAccountHolder') },
     {
       ok: /^\d{4,20}$/.test(bankAccountNumber.trim()),
-      label: 'Bank account number (4–20 digits, no spaces)',
+      label: t('checkAccountNumber'),
     },
     {
       ok: /^\d{4,8}$/.test(bankBranchCode.trim()),
-      label: 'Branch code (4–8 digits — auto-fills when you pick a bank)',
+      label: t('checkBranchCode'),
     },
   ];
   const ready = checks.every((c) => c.ok);
@@ -363,7 +365,7 @@ export function ProfileCompletionModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Complete your profile"
+      aria-label={t('ariaLabel')}
       // Hard wall — Esc/click-outside are NOT wired. The only exit
       // is a successful submit.
       style={{
@@ -397,7 +399,7 @@ export function ProfileCompletionModal({
             letterSpacing: '-0.01em',
           }}
         >
-          Finish setting up your seller profile
+          {t('title')}
         </h1>
         <p
           style={{
@@ -407,10 +409,7 @@ export function ProfileCompletionModal({
             color: 'var(--text-secondary)',
           }}
         >
-          We need these once. They power your payouts when a buyer purchases
-          your listing. Your SA ID is stored encrypted and used only for the
-          Home Affairs identity check and any firearm-transfer paperwork the
-          law requires — kept securely under our Privacy Policy.
+          {t('intro')}
         </p>
 
         {/* Live-identity heads-up. The SA ID + selfie face-match (VerifyNow vs
@@ -453,45 +452,42 @@ export function ProfileCompletionModal({
             }}
           >
             <strong style={{ color: 'var(--text-primary)' }}>
-              Heads up — a live identity check is required to sell.
+              {t('liveCheckStrong')}
             </strong>{' '}
-            When your first sale lands you’ll verify your SA ID against Home
-            Affairs and take a quick selfie. It’s mandatory to receive payment
-            (and for any firearm transfer). Fill these details in now — the live
-            check runs at your first sale.
+            {t('liveCheckBody')}
           </p>
         </div>
 
         {/* Identity */}
-        <Section title="Identity">
+        <Section title={t('sectionIdentity')}>
           <Row>
-            <Field label="First name *">
+            <Field label={t('firstNameRequired')}>
               <Input value={firstName} onChange={setFirstName} />
             </Field>
-            <Field label="Surname *">
+            <Field label={t('surnameRequired')}>
               <Input value={lastName} onChange={setLastName} />
             </Field>
           </Row>
           <Row>
-            <Field label="Email">
+            <Field label={t('email')}>
               <Input value={me.email} onChange={() => {}} disabled />
             </Field>
-            <Field label="Username *">
+            <Field label={t('usernameRequired')}>
               <Input
                 value={username}
                 onChange={(v) =>
                   setUsername(v.toLowerCase().replace(/[^a-z0-9_]/g, ''))
                 }
-                placeholder="lowercase letters / numbers / _"
+                placeholder={t('usernamePlaceholder')}
               />
             </Field>
           </Row>
           <Row>
-            <Field label="Phone *">
+            <Field label={t('phoneRequired')}>
               <Input
                 value={phone}
                 onChange={setPhone}
-                placeholder="0821234567 or +27821234567"
+                placeholder={t('phonePlaceholder')}
               />
               {/* Type-check note — this modal doesn't OTP the number
                   (that lives on /profile/edit). A typo means SMS
@@ -506,23 +502,23 @@ export function ProfileCompletionModal({
                   lineHeight: 1.45,
                 }}
               >
-                Double-check this — SMS dispatch updates and security
-                alerts go here. You can verify it with a one-time code
-                later from <em>Profile → Edit</em>.
+                {t.rich('phoneNote', {
+                  edit: (chunks) => <em>{chunks}</em>,
+                })}
               </p>
             </Field>
-            <Field label="SA ID number *">
+            <Field label={t('idNumberRequired')}>
               <Input
                 value={idNumber}
                 onChange={(v) => setIdNumber(v.replace(/[^\d]/g, '').slice(0, 13))}
-                placeholder="13 digits"
+                placeholder={t('idNumberPlaceholder')}
               />
             </Field>
           </Row>
         </Section>
 
         {/* Address */}
-        <Section title="Address">
+        <Section title={t('sectionAddress')}>
           <AddressAutocomplete
             value={autocompleteInitial}
             onChange={(v) => {
@@ -549,14 +545,13 @@ export function ProfileCompletionModal({
                 color: 'var(--text-tertiary)',
               }}
             >
-              Tip: pick your address from the autocomplete suggestions so we
-              capture coordinates. We need these for shipping quotes.
+              {t('addressTip')}
             </p>
           )}
         </Section>
 
         {/* Banking */}
-        <Section title="Banking">
+        <Section title={t('sectionBanking')}>
           <p
             style={{
               fontSize: 12,
@@ -564,18 +559,16 @@ export function ProfileCompletionModal({
               marginBottom: 12,
             }}
           >
-            Our team reviews your bank details against your verified
-            identity before your first payout — make sure the account
-            holder name matches your ID.
+            {t('bankingIntro')}
           </p>
           <Row>
-            <Field label="Bank *">
+            <Field label={t('bankRequired')}>
               <select
                 value={bankName}
                 onChange={(e) => onBankPick(e.target.value)}
                 style={selectStyle}
               >
-                <option value="">— pick a bank —</option>
+                <option value="">{t('pickBank')}</option>
                 {SA_BANKS.map((b) => (
                   <option key={b.name} value={b.name}>
                     {b.name}
@@ -583,7 +576,7 @@ export function ProfileCompletionModal({
                 ))}
               </select>
             </Field>
-            <Field label="Account type *">
+            <Field label={t('accountTypeRequired')}>
               <select
                 value={bankAccountType}
                 onChange={(e) =>
@@ -593,36 +586,36 @@ export function ProfileCompletionModal({
                 }
                 style={selectStyle}
               >
-                <option value="cheque">Cheque / Current</option>
-                <option value="savings">Savings</option>
-                <option value="transmission">Transmission</option>
+                <option value="cheque">{t('accountTypeCheque')}</option>
+                <option value="savings">{t('accountTypeSavings')}</option>
+                <option value="transmission">{t('accountTypeTransmission')}</option>
               </select>
             </Field>
           </Row>
           <Row>
-            <Field label="Account holder name *">
+            <Field label={t('accountHolderRequired')}>
               <Input
                 value={bankAccountHolder}
                 onChange={setBankAccountHolder}
-                placeholder="As shown on your bank statement"
+                placeholder={t('accountHolderPlaceholder')}
               />
             </Field>
-            <Field label="Branch code *">
+            <Field label={t('branchCodeRequired')}>
               <Input
                 value={bankBranchCode}
                 onChange={(v) => setBankBranchCode(v.replace(/[^\d]/g, ''))}
-                placeholder="Auto-filled when you pick a bank"
+                placeholder={t('branchCodePlaceholder')}
               />
             </Field>
           </Row>
           <Row>
-            <Field label="Account number *">
+            <Field label={t('accountNumberRequired')}>
               <Input
                 value={bankAccountNumber}
                 onChange={(v) =>
                   setBankAccountNumber(v.replace(/[^\d]/g, ''))
                 }
-                placeholder="Digits only"
+                placeholder={t('accountNumberPlaceholder')}
               />
             </Field>
             <div />
@@ -649,8 +642,11 @@ export function ProfileCompletionModal({
             }}
           >
             <span>
-              <strong style={{ color: '#2f9e6b' }}>Draft restored</strong> —
-              we kept your previously typed details for this session.
+              {t.rich('draftRestored', {
+                strong: (chunks) => (
+                  <strong style={{ color: '#2f9e6b' }}>{chunks}</strong>
+                ),
+              })}
             </span>
             <button
               type="button"
@@ -670,7 +666,7 @@ export function ProfileCompletionModal({
                 flexShrink: 0,
               }}
             >
-              Start over
+              {t('startOver')}
             </button>
           </div>
         )}
@@ -703,19 +699,16 @@ export function ProfileCompletionModal({
                 }}
               >
                 <li>
-                  Account holder name must match your bank statement
-                  exactly (initials, no nicknames).
+                  {t('avsTip1')}
                 </li>
                 <li>
-                  Branch code auto-fills when you pick the bank above —
-                  if you overrode it, switch back to the universal code.
+                  {t('avsTip2')}
                 </li>
                 <li>
-                  Account number has no spaces or dashes — digits only.
+                  {t('avsTip3')}
                 </li>
                 <li>
-                  Bank account must be in your own name, not a joint or
-                  business account.
+                  {t('avsTip4')}
                 </li>
               </ul>
             )}
@@ -726,15 +719,16 @@ export function ProfileCompletionModal({
                 color: 'rgba(255,255,255,0.7)',
               }}
             >
-              Still stuck?{' '}
-              <a
-                href={`mailto:${SUPPORT_EMAIL}?subject=Profile%20completion%20help`}
-                style={{ color: '#fff', textDecoration: 'underline' }}
-              >
-                Email support
-              </a>{' '}
-              — we'll set this up manually. Your draft is saved on this
-              device until you successfully submit.
+              {t.rich('stillStuck', {
+                link: (chunks) => (
+                  <a
+                    href={`mailto:${SUPPORT_EMAIL}?subject=Profile%20completion%20help`}
+                    style={{ color: '#fff', textDecoration: 'underline' }}
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
             </p>
           </div>
         )}
@@ -756,7 +750,7 @@ export function ProfileCompletionModal({
             cursor: ready && !submitting ? 'pointer' : 'not-allowed',
           }}
         >
-          {submitting ? 'Saving…' : 'Complete profile'}
+          {submitting ? t('saving') : t('completeProfile')}
         </button>
 
         {/* "Finish later" escape — only rendered when the parent
@@ -789,7 +783,7 @@ export function ProfileCompletionModal({
                 padding: '4px 0',
               }}
             >
-              Finish later — payouts blocked until done →
+              {t('finishLater')}
             </button>
           </div>
         )}
@@ -816,7 +810,7 @@ export function ProfileCompletionModal({
                 color: 'var(--text-primary)',
               }}
             >
-              Still needed before we can save:
+              {t('stillNeeded')}
             </p>
             <ul style={{ margin: 0, paddingLeft: 18 }}>
               {missing.map((m) => (

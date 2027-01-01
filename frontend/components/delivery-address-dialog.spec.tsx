@@ -14,6 +14,8 @@ import {
 import { type ManualAddressValue } from './manual-address-fields';
 import type { Address } from '@/lib/types';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // The delivery-address DRAWER (2026-11-26, Takealot-parity checkout).
 // Covered here: the saved list (even a single row), Continue applies + closes,
 // Add POST body, Edit PATCH, Delete with inline confirm, the profile row's

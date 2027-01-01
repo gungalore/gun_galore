@@ -4,6 +4,26 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import PlaceConfirm from './place-confirm';
 
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const translator = createTranslator({
+    locale: 'en',
+    namespace: 'MotivationUi',
+    messages: {
+      MotivationUi: {
+        placeConfirmHeading:
+          'One more thing before we add your safe photographs',
+        placeConfirmBody:
+          'Your Document Centre has photographs of a safe. We will only put them on this application if they are the safe at this address — if you have moved since, they show the wrong premises.',
+        placeConfirmBusy: 'Adding your safe photographs…',
+        placeConfirmLabel:
+          'These are the safe at the address on this application.',
+      },
+    },
+  });
+  return { useTranslations: () => translator };
+});
+
 // ────────────────────────────────────────────────────────────────────
 // THE ONE QUESTION ONLY THE MEMBER CAN ANSWER.
 //

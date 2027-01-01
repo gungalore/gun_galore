@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import type { CSSProperties } from 'react';
 
 /**
@@ -35,6 +36,7 @@ export default function GuestPrompt({
   compact?: boolean;
   style?: CSSProperties;
 }) {
+  const t = useTranslations('BenchCore');
   return (
     <span
       style={{
@@ -48,12 +50,12 @@ export default function GuestPrompt({
         ...style,
       }}
     >
-      {GUEST_PROMPT}.{' '}
+      {t('guestPrompt')}.{' '}
       <Link
         href={GUEST_SIGN_IN_HREF}
         style={{ color: 'var(--link)', fontWeight: 500, whiteSpace: 'nowrap' }}
       >
-        Sign in
+        {t('guestSignIn')}
       </Link>
     </span>
   );

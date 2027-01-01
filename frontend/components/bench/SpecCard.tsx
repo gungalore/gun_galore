@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * THE BENCH — the cartridge spec card.
@@ -21,6 +21,7 @@
 
 import dynamic from 'next/dynamic';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import {
   DIM_KEYS,
@@ -148,47 +149,10 @@ function probeWebgl(): boolean {
  * great deal more authoritative than a line drawing does. The caveat has to
  * follow the thing it is a caveat about.
  */
-const DRAW_NOTE =
-  'Drawn to scale. The bullet ogive is illustrative: only the bullet diameter G1 and the overall length L6 are fixed.';
-
 /**
- * The half section's extra caveat.
- *
- * The web, the primer pocket, the flash hole, the wall taper and the seating
- * depth are all drawn so the cut reads as a case rather than a tube. Not one of
- * them is a figure anybody published, and the section is the one view that
- * looks like it is telling you about the inside.
+ * The copy below is resolved through `useTranslations('BenchCore')` at render:
+ * draw note, interior note, belt note, lathe notes and shell-holder notes.
  */
-const INTERIOR_NOTE = 'The interior is illustrative.';
-
-/**
- * ⚠️ THE BELT IS NOT DRAWN, SO THE NOTE SAYS SO.
- *
- * A belted case's belt sits about 5 mm ahead of the head at the rim's own
- * diameter, and no letter in the thirteen locates it — neither its position
- * nor its length. Drawing it from the rim diameter alone would invent a
- * feature at the exact point of the case a reloader measures against a shell
- * holder, so the silhouette shows the head as it shows a rimless one and this
- * sentence is the honest difference.
- */
-const BELT_NOTE = 'The belt is not drawn: its position is not one of the figures shown.';
-
-const LATHE_NOTE_DESKTOP =
-  'Drag to spin, drag up or down to tilt. The ring snaps to each station and reads the diameter there; a snapped station lights up its row in the table. Half section shows the wall, the web and the seated bullet.';
-
-/**
- * ⚠️ NO "up or down to tilt" ON THE PHONE ANY MORE. The canvas is
- * `touch-action: pan-y` so a vertical drag scrolls the page — the alternative
- * was a half-screen canvas the page could not be scrolled past. An instruction
- * for a gesture the browser has taken is worse than no instruction.
- */
-const LATHE_NOTE_PHONE =
-  'Drag sideways to spin. Slide the calliper along the axis; it snaps to each station and reads the diameter there. Half section shows the wall, the web and the seated bullet.';
-
-const SHELL_NOTE_DESKTOP =
-  "Same shell holder as the cartridges above, grouped by rim R1, thickness R and groove E1. No manufacturer's number is claimed.";
-
-const SHELL_NOTE_PHONE = "Same shell holder as the cartridges above. No manufacturer's number is claimed.";
 
 /* ── Units ──────────────────────────────────────────────────────────── */
 
@@ -224,20 +188,20 @@ function twistText(mm: number, units: Units): string {
 /* ── The Dimensions table ───────────────────────────────────────────── */
 
 /** In the order the drawing reads them; α is appended separately below. */
-const DIM_ROWS: readonly { k: string; label: string }[] = [
-  { k: 'R1', label: 'Rim diameter' },
-  { k: 'R', label: 'Rim thickness' },
-  { k: 'E1', label: 'Extractor groove diameter' },
-  { k: 'E', label: 'Base to end of groove' },
-  { k: 'P1', label: 'Body diameter at base' },
-  { k: 'P2', label: 'Body diameter at shoulder' },
-  { k: 'L1', label: 'Base to shoulder' },
-  { k: 'L2', label: 'Base to neck' },
-  { k: 'L3', label: 'Case length' },
-  { k: 'H1', label: 'Neck diameter at shoulder' },
-  { k: 'H2', label: 'Neck diameter at mouth' },
-  { k: 'G1', label: 'Bullet diameter' },
-  { k: 'L6', label: 'Max cartridge length' },
+const DIM_ROWS: readonly { k: string; labelKey: string }[] = [
+  { k: 'R1', labelKey: 'specDimRimDiameter' },
+  { k: 'R', labelKey: 'specDimRimThickness' },
+  { k: 'E1', labelKey: 'specDimExtractorGrooveDiameter' },
+  { k: 'E', labelKey: 'specDimBaseToEndGroove' },
+  { k: 'P1', labelKey: 'specDimBodyDiameterBase' },
+  { k: 'P2', labelKey: 'specDimBodyDiameterShoulder' },
+  { k: 'L1', labelKey: 'specDimBaseToShoulder' },
+  { k: 'L2', labelKey: 'specDimBaseToNeck' },
+  { k: 'L3', labelKey: 'specDimCaseLength' },
+  { k: 'H1', labelKey: 'specDimNeckDiameterShoulder' },
+  { k: 'H2', labelKey: 'specDimNeckDiameterMouth' },
+  { k: 'G1', labelKey: 'specDimBulletDiameter' },
+  { k: 'L6', labelKey: 'specDimMaxCartridgeLength' },
 ];
 
 /* ── Small pieces ───────────────────────────────────────────────────── */
@@ -413,6 +377,8 @@ export function SpecCard({
 }: SpecCardProps) {
   const titleId = useId();
   const phone = usePhone();
+  const t = useTranslations('BenchCore');
+  const tail = useTranslations('BenchTail');
   const size: BenchSize = phone ? 'mobile' : 'desktop';
 
   const [view, setView] = useState<SpecView>('2d');
@@ -548,6 +514,7 @@ export function SpecCard({
   const name = cartridge?.name ?? nameHint ?? '';
   const meta = headerMeta(
     cartridge ?? { type: typeHint, origin: originHint, year: yearHint },
+    tail,
   );
   const belted = isBeltedType(cartridge?.type ?? typeHint);
 
@@ -567,7 +534,7 @@ export function SpecCard({
   );
 
   const tableRows = DIM_ROWS.map((r) => ({ ...r, v: num(r.k) })).filter(
-    (r): r is { k: string; label: string; v: number } => r.v !== null,
+    (r): r is { k: string; labelKey: string; v: number } => r.v !== null,
   );
 
   /* α arrives as printed text ("30", "30°"): it is an angle, so it neither
@@ -591,14 +558,14 @@ export function SpecCard({
     const [first, second] = units === 'imperial' ? [psi, bar] : [bar, psi];
     reloader.push({
       k: 'Pmax',
-      label: 'Maximum average pressure',
+      label: t('specPmaxLabel'),
       v: first && second ? `${first} (${second})` : (first ?? second ?? ''),
     });
   }
 
   const twist = num('bU');
   if (twist !== null) {
-    reloader.push({ k: 'u', label: 'Proof-barrel twist', v: twistText(twist, units) });
+    reloader.push({ k: 'u', label: t('specTwistLabel'), v: twistText(twist, units) });
   }
 
   /**
@@ -613,8 +580,8 @@ export function SpecCard({
     const chamber = num('cL2');
     reloader.push({
       k: 'L2',
-      label: 'Shoulder headspace band, chamber min over cartridge max',
-      v: `${chamber !== null ? both(chamber, units) : '[chamber L2]'} vs ${both(l2, units)}`,
+      label: t('specShoulderHeadspaceLabel'),
+      v: `${chamber !== null ? both(chamber, units) : t('specChamberL2')} vs ${both(l2, units)}`,
     });
   }
 
@@ -623,8 +590,8 @@ export function SpecCard({
     const chamber = num('cH1');
     reloader.push({
       k: 'H1',
-      label: 'Neck clearance, chamber against cartridge',
-      v: `${chamber !== null ? both(chamber, units) : '[chamber H1]'} vs ${both(h1, units)}`,
+      label: t('specNeckClearanceLabel'),
+      v: `${chamber !== null ? both(chamber, units) : t('specChamberH1')} vs ${both(h1, units)}`,
     });
   }
 
@@ -632,12 +599,12 @@ export function SpecCard({
 
   const unitSeg = (
     <Seg<Units>
-      label="Units"
+      label={t('specUnits')}
       size={size}
       value={units}
       options={[
         { id: 'metric', label: 'mm' },
-        { id: 'imperial', label: 'inch' },
+        { id: 'imperial', label: t('specInch') },
       ]}
       onChange={onUnitsChange}
     />
@@ -645,15 +612,15 @@ export function SpecCard({
 
   const viewSeg = (
     <Seg<SpecView>
-      label="Cartridge view"
+      label={t('specCartridgeView')}
       size={size}
       value={view}
       options={
         canLathe
           ? [
               { id: '2d', label: '2D' },
-              { id: 'lathe', label: '3D lathe' },
-              { id: 'half', label: 'Half section' },
+              { id: 'lathe', label: t('specViewLathe') },
+              { id: 'half', label: t('specViewHalf') },
             ]
           : [{ id: '2d', label: '2D' }]
       }
@@ -683,9 +650,9 @@ export function SpecCard({
           />
         </LatheBoundary>
         <div style={{ ...NOTE, fontSize: phone ? 11 : 11.5, padding: phone ? '8px 6px 0' : '8px 4px 0' }}>
-          {phone ? LATHE_NOTE_PHONE : LATHE_NOTE_DESKTOP} {DRAW_NOTE}
-          {view === 'half' ? ` ${INTERIOR_NOTE}` : null}
-          {belted ? ` ${BELT_NOTE}` : null}
+          {phone ? t('specLatheNotePhone') : t('specLatheNoteDesktop')} {t('specDrawNote')}
+          {view === 'half' ? ` ${t('specInteriorNote')}` : null}
+          {belted ? ` ${t('specBeltNote')}` : null}
         </div>
       </>
     );
@@ -700,9 +667,9 @@ export function SpecCard({
           animate={animate}
         />
         <div style={{ ...NOTE, fontSize: phone ? 11 : 11.5, padding: phone ? '4px 6px 0' : '0 4px' }}>
-          {DRAW_NOTE}
-          {belted ? ` ${BELT_NOTE}` : null}
-          {phone ? ' Tap a dimension or a row to link them.' : null}
+          {t('specDrawNote')}
+          {belted ? ` ${t('specBeltNote')}` : null}
+          {phone ? ` ${t('specLinkHint')}` : null}
         </div>
       </>
     );
@@ -713,14 +680,14 @@ export function SpecCard({
     viewBody = (
       <div style={{ padding: '6px 6px 2px' }}>
         <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-          This cartridge is not drawn: the full set of figures is not available.
+          {t('specNotDrawn')}
         </div>
         {cartridge?.caseLengthMm != null ? (
           <div className="kv kv-wrap" style={{ marginTop: 8, cursor: 'default' }}>
             <span className="mono k" style={keyCell(phone)}>
               L3
             </span>
-            <span style={{ flex: 1, minWidth: 0 }}>Case length</span>
+            <span style={{ flex: 1, minWidth: 0 }}>{t('specDimCaseLength')}</span>
             <span className="num kv-v" style={VALUE_CELL}>
               {both(cartridge.caseLengthMm, units)}
             </span>
@@ -731,7 +698,7 @@ export function SpecCard({
             <span className="mono k" style={keyCell(phone)}>
               L6
             </span>
-            <span style={{ flex: 1, minWidth: 0 }}>Max cartridge length</span>
+            <span style={{ flex: 1, minWidth: 0 }}>{t('specDimMaxCartridgeLength')}</span>
             <span className="num kv-v" style={VALUE_CELL}>
               {both(cartridge.maxLengthMm, units)}
             </span>
@@ -770,9 +737,9 @@ export function SpecCard({
         }}
       >
         <div className="head" style={{ fontSize: 15 }}>
-          Dimensions
+          {t('specDimensions')}
         </div>
-        {!phone && <div style={NOTE}>hover a row to find it in the drawing</div>}
+        {!phone && <div style={NOTE}>{t('specDimensionsHint')}</div>}
       </div>
 
       {loading && !spec ? (
@@ -793,7 +760,7 @@ export function SpecCard({
             <DimRow
               key={r.k}
               k={r.k}
-              label={r.label}
+              label={t(r.labelKey)}
               /* The printed tolerance rides beside the figure, verbatim —
                  "37.84 mm (1.490″) −0.20". It is the difference between the
                  nominal and what a case may actually measure, so a reloader
@@ -812,7 +779,7 @@ export function SpecCard({
                There is no arc in the 3D views, so the link goes with them. */
             <DimRow
               k="α"
-              label="Shoulder angle"
+              label={t('specDimShoulderAngle')}
               value={withTolerance(alphaText, tolerances.alpha ?? tolerances['α'])}
               hot={hot === 'α' || hot === 'alpha'}
               onHot={setHotRow}
@@ -829,9 +796,9 @@ export function SpecCard({
     reloader.length > 0 ? (
       <div style={{ ...PANEL, padding: 14 }}>
         <div className="head" style={{ fontSize: 15, marginBottom: 2 }}>
-          For the reloader
+          {t('specForReloader')}
         </div>
-        <div style={{ ...NOTE, marginBottom: 6 }}>The cartridge standard, not your rifle.</div>
+        <div style={{ ...NOTE, marginBottom: 6 }}>{t('specStandardNote')}</div>
         {reloader.map((r) => (
           <div key={r.k} className="kv kv-wrap" style={{ cursor: 'default' }}>
             <span className="mono" style={keyCell(phone)}>
@@ -854,7 +821,7 @@ export function SpecCard({
           line, which left a bare "761" under the drawing note with nothing
           saying what had been counted. */}
       <div className="head" style={{ fontSize: 15, marginBottom: 8 }}>
-        Loads
+        {t('specLoads')}
       </div>
       {/**
        * ⚠️ THE CARTRIDGE'S OWN TOTAL IS THE HEADLINE, THE BENCH IS THE
@@ -869,14 +836,14 @@ export function SpecCard({
           {spec.loadCount}
         </span>
         <span style={{ fontSize: 12.5, color: 'var(--text-tertiary)' }}>
-          {spec.loadCount === 1 ? 'load' : 'loads'}
+          {t(spec.loadCount === 1 ? 'specLoadSingular' : 'specLoadPlural')}
         </span>
         <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', minWidth: 0 }}>
           {/* Zero is a state worth naming: "0 from your bench" reads like a
               failure, "none yet" reads like an invitation. */}
           {spec.loadsForBench > 0
-            ? `${spec.loadsForBench} from your bench`
-            : 'none from your bench yet'}
+            ? t('specLoadsFromBench', { count: spec.loadsForBench })
+            : t('specNoneFromBench')}
         </span>
       </div>
 
@@ -926,12 +893,12 @@ export function SpecCard({
                     : { cursor: 'default', color: 'var(--text-tertiary)' }
                 }
               >
-                +{shellMore} more
+                +{shellMore} {t('specMore')}
               </span>
             ) : null}
           </div>
           <div style={{ ...NOTE, marginBottom: 12 }}>
-            {phone ? SHELL_NOTE_PHONE : SHELL_NOTE_DESKTOP}
+            {phone ? t('specShellNotePhone') : t('specShellNoteDesktop')}
           </div>
         </>
       ) : (
@@ -944,7 +911,9 @@ export function SpecCard({
         style={phone ? { width: '100%' } : undefined}
         onClick={() => onShowOnly(spec.cartridge.key)}
       >
-        {phone ? `Show only ${name}` : `Show only ${name} in the finder`}
+        {phone
+          ? t('specShowOnly', { name })
+          : t('specShowOnlyFinder', { name })}
       </Btn>
     </div>
   ) : null;
@@ -952,7 +921,7 @@ export function SpecCard({
   const errorSection = (
     <div style={{ ...PANEL, padding: 16 }}>
       <div className="head" style={{ fontSize: 15, marginBottom: 4 }}>
-        This cartridge could not load
+        {t('specCouldNotLoad')}
       </div>
       <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{error}</div>
       {/* ⚠️ A RETRY, BECAUSE THE COMMON CAUSE IS A DROPPED REQUEST. The only
@@ -963,11 +932,11 @@ export function SpecCard({
       <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
         {onRetry ? (
           <Btn red size={size} onClick={onRetry}>
-            Try again
+            {t('specTryAgain')}
           </Btn>
         ) : null}
         <Btn size={size} onClick={onClose}>
-          Close
+          {t('specClose')}
         </Btn>
       </div>
     </div>
@@ -1001,7 +970,7 @@ export function SpecCard({
           >
             <IconX
               onClick={onClose}
-              label="Back"
+              label={t('specBack')}
               size="mobile"
               glyph={24}
               style={{ color: 'var(--text-primary)' }}
@@ -1020,7 +989,7 @@ export function SpecCard({
               }}
             >
               {/* Never empty: the dialog is labelled by this element. */}
-              {name || 'Cartridge'}
+              {name || t('specCartridge')}
             </span>
             <div style={{ marginRight: 4 }}>{unitSeg}</div>
           </div>
@@ -1051,7 +1020,9 @@ export function SpecCard({
       <OverlayShell variant="sheet" labelledBy={titleId} onClose={onClose}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '20px 24px 14px' }}>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Reloading · Cartridges</div>
+            <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
+              {t('specReloadingCartridges')}
+            </div>
             <div
               id={titleId}
               className="head"
@@ -1069,7 +1040,7 @@ export function SpecCard({
                       overlay opened announcing nothing at all — the header
                       hints normally fill the gap, this covers the card being
                       opened without one. */}
-                  <span className="sr-only">Cartridge</span>
+                  <span className="sr-only">{t('specCartridge')}</span>
                 </>
               )}
             </div>
@@ -1078,7 +1049,7 @@ export function SpecCard({
             ) : null}
           </div>
           {unitSeg}
-          <IconX onClick={onClose} label="Close" />
+          <IconX onClick={onClose} label={t('specClose')} />
         </div>
 
         <div style={{ padding: '0 24px' }}>{failed ? errorSection : drawingBox}</div>

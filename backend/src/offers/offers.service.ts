@@ -23,6 +23,10 @@ import { ActionTokensService } from '../actions/action-tokens.service';
 import { AuctionsService } from '../auctions/auctions.service';
 import { CreateOfferDto } from './dto/create-offer.dto';
 import { CounterOfferDto } from './dto/counter-offer.dto';
+import {
+  counterAskingPrice,
+  counterOfferError,
+} from './offer-counter-bounds';
 import { OfferStatus, Prisma } from '@prisma/client';
 import {
   OFFER_TTL_HOURS,
@@ -549,13 +553,17 @@ export class OffersService {
     if (offer.counterAmount !== null) {
       throw new BadRequestException('Seller can only counter once per offer');
     }
-    // Logical sanity: a counter below the buyer's own offer is a
-    // nonsense state, and a counter AT their offer is just an accept.
-    if (dto.counterAmount <= offer.offerAmount) {
-      throw new BadRequestException(
-        'A counter-offer must be higher than the buyer’s offer — if you’re happy with their price, use Accept.',
-      );
-    }
+    // A counter must sit above the buyer's offer and, on a fixed-price
+    // listing, no higher than the seller's asking price. The server owns this
+    // boundary because both the signed-in page and the SMS token page post
+    // amounts that can be edited outside the browser.
+    const askingPrice = counterAskingPrice(listing);
+    const counterError = counterOfferError(
+      dto.counterAmount,
+      offer.offerAmount,
+      askingPrice,
+    );
+    if (counterError) throw new BadRequestException(counterError);
 
     // Contact-detail filter on the seller's counter-note — buyer sees
     // this verbatim in their counter-offer notification, so it's the
@@ -771,7 +779,9 @@ export class OffersService {
     return this.prisma.offer.findMany({
       where: { listing: { sellerId: seller.id } },
       include: {
-        listing: { select: { id: true, title: true } },
+        listing: {
+          select: { id: true, title: true, price: true, listingType: true },
+        },
         // Seller side viewing the buyer who made an offer — username
         // only. Buyer identity stays private until checkout completes.
         buyer: { select: { username: true, id: true, totalSales: true } },

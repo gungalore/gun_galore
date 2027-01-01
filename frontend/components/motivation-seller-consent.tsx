@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../lib/auth';
 import { motivationsApi } from '@/lib/motivations-api';
 import { readFlag, writeFlag } from '@/lib/motivation-draft';
@@ -24,18 +25,18 @@ const ADOPTED_FLAG = 'sellerCardAdopted';
  * land has to be readable here, against the photograph of the card below it.
  * A field that adopts silently is a field nobody checked.
  */
-const ADOPT_LABELS: [string, string][] = [
-  ['firearm_make', 'Make'],
-  ['firearm_model', 'Model'],
-  ['firearm_type', 'Type'],
-  ['firearm_calibre', 'Calibre'],
-  ['firearm_serial', 'Serial number'],
-  ['barrel_serial', 'Barrel serial number'],
-  ['barrel_make', 'Barrel make'],
-  ['frame_serial', 'Frame serial number'],
-  ['frame_make', 'Frame make'],
-  ['receiver_serial', 'Receiver serial number'],
-  ['receiver_make', 'Receiver make'],
+const ADOPT_LABEL_KEYS: [string, string][] = [
+  ['firearm_make', 'consentMake'],
+  ['firearm_model', 'consentModel'],
+  ['firearm_type', 'consentType'],
+  ['firearm_calibre', 'consentCalibre'],
+  ['firearm_serial', 'consentSerialNumber'],
+  ['barrel_serial', 'consentBarrelSerialNumber'],
+  ['barrel_make', 'consentBarrelMake'],
+  ['frame_serial', 'consentFrameSerialNumber'],
+  ['frame_make', 'consentFrameMake'],
+  ['receiver_serial', 'consentReceiverSerialNumber'],
+  ['receiver_make', 'consentReceiverMake'],
 ];
 
 // ────────────────────────────────────────────────────────────────────
@@ -103,6 +104,7 @@ export default function MotivationSellerConsent({
   onAdopt,
   onArrived,
 }: SellerConsentProps) {
+  const t = useTranslations('LicencePack');
   const { getToken } = useAuth();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -351,7 +353,7 @@ export default function MotivationSellerConsent({
       setError(
         e instanceof Error && e.message
           ? e.message
-          : 'We could not send that. Check the number and try again.',
+          : t('consentSendFailed'),
       );
     } finally {
       setBusy(false);
@@ -390,10 +392,10 @@ export default function MotivationSellerConsent({
     return (
       <div className="rounded-[var(--r-md)] border border-[var(--border)] p-4">
         <p className="text-sm font-medium text-[var(--success)]">
-          The owner has signed
+          {t('consentOwnerSigned')}
         </p>
         <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          Their signed consent and a copy of their licence are in your pack.
+          {t('consentOwnerSignedBody')}
         </p>
 
         {/*
@@ -410,7 +412,7 @@ export default function MotivationSellerConsent({
               onClick={() => setShowStatement((v) => !v)}
               className="min-h-[36px] text-xs font-medium text-[var(--red)] underline"
             >
-              {showStatement ? 'Hide what they signed' : 'See what they signed'}
+              {showStatement ? t('consentHideSigned') : t('consentSeeSigned')}
             </button>
             {showStatement ? (
               <div className="mt-2 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg-inset)] p-3">
@@ -446,7 +448,7 @@ export default function MotivationSellerConsent({
           onClick={async () => {
             if (
               !window.confirm(
-                'Remove this consent? Their signed page and the photographs of their licence are deleted, and you would have to ask them again.',
+                t('consentRemoveConfirm'),
               )
             ) {
               return;
@@ -461,14 +463,14 @@ export default function MotivationSellerConsent({
               setFrontId(null);
               setSent(false);
             } catch {
-              if (alive.current) setError('We could not remove it just now.');
+              if (alive.current) setError(t('consentRemoveFailed'));
             } finally {
               if (alive.current) setRemoving(false);
             }
           }}
           className="mt-3 min-h-[36px] text-xs font-medium text-[var(--text-tertiary)] underline hover:text-[var(--red)]"
         >
-          {removing ? 'Removing…' : 'Remove this consent'}
+          {removing ? t('consentRemoving') : t('consentRemove')}
         </button>
 
         {/*
@@ -484,18 +486,18 @@ export default function MotivationSellerConsent({
           onClick={() => setConfirmReplace(true)}
           className="mt-3 min-h-[36px] text-xs font-medium text-[var(--red)] underline"
         >
-          Send a new one
+          {t('consentSendNewOne')}
         </button>
 
         {cardFirearm && onAdopt && (!adopted || stillMissing) && (
           <div className="mt-3 rounded-[var(--r-md)] border border-[var(--border)] p-3">
             <p className="text-xs font-medium">
-              Their licence card records this firearm as:
+              {t('consentCardRecords')}
             </p>
             <dl className="mt-2 text-sm">
-              {ADOPT_LABELS.filter(([k]) => cardFirearm[k]).map(([k, label]) => (
+              {ADOPT_LABEL_KEYS.filter(([k]) => cardFirearm[k]).map(([k, labelKey]) => (
                 <div key={k} className="flex justify-between gap-3 py-0.5">
-                  <dt className="text-[var(--text-secondary)]">{label}</dt>
+                  <dt className="text-[var(--text-secondary)]">{t(labelKey)}</dt>
                   <dd className="text-right font-medium">{cardFirearm[k]}</dd>
                 </div>
               ))}
@@ -507,18 +509,16 @@ export default function MotivationSellerConsent({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={frontUrl}
-                  alt="The front of the owner’s licence card, as they photographed it"
+                  alt={t('consentLicenceFrontAlt')}
                   className="w-full rounded-[var(--r-md)] border border-[var(--border)]"
                 />
                 <figcaption className="mt-1 text-xs text-[var(--text-tertiary)]">
-                  Their licence, as they photographed it. Check the details
-                  above against it before you use them.
+                  {t('consentLicenceFrontCaption')}
                 </figcaption>
               </figure>
             )}
             <p className="mt-2 text-xs text-[var(--text-tertiary)]">
-              This is the official SAPS record for the firearm. Using it makes
-              sure your application matches the card exactly.
+              {t('consentSapsRecord')}
             </p>
             <button
               type="button"
@@ -529,15 +529,14 @@ export default function MotivationSellerConsent({
               }}
               className="mt-3 w-full rounded-[var(--r-md)] bg-[var(--action-primary-bg)] px-4 py-2.5 text-sm font-medium text-white"
             >
-              Use these details in my application
+              {t('consentUseDetails')}
             </button>
           </div>
         )}
 
         {adopted && (
           <p className="mt-3 text-xs text-[var(--success)]">
-            Added to your application. Check the firearm section — you can still
-            edit anything there.
+            {t('consentAddedToApplication')}
           </p>
         )}
 
@@ -549,9 +548,10 @@ export default function MotivationSellerConsent({
         */}
         <ConfirmDialog
           open={confirmReplace}
-          title="Send a new consent?"
-          body="The consent the owner already signed will be replaced, and their licence photographs and signature go with it. You will need them to sign again. Do this only if something is wrong with the current one."
-          confirmLabel="Replace it"
+          title={t('consentSendNewConfirmTitle')}
+          body={t('consentSendNewConfirmBody')}
+          confirmLabel={t('consentReplaceIt')}
+          cancelLabel={t('consentReplaceCancel')}
           onConfirm={() => {
             setConfirmReplace(false);
             setReplacing(true);
@@ -565,10 +565,9 @@ export default function MotivationSellerConsent({
   if (status === 'DECLINED') {
     return (
       <div className="rounded-[var(--r-md)] border border-[var(--border)] p-4">
-        <p className="text-sm font-medium">The owner declined</p>
+        <p className="text-sm font-medium">{t('consentOwnerDeclined')}</p>
         <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          They did not agree to the transfer on the link. If that is a mistake,
-          speak to them and send it again.
+          {t('consentOwnerDeclinedBody')}
         </p>
         <button
           type="button"
@@ -578,7 +577,7 @@ export default function MotivationSellerConsent({
           }}
           className="mt-3 text-xs underline text-[var(--text-secondary)]"
         >
-          Send a new link
+          {t('consentSendNewLink')}
         </button>
       </div>
     );
@@ -587,12 +586,11 @@ export default function MotivationSellerConsent({
   if (sent || status === 'INVITED') {
     return (
       <div className="rounded-[var(--r-md)] border border-[var(--border)] p-4">
-        <p className="text-sm font-medium">Waiting on the owner</p>
+        <p className="text-sm font-medium">{t('consentWaitingTitle')}</p>
         <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          {(name || 'They').trim()} {name ? 'has' : 'have'} been sent a link to
-          give their consent and photograph their licence. It works for 48
-          hours. Their signed consent — and the firearm exactly as their card
-          records it — comes straight into your application once they finish.
+          {name.trim()
+            ? t('consentWaitingNamed', { name: name.trim() })
+            : t('consentWaitingUnnamed')}
         </p>
         <button
           type="button"
@@ -602,7 +600,7 @@ export default function MotivationSellerConsent({
           }}
           className="mt-3 text-xs underline text-[var(--text-secondary)]"
         >
-          Send it again, or to a different number
+          {t('consentSendAgain')}
         </button>
       </div>
     );
@@ -611,26 +609,20 @@ export default function MotivationSellerConsent({
   return (
     <div className="rounded-[var(--r-md)] border border-[var(--border)] p-4">
       <p className="text-sm font-medium">
-        Buying from a private owner?
+        {t('consentPrivateHeading')}
       </p>
       <p className="mt-1 text-xs text-[var(--text-secondary)]">
-        Then it is their letter you need here, and you do not have to chase a
-        signed page. Send them a link and they consent on their own phone —
-        about two minutes, including photographs of their licence. Their signed
-        consent comes straight into your pack. Buying from a dealer? Ignore
-        this and attach their invoice above.
+        {t('consentPrivateBody')}
       </p>
 
       {replacing ? (
         <p className="mt-2 rounded-[var(--r-sm)] border border-[var(--red-line)] bg-[var(--red-wash)] px-3 py-2 text-xs text-[var(--red)]">
-          Sending this will replace the consent the owner already signed, and
-          their signature and licence photographs go with it. They will have to
-          sign again.
+          {t('consentReplaceWarning')}
         </p>
       ) : null}
 
       <label className="mt-3 block text-xs text-[var(--text-secondary)]">
-        Their name
+        {t('consentTheirName')}
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -651,16 +643,16 @@ export default function MotivationSellerConsent({
         * The server validates per channel for the same reason. */}
       <fieldset className="mt-3 rounded-[var(--r-sm)] border border-[var(--border)] p-3">
         <legend className="px-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
-          How should we send it?
+          {t('consentHowSend')}
         </legend>
         {(
           [
-            ['sellerSms', 'SMS to them'],
-            ['sellerEmail', 'Email to them'],
-            ['meSms', 'SMS the link to me, I will pass it on'],
-            ['meEmail', 'Email the link to me, I will pass it on'],
+            ['sellerSms', 'consentChannelSellerSms'],
+            ['sellerEmail', 'consentChannelSellerEmail'],
+            ['meSms', 'consentChannelMeSms'],
+            ['meEmail', 'consentChannelMeEmail'],
           ] as [keyof typeof channels, string][]
-        ).map(([key, text]) => (
+        ).map(([key, textKey]) => (
           <label
             key={key}
             className="flex min-h-[36px] items-center gap-2 text-sm text-[var(--text-primary)]"
@@ -672,12 +664,12 @@ export default function MotivationSellerConsent({
                 setChannels((c) => ({ ...c, [key]: e.target.checked }))
               }
             />
-            {text}
+            {t(textKey)}
           </label>
         ))}
         {noChannel && (
           <p className="mt-1 text-xs text-[var(--red)]">
-            Pick at least one.
+            {t('consentPickAtLeastOne')}
           </p>
         )}
       </fieldset>
@@ -689,7 +681,7 @@ export default function MotivationSellerConsent({
         className="mt-2 block text-xs text-[var(--text-secondary)]"
         hidden={!channels.sellerSms}
       >
-        Their mobile number
+        {t('consentTheirMobile')}
         <input
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
@@ -719,7 +711,7 @@ export default function MotivationSellerConsent({
         className="mt-2 block text-xs text-[var(--text-secondary)]"
         hidden={!channels.sellerEmail}
       >
-        Their email address
+        {t('consentTheirEmail')}
         <input
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -730,8 +722,7 @@ export default function MotivationSellerConsent({
           className="mt-1 w-full rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--text-primary)]"
         />
         <span className="mt-1 block text-[var(--text-tertiary)]">
-          The link goes here as well as by SMS, so they can open it on a
-          computer and read it properly.
+          {t('consentEmailHelp')}
         </span>
       </label>
 
@@ -753,17 +744,15 @@ export default function MotivationSellerConsent({
         * declares. It is prefilled from the form when the firearm section is
         * already filled, so nobody describes the same firearm twice. */}
       <label className="mt-2 block text-xs text-[var(--text-secondary)]">
-        Which firearm is it?
+        {t('consentWhichFirearm')}
         <input
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder={knownLabel || 'e.g. the Howa 6.5'}
+          placeholder={knownLabel || t('consentFirearmPlaceholder')}
           className="mt-1 w-full rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--text-primary)]"
         />
         <span className="mt-1 block text-[var(--text-tertiary)]">
-          Just enough for them to know which one you mean. We read the make,
-          calibre and serial numbers off their licence card — you do not need
-          them here.
+          {t('consentFirearmHelp')}
         </span>
       </label>
 
@@ -771,7 +760,7 @@ export default function MotivationSellerConsent({
           unexplained SMS about a firearm licence is a stranger who ignores it,
           and the applicant then waits on a link that was never going to move. */}
       <p className="mt-2 text-xs text-[var(--text-tertiary)]">
-        Speak to them first so they know it is coming.
+        {t('consentSpeakFirst')}
       </p>
 
       {error && <p className="mt-2 text-xs text-[var(--red)]">{error}</p>}
@@ -804,10 +793,10 @@ export default function MotivationSellerConsent({
         className="mt-3 w-full rounded-[var(--r-md)] bg-[var(--action-primary-bg)] px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
       >
         {busy
-          ? 'Sending…'
+          ? t('consentSending')
           : replacing
-            ? 'Send the new link'
-            : 'Send them the link'}
+            ? t('consentSendNewLinkButton')
+            : t('consentSendLink')}
       </button>
 
       {replacing ? (
@@ -816,7 +805,7 @@ export default function MotivationSellerConsent({
           onClick={() => setReplacing(false)}
           className="mt-2 w-full text-xs text-[var(--text-tertiary)] underline"
         >
-          Keep the current consent
+          {t('consentKeepCurrent')}
         </button>
       ) : null}
     </div>

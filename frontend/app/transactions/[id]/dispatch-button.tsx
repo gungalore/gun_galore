@@ -1,7 +1,8 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 import { Transaction } from '@/lib/types';
 
@@ -60,6 +61,7 @@ interface ShipmentFailure {
 }
 
 export function DispatchButton({ tx }: { tx: Transaction }) {
+  const t = useTranslations('TxPanels');
   const router = useRouter();
   const { getToken } = useAuth();
   const [open, setOpen] = useState(false);
@@ -114,8 +116,7 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
 
   // What the seller actually has to do, worded the same way the booking
   // notification words it. Bob Go collects from the seller's address.
-  const handoverCopy =
-    'A courier collects the parcel from your address between 08:00 and 17:00 — have it packed and ready. You don’t drop it anywhere.';
+  const handoverCopy = t('dispatchHandoverCopy');
 
   // The failure record deliberately SURVIVES a re-book — it's the record of
   // what happened and why the payout is short — so "a failure exists" is not
@@ -135,7 +136,7 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
   const canSubmit = trackingOk && !loading;
   // The seller copies the number off their own booking, so the placeholder
   // stays generic.
-  const trackingPlaceholder = 'Waybill / tracking number';
+  const trackingPlaceholder = t('trackingPlaceholder');
 
   async function handleSubmit() {
     setLoading(true);
@@ -152,11 +153,11 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.message ?? `Error ${res.status}`);
+        throw new Error(err.message ?? t('errorHttp', { status: res.status }));
       }
       setDone(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(e instanceof Error ? e.message : t('somethingWentWrong'));
       setLoading(false);
       setConfirmOpen(false);
     }
@@ -183,14 +184,14 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
           return;
         }
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.message ?? `Error ${res.status}`);
+        throw new Error(err.message ?? t('errorHttp', { status: res.status }));
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       window.open(url, '_blank');
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (e) {
-      setPrintErr(e instanceof Error ? e.message : 'Could not load the waybill.');
+      setPrintErr(e instanceof Error ? e.message : t('waybillLoadError'));
     } finally {
       setPrinting(false);
     }
@@ -214,9 +215,13 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
         reason?: string;
         message?: string;
       };
-      if (!res.ok) throw new Error(data.message ?? `Error ${res.status}`);
+      if (!res.ok) {
+        throw new Error(
+          data.message ?? t('errorHttp', { status: res.status }),
+        );
+      }
       if (!data.rebooked) {
-        setRebookErr(data.reason ?? 'The courier could not be booked. Try again shortly.');
+        setRebookErr(data.reason ?? t('courierBookError'));
         return;
       }
       // The new waybill (and PIN, if there is one) live on the server. Whether
@@ -226,7 +231,7 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
       router.refresh();
     } catch (e) {
       setRebookErr(
-        e instanceof Error ? e.message : 'Could not book the courier again.',
+        e instanceof Error ? e.message : t('courierRebookError'),
       );
     } finally {
       setRebooking(false);
@@ -243,10 +248,10 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
       style={{ background: 'var(--red-wash)', border: '0.5px solid var(--red)' }}
     >
       <p className="text-sm mb-1" style={{ color: 'var(--red)', fontWeight: 600 }}>
-        This shipment failed
+        {t('shipmentFailedTitle')}
       </p>
       <p className="text-sm" style={{ color: 'var(--text-primary)', lineHeight: 1.55 }}>
-        {failure.label ?? 'The courier couldn’t complete this shipment.'}
+        {failure.label ?? t('shipmentFailedBody')}
       </p>
       {failure.note && (
         <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
@@ -255,15 +260,15 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
       )}
       {failure.chargedCents > 0 && (
         <p className="text-sm mt-2" style={{ color: 'var(--text-primary)', lineHeight: 1.55 }}>
-          <strong>{formatRand(failure.chargedCents)}</strong> — the courier
-          charge for the booking that carried nothing — will be deducted from
-          your payout on this sale.
+          {t.rich('failureCharge', {
+            amount: formatRand(failure.chargedCents),
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
         </p>
       )}
       {reBooked && (
         <p className="text-xs mt-2" style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-          You&apos;ve booked the courier again since — this is the record of the
-          attempt that failed.
+          {t('rebookedNote')}
         </p>
       )}
     </div>
@@ -281,15 +286,16 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
         className="rounded-[6px] px-4 py-3 text-sm"
         style={{ background: 'var(--bg-inset)', border: '0.5px solid var(--border)', color: 'var(--text-secondary)', lineHeight: 1.55 }}
       >
-        This item ships in one parcel with the rest of this order. Print the
-        waybill and mark it dispatched from the{' '}
-        <a
-          href={`/transactions/${tx.shipsWithId}`}
-          style={{ color: 'var(--red)', textDecoration: 'underline' }}
-        >
-          main item
-        </a>{' '}
-        — this line moves with it automatically.
+        {t.rich('siblingShips', {
+          link: (chunks) => (
+            <a
+              href={`/transactions/${tx.shipsWithId}`}
+              style={{ color: 'var(--red)', textDecoration: 'underline' }}
+            >
+              {chunks}
+            </a>
+          ),
+        })}
       </div>
     );
   }
@@ -300,9 +306,7 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
         className="rounded-[6px] px-4 py-3 text-sm"
         style={{ background: 'rgba(0,160,60,0.10)', color: 'var(--success)', border: '0.5px solid rgba(0,160,60,0.2)' }}
       >
-        {isDealerTransfer
-          ? 'Marked as transferred. The buyer has been notified — now upload the SAPS 534 + stock-in photos so we can verify the dealer stock-in and release your payout.'
-          : 'Marked as handed over. The buyer has been notified and tracking will update automatically.'}
+        {t(isDealerTransfer ? 'doneDealerTransfer' : 'doneHandedOver')}
       </div>
     );
   }
@@ -320,26 +324,24 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
           style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
         >
           <p className="text-sm mb-1" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-            Book the courier again
+            {t('bookCourierAgain')}
           </p>
           {failure?.mustRemeasure ? (
             <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-              Correct the parcel size and weight on the listing FIRST — the same
-              measurements will fail the same way, and the re-booking is refused
-              until they&apos;ve been updated.{' '}
-              <a
-                href={`/listings/${tx.listingId}/edit`}
-                style={{ color: 'var(--red)', textDecoration: 'underline' }}
-              >
-                Edit the listing
-              </a>
-              , then come back here.
+              {t.rich('remeasure', {
+                link: (chunks) => (
+                  <a
+                    href={`/listings/${tx.listingId}/edit`}
+                    style={{ color: 'var(--red)', textDecoration: 'underline' }}
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
             </p>
           ) : (
             <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-              The old waybill is dead. Booking again gets a fresh collection —
-              have the parcel packed and someone at the collection address
-              between 08:00 and 17:00.
+              {t('rebookWaybillDead')}
             </p>
           )}
 
@@ -355,7 +357,7 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
               fontWeight: 500,
             }}
           >
-            {rebooking ? 'Booking…' : 'Book the courier again'}
+            {rebooking ? t('booking') : t('bookCourierAgain')}
           </button>
           {rebookErr && (
             <p className="text-xs mt-2" style={{ color: 'var(--red)', lineHeight: 1.5 }}>
@@ -377,7 +379,7 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
           style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
         >
           <p className="text-sm mb-1" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-            Ready to ship
+            {t('readyToShip')}
           </p>
           <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
             {handoverCopy}
@@ -387,7 +389,7 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
             className="rounded-[6px] px-3 py-2 mb-2 flex items-center justify-between gap-3"
             style={{ background: 'var(--bg-inset)', border: '0.5px solid var(--border)' }}
           >
-            <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Waybill / tracking</span>
+            <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>{t('waybillTracking')}</span>
             <code className="text-sm" style={{ fontFamily: 'monospace', color: 'var(--text-primary)' }}>
               {tx.trackingReference}
             </code>
@@ -401,7 +403,7 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
               style={{ background: 'rgba(0,160,60,0.08)', border: '0.5px solid rgba(0,160,60,0.25)' }}
             >
               <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                Collection PIN
+                {t('collectionPin')}
               </span>
               <code className="text-base" style={{ fontFamily: 'monospace', color: 'var(--success)', fontWeight: 700, letterSpacing: '0.05em' }}>
                 {tx.carrierDropoffPin}
@@ -422,7 +424,7 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
                 fontWeight: 500,
               }}
             >
-              {printing ? 'Loading waybill…' : 'Print waybill'}
+              {printing ? t('loadingWaybill') : t('printWaybill')}
             </button>
           )}
           {printErr && (
@@ -434,11 +436,14 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
             style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)', lineHeight: 1.5 }}
           >
             <strong style={{ color: 'var(--text-primary)' }}>
-              {noWaybill ? 'No label to print' : 'Can’t print?'}
+              {noWaybill ? t('noLabelToPrint') : t('cantPrint')}
             </strong>{' '}
-            Write the waybill number{' '}
-            <code style={{ fontFamily: 'monospace' }}>{tx.trackingReference}</code>{' '}
-            clearly on the package so the courier can match it.
+            {t.rich('parcelWriteRef', {
+              reference: tx.trackingReference ?? '',
+              code: (chunks) => (
+                <code style={{ fontFamily: 'monospace' }}>{chunks}</code>
+              ),
+            })}
           </p>
         </div>
 
@@ -456,10 +461,10 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
           className="w-full py-2.5 rounded-[6px] text-sm gg-press"
           style={{ background: 'var(--bg-card-hover)', color: 'var(--text-primary)', border: '1.5px solid var(--border-visible)', cursor: 'pointer', fontWeight: 600 }}
         >
-          I’ve handed it to the courier
+          {t('handedToCourier')}
         </button>
         <p className="text-xs text-center" style={{ color: 'var(--text-tertiary)' }}>
-          Optional — tracking updates on its own once the courier scans it.
+          {t('optionalTracking')}
         </p>
 
         {confirmOpen && (
@@ -485,7 +490,9 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
           className="w-full py-2.5 rounded-[6px] text-sm"
           style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', cursor: 'pointer', fontWeight: 500 }}
         >
-          {isDealerTransfer ? 'Confirm transfer to dealer' : 'Confirm dispatch'}
+          {isDealerTransfer
+            ? t('confirmTransferDealer')
+            : t('confirmDispatch')}
         </button>
       </div>
     );
@@ -496,8 +503,8 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
       {failureNotice}
       <p className="text-xs" style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
         {isDealerTransfer
-          ? 'Confirm that you have physically transferred the firearm to the receiving dealer.'
-          : 'Automatic booking isn\u2019t available for this order \u2014 enter the tracking reference from your own courier booking below.'}
+          ? t('confirmTransferredFirearm')
+          : t('autoBookingUnavailable')}
       </p>
       {error && (
         <div
@@ -514,7 +521,11 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
       {!isDealerTransfer && (
         <div>
           <label className="block text-xs mb-1" style={{ color: 'var(--text-tertiary)' }}>
-            Tracking reference {requiresTracking ? '(required)' : '(optional)'}
+            {t('trackingReferenceLabel', {
+              requirement: requiresTracking
+                ? t('trackingRequired')
+                : t('trackingOptional'),
+            })}
           </label>
           <input
             type="text"
@@ -532,8 +543,7 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
           />
           {requiresTracking && (
             <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
-              The buyer uses this to track their parcel — required for courier
-              dispatch.
+              {t('trackingHelper')}
             </p>
           )}
         </div>
@@ -551,16 +561,18 @@ export function DispatchButton({ tx }: { tx: Transaction }) {
             cursor: canSubmit ? 'pointer' : 'not-allowed',
             fontWeight: 500,
           }}
-          title={!trackingOk ? 'Enter the tracking reference first' : undefined}
+          title={!trackingOk ? t('enterTrackingFirst') : undefined}
         >
-          {isDealerTransfer ? 'Confirm transfer to dealer' : 'Confirm dispatch'}
+          {isDealerTransfer
+            ? t('confirmTransferDealer')
+            : t('confirmDispatch')}
         </button>
         <button
           onClick={() => setOpen(false)}
           className="px-4 py-2.5 rounded-[6px] text-sm"
           style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)', border: '0.5px solid var(--border)', cursor: 'pointer' }}
         >
-          Cancel
+          {t('cancel')}
         </button>
       </div>
 
@@ -595,6 +607,7 @@ function ConfirmModal({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const t = useTranslations('TxPanels');
   return (
     <div
       onClick={() => !loading && onCancel()}
@@ -621,12 +634,12 @@ function ConfirmModal({
         }}
       >
         <p className="text-base mb-2" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-          Confirm hand-over — this can&apos;t be undone
+          {t('confirmHandoverTitle')}
         </p>
         <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>
           {isDealerTransfer
-            ? 'This tells the buyer the firearm has been transferred to the dealer. Only confirm once you have actually handed it to the SAPS-licensed dealer — you then upload the SAPS 534 + stock-in photos so we can verify the stock-in and release your payout.'
-            : "The buyer's 7-day delivery clock starts now and they'll be notified the parcel is on its way. Only confirm once you've actually handed it to the courier."}
+            ? t('confirmDealerBody')
+            : t('confirmCourierBody')}
         </p>
         {!isDealerTransfer && (
           <div
@@ -641,8 +654,17 @@ function ConfirmModal({
             }}
           >
             <p>
-              <strong style={{ color: 'var(--text-primary)' }}>Tracking ref:</strong>{' '}
-              <code style={{ fontFamily: 'monospace' }}>{trackingRef || '(none)'}</code>
+              {t.rich('trackingRefDisplay', {
+                reference: trackingRef || t('none'),
+                strong: (chunks) => (
+                  <strong style={{ color: 'var(--text-primary)' }}>
+                    {chunks}
+                  </strong>
+                ),
+                code: (chunks) => (
+                  <code style={{ fontFamily: 'monospace' }}>{chunks}</code>
+                ),
+              })}
             </p>
           </div>
         )}
@@ -660,7 +682,7 @@ function ConfirmModal({
               cursor: 'pointer',
             }}
           >
-            Cancel
+            {t('cancel')}
           </button>
           <button
             type="button"
@@ -675,10 +697,10 @@ function ConfirmModal({
             }}
           >
             {loading
-              ? 'Confirming…'
+              ? t('confirming')
               : isDealerTransfer
-                ? 'Yes, transferred'
-                : 'Yes, handed over'}
+                ? t('yesTransferred')
+                : t('yesHandedOver')}
           </button>
         </div>
       </div>

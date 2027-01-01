@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useTranslations } from 'next-intl';
 import { resizeImageData } from '@/lib/scan-upload/pipeline/decode';
 import { Icon } from './icons';
 
@@ -25,6 +26,7 @@ interface Pt {
  * zooms for anyone who would rather tap than pinch.
  */
 export function ZoomView({ image, maxEdge = 1400 }: { image: ImageData; maxEdge?: number }): ReactElement {
+  const t = useTranslations('ScanUi');
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const small = useMemo(() => resizeImageData(image, maxEdge), [image, maxEdge]);
@@ -199,7 +201,7 @@ export function ZoomView({ image, maxEdge = 1400 }: { image: ImageData; maxEdge?
           transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})`,
         }}
       />
-      <button type="button" className="aos-zoom-btn" onClick={toggle} aria-label={zoomed ? 'Fit the page' : 'Zoom in'}>
+      <button type="button" className="aos-zoom-btn" onClick={toggle} aria-label={zoomed ? t('uploadZoomFit') : t('uploadZoomIn')}>
         <Icon name={zoomed ? 'zoomOut' : 'zoomIn'} size={22} />
       </button>
     </div>

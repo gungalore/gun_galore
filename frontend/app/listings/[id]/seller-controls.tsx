@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../lib/auth';
+import { useTranslations } from 'next-intl';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -31,6 +32,7 @@ export default function SellerControls({
    */
   inline?: boolean;
 }) {
+  const t = useTranslations('ListingDetail');
   const { user, isLoaded } = useUser();
   const { getToken } = useAuth();
   const router = useRouter();
@@ -104,13 +106,14 @@ export default function SellerControls({
         };
         const message = Array.isArray(body.message)
           ? body.message.join(', ')
-          : (body.message ?? `Could not cancel (error ${res.status}).`);
+          : (body.message ??
+            t('seller.cancelErrorStatus', { status: res.status }));
         throw new Error(message);
       }
       router.push('/my/listings');
     } catch (err) {
       setCancelError(
-        err instanceof Error ? err.message : 'Could not cancel this listing.',
+        err instanceof Error ? err.message : t('seller.cancelFailed'),
       );
     } finally {
       setBusy(false);
@@ -135,11 +138,11 @@ export default function SellerControls({
             lineHeight: 1.4,
           }}
         >
-          🔒 Editing locked — {lock.reason}{' '}
+          {t('seller.editingLocked')} {lock.reason}{' '}
           {lock.code === 'listing-locked-by-bids'
-            ? 'Bids are locked in, and an auction cannot be cancelled once bids are placed — let it run, or contact support if something is wrong.'
+            ? t('seller.lockedByBids')
             : lock.code === 'listing-locked-by-offer'
-              ? 'Reject the active offer (or wait for it to expire), then edit.'
+              ? t('seller.lockedByOffer')
               : ''}
         </p>
       )}
@@ -179,7 +182,7 @@ export default function SellerControls({
                   }
             }
           >
-            Edit listing
+            {t('common.editListing')}
           </Link>
         )}
         {/* No cancel offered while the edit lock says bids exist — the server
@@ -193,14 +196,14 @@ export default function SellerControls({
                 className="px-3 py-2 rounded-[6px] text-sm font-medium"
                 style={{ background: 'var(--danger-fill)', color: 'var(--danger-ink)', opacity: busy ? 0.6 : 1 }}
               >
-                Confirm cancel
+                {t('seller.confirmCancel')}
               </button>
               <button
                 onClick={() => setConfirm(false)}
                 className="px-3 py-2 rounded-[6px] text-sm"
                 style={{ border: '0.5px solid var(--border)', color: 'var(--text-secondary)' }}
               >
-                No
+                {t('seller.no')}
               </button>
             </div>
           ) : (
@@ -213,7 +216,7 @@ export default function SellerControls({
               }
               style={{ color: 'var(--danger-edge)', border: '1.5px solid var(--danger-edge)' }}
             >
-              Cancel listing
+              {t('seller.cancelListing')}
             </button>
           ))}
       </div>

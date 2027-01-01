@@ -1,6 +1,7 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 // Buyer-side "Awaiting seller accept" chip, lifted out of the order page so
 // it can actually tick. It used to be computed once inside the Server
@@ -16,6 +17,7 @@ export default function AwaitingAcceptChip({
 }: {
   acceptDeadlineAt: string;
 }) {
+  const t = useTranslations('TxMain');
   const deadline = new Date(acceptDeadlineAt).getTime();
   const [now, setNow] = useState(() => Date.now());
 
@@ -35,7 +37,10 @@ export default function AwaitingAcceptChip({
   const minutesLeft = Math.max(1, Math.ceil(msLeft / 60_000));
   // Under an hour we count in minutes rather than flooring to "0h left",
   // which read as "your window is gone" on an order that was still live.
-  const remaining = hoursLeft >= 1 ? `${hoursLeft}h left` : `${minutesLeft}m left`;
+  const remaining =
+    hoursLeft >= 1
+      ? t('hoursLeft', { hours: hoursLeft })
+      : t('minutesLeft', { minutes: minutesLeft });
 
   return (
     <div
@@ -59,8 +64,8 @@ export default function AwaitingAcceptChip({
         suppressHydrationWarning
       >
         {expired
-          ? 'Seller missed accept window — admin reviewing'
-          : `Awaiting seller accept · ${remaining}`}
+          ? t('sellerMissedAcceptWindow')
+          : t('awaitingSellerAccept', { remaining })}
       </p>
       {/* Copy truthfulness: there is NO auto-refund on the accept timeout.
           escalateStaleAccepts flags the order for admin review and a human
@@ -69,21 +74,13 @@ export default function AwaitingAcceptChip({
           refund on a page showing the buyer's held money is exactly the
           kind of lie that becomes a complaint when it doesn't happen. */}
       <p className="text-xs" style={{ color: 'var(--text-secondary)' }} suppressHydrationWarning>
-        {expired ? (
-          <>
-            The seller didn&apos;t confirm in time. Our team has been alerted
-            and is following it up — you don&apos;t need to do anything. Your
-            payment is still held; if the seller can&apos;t fulfil, we refund
-            you in full.
-          </>
-        ) : (
-          <>
-            We&apos;ve received your payment and the funds are{' '}
-            <strong style={{ color: 'var(--text-primary)' }}>held safely</strong>{' '}
-            by ALL Outdoor. The seller has 48 hours to confirm they can fulfil.
-            If they don&apos;t, our team steps in and refunds you in full.
-          </>
-        )}
+        {expired
+          ? t('sellerMissedAcceptBody')
+          : t.rich('paymentHeldBody', {
+              strong: (chunks) => (
+                <strong style={{ color: 'var(--text-primary)' }}>{chunks}</strong>
+              ),
+            })}
       </p>
     </div>
   );

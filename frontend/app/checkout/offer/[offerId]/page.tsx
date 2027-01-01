@@ -1,6 +1,7 @@
 import { serverAuth as auth } from '../../../../lib/auth-server';
 import { redirect, notFound } from 'next/navigation';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { Offer, ListingType, OfferStatus, ShippingMethod } from '@/lib/types';
 import { formatPrice } from '@/lib/utils';
 import { apiFetch } from '@/lib/api';
@@ -62,6 +63,7 @@ export default async function OfferCheckoutPage({
 }) {
   const { offerId } = await params;
   const { t: actionToken } = await searchParams;
+  const t = await getTranslations('CheckoutFlow');
   const { userId, getToken } = await auth();
 
   // Which credential can read this offer. A signed-in member keeps the exact
@@ -88,7 +90,12 @@ export default async function OfferCheckoutPage({
   const offer: Offer = await res.json();
 
   if (offer.status !== 'ACCEPTED') {
-    return <OfferUnavailable backHref="/my/offers" backLabel="View my offers" />;
+    return (
+      <OfferUnavailable
+        backHref="/my/offers"
+        backLabel={t('offerPage.viewMyOffers')}
+      />
+    );
   }
 
   if (offer.transactionId) {
@@ -119,7 +126,7 @@ export default async function OfferCheckoutPage({
       dealerName={offer.listing.plannedDealerName}
       dealerLocation={offer.listing.plannedDealerLocation}
       backHref="/my/offers"
-      backLabel="Back to offers"
+      backLabel={t('offerPage.backToOffers')}
     />
   );
 }
@@ -137,6 +144,7 @@ async function TokenOfferCheckout({
   offerId: string;
   actionToken: string;
 }) {
+  const t = await getTranslations('CheckoutFlow');
   const payload = await apiFetch<TokenOfferPayload>(
     `/actions/${encodeURIComponent(actionToken)}/offer-checkout`,
     { cache: 'no-store' },
@@ -149,14 +157,13 @@ async function TokenOfferCheckout({
     return (
       <main className="gg-fg-offer max-w-[560px] mx-auto px-4 py-8">
         <p className="gg-fg-lead text-sm" style={{ color: 'var(--text-primary)' }}>
-          This payment link is no longer valid — it may have expired or
-          already been used.
+          {t('offerPage.invalidLink')}
         </p>
         <p className="text-sm mt-2" style={{ color: 'var(--text-tertiary)' }}>
           <Link href="/my/offers" style={{ color: 'var(--red)' }}>
-            Sign in to view your offers
+            {t('offerPage.signInToViewOffers')}
           </Link>{' '}
-          to pick this up again.
+          {t('offerPage.pickUpAgain')}
         </p>
       </main>
     );
@@ -172,7 +179,7 @@ async function TokenOfferCheckout({
     return (
       <OfferUnavailable
         backHref="/sign-in?redirect_url=%2Fmy%2Foffers"
-        backLabel="Sign in to view your offers"
+        backLabel={t('offerPage.signInToViewOffers')}
       />
     );
   }
@@ -197,7 +204,7 @@ async function TokenOfferCheckout({
       dealerLocation={listing.plannedDealerLocation}
       actionToken={actionToken}
       backHref={`/listings/${listing.id}`}
-      backLabel="Back to listing"
+      backLabel={t('common.backToListing')}
     />
   );
 }
@@ -207,7 +214,7 @@ async function TokenOfferCheckout({
  * drift from the token page. The form carries the credential: `actionToken`
  * makes every API call append `?t=` instead of a Bearer header.
  */
-function OfferCheckoutView({
+async function OfferCheckoutView({
   offerId,
   listingId,
   offerAmount,
@@ -240,6 +247,7 @@ function OfferCheckoutView({
   backHref: string;
   backLabel: string;
 }) {
+  const t = await getTranslations('CheckoutFlow');
   const settledAmount = settledOfferAmount({ offerAmount, counterAmount });
   // Pre-quantity payloads must still checkout as one item, never NaN.
   const safeQuantity = quantity >= 1 ? Math.floor(quantity) : 1;
@@ -262,7 +270,7 @@ function OfferCheckoutView({
         {/* Left: checkout form */}
         <div>
           <h1 className="fg-page-title fg-page-title--compact mb-5" style={{ color: 'var(--text-primary)' }}>
-            Complete your purchase
+            {t('offerPage.completePurchase')}
           </h1>
           <OfferCheckoutForm
             offerId={offerId}
@@ -282,7 +290,7 @@ function OfferCheckoutView({
         {/* Right: summary */}
         <div className="fg-card fg-card--compact gg-fg-offer-summary p-5 self-start">
           <h2 className="fg-section-title text-base mb-3" style={{ color: 'var(--text-primary)' }}>
-            Order summary
+            {t('offerPage.orderSummary')}
           </h2>
           <Link
             href={`/listings/${listingId}`}
@@ -293,21 +301,27 @@ function OfferCheckoutView({
           </Link>
           <div className="space-y-1 text-sm">
             <div className="flex justify-between">
-              <span style={{ color: 'var(--text-tertiary)' }}>Your offer</span>
+              <span style={{ color: 'var(--text-tertiary)' }}>
+                {t('offerPage.yourOffer')}
+              </span>
               <span style={{ color: 'var(--text-secondary)' }}>
                 <OfferPriceLine unitAmount={offerAmount} quantity={safeQuantity} />
               </span>
             </div>
             {counterAmount && (
               <div className="flex justify-between">
-                <span style={{ color: 'var(--text-tertiary)' }}>Seller counter</span>
+                <span style={{ color: 'var(--text-tertiary)' }}>
+                  {t('offerPage.sellerCounter')}
+                </span>
                 <span style={{ color: 'var(--info)' }}>
                   <OfferPriceLine unitAmount={counterAmount} quantity={safeQuantity} />
                 </span>
               </div>
             )}
             <div className="flex justify-between pt-2" style={{ borderTop: '0.5px solid var(--border)' }}>
-              <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Agreed price</span>
+              <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                {t('common.agreedPrice')}
+              </span>
               <span style={{ color: 'var(--red)', fontWeight: 500 }}>{formatPrice(settledTotal)}</span>
             </div>
           </div>
@@ -317,17 +331,18 @@ function OfferCheckoutView({
   );
 }
 
-function OfferUnavailable({
+async function OfferUnavailable({
   backHref,
   backLabel,
 }: {
   backHref: string;
   backLabel: string;
 }) {
+  const t = await getTranslations('CheckoutFlow');
   return (
     <main className="gg-fg-offer max-w-[560px] mx-auto px-4 py-8">
       <p className="gg-fg-lead text-sm" style={{ color: 'var(--text-tertiary)' }}>
-        This offer is no longer available for checkout.{' '}
+        {t('offerPage.offerUnavailable')}{' '}
         <Link href={backHref} style={{ color: 'var(--red)' }}>
           {backLabel}
         </Link>
@@ -336,24 +351,23 @@ function OfferUnavailable({
   );
 }
 
-function OfferExpired({ listingId }: { listingId: string }) {
+async function OfferExpired({ listingId }: { listingId: string }) {
+  const t = await getTranslations('CheckoutFlow');
   return (
     <main className="gg-fg-offer max-w-[560px] mx-auto px-4 py-8">
       <div className="gg-fg-banner gg-fg-banner--danger px-4 py-4 text-sm">
         <p style={{ color: 'var(--red)', fontWeight: 600, marginBottom: 4 }}>
-          Offer expired
+          {t('offerPage.offerExpired')}
         </p>
         <p style={{ color: 'var(--text-secondary)' }}>
-          The 24-hour payment window on this accepted offer has
-          elapsed. The listing has gone back on sale — you can make
-          a fresh offer if it&apos;s still available.
+          {t('offerPage.offerExpiredBody')}
         </p>
         <Link
           href={`/listings/${listingId}`}
           className="inline-block mt-3 text-xs"
           style={{ color: 'var(--red)', textDecoration: 'underline' }}
         >
-          View listing →
+          {t('offerPage.viewListing')}
         </Link>
       </div>
     </main>

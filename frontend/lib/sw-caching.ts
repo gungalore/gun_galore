@@ -59,6 +59,11 @@ export interface RequestShape {
  *     member-only; they are named here because this list is read WITHOUT a
  *     session, and an over-broad exemption shipped accidentally would be a
  *     silent leak rather than a visible bounce.
+ *   • `/cart` — PUBLIC since the first-visit/cart-flow change (a signed-out
+ *     visitor may review the cart in localStorage) and therefore no longer
+ *     caught by route-access. The page is still order state on a shared
+ *     device: never cache it or its RSC payload. Documents are always
+ *     network-only anyway; this keeps the non-document sub-requests honest.
  *   • token-bearing pages — `/a`, `/v`, `/witness`, `/consent`,
  *     `/dealer-portal`, `/licence-centre/print/book`, `/scan`. The token in the
  *     URL IS the credential; a cached response can be handed to a second
@@ -74,6 +79,7 @@ const PRIVATE_PATH_PREFIXES = [
   '/gate',
   '/kyc',
   '/checkout',
+  '/cart',
   '/sign-in',
   '/sign-up',
   '/verify-email',

@@ -13,11 +13,24 @@
 // single-item checkout opens on it; the cart keeps its own per-group routing.
 
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { methodsForItem } from '@/lib/delivery-methods';
 import {
   getSavedDeliveryChoice,
   saveDeliveryChoice,
 } from '@/lib/delivery-choice';
+
+const DELIVERY_LABEL_KEYS = {
+  Courier: 'delivery.labelCourier',
+  Private: 'delivery.labelPrivate',
+  'Dealer Stock': 'delivery.labelDealerStock',
+} as const;
+
+const DELIVERY_DESCRIPTION_KEYS = {
+  Courier: 'delivery.descCourier',
+  Private: 'delivery.descPrivate',
+  'Dealer Stock': 'delivery.descDealerStock',
+} as const;
 
 export interface ListingDeliverySummaryProps {
   listingId: string;
@@ -33,6 +46,7 @@ export function ListingDeliverySummary({
   isFirearm,
   collectionOnly,
 }: ListingDeliverySummaryProps) {
+  const t = useTranslations('ListingDetail');
   const options = useMemo(
     () => methodsForItem({ isFirearm, shippingMethods, collectionOnly }),
     // Keying on the joined array keeps the memo stable across renders.
@@ -59,21 +73,21 @@ export function ListingDeliverySummary({
 
   return (
     <section
-      aria-label="Delivery and handover"
+      aria-label={t('delivery.regionAria')}
       className="ld-card ld-delivery mb-4"
     >
       <div className="ld-delivery-head">
-        <p className="ld-title">Delivery</p>
+        <p className="ld-title">{t('delivery.heading')}</p>
         {isFirearm && (
           <a href="/members/regulated-items" className="ld-inline-link">
-            How it works
+            {t('delivery.howItWorks')}
           </a>
         )}
       </div>
 
       <div
         role="radiogroup"
-        aria-label="Delivery method"
+        aria-label={t('delivery.methodAria')}
         className="ld-choice-grid"
       >
         {options.map((option) => {
@@ -85,10 +99,12 @@ export function ListingDeliverySummary({
               role="radio"
               aria-checked={active}
               onClick={() => choose(option.method)}
-              title={option.description}
+              title={t(DELIVERY_DESCRIPTION_KEYS[option.label])}
               className="ld-choice gg-press"
             >
-              <span className="ld-choice-label">{option.label}</span>
+              <span className="ld-choice-label">
+                {t(DELIVERY_LABEL_KEYS[option.label])}
+              </span>
               <span aria-hidden className="ld-choice-check">
                 ✓
               </span>
@@ -97,7 +113,7 @@ export function ListingDeliverySummary({
         })}
       </div>
 
-      <p className="ld-delivery-note">We&apos;ll use this at checkout.</p>
+      <p className="ld-delivery-note">{t('delivery.useAtCheckoutNote')}</p>
     </section>
   );
 }

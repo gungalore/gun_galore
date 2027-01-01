@@ -12,23 +12,24 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { storeCampaignAttrib } from '@/lib/campaign-attrib';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
-const DEFAULT_HEADLINE = 'Buying gear just stopped being a gamble.';
-
-const POINTS: { text: React.ReactNode }[] = [
-  { text: <>The seller only gets paid once your delivery is confirmed. <em>Not a cent sooner.</em></> },
-  { text: <>Every seller is vetted before a single item goes up.</> },
-  { text: <>Couriered &amp; tracked to your door. <em>No parking-lot meetups.</em></> },
-  { text: <>Shop the Marketplace, bid, or make an offer — all with delivery protection.</> },
-  { text: <>Listing is free. <em>No upfront fees to advertise.</em></> },
-];
+const POINTS = [
+  { lead: 'sellerPaid', emphasis: 'notACent' },
+  { lead: 'sellersVetted' },
+  { lead: 'couriered', emphasis: 'noMeetups' },
+  { lead: 'shopMarketplace' },
+  { lead: 'listingFree', emphasis: 'noUpfront' },
+] as const;
 
 export function WelcomeBanner() {
   const pathname = usePathname();
+  const t = useTranslations('Welcome');
+  const defaultHeadline = t('defaultHeadline');
   const [headline, setHeadline] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -81,7 +82,7 @@ export function WelcomeBanner() {
           // signup weeks later. OAuth needs this handoff regardless:
           // authenticateWithRedirect cannot carry unsafeMetadata.
           storeCampaignAttrib(key);
-          setHeadline(data.campaign.headline || DEFAULT_HEADLINE);
+          setHeadline(data.campaign.headline || defaultHeadline);
           setVisible(true);
         }
       } catch {
@@ -93,7 +94,7 @@ export function WelcomeBanner() {
     return () => {
       cancelled = true;
     };
-  }, [pathname]);
+  }, [pathname, defaultHeadline]);
 
   // Freeze the page behind this full-viewport banner while it's open.
   useScrollLock(visible);
@@ -180,26 +181,34 @@ export function WelcomeBanner() {
         <button
           className="ggw-close"
           type="button"
-          aria-label="Close welcome message"
+          aria-label={t('closeWelcome')}
           onClick={dismiss}
         >
           ✕
         </button>
 
-        <p className="ggw-eyebrow ggw-stage">Welcome to ALL Outdoor</p>
+        <p className="ggw-eyebrow ggw-stage">{t('welcomeEyebrow')}</p>
 
         <h2 className="ggw-headline ggw-stage ggw-sheen" id="ggw-headline">
           {headline}
         </h2>
 
         <ul className="ggw-list">
-          {POINTS.map((p, i) => (
-            <li className="ggw-stage" key={i}>
+          {POINTS.map((p) => (
+            <li className="ggw-stage" key={p.lead}>
               <svg className="ggw-check" viewBox="0 0 22 22" aria-hidden="true">
                 <circle cx="11" cy="11" r="10.5" />
                 <path d="M6.5 11.4l3.1 3.1 5.9-6.6" />
               </svg>
-              <span>{p.text}</span>
+              <span>
+                {t(p.lead)}
+                {'emphasis' in p && p.emphasis ? (
+                  <>
+                    {' '}
+                    <em>{t(p.emphasis)}</em>
+                  </>
+                ) : null}
+              </span>
             </li>
           ))}
         </ul>
@@ -210,11 +219,11 @@ export function WelcomeBanner() {
           ref={ctaRef}
           onClick={dismiss}
         >
-          <span>Have a look around&nbsp;→</span>
+          <span>{t('lookAround')}</span>
         </button>
 
         <p className="ggw-foot ggw-stage">
-          Vetted sellers · secure checkout · couriered &amp; tracked
+          {t('footerLine')}
         </p>
       </div>
     </div>

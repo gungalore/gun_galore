@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ResultView } from './result-view';
 import type { ValuationResult } from '../../lib/valuation-api';
+
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
 
 function result(over: Partial<ValuationResult['pricing']> = {}): ValuationResult {
   return {

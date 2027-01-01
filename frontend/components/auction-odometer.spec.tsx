@@ -1,8 +1,17 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { AuctionOdometer } from './auction-odometer';
 import { formatPrice } from '@/lib/utils';
+
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const messages = (await import('@/messages/en.json')).default as unknown as import('use-intl/core').AbstractIntlMessages;
+  return {
+    useTranslations: (namespace: string) =>
+      createTranslator({ locale: 'en', messages, namespace }),
+  };
+});
 
 // ────────────────────────────────────────────────────────────────────
 // Audit L8 — ON THE ONE SURFACE WHERE THE NUMBER IS THE WHOLE POINT.

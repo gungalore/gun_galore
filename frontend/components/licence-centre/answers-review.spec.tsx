@@ -10,6 +10,8 @@ import AnswersReview, {
 import { filled, needsYou, sheet, suggested } from './__fixtures__/sheet.fixture';
 import type { SheetItem, SheetResponse } from './contract';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // ────────────────────────────────────────────────────────────────────
 // THE FOLDED REVIEW SHEET.
 //

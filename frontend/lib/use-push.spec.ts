@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
 import { createElement } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePush } from './use-push';
+import { detectPushTimezone } from './push-timezone';
 
 const mocks = vi.hoisted(() => ({
   getToken: vi.fn(async () => 'token'),
@@ -27,6 +28,15 @@ function Probe() {
   );
 }
 
+function EnableProbe() {
+  const push = usePush();
+  return createElement(
+    'button',
+    { type: 'button', onClick: () => void push.enable() },
+    push.ready ? 'ready' : 'loading',
+  );
+}
+
 function response(body: unknown) {
   return {
     ok: true,
@@ -36,6 +46,7 @@ function response(body: unknown) {
 
 describe('usePush per-device state', () => {
   let getSubscription: ReturnType<typeof vi.fn>;
+  let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     getSubscription = vi.fn();
@@ -56,11 +67,15 @@ describe('usePush per-device state', () => {
         getRegistration: vi.fn(async () => ({
           pushManager: { getSubscription },
         })),
+        ready: Promise.resolve({
+          pushManager: {
+            getSubscription,
+            subscribe: vi.fn(),
+          },
+        }),
       },
     });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL) => {
+    fetchMock = vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
         if (url.endsWith('/push/vapid-public-key')) {
           return response({ publicKey: 'public-key', ready: true });
@@ -69,8 +84,8 @@ describe('usePush per-device state', () => {
           return response({ subscribed: true });
         }
         return response({});
-      }),
-    );
+      });
+    vi.stubGlobal('fetch', fetchMock);
   });
 
   afterEach(() => {
@@ -96,5 +111,41 @@ describe('usePush per-device state', () => {
     await waitFor(() =>
       expect(screen.getByTestId('state')).toHaveTextContent('ready:on'),
     );
+  });
+
+  it('sends the detected timezone with POST /push/subscribe when enabling', async () => {
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      value: {
+        permission: 'default',
+        requestPermission: vi.fn(async () => 'granted'),
+      },
+    });
+    getSubscription.mockResolvedValue({
+      endpoint: 'https://push.example/1',
+      toJSON: () => ({
+        endpoint: 'https://push.example/1',
+        keys: { p256dh: 'p256dh-key', auth: 'auth-key' },
+      }),
+    });
+
+    render(createElement(EnableProbe));
+    const button = await screen.findByRole('button', { name: 'ready' });
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(
+        ([input, init]) =>
+          String(input).endsWith('/push/subscribe') &&
+          (init as RequestInit | undefined)?.method === 'POST',
+      );
+      expect(call).toBeTruthy();
+      const body = JSON.parse(
+        String((call?.[1] as RequestInit | undefined)?.body),
+      ) as Record<string, unknown>;
+      expect(body.endpoint).toBe('https://push.example/1');
+      expect(body.keys).toEqual({ p256dh: 'p256dh-key', auth: 'auth-key' });
+      expect(body.timezone).toBe(detectPushTimezone());
+    });
   });
 });

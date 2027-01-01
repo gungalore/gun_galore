@@ -336,8 +336,12 @@ Anonymous visitors and search engines receive the same public storefront.
   community reads, The Bench reads, the Application Tracker root, legal/info
   pages and technical/auth/credential routes.
 - **member-only** — private data and actions: account surfaces, messages,
-  orders, cart/checkout, seller tools, the Document Library, saved trackers,
+  orders, checkout, seller tools, the Document Library, saved trackers,
   community me/settings and listing create/edit. Needs a session.
+
+`/cart` is public: a signed-out visitor can review the browser-local cart, and
+member-only reads/resume actions are skipped until sign-in. Checkout stays
+member-only; its sign-in CTA returns to `/cart` (or `/af/cart`).
 
 `frontend/middleware.ts` sends a member-only route to sign-in; public routes
 pass through. The backend's `AuthGuard` is the real boundary for private data

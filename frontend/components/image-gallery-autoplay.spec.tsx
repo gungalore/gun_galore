@@ -3,6 +3,15 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ImageGallery } from '../app/listings/[id]/image-gallery';
 
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const messages = (await import('@/messages/en.json')).default as unknown as import('use-intl/core').AbstractIntlMessages;
+  return {
+    useTranslations: (namespace: string) =>
+      createTranslator({ locale: 'en', messages, namespace }),
+  };
+});
+
 // jsdom has no IntersectionObserver and no media playback. The gallery only
 // needs the callback to fire as "fully visible"; the rest of the observer
 // contract is irrelevant to the assertions.

@@ -11,6 +11,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/auth';
 import type { Me } from '@/lib/types';
 
@@ -21,14 +22,14 @@ const STROKE = 2.5;
 const RADIUS = (SIZE - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-const MISSING_LABEL: Record<string, string> = {
-  name: 'Your name',
-  phone: 'Verified phone',
-  address: 'Address',
-  banking: 'Banking details',
-  identity: 'ID details',
-  verification: 'Identity verification',
-};
+const MISSING_KEYS = {
+  name: 'name',
+  phone: 'phone',
+  address: 'address',
+  banking: 'banking',
+  identity: 'idDetails',
+  verification: 'identity',
+} as const;
 
 export function ProfileAvatarMenu({
   displayName,
@@ -37,6 +38,7 @@ export function ProfileAvatarMenu({
   displayName: string;
   imageUrl?: string | null;
 }) {
+  const t = useTranslations('ProfileMenu');
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [me, setMe] = useState<Me | null>(null);
   const [open, setOpen] = useState(false);
@@ -95,7 +97,10 @@ export function ProfileAvatarMenu({
       : 'var(--red)';
   const hasActiveSale = me?.profileCompleteness?.shape === 'seller';
   const missing = (me?.profileCompleteness?.missing ?? [])
-    .map((key) => MISSING_LABEL[key] ?? key)
+    .map((key) => {
+      const messageKey = MISSING_KEYS[key];
+      return messageKey ? t(messageKey) : key;
+    })
     .filter(Boolean);
 
   return (
@@ -115,7 +120,7 @@ export function ProfileAvatarMenu({
     >
       <Link
         href="/account"
-        aria-label="Your account"
+        aria-label={t('yourAccount')}
         aria-describedby={open ? 'gg-profile-cloud' : undefined}
         className="gg-press gg-nav-account"
         style={{
@@ -214,7 +219,7 @@ export function ProfileAvatarMenu({
             className="hidden lg:inline"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Welcome back,{' '}
+            {t('welcomeBack')}{' '}
           </span>
           {displayName}
         </span>
@@ -238,7 +243,7 @@ export function ProfileAvatarMenu({
         <div
           id="gg-profile-cloud"
           role="region"
-          aria-label="Profile summary"
+          aria-label={t('profileSummary')}
           style={{
             position: 'absolute',
             top: '100%',
@@ -284,7 +289,7 @@ export function ProfileAvatarMenu({
                       color: 'var(--text-secondary)',
                     }}
                   >
-                    Profile completeness
+                    {t('profileCompleteness')}
                   </p>
                   <span
                     style={{
@@ -329,7 +334,7 @@ export function ProfileAvatarMenu({
                         color: 'var(--text-tertiary)',
                       }}
                     >
-                      Still needed before payout
+                      {t('stillNeeded')}
                     </p>
                     <ul
                       style={{
@@ -355,8 +360,8 @@ export function ProfileAvatarMenu({
                     }}
                   >
                     {me?.kycStatus === 'UNDER_REVIEW'
-                      ? 'Identity verification is in review — nothing more needed from you.'
-                      : 'All payout details are complete.'}
+                      ? t('inReview')
+                      : t('allComplete')}
                   </p>
                 )}
               </>
@@ -369,8 +374,7 @@ export function ProfileAvatarMenu({
                   color: 'var(--text-tertiary)',
                 }}
               >
-                No sale is waiting for payout — no extra profile details are
-                needed right now.
+                {t('noSale')}
               </p>
             )}
             <div
@@ -391,7 +395,7 @@ export function ProfileAvatarMenu({
                   textDecoration: 'none',
                 }}
               >
-                Change profile picture →
+                {t('changePicture')}
               </Link>
             </div>
           </div>

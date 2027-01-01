@@ -26,6 +26,21 @@ export interface StatusEntry {
   hint?: string;
 }
 
+/**
+ * Translator compatible with next-intl's `getTranslations` / `useTranslations`.
+ * The keys below live in the shared `HelperLabels` message namespace.
+ */
+export type StatusTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+/** Message keys for one status entry, relative to the `HelperLabels` namespace. */
+export interface StatusMessageKeys {
+  label: string;
+  hint?: string;
+}
+
 // Card-refund turnaround, as published on /refund-policy ("typically 3–7
 // business days"). Two order surfaces used to quote different numbers
 // (5–10 business days on the seller-rejected block, 3–7 working days on the
@@ -33,6 +48,12 @@ export interface StatusEntry {
 // to trust neither. Every buyer-facing refund promise now interpolates this
 // one string; the refund-policy page stays the source of truth it matches.
 export const REFUND_ETA_COPY = '3–7 business days';
+export const REFUND_ETA_COPY_KEY = 'refundEta';
+
+/** Localised refund turnaround when a translator is supplied; English otherwise. */
+export function refundEtaCopy(t?: StatusTranslator): string {
+  return t ? t(REFUND_ETA_COPY_KEY) : REFUND_ETA_COPY;
+}
 
 const TONE_COLOR: Record<StatusTone, string> = {
   success: 'var(--success)',
@@ -78,6 +99,42 @@ export const PAYMENT_STATUS: Record<string, StatusEntry> = {
   },
 };
 
+/**
+ * Message keys for the payment-status table above. The exported English table
+ * stays untouched for callers/tests without a translator; localised surfaces
+ * pass a `HelperLabels` translator to `localizedPaymentStatus` or
+ * `paymentStatusHint`.
+ */
+export const PAYMENT_STATUS_MESSAGE_KEYS: Record<string, StatusMessageKeys> = {
+  HELD: { label: 'paymentHeldLabel', hint: 'paymentHeldHint' },
+  PENDING_ADMIN_VERIFICATION: {
+    label: 'paymentPendingAdminVerificationLabel',
+    hint: 'paymentPendingAdminVerificationHint',
+  },
+  RELEASED: { label: 'paymentReleasedLabel', hint: 'paymentReleasedHint' },
+  DISPUTED: { label: 'paymentDisputedLabel', hint: 'paymentDisputedHint' },
+  REFUNDED: { label: 'paymentRefundedLabel', hint: 'paymentRefundedHint' },
+};
+
+/** The `HelperLabels` key for a status hint, including the shipping-method variants. */
+export function paymentStatusHintKey(
+  code: string | null | undefined,
+  shippingMethod?: string | null,
+): string | undefined {
+  if (code === 'HELD') {
+    if (shippingMethod === 'DEALER_TRANSFER') {
+      return 'paymentHeldDealerTransferHint';
+    }
+    if (shippingMethod === 'COLLECTION') {
+      return 'paymentHeldCollectionHint';
+    }
+    if (shippingMethod === 'ON_SITE_SERVICE') {
+      return 'paymentHeldOnSiteServiceHint';
+    }
+  }
+  return code ? PAYMENT_STATUS_MESSAGE_KEYS[code]?.hint : undefined;
+}
+
 /** Payment-status hint that knows how the item actually changes hands.
  *
  * Only HELD differs by shipping method — that's the status whose static
@@ -92,7 +149,12 @@ export const PAYMENT_STATUS: Record<string, StatusEntry> = {
 export function paymentStatusHint(
   code: string | null | undefined,
   shippingMethod?: string | null,
+  t?: StatusTranslator,
 ): string | undefined {
+  if (t) {
+    const key = paymentStatusHintKey(code, shippingMethod);
+    if (key) return t(key);
+  }
   if (code === 'HELD') {
     if (shippingMethod === 'DEALER_TRANSFER') {
       return "The order is paid and protected. A firearm has no delivery-confirmation step — the seller is paid once we've verified the firearm is booked into the receiving dealer's stock.";
@@ -146,6 +208,33 @@ export const LISTING_STATUS: Record<string, StatusEntry> = {
   },
 };
 
+/** Message keys for the listing-status labels and hints (`HelperLabels`). */
+export const LISTING_STATUS_MESSAGE_KEYS: Record<string, StatusMessageKeys> = {
+  ACTIVE: { label: 'listingActiveLabel' },
+  PENDING_REVIEW: {
+    label: 'listingPendingReviewLabel',
+    hint: 'listingPendingReviewHint',
+  },
+  DRAFT: { label: 'listingDraftLabel', hint: 'listingDraftHint' },
+  REJECTED: { label: 'listingRejectedLabel', hint: 'listingRejectedHint' },
+  SOLD: { label: 'listingSoldLabel' },
+  PAYMENT_PENDING: {
+    label: 'listingPaymentPendingLabel',
+    hint: 'listingPaymentPendingHint',
+  },
+  CANCELLED: { label: 'listingCancelledLabel' },
+  EXPIRED: { label: 'listingExpiredLabel' },
+  REMOVED: { label: 'listingRemovedLabel', hint: 'listingRemovedHint' },
+  AUCTION_ENDED_NO_RESERVE: {
+    label: 'listingAuctionEndedNoReserveLabel',
+    hint: 'listingAuctionEndedNoReserveHint',
+  },
+  AUCTION_ENDED_NO_BIDS: {
+    label: 'listingAuctionEndedNoBidsLabel',
+    hint: 'listingAuctionEndedNoBidsHint',
+  },
+};
+
 // ShippingStatus on the Transaction model.
 export const SHIPPING_STATUS: Record<string, StatusEntry> = {
   PENDING: { label: 'Awaiting dispatch', tone: 'pending' },
@@ -162,6 +251,24 @@ export const SHIPPING_STATUS: Record<string, StatusEntry> = {
   RETURNED: { label: 'Returned to sender', tone: 'neutral' },
 };
 
+/** Message keys for the shipping-status labels and hints (`HelperLabels`). */
+export const SHIPPING_STATUS_MESSAGE_KEYS: Record<string, StatusMessageKeys> = {
+  PENDING: { label: 'shippingPendingLabel' },
+  COLLECTED: { label: 'shippingCollectedLabel' },
+  IN_TRANSIT: { label: 'shippingInTransitLabel' },
+  OUT_FOR_DELIVERY: { label: 'shippingOutForDeliveryLabel' },
+  READY_FOR_PICKUP: {
+    label: 'shippingReadyForPickupLabel',
+    hint: 'shippingReadyForPickupHint',
+  },
+  DELIVERED: { label: 'shippingDeliveredLabel' },
+  DELIVERY_FAILED: {
+    label: 'shippingDeliveryFailedLabel',
+    hint: 'shippingDeliveryFailedHint',
+  },
+  RETURNED: { label: 'shippingReturnedLabel' },
+};
+
 // OfferStatus on the Offer model.
 export const OFFER_STATUS: Record<string, StatusEntry> = {
   PENDING: { label: 'Awaiting seller', tone: 'pending' },
@@ -170,6 +277,16 @@ export const OFFER_STATUS: Record<string, StatusEntry> = {
   COUNTERED: { label: 'Countered', tone: 'info' },
   EXPIRED: { label: 'Expired', tone: 'neutral' },
   WITHDRAWN: { label: 'Withdrawn', tone: 'neutral' },
+};
+
+/** Message keys for the offer-status labels (`HelperLabels`). */
+export const OFFER_STATUS_MESSAGE_KEYS: Record<string, StatusMessageKeys> = {
+  PENDING: { label: 'offerPendingLabel' },
+  ACCEPTED: { label: 'offerAcceptedLabel' },
+  REJECTED: { label: 'offerRejectedLabel' },
+  COUNTERED: { label: 'offerCounteredLabel' },
+  EXPIRED: { label: 'offerExpiredLabel' },
+  WITHDRAWN: { label: 'offerWithdrawnLabel' },
 };
 
 // KycStatus on the User model.
@@ -183,6 +300,74 @@ export const KYC_STATUS: Record<string, StatusEntry> = {
     hint: 'Verification was unsuccessful. Open profile for details and to retry.',
   },
 };
+
+/** Message keys for the seller-verification labels and hint (`HelperLabels`). */
+export const KYC_STATUS_MESSAGE_KEYS: Record<string, StatusMessageKeys> = {
+  UNVERIFIED: { label: 'verificationUnverifiedLabel' },
+  PENDING_REVIEW: { label: 'verificationPendingReviewLabel' },
+  VERIFIED: { label: 'verificationVerifiedLabel' },
+  REJECTED: {
+    label: 'verificationRejectedLabel',
+    hint: 'verificationRejectedHint',
+  },
+};
+
+/**
+ * Resolve a status against its English table and, when a translator is given,
+ * replace the label/hint with the approved `HelperLabels` copy. Unknown codes
+ * keep the shared humanising fallback so raw enums never leak.
+ */
+export function localizedStatusEntry(
+  table: Record<string, StatusEntry>,
+  messageKeys: Record<string, StatusMessageKeys>,
+  code: string | null | undefined,
+  t?: StatusTranslator,
+): StatusEntry {
+  const entry = resolveStatus(table, code);
+  if (!t || !code || !table[code]) return entry;
+  const key = messageKeys[code];
+  if (!key) return entry;
+  return {
+    ...entry,
+    label: t(key.label),
+    ...(key.hint ? { hint: t(key.hint) } : {}),
+  };
+}
+
+export function localizedPaymentStatus(
+  code: string | null | undefined,
+  t?: StatusTranslator,
+): StatusEntry {
+  return localizedStatusEntry(PAYMENT_STATUS, PAYMENT_STATUS_MESSAGE_KEYS, code, t);
+}
+
+export function localizedListingStatus(
+  code: string | null | undefined,
+  t?: StatusTranslator,
+): StatusEntry {
+  return localizedStatusEntry(LISTING_STATUS, LISTING_STATUS_MESSAGE_KEYS, code, t);
+}
+
+export function localizedShippingStatus(
+  code: string | null | undefined,
+  t?: StatusTranslator,
+): StatusEntry {
+  return localizedStatusEntry(SHIPPING_STATUS, SHIPPING_STATUS_MESSAGE_KEYS, code, t);
+}
+
+export function localizedOfferStatus(
+  code: string | null | undefined,
+  t?: StatusTranslator,
+): StatusEntry {
+  return localizedStatusEntry(OFFER_STATUS, OFFER_STATUS_MESSAGE_KEYS, code, t);
+}
+
+export function localizedVerificationStatus(
+  code: string | null | undefined,
+  t?: StatusTranslator,
+): StatusEntry {
+  return localizedStatusEntry(KYC_STATUS, KYC_STATUS_MESSAGE_KEYS, code, t);
+}
 
 /** Resolve a status code against the given table; returns a neutral fallback
  * (with the raw code title-cased) if not present so we never render an empty

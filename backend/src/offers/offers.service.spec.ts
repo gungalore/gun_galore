@@ -726,6 +726,114 @@ describe('counter / rejectCounter / withdraw — sanity + CAS', () => {
     ).rejects.toThrow(/must be higher/);
   });
 
+  it('refuses a counter above the asking price on a fixed-price listing', async () => {
+    const { service, prisma } = makeMocks();
+    prisma.offer.findUnique.mockResolvedValue({
+      id: 'O1',
+      listingId: 'L1',
+      status: OfferStatus.PENDING,
+      offerAmount: 70_000,
+      counterAmount: null,
+      listing: tasListing({
+        listingType: 'BUY_NOW',
+        price: 100_000,
+      }),
+    });
+
+    await expect(
+      service.counter('seller-clerk', 'O1', { counterAmount: 100_001 }),
+    ).rejects.toThrow(/cannot be higher than your asking price/);
+    expect(prisma.offer.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('accepts a counter at the asking price when it is above the offer', async () => {
+    const { service, prisma } = makeMocks();
+    prisma.offer.findUnique.mockResolvedValue({
+      id: 'O1',
+      listingId: 'L1',
+      status: OfferStatus.PENDING,
+      offerAmount: 70_000,
+      counterAmount: null,
+      listing: tasListing({
+        listingType: 'BUY_NOW',
+        price: 100_000,
+      }),
+    });
+
+    await expect(
+      service.counter('seller-clerk', 'O1', { counterAmount: 100_000 }),
+    ).resolves.toBeDefined();
+    expect(prisma.offer.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ counterAmount: 100_000 }),
+      }),
+    );
+  });
+
+  it('does not offer a counter when the offer is already at the asking price', async () => {
+    const { service, prisma } = makeMocks();
+    prisma.offer.findUnique.mockResolvedValue({
+      id: 'O1',
+      listingId: 'L1',
+      status: OfferStatus.PENDING,
+      offerAmount: 100_000,
+      counterAmount: null,
+      listing: tasListing({
+        listingType: 'BUY_NOW',
+        price: 100_000,
+      }),
+    });
+
+    await expect(
+      service.counter('seller-clerk', 'O1', { counterAmount: 100_001 }),
+    ).rejects.toThrow(/accept it instead/);
+    expect(prisma.offer.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('keeps auction counters uncapped because price is the opening bid', async () => {
+    const { service, prisma } = makeMocks();
+    prisma.offer.findUnique.mockResolvedValue({
+      id: 'O1',
+      listingId: 'L1',
+      status: OfferStatus.PENDING,
+      offerAmount: 70_000,
+      counterAmount: null,
+      listing: tasListing({
+        listingType: 'AUCTION',
+        price: 70_000,
+      }),
+    });
+
+    await expect(
+      service.counter('seller-clerk', 'O1', { counterAmount: 120_000 }),
+    ).resolves.toBeDefined();
+    expect(prisma.offer.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ counterAmount: 120_000 }),
+      }),
+    );
+  });
+
+  it('returns the listing price and type to the seller offer queue', async () => {
+    const { service, prisma } = makeMocks();
+    prisma.offer.findMany.mockResolvedValue([]);
+
+    await service.getReceivedOffers('seller-clerk');
+
+    expect(prisma.offer.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          listing: {
+            select: expect.objectContaining({
+              price: true,
+              listingType: true,
+            }),
+          },
+        }),
+      }),
+    );
+  });
+
   it('counter uses a CAS and surfaces a lost race', async () => {
     const { service, prisma } = makeMocks();
     prisma.offer.findUnique.mockResolvedValue({

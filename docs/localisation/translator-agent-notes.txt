@@ -1,0 +1,610 @@
+ALL OUTDOOR — AFRIKAANSE VERTALING: TRANSLATOR NOTES
+====================================================
+
+Companion to: all-outdoor-website-translation-af-changed.txt
+Base: all-outdoor-website-translation-af.txt (10,163 data rows)
+Date: 2026-12-27
+
+SCOPE AND DELIVERY SUMMARY
+--------------------------
+
+- Main file: the complete 10,163-row translation, rebuilt from the base in the same ID order. The three header lines and every unedited row are byte-for-byte identical to the base. The file ends with a single trailing newline.
+- Main-file edits (14 rows): the 12 Section 1 labels, plus WEB-00148 and WEB-00463 from Section 2. See section 5 for those two edits and for the ten short entries that were checked and left unchanged.
+- Section 3: all 66 non-hold code-bearing rows are left unchanged in the main file; their complete plain-language Afrikaans wording is in section 1 below. SRV-00470 is also a Section 3 ID but is on hold under Section 5, so no wording is proposed for it.
+- Section 5 HOLD rows (15) are untouched in the main file, including WEB-01889 and SRV-00470. No HOLD row was edited.
+- Section 4 terminology decisions are in section 2. Section 6 new first-visit copy is in section 4. Section 1 label decisions and their follow-ups are in section 3.
+
+========================================================================
+
+1. CODE-BEARING ROWS — PROPOSED PLAIN-LANGUAGE AFRIKAANS
+--------------------------------------------------------------------------
+
+These are the proposed complete sentences for the developer to convert into the final message format. The corresponding main-file rows are unchanged. Placeholders in braces are plain descriptive placeholders (for example {count} or {name}); no JavaScript is proposed here.
+
+## WEB-00277
+- Afrikaans (enkelvoud): "Ladingslog, {count} inskrywing"
+- Afrikaans (meervoud): "Ladingslog, {count} inskrywings"
+- Notes: Toeganklike naam vir die knoppie “Ladingslog”; die sigbare etiket is ook “Ladingslog”. {count} is die aantal inskrywings in die log.
+
+## WEB-00724
+- Afrikaans: "Koper: {name}"
+- As daar geen gebruikersnaam is nie: "Koper: Anoniem"
+- Notes: {name} is die koper se gebruikersnaam; gebruik “Anoniem” as dit ontbreek.
+
+## WEB-00725
+- Afrikaans: "Verkoper: {name}"
+- As daar geen gebruikersnaam is nie: "Verkoper: Anoniem"
+- Notes: {name} is die verkoper se gebruikersnaam; gebruik “Anoniem” as dit ontbreek.
+
+## WEB-00742
+- Afrikaans (enkelvoud): "{count} foto"
+- Afrikaans (meervoud): "{count} foto’s"
+- Notes: {count} is die aantal aangehegte foto’s; die meervoud neem ’n kromme apostrof.
+
+## WEB-00924
+- Afrikaans: "Gestuur na {phone}"
+- As daar geen gemaskeerde nommer is nie: "Gestuur na jou selfoon"
+- Notes: {phone} is die gemaskeerde selfoonnommer; val terug op “jou selfoon”.
+
+## WEB-00939
+- Afrikaans (enkelvoud): "{count} antwoord"
+- Afrikaans (meervoud): "{count} antwoorde"
+- Notes: {count} is die aantal antwoorde wat saam ingedien is.
+
+## WEB-00980
+- Afrikaans (enkelvoud): "{count} vereiste dokument is nog uitstaande."
+- Afrikaans (meervoud): "{count} vereiste dokumente is nog uitstaande."
+- Notes: Volledige sin; {count} is die aantal dokumente wat ontbreek. Pas by WEB-00979 se “... is nog uitstaande.”
+
+## WEB-01168
+- As die fase filing is: "Liasseer dokument {current} van {total}"
+- As die fase preparing is: "Berei dokument {current} van {total} voor"
+- Anders (reading): "Lees dokument {current} van {total}"
+- Notes: Die volle bron het drie fases. {current} is die nommer van die dokument waarmee gewerk word; {total} is die totale aantal dokumente. Hierdie variant geld wanneer daar meer as een dokument is.
+
+## WEB-01169
+- As die fase filing is: "Liasseer jou dokument"
+- As die fase preparing is: "Berei jou dokument voor"
+- Anders (reading): "Lees jou dokument"
+- Notes: Die volle bron het drie fases. Hierdie variant geld wanneer daar net een dokument is.
+
+## WEB-01342
+- Afrikaans: "Jou advertensiebesonderhede is gestoor, maar die verandering aan die video het misluk — {error}"
+- As daar geen foutboodskap is nie: "Jou advertensiebesonderhede is gestoor, maar die verandering aan die video het misluk — probeer weer"
+- Notes: {error} is die foutboodskap wat teruggestuur word; val terug op “probeer weer”. “Advertensiebesonderhede” stem ooreen met WEB-01358.
+
+## WEB-01583
+- Afrikaans (enkelvoud): "| {count} ongeleesde boodskap"
+- Afrikaans (meervoud): "| {count} ongeleesde boodskappe"
+- Notes: Die voorste “|” is die sigbare skeier tussen die gesprektelling en die ongeleesde telling; {count} is die aantal ongeleesde boodskappe.
+
+## WEB-02051
+- Afrikaans (enkelvoud): "{date} · {amount} ({count} verkoop)"
+- Afrikaans (meervoud): "{date} · {amount} ({count} verkope)"
+- Notes: Tooltip-teks; {date} is die datum, {amount} die randbedrag en {count} die aantal verkope in daardie tydperk.
+
+## WEB-02342
+- As ’n advertensietipe gekies is (enkelvoud): "In {surface} · {count} resultaat"
+- As ’n advertensietipe gekies is (meervoud): "In {surface} · {count} resultate"
+- As geen advertensietipe gekies is nie (enkelvoud): "{count} resultaat"
+- As geen advertensietipe gekies is nie (meervoud): "{count} resultate"
+- Notes: {surface} is die naam van die gekose afdeling (Markplek, Veilings of Take a Shot); {count} is die aantal resultate. “Resultaat/resultate” stem ooreen met die bestaande soekresultate.
+
+## WEB-02343
+- Afrikaans (enkelvoud): "{subtitle} · {count} item"
+- Afrikaans (meervoud): "{subtitle} · {count} items"
+- Notes: {subtitle} is die afdeling se subopskrif; {count} is die aantal advertensies. “Item/items” is die aanvaarde etiket.
+
+## WEB-02612
+- Afrikaans (enkelvoud): "{count} dokument gestuur"
+- Afrikaans (meervoud): "{count} dokumente gestuur"
+- Notes: Opskrif; {count} is die aantal dokumente wat gestuur is. Stem ooreen met WEB-02610 en WEB-02611.
+
+## WEB-03287
+- Afrikaans (1 ster): "Gradeer 1 van 5 — Swak"
+- Afrikaans (2 sterre): "Gradeer 2 van 5 — Redelik"
+- Afrikaans (3 sterre): "Gradeer 3 van 5 — Goed"
+- Afrikaans (4 sterre): "Gradeer 4 van 5 — Puik"
+- Afrikaans (5 sterre): "Gradeer 5 van 5 — Uitstekend"
+- Notes: Toeganklike naam vir elke ster; vyf volledige variante vir die sterre 1–5. Die eerste drie grade stem ooreen met die toestandgrade.
+
+## WEB-03360
+- Afrikaans (enkelvoud): "{count} advertensie gestoor"
+- Afrikaans (meervoud): "{count} advertensies gestoor"
+- Notes: Telling op die wenslys; {count} is die aantal gestoorde advertensies. Stem ooreen met WEB-03361 “Nog niks gestoor nie”.
+
+
+## WEB-03478
+- As daar dae oor is: "{days} dae {hours} uur {minutes} minute {seconds} sekondes oor"
+- As daar geen dae oor is nie: "{hours} uur {minutes} minute {seconds} sekondes oor"
+- Notes: Toeganklike aftelling in die veiling-odometer; die dae-deel verskyn net wanneer daar dae oor is. {days}, {hours}, {minutes} en {seconds} is die getalle vir dae, ure, minute en sekondes. Die Engelse bron pas nie die eenhede by enkelvoud aan nie; gebruik indien nodig “1 dag”, “1 uur”, “1 minuut” en “1 sekonde”.
+
+## WEB-03485
+- As daar ’n naam is: "Bekyk {name} se profielfoto"
+- As daar geen naam is nie: "Bekyk die gebruiker se profielfoto"
+- Notes: Toeganklike naam (aria-label) vir die klikbare profielfoto. {name} is die gebruiker se naam; val terug op “die gebruiker” as die naam ontbreek.
+
+## WEB-03524
+- Afrikaans (enkelvoud): "{count} koeël"
+- Afrikaans (meervoud): "{count} koeëls"
+- Notes: Toeganklike resultaatgetal in die kieslys vir koeëls; {count} is die aantal koeëls wat ooreenstem.
+
+## WEB-03541
+- Afrikaans (enkelvoud): "{count} patroon"
+- Afrikaans (meervoud): "{count} patrone"
+- Notes: Toeganklike resultaatgetal in die kieslys vir patrone; {count} is die aantal patrone wat ooreenstem.
+
+## WEB-03690
+- Afrikaans (enkelvoud): "{count} poeier"
+- Afrikaans (meervoud): "{count} poeiers"
+- Notes: Toeganklike resultaatgetal in die kieslys vir poeiers; {count} is die aantal poeiers wat ooreenstem. Die werf gebruik regdeur “poeier/poeiers” vir herlaaipoeier.
+
+## WEB-03698
+- Afrikaans (twee maniere): "Twee maniere om dit oop te maak"
+- Afrikaans (drie maniere): "Drie maniere om dit oop te maak"
+- Notes: Opskrif wanneer die werkbank geen ladings het nie en twee of drie van die drie asse (poeier, koeël, patroon) dit blokkeer. Die getal wissel tussen twee en drie; die bestaande Afrikaans is korrek.
+
+## WEB-03921
+- Afrikaans (enkelvoud): "Mandjie, {count} item"
+- Afrikaans (meervoud): "Mandjie, {count} items"
+- Notes: Toeganklike naam vir die mandjieskakel wanneer die mandjie nie leeg is nie; {count} is die aantal eenhede in die mandjie. Die leë mandjie gebruik die bestaande reël “Mandjie, leeg” (WEB-03922). “Items” stem ooreen met WEB-06501.
+
+## WEB-04269
+- Afrikaans (enkelvoud): "{count} ster"
+- Afrikaans (meervoud): "{count} sterre"
+- Notes: Toeganklike naam vir elke ster-knoppie in die gradering; {count} is die stergetal (1–5). Die meervoud geld vir {count} groter as 1.
+
+## WEB-04330
+- As daar ’n titel is: "{title} — fotobekyker"
+- As daar geen titel is nie: "Plasing — fotobekyker"
+- Notes: Toeganklike naam vir die dialoog wat die foto wys. {title} is die plasing se titel; val terug op “Plasing”. “Fotobekyker” stem ooreen met WEB-04928 en WEB-04930.
+
+## WEB-04433
+- Afrikaans (enkelvoud): "— {count} ding oor"
+- Afrikaans (meervoud): "— {count} dinge oor"
+- Notes: Vasgehegte deel van “Voltooi jou profiel — {count} dinge oor”; die voorste streep is deel van die teks. {count} is die aantal ontbrekende profielitems.
+
+## WEB-04466
+- Afrikaans (ander jaar): "{year}"
+- Afrikaans (hierdie jaar): "{year}, hierdie jaar"
+- Afrikaans (nie beskikbaar nie): "{year}, nie beskikbaar nie"
+- Afrikaans (hierdie jaar en nie beskikbaar nie): "{year}, hierdie jaar, nie beskikbaar nie"
+- Notes: Toeganklike naam vir ’n jaarsel in die datumkieser; die jaar word met die toestand gekombineer. {year} is die jaargetal.
+
+## WEB-04468
+- Afrikaans (ander maand): "{month} {year}"
+- Afrikaans (hierdie maand): "{month} {year}, hierdie maand"
+- Afrikaans (nie beskikbaar nie): "{month} {year}, nie beskikbaar nie"
+- Afrikaans (hierdie maand en nie beskikbaar nie): "{month} {year}, hierdie maand, nie beskikbaar nie"
+- Notes: Toeganklike naam vir ’n maandsel in die datumkieser. {month} is die maandnaam (die vertaalde MONTH_LABELS, WEB-06925–WEB-06936) en {year} die jaargetal. Afrikaanse maandname word met kleinletters geskryf; die bestaande vertalings gebruik tans hoofletters.
+
+## WEB-04470
+- Afrikaans (ander dag): "{weekday} {date}"
+- Afrikaans (vandag): "{weekday} {date}, vandag"
+- Afrikaans (nie beskikbaar nie): "{weekday} {date}, nie beskikbaar nie"
+- Afrikaans (vandag en nie beskikbaar nie): "{weekday} {date}, vandag, nie beskikbaar nie"
+- Notes: Toeganklike naam vir ’n dagsel in die datumkieser. {weekday} is die kort weekdag en {date} die lang datum (bv. “19 augustus 2026”). WEEKDAY_SHORT is tans Engels en het geen vertaalrye nie; gebruik Afrikaanse kortname (Ma, Di, Wo, Do, Vr, Sa, So) sodat die etiket nie tale meng nie.
+
+## WEB-04625
+- Afrikaans (een stap): "Om dit groen te maak: {step}."
+- Afrikaans (twee stappe): "Om dit groen te maak: {step1}, dan {step2}."
+- Notes: Die bron is as afgelei gemerk, maar die kode wys nextStep op die kaart (credential-card.tsx:506–511), so die sin word aan klante gewys. Skakel die stappe met “, dan ” soos die Engelse “, then ”; die bestaande Afrikaans gebruik reeds “dan”. {step} is een van die bestaande stappe (WEB-04621–WEB-04624).
+
+## WEB-04788
+- Afrikaans (enkelvoud): "Hierdie een is reg"
+- Afrikaans (meervoud): "Hierdie {count} is reg"
+- Notes: Knoppieteks om al die dokumente wat reg lyk te aanvaar. Die uittreksel is met “…” afgekort; die volle bron op review-screen.tsx:547 is “This one is right” / “These {count} are right”. {count} is die aantal dokumente wat reg lyk.
+
+## WEB-05269
+- Afrikaans (enkelvoud): "{count} ding oor"
+- Afrikaans (meervoud): "{count} dinge oor"
+- Notes: Statuskenteken in die bladopskrif; {count} is die aantal dinge wat nog ontbreek voordat die aansoek gereed is om te skryf. Stem ooreen met die bestaande “ding/dinge oor”.
+
+## WEB-05461
+- Afrikaans (enkelvoud): "{count} bod"
+- Afrikaans (meervoud): "{count} biedinge"
+- Notes: Telling op die veiling-advertensiekaart; {count} is die aantal biedinge. “Bod/biedinge” stem ooreen met die bestaande veilingterme (bv. “geen biedinge nie”). Ter info (buite hierdie chunk): wanneer daar geen bod is nie, wys WEB-05462 tans “Beginnersbod”; “Beginbod” (WEB-01619) is die gevestigde term en pas beter.
+
+
+## WEB-05544
+- Afrikaans (met titel): "{title}-video"
+- Afrikaans (sonder titel): "Advertensievideo"
+- Notes: Toeganklike naam vir die hoofvideo. {title} is snapshot.title; as die titel ontbreek, val terug op “Advertensievideo”. Stem ooreen met WEB-01429 “Advertensievideo” en WEB-01441/WEB-05464 se “{title}-video”.
+
+## WEB-05546
+- Afrikaans (met titel): "{title}-video"
+- Afrikaans (sonder titel): "Advertensievideo"
+- Notes: Toeganklike naam vir die bykomende, nie-hoof-video. Dieselfde bewoording as WEB-05544; {title} is snapshot.title en die terugval is “Advertensievideo”.
+
+## WEB-05569
+- Afrikaans (enkelvoud): "{count} voorstel beskikbaar. Gebruik die op- en af-pyltjies om deur die lys te blaai."
+- Afrikaans (meervoud): "{count} voorstelle beskikbaar. Gebruik die op- en af-pyltjies om deur die lys te blaai."
+- Notes: Volledige sin wat vir skermlesers aangekondig word; {count} is hitCount. “Voorstel/voorstelle” is gevestig; die ou “pyltjie-op en -af” is nie idiomaties nie.
+
+## WEB-05730
+- Afrikaans: "{code} — {standardName}"
+- As daar geen standaardnaam is nie: "{code} — Eenheidstandaard"
+- Notes: Bron gemerk inferred (uit kode afgelei) — bevestig of dit aan klante gewys word. {standardName} is die vertaalde etiket uit UNIT_STANDARD_LABELS (WEB-05724–WEB-05729); die terugval stem ooreen met WEB-05757 “Eenheidstandaard”.
+
+## WEB-05779
+- Afrikaans (enkelvoud): "{count} stasie gevind. Gebruik die op- en af-pyltjies om deur die lys te blaai."
+- Afrikaans (meervoud): "{count} stasies gevind. Gebruik die op- en af-pyltjies om deur die lys te blaai."
+- Notes: Volledige sin vir die stasiekieser; {count} is hitCount. “Stasie/stasies” stem ooreen met WEB-05777–WEB-05780.
+
+## WEB-05789
+- Afrikaans (enkelvoud): "Heg dit aan"
+- Afrikaans (meervoud): "Heg hulle aan"
+- Notes: Knoppieteks; enkelvoud vir een voorgestelde dokument, meervoud vir meer as een. Stem ooreen met WEB-05788 “Heg aan…”.
+
+## WEB-05936
+- Afrikaans (enkelvoud): "· {count} plek oor"
+- Afrikaans (meervoud): "· {count} plekke oor"
+- Notes: Die voorste “·” is die skeier in die fototeller se sin; {count} is slotsLeft. “Plek/plekke” stem ooreen met WEB-06641.
+
+## WEB-06214
+- Afrikaans (enkelvoud): "{count} persoon het hierdie advertensie gestoor"
+- Afrikaans (meervoud): "{count} mense het hierdie advertensie gestoor"
+- Notes: Bron gemerk inferred (uit kode afgelei) — bevestig sigbaarheid. Tooltip-teks op die gestoorde-telling; {count} is die aantal mense. “Advertensie” stem ooreen met die werf se woordeskat.
+
+## WEB-06302
+- Afrikaans (etiket, gemeet): "{label}"
+- Afrikaans (sonder etiket, gemeet): "Naamloos"
+- Afrikaans (etiket, nie gemeet nie): "{label} (nie gemeet nie — sou nie betyds oopgaan nie)"
+- Afrikaans (sonder etiket, nie gemeet nie): "Naamloos (nie gemeet nie — sou nie betyds oopgaan nie)"
+- Notes: Bron gemerk inferred (uit kode afgelei) — dit staan in die skandeerder se diagnostiese verslag (lenslys), waarskynlik net met diagnostiek aangeskakel; bevestig of dit ooit aan klante gewys word. Die bron het twee spasies voor die hakie; een spasie is natuurliker.
+
+## WEB-06362
+- Afrikaans (enkelvoud): "{count} dokument het aangekom"
+- Afrikaans (meervoud): "{count} dokumente het aangekom"
+- Notes: Bron gemerk inferred (uit kode afgelei) — bevestig sigbaarheid. Opskrif in die selfoonoorhandigingsvenster wanneer dokumente ontvang is; {count} is die aantal dokumente.
+
+## WEB-06493
+- As die stap voltooi is: "{label}: voltooi"
+- As die stap nog nie voltooi is nie: "{label}: te doen"
+- Notes: Toeganklike naam vir ’n stap in die verkopersopstelling; {label} is die sigbare stapnaam. “Voltooi” is netjieser as die huidige “klaar” vir ’n status; die pyl “→” word elders bygevoeg.
+
+## WEB-06596
+- As die wenslys leeg is: "Wenslys"
+- As daar een of meer gestoorde advertensies is: "Wenslys, {count} gestoor"
+- Notes: Etiket van die wenslys-knoppie; {count} is wishlist.count. Stem ooreen met WEB-05814 en WEB-06504 se “Wenslys, {count} gestoor”; daar is geen aparte enkelvoud- of meervoudvorm nie.
+
+## WEB-06607
+- Afrikaans (enkelvoud): "{count} dringende kennisgewing"
+- Afrikaans (meervoud): "{count} dringende kennisgewings"
+- Notes: Toeganklike naam vir die klokkie wanneer daar een of meer dringende kennisgewings is; {count} is die aantal. By nul gebruik die bron “Notifications”, wat ’n aparte ry is (WEB-06608).
+
+## WEB-06722
+- Afrikaans (enkelvoud): "’n jaar nadat daardie aansoek afgehandel is"
+- Afrikaans (meervoud): "{years} jaar nadat daardie aansoek afgehandel is"
+- Notes: Bron gemerk inferred (uit kode afgelei) — bevestig sigbaarheid. Sinsdeel wat op ’n komma volg; hou dit kleinletterig. Stem ooreen met WEB-06723 “{days} dae nadat daardie aansoek afgehandel is”.
+
+## WEB-07041
+- Afrikaans (enkelvoud): "{days} dag"
+- Afrikaans (meervoud): "{days} dae"
+- Notes: Bron gemerk inferred (uit kode afgelei) — bevestig sigbaarheid. {days} is die getal dae uit formatDays; die getal word sonder duisendtalskeier ingevoeg.
+
+## WEB-07387
+- Afrikaans (met redes): "{region}: {reasons}"
+- Afrikaans (geen redes): "{region}: geen voorafkriteria"
+- Notes: Bron gemerk inferred (uit kode afgelei) — dit staan in die skandeerder se diagnostiese verslag; bevestig of dit ooit aan klante gewys word. {region} is die pasnaam (PassRegion); {reasons} is die kommalys wat elders in die kode saamgestel word. Die term “no prior” is onseker; “geen voorafkriteria” pas by die punteberekening. Die lys se eie etikette (“aspect”, “aim”) word nie deur hierdie ry gedek nie.
+
+## SRV-00463
+- Afrikaans (geen universele takkode): "Verkoper {username} se bank “{bankName}” kan nie deur Peach betaal word nie (geen universele takkode) — vra hulle om hul bank weer op /profile/edit te kies."
+- Afrikaans (onbekende bank): "Verkoper {username} se bank “{bankName}” kan nie deur Peach betaal word nie (onbekende bank) — vra hulle om hul bank weer op /profile/edit te kies."
+- As daar geen gebruikersnaam is nie (geen universele takkode): "Die verkoper se bank “{bankName}” kan nie deur Peach betaal word nie (geen universele takkode) — vra hulle om hul bank weer op /profile/edit te kies."
+- As daar geen gebruikersnaam is nie (onbekende bank): "Die verkoper se bank “{bankName}” kan nie deur Peach betaal word nie (onbekende bank) — vra hulle om hul bank weer op /profile/edit te kies."
+- Notes: Bron gemerk inferred (uit kode afgelei) — die rede kan via die API of in ’n klanteboodskap beland. {username} en {bankName} is die verkoper se gebruikersnaam en banknaam; laat “Verkoper {username}” heeltemal weg as die gebruikersnaam leeg is, en val op “—” terug as die banknaam ontbreek. Peach en die roete /profile/edit bly onvertaal.
+
+
+## SRV-00469
+- Afrikaans: "Verkoper {username} het geen bankbesonderhede op lêer nie — die uitbetaling wag totdat hulle hul bankbesonderhede op hul profiel byvoeg."
+- As daar geen gebruikersnaam is nie: "Verkoper (geen gebruikersnaam) het geen bankbesonderhede op lêer nie — die uitbetaling wag totdat hulle hul bankbesonderhede op hul profiel byvoeg."
+- Notes: {username} is die verkoper se gebruikersnaam; val terug op “(geen gebruikersnaam)” as dit ontbreek. “Op lêer” en die geslagsneutrale “hulle/hul” stem ooreen met die bestaande stem. Bron gemerk inferred (uit kode afgelei) — die rede kan via die API of in ’n klanteboodskap beland; bevestig of dit sigbaar is.
+
+## SRV-00471
+- Afrikaans: "Verkoper {username}: die bankrekening is nog nie geverifieer nie — stoor die bankbesonderhede weer of doen die verifiëring weer vanuit die dossier."
+- As daar geen gebruikersnaam is nie: "Verkoper (geen gebruikersnaam): die bankrekening is nog nie geverifieer nie — stoor die bankbesonderhede weer of doen die verifiëring weer vanuit die dossier."
+- Notes: {username} is die verkoper se gebruikersnaam; val terug op “(geen gebruikersnaam)”. Die interne akroniem “BANV” (bankrekeningverifiëring) is weggelaat ten gunste van gewone taal; “die dossier” is die admin-gebruikersdossier waar die verifiëring weer geaktiveer kan word. Bron gemerk inferred (uit kode afgelei) — dit is waarskynlik ’n interne operateursrede; bevestig of dit aan klante gewys word. As operateurs op die kode staatmaak, kan “(BANV)” ná “geverifieer” in hakies teruggesit word.
+
+## SRV-00472
+- Afrikaans: "Koper {username} het geen bankbesonderhede op lêer nie — die terugbetaling wag totdat hulle hul bankbesonderhede op hul profiel byvoeg (terugbetalingskennisgewings skakel hulle daarheen)."
+- As daar geen gebruikersnaam is nie: "Koper (geen gebruikersnaam) het geen bankbesonderhede op lêer nie — die terugbetaling wag totdat hulle hul bankbesonderhede op hul profiel byvoeg (terugbetalingskennisgewings skakel hulle daarheen)."
+- Notes: {username} is die koper se gebruikersnaam; val terug op “(geen gebruikersnaam)”. Die hakie-nota is vir operateurs: terugbetalingskennisgewings skakel die koper na die profiel waar bankbesonderhede bygevoeg word. Bron gemerk inferred (uit kode afgelei) — die rede kan via die API of in ’n klanteboodskap beland; bevestig of dit sigbaar is.
+
+## SRV-00675
+- Afrikaans: "Jou pakket kort nog {problems}."
+- As slegs die uitslaeverslag vir 117705 ontbreek: "Jou pakket kort nog die uitslaeverslag wat 117705 (Kennis van die Wet op die Beheer van Vuurwapens) wys."
+- As slegs die vuurwapen se uitslaeverslag ontbreek: "Jou pakket kort nog die uitslaeverslag vir {firearmType}."
+- As albei ontbreek: "Jou pakket kort nog die uitslaeverslag wat 117705 (Kennis van die Wet op die Beheer van Vuurwapens) wys en die uitslaeverslag vir {firearmType}."
+- Notes: {problems} is die lys ontbrekende uitslaeverslae, met “ en ” as skeier (nie “ and ” nie). Die kode bou tans die items in Engels; vertaal hulle as “die uitslaeverslag wat 117705 (Kennis van die Wet op die Beheer van Vuurwapens) wys” en “die uitslaeverslag vir {firearmType}”, met “ en ” tussenin. Vir {firearmType} kan die vyf vaardighede so vertaal word: “’n handwapen”, “’n handbediende geweer of karabyn”, “’n semi-outomatiese geweer of karabyn (selflaaiend)”, “’n haelgeweer” en “’n voorlaaier”. “Uitslaeverslag” stem ooreen met WEB-04638, WEB-04643 en WEB-04732; “Kennis van die Wet op die Beheer van Vuurwapens” met SRV-00126. Bron gemerk inferred (uit kode afgelei) — bevestig of die foutboodskap aan klante gewys word.
+
+## SRV-00786
+- Afrikaans (as jy ook ’n artikel 13-lisensie hou): "Jy sal {after} artikel 15-lisensies hou ná hierdie een; die Wet laat {ceiling} toe omdat jy ook ’n artikel 13-lisensie hou. As jy toegewyde status by ’n geakkrediteerde vereniging het, het artikel 16 geen numeriese plafon nie."
+- Afrikaans (as jy nie ’n artikel 13-lisensie hou nie): "Jy sal {after} artikel 15-lisensies hou ná hierdie een; die Wet laat {ceiling} toe. As jy toegewyde status by ’n geakkrediteerde vereniging het, het artikel 16 geen numeriese plafon nie."
+- Notes: {after} is die aantal artikel 15-lisensies wat die lid ná hierdie een sal hou; {ceiling} is 3 as die lid ook ’n artikel 13-lisensie hou en 4 anders. Die tweede sin bly in albei gevalle dieselfde. “Toegewyde status”, “geakkrediteerde vereniging” en “numeriese plafon” stem ooreen met SRV-00787–SRV-00793. Bron gemerk inferred (uit kode afgelei) — bevestig of die waarskuwing aan klante gewys word.
+
+## SRV-01354
+- Afrikaans (enkelvoud): "Ons skuld jou nog geld op {payoutDue} verkoop. Dit moet eers uitbetaal word."
+- Afrikaans (meervoud): "Ons skuld jou nog geld op {payoutDue} verkope. Dit moet eers uitbetaal word."
+- Notes: {payoutDue} is die aantal verkope waarop ’n uitbetaling nog verskuldig is. Die enkelvoud geld vir 1 en die meervoud vir meer as 1. Bron gemerk inferred (uit kode afgelei) — bevestig of die blokkeerboodskap aan klante gewys word.
+
+## SRV-01355
+- Afrikaans (enkelvoud): "{undelivered} bestelling is al betaal en nog nie afgelewer nie."
+- Afrikaans (meervoud): "{undelivered} bestellings is al betaal en nog nie afgelewer nie."
+- Notes: {undelivered} is die aantal bestellings. Afrikaans gebruik “is” in albei vorme; net die selfstandige naamwoord verander. Bron gemerk inferred (uit kode afgelei) — bevestig of die blokkeerboodskap aan klante gewys word.
+
+## SRV-01358
+- Afrikaans (enkelvoud en meervoud dieselfde): "{liveAuctions} van jou veilings het biedinge daarop en kan nie gekanselleer word nie."
+- Notes: {liveAuctions} is die aantal van die lid se aktiewe veilings waarop daar al biedinge is. Afrikaanse werkwoord- en voornaamwoordvorme verander nie tussen 1 en meer as 1 nie. “Biedinge” stem ooreen met SRV-00429 se “Hierdie veiling het biedinge daarop en kan nie meer gekanselleer word nie.” Bron gemerk inferred (uit kode afgelei) — bevestig of die blokkeerboodskap aan klante gewys word.
+
+## SRV-01360
+- Afrikaans (enkelvoud): "Jy het {offers} oop aanbod."
+- Afrikaans (meervoud): "Jy het {offers} oop aanbiedinge."
+- Notes: {offers} is die aantal oop aanbiedinge (hangend, teengebied of aanvaar). “Aanbod/aanbiedinge” stem ooreen met die werf se aanbodwoordeskat. Bron gemerk inferred (uit kode afgelei) — bevestig of die blokkeerboodskap aan klante gewys word.
+
+## NOTIF-00024
+- Afrikaans: "{buyerName} se aanbod van {offerPrice} op {listingTitle} het verval voordat jy gereageer het."
+- As daar geen kopernaam is nie: "’n Koper se aanbod van {offerPrice} op {listingTitle} het verval voordat jy gereageer het."
+- Notes: {buyerName} is die koper se naam; val terug op “’n Koper” soos die bestaande vertaling en die werf se sinsbeginstyl. {offerPrice} is die prysaanbieding: “R80.00” vir een item of “R80.00 × 2 = R160.00” vir ’n aantal. “Aanbod van {offerPrice}” is natuurliker as om die prysuitdrukking direk voor “aanbod” te plaas.
+
+## NOTIF-00065
+- Afrikaans (EFT-terugbetaling): "{amount} is vir {listingTitle} terugbetaal. Reken op 1–3 werksdae."
+- Afrikaans (kaartterugbetaling): "{amount} is vir {listingTitle} terugbetaal. Reken op 3–7 werksdae."
+- Notes: {amount} is die bedrag wat terugbetaal is (formatRand) en {listingTitle} die advertensietitel. Die 1–3-werksdae-tak geld wanneer die terugbetaling per EFT gedoen word; die 3–7-werksdae-tak is REFUND_ETA vir die kaartroete. “Werksdae” stem ooreen met WEB-07451 “3–7 werksdae”. “Reken op” is idiomatieser as die huidige “Laat ... toe”.
+
+## NOTIF-00143
+- Afrikaans (enkelvoud): "{listingTitle} — {hoursElapsed}h sedert betaling. Outomatiese terugbetaling oor {autoRefundDays} dag."
+- Afrikaans (meervoud): "{listingTitle} — {hoursElapsed}h sedert betaling. Outomatiese terugbetaling oor {autoRefundDays} dae."
+- Notes: {hoursElapsed} is die ure sedert betaling en {autoRefundDays} die dae tot die outomatiese terugbetaling. Die enkelvoud geld vir 1 dag en die meervoud vir meer as 1. “h” en “Outomatiese terugbetaling” stem ooreen met die bestaande werfstyl.
+
+## NOTIF-00145
+- Afrikaans (enkelvoud): "{listingTitle} — die koper het {daysElapsed} dag gelede betaal. Oorhandig die vuurwapen aan die handelaar sodat die oordrag geverifieer en jou betaling vrygestel kan word."
+- Afrikaans (meervoud): "{listingTitle} — die koper het {daysElapsed} dae gelede betaal. Oorhandig die vuurwapen aan die handelaar sodat die oordrag geverifieer en jou betaling vrygestel kan word."
+- Notes: {daysElapsed} is die aantal dae sedert die koper betaal het. “Handelaar”, “oordrag” en “vrygestel” stem ooreen met die handelaaroordrag-woordeskat; die tweede sin bly in albei vorme dieselfde.
+
+## NOTIF-00151
+- Afrikaans (opgelos): "Klagte {referenceNumber} is opgelos"
+- Afrikaans (opgedateer): "Klagte {referenceNumber} is opgedateer"
+- Notes: {referenceNumber} is die klagte se verwysingsnommer. Dit is ’n kennisgewingopskrif; soos ander opskrifte gebruik dit geen eindpunt nie. “Opgelos” en “opgedateer” stem ooreen met die bestaande Afrikaans.
+
+## NOTIF-00187
+- Afrikaans (sonder datum en sonder vorige status): "{label} lees nou “{shown}” op die SAPS-navraag. Ons lees dit namens jou uit die openbare SAPS-navraag; ons is nie aan SAPS geaffilieer nie."
+- Afrikaans (met datum, sonder vorige status): "{label} lees nou “{shown}” op die SAPS-navraag, soos op {date}. Ons lees dit namens jou uit die openbare SAPS-navraag; ons is nie aan SAPS geaffilieer nie."
+- Afrikaans (sonder datum, met vorige status): "{label} lees nou “{shown}” op die SAPS-navraag — voorheen “{previousStatus}”. Ons lees dit namens jou uit die openbare SAPS-navraag; ons is nie aan SAPS geaffilieer nie."
+- Afrikaans (met datum en vorige status): "{label} lees nou “{shown}” op die SAPS-navraag, soos op {date} — voorheen “{previousStatus}”. Ons lees dit namens jou uit die openbare SAPS-navraag; ons is nie aan SAPS geaffilieer nie."
+- Notes: {label} is die lid se etiket of aansoeknommer; {shown} is die status wat die SAPS-navraag wys en val terug op “’n nuwe status” as daar geen status is nie; {date} is die statusdatum (tans ’n ISO-datum soos 2026-12-27, ideaal as ’n Afrikaanse datum); {previousStatus} verskyn net as daar ’n vorige status is. Die laaste sin bly onveranderd en handhaaf die neutrale stem: dit sê nie dat ALL Outdoor die uitkoms bepaal nie en dat ons nie aan SAPS geaffilieer is nie. “SAPS-navraag” stem ooreen met WEB-05444.
+
+### SRV-00470 — ON HOLD (no wording proposed)
+
+This ID appears in both the Section 3 code-bearing list and the Section 5 HOLD list. The worklist says HOLD rows are to wait for the corrected English source. The main-file row is left unchanged and no replacement wording is proposed here.
+
+========================================================================
+
+2. TERMINOLOGY DECISIONS
+
+Basis: `translator-changes-needed.txt` section 4, the 37 supplied context rows, the complete Afrikaans base, the English source inventory, and the relevant frontend source (start-page-choice, auction-panel, private-arrange-action, corner-editor, account-menu-data, shell-routes, manifest). These are recommendations only; do not mass-replace untouched rows. Apply a term only in rows edited under this worklist.
+
+## (a) Auto Bid and auto-bid max
+
+**Preferred terms**
+- Auto Bid: **`Outomatiese bod`** (capitalised as a UI/feature label; `outomatiese bod` in running text).
+- auto-bid max: **`outomatiese maksimumbod`** (capitalised at the start of a label: **`Outomatiese maksimumbod`**).
+
+**Verdict:** Change the current **`Outobied`** and **`outobiedmaks`**. Do not retain them.
+
+**Why:**
+- `Outomatiese bod` is transparent Afrikaans: the member instructs the platform to bid automatically, up to a private ceiling. It is 15 characters, fine for the full-width auction-panel button, the modal title and the help sentence.
+- `Outomatiese maksimumbod` builds on the base's existing **`maksimumbod`** for "maximum bid" (WEB-00012, "Jou maksimumbod") and keeps "auto" explicit. In the only running-text context it reads naturally: "Iemand anders het ’n hoër **outomatiese maksimumbod**."
+- The three concepts stay visibly distinct:
+  - `oorbied` = to outbid / be outbid (event or verb), as in "jy is oorbied".
+  - `outomatiese teenbod` = the system counter-bids on your behalf (the auto-counter action) — keep this for "auto-counter", as in WEB-01288.
+  - `outomatiese bod` = the member's Auto Bid feature/standing instruction; `outomatiese maksimumbod` = the ceiling attached to it.
+- `Outobied` is not an Afrikaans word; it reads as an awkward "out-" + "bied" calque and visually collides with `oorbied`. `outobiedmaks` is worse: an anglicism compounded with an abbreviation (`maks`) and opaque out of context.
+
+**Alternatives to avoid:** `Outobied`, `outobiedmaks`, `Outo-bied`, `Auto-bod`, `Outomatiese maksimum`, `maksimum outomatiese bod` (wrong word order), `proxy-bod` / `proxy` as the main label (English jargon), `volmagbod` (obscure; collides with legal `volmag`), `outomatiese hoogste bod` (suggests the highest bid, not a ceiling). Reserve **`outomatiese teenbod`** for the auto-counter, never for Auto Bid or the max.
+
+**All 10 rows — recommended strings**
+
+| ID | Recommended Afrikaans |
+|---|---|
+| WEB-00007 | `Stel outomatiese maksimumbod →` |
+| WEB-00025 | `outomatiese maksimumbod` |
+| WEB-01269 | `Outomatiese bod gekanselleer. Jy bly die hoogste bieër.` |
+| WEB-01270 | `Kon nie outomatiese bod kanselleer nie` |
+| WEB-01286 | `Outomatiese bod · AKTIEF · {formatRand(myBid.maxAmount)} (Verhoog)` |
+| WEB-01287 | `Outomatiese bod` |
+| WEB-01288 | `Kanselleer outomatiese bod (behou leiding, stop outomatiese teenbod)` |
+| WEB-01291 | `Outomatiese bod` |
+| WEB-01318 | `Outomatiese bod` |
+| WEB-01321 | `Stel outomatiese bod` |
+
+**Caveats / alignment**
+- WEB-01269, WEB-01318 and WEB-01321 are flagged "inferred from code"; confirm they are actually shown before editing (per the source notes).
+- WEB-00010 and WEB-00015 already use **`outomatiese teenbod`** correctly; leave them. WEB-01322's "teengebied ander bieërs outomaties" is also correct.
+- Same concept, other wording in the untouched base: **`proxy` / `proxy-bod` / `proxy-teengebod`** in WEB-01268, WEB-01294–01298, WEB-01537, WEB-02327, WEB-03830 and SRV-00056/SRV-00058; **`outobied`** in SRV-00071. Recommend aligning these later to `outomatiese bod` / `outomatiese (teen)bod` / `outomaties teengebied` (and SRV-00071 to `Kanselleer outomatiese bod` and `nuwe outomatiese maksimumbod`), but do not make that mass change in this pass. Flag it to the client as a follow-up, because otherwise "Auto Bid" will still be called "proxy" in the recent-bids panel.
+
+## (b) Saved items
+
+**Preferred:** **`Gestoorde items`**. **Verdict:** Change WEB-01980 from `Gestoor items` to `Gestoorde items`.
+
+**Why:** `Gestoor` is the past participle used predicatively ("Die items is gestoor"). Before a noun the attributive form takes `-e`: `gestoorde items`. The base already uses that form consistently in **`Gestoorde soektogte`**, **`Gestoorde advertensies`**, **`Gestoorde adresse`** and **`Gestoorde dokumente`**. WEB-01980 is a PWA manifest shortcut `name` (short label), and `Gestoorde items` is short and natural. The adjacent description `Jou gestoorde advertensies` is already correct.
+
+**Avoid:** `Gestoor items` (wrong attributive form), `Gestoorde artikels` (less natural for site inventory; the base uses "items"), `Bewaarde items` (site verb is `stoor`, not `bewaar`), `Geredde items` (suggests rescued).
+
+## (c) Private arrangement
+
+**Preferred:** **`Privaatreëling`** — one word, with the diaeresis (`ë`), capitalised when it is the option/label name and lower-case (`privaatreëling`) in running text. **Verdict:** Retain the current term and spelling; change none of the 15 listed occurrences on spelling grounds alone.
+
+**Why:**
+- `Privaatreëling` is an established Afrikaans compound noun (`privaat` + `reëling`), attested in published Afrikaans usage, not an invented form. One word is the correct compound spelling; writing it as two words (`Privaat reëling` / `Private reëling`) is not the established lexical form and would read as an ad hoc phrase.
+- `reëling` ("arrangement") names the practical route the platform offers. `ooreenkoms` ("agreement") would describe consent/contract, not the handover method, and could imply a private side-deal — exactly what HELP-00093 says this route is not ("dit is nie ’n roete vir ooreenkomste buite die platform nie").
+- It parallels the other handover-route name, **`Handelaaroordrag`**, and the shorter form fits the method label on `/shipping` and the transaction row.
+- The label is clearly defined by the adjacent copy (WEB-01742 names it as a `oorhandigingsroete`; HELP-00091/00093 explain that both parties meet at a SAPS-licensed dealer).
+
+**Avoid:** `Privaat reëling` (two words; not the lexicalised route name; label looks unfinished), `Private reëling` (ad hoc attributive phrase; `private` is possible before a noun but does not make this an established method name), `Privaatreeling` (missing diaeresis — misspelling), `Privaat-ooreenkoms` / `Privaat ooreenkoms` (private agreement — wrong concept; suggests an off-platform or merely contractual arrangement), `Privaat transaksie` / `Privaat oordrag` (suggests a private transfer outside a dealer, which the help copy expressly rules out), `Private oorhandiging` (names the handover action, not the route; "private handover" is also used for non-firearm items), `Privaatversoening` (not the concept).
+
+**Spelling note (optional, do not mass-edit):** the base's derivative forms `Privaatreëling-bestelling` (SRV-01225/01230/01237) and `Privaatreëling-opsie` (HELP-00091) use a hyphen. Standard Afrikaans prefers solid compounds (`privaatreëlingbestelling`, `privaatreëlingopsie`); a readability hyphen is defensible for these long forms. If those rows are already being edited for other reasons, they may be aligned, but it is not required for the terminology decision. Keep `Privaatreëling` itself as one word.
+
+**Caveat:** `Privaatreëling` is the platform's route name, not a quoted SAPS statutory term. A firearm specialist should confirm it is not likely to be read as an off-platform private transfer (see 4(g)).
+
+## (d) Default landing page
+
+**Preferred:** **`Versteklandingsbladsy`** — one word, no hyphen. **Verdict:** Change WEB-06574 and WEB-06576 from `Verstek-landingsbladsy`.
+
+**Why:** `verstek` ("default") + `landingsbladsy` ("landing page") is a normal Afrikaans compound and is written solid. The hyphen in `Verstek-landingsbladsy` is not required and falsely separates the compound. The base already writes `verstekadres` solid (WEB-01933) and uses `verstek` for "default" elsewhere ("Verstek", "Stel verstek", "Verstekgrootte").
+
+**Short label for a future button and for the new chooser's "Default page":** **`Verstekbladsy`**. It is short (13 letters), natural and keeps the "default" meaning. Do not switch to `Tuisblad` (home page) or `Beginbladsy` (start page) unless the product deliberately changes the English concept; those are friendlier but not the same words. Use `Verstekbladsy` in both the future button and the new chooser so they match.
+
+**Avoid:** `Verstek-landingsbladsy` (wrong/unnecessary hyphen), `Verstek landingsbladsy` (two words), `Standaardlandingsbladsy` / `Standaardbladsy` (`standaard` = standard, not default), `Default-landingsbladsy` / `Defaultbladsy` (anglicism), `Tuisblad` / `Beginbladsy` (home/start page; only if the concept is deliberately changed).
+
+**Follow-up (not a mass change):** the untouched base also has hyphenated `verstek-` compounds (`Verstek-afleveringsadres` WEB-02458, `verstek-afleveringsadres` WEB-02703, `verstek-afleweringsadres` WEB-04517) alongside solid `verstekadres` (WEB-01933). They should be aligned in a later consistency pass, not in this pass.
+
+## (e) Product/feature names
+
+All five are natural, grammatically well-formed Afrikaans compounds and are used consistently in their rows (headings, account menu labels, push-route titles, body copy, help content). **Recommendation: retain all five; no rename.**
+
+| English | Current / preferred Afrikaans | Verdict |
+|---|---|---|
+| Application Tracker | **`Aansoekvolger`** | Retain |
+| Reloading Tool | **`Herlaaigereedskap`** | Retain (see caveat) |
+| Motivation Writer | **`Motiveringskrywer`** | Retain |
+| Document Centre | **`Dokumentesentrum`** | Retain (see caveat) |
+| Licence Centre | **`Lisensiesentrum`** | Retain (see caveat) |
+
+- **`Aansoekvolger`** — compact, idiomatic `aansoek` + `volger`; clear as a feature name in H1s, the account menu and the route title. Alternatives to avoid: `Aansoeknaspoorder` / `Aansoeknaspeurder` (long, suggests an investigator), `Aansoekopvolger` (`opvolger` = successor, wrong), `Aansoekstatus` (only covers status, not tracking), `Tracker` (English).
+- **`Herlaaigereedskap`** — grammatical `herlaai` + `gereedskap`, and consistent with the site's existing pattern of naming software tool areas `Verkopersgereedskap` (WEB-01347) and `Lidgereedskap` (WEB-06514/06515). It is the account-menu and push-title label for `/bench`. Caveat: the page itself brands itself **`Die Werkbank` / `My werkbank`** (English "The Bench"), so the English source already has two names for the same area; the translation faithfully mirrors that. Also, `herlaaigereedskap` renders physical reloading gear in SRV-00528; context distinguishes it, but if the client wants to remove the ambiguity or align the menu with the page, the best alternative is **`Herlaaiwerkbank`** ("reloading bench"). Do not introduce that without a source/branding decision. Avoid `Herlaai-tool` / `Herlaaitoerusting` (anglicism / suggests physical equipment), `Herlaaihulpmiddel` (understandable but clinical and inconsistent with the site's `-gereedskap` pattern).
+- **`Motiveringskrywer`** — `motivering` is the established South African firearm-licence term (the motivation for a SAPS licence application); `skrywer` ("writer") is accurate and the compound is used consistently in WEB-05096's sentence ("Die Motiveringskrywer is nuut…") and as the menu/route label. Avoid `Motivering-skrywer` (unnecessary hyphen), `Motiveringsouteur` (author, not a tool), `Motivasiemakier` (not Afrikaans `motivering`).
+- **`Dokumentesentrum`** — correct linking form `dokumente` + `sentrum`; used consistently for "Document Centre" (H1, breadcrumb trail, profile-page link, scan UI, account/menu where English says Document Centre). Caveat: the English inventory also has **"Paper Work Vault"** as the account-menu label and push title for `/documents` (WEB-06819, WEB-07438), which the base renders **`Dokumentkluis`**. That is a source-level English naming split, not a translation error. If the product wants one name, reconcile the English source first; do not replace `Dokumentkluis` with `Dokumentesentrum` unilaterally. Avoid `Dokumente-sentrum` (unnecessary hyphen), `Dokumentcentrum` (anglicism/`-centrum`), `Dokumentasiesentrum` (documentation centre), and `Dokumentkluis` when the English says Document Centre.
+- **`Lisensiesentrum`** — correct `lisensie` + `sentrum` compound; consistent where the English says "Licence Centre" (profile page, push title, headings). Caveat: the `/licence-centre` route now renders the Document Centre page, and the English "Licence Centre" label survives inside that module; follow the English label where it says Licence Centre, and do not globally swap `Lisensiesentrum` and `Dokumentesentrum`. Avoid `Lisensie-sentrum`, `Lisensiecentrum` (anglicism), `Lisensiekantoor` (office), `Lisensiehuis` (invented).
+
+## (f) Condition grades
+
+**Preferred:** **`Goed`** (Good), **`Redelik`** (Fair), **`Swak`** (Poor). **Verdict:** Retain all three; do not change.
+
+**Why:** They are the ordinary, concise South African Afrikaans grade words and they fit the full definitions:
+- Goed = "Eerlik gebruik en heeltemal werkend. Die normale tweedehandse graad." The everyday, fully working secondhand grade.
+- Redelik = works, but with a fault, a missing part or heavy wear. It sits correctly between "good used" and "parts/project".
+- Swak = for parts/spares/project; do not expect it to work. `Swak` is the natural opposite of `Goed` in a grading scale.
+
+The condition guide definitions and the listing-form summary both use the same labels, so the scale is internally consistent (alongside `Nuut` and `Soos Nuut`/`Soos nuut`).
+
+**Ambiguity / alternatives:** `Redelik` can also mean "reasonable" or "fairly" in other contexts, and a reader who sees only the bare word might initially think "acceptable/average". In this parallel five-grade scale, with the definitions directly beside it and `Swak` below it, it is clear. Do not substitute `Gemiddeld` ("average" — understates the fault/heavy wear in the Fair definition) or `Matig` ("moderate" — suggests moderate wear, not "works but faulty"). Do not use `Sleg` for Poor (means "bad/evil"; stronger than the grade intends) or `Arm` (poverty). Keep the capitalised grade labels `Goed`, `Redelik`, `Swak`. (Minor, outside this question: the base varies `Soos Nuut` vs `Soos nuut`; align in a later consistency pass, not here.)
+
+## (g) Firearm and handover terms
+
+> **Qualified-firearm-reviewer caveat:** I am a language/terminology editor, not a qualified South African firearm-licensing or dealer-compliance specialist. The recommendations below are based on the site's own copy and ordinary Afrikaans/SAPS usage. A South African firearm specialist (a DFO, firearms attorney, or experienced SAPS-licensed dealer) must sign off on the firearm-specific terms before publication — especially `Handelaaroordrag`, `Handelaarvoorraad`, `Privaatreëling` and the dealer/SAPS steps. Do not present these notes as a legal or compliance sign-off.
+
+**Preferred terms**
+
+| Concept | Preferred Afrikaans | Verdict / note |
+|---|---|---|
+| Dealer Stock | **`Handelaarvoorraad`** | Retain. Natural compound; used consistently in labels and consent/help copy. Matches `voorraadhandelaar`, `voorraadregister`, `by my as handelaar in voorraad`. |
+| dealer transfer / Dealer Transfer | **`Handelaaroordrag`** | Retain as the standard route name. One word; not `handelaars-`, not hyphenated. Aligns with the statutory `oordrag` wording on SAPS 534 ("Oordrag van Vuurwapeneienaarskap"). |
+| Private arrangement | **`Privaatreëling`** | Retain (see 4(c)). |
+| handover (noun) | **`oorhandiging`** | Retain. As in `oorhandigingsroete`, `persoonlike oorhandiging`, `Bevestig oorhandiging`. |
+| hand over (verb) | **`oorhandig`** | Retain. "oorhandig die item aan die koper". |
+| dispatch (noun) | **`versending`** | Retain for the seller's dispatch step / courier shipment. As in `Bevestig versending`, `versendingstreep`, `versendingsvenster`. |
+| dispatch (verb) / dispatched | **`versend`** / **`versend`** | Retain. "Merk as versend", "Dié item is versend". |
+| delivery / delivered | **`aflewering`** / **`afgelewer`** | Retain; keep distinct from dispatch. `aflewering` is the buyer's receipt/parcel delivery; `versending` is the seller's dispatch. |
+| dealer stock-in / booked into dealer stock | **`voorraadontvangs`** / **`in die handelaar se voorraad ingeboek`** | Retain existing patterns (`voorraadregister`, `handelaarvoorraadontvangs`, `voorraad-in-foto's`). |
+| handover route | **`oorhandigingsroete`** | Retain (WEB-01742, SRV-00378). |
+
+**Related wording — firm guidance**
+- Use **`oorhandiging`** for the physical handover and **`oordrag`** for the legal/registered transfer. The firearm flow needs both: the seller hands the firearm to the receiving dealer (`oorhandig`/`oordra`), the dealer completes the legal `oordrag` (SAPS 534), and the platform's route is `Handelaaroordrag`.
+- Keep **`versending`** for the seller's dispatch step, including the cross-flow UI labels (`Bevestig versending`, `Merk as versend`). In firearm-specific explanatory sentences, keep the existing wording that the firearm is **`aan die ontvangende handelaar oorgedra`** / **`oorhandig`**, so the physical handover to the dealer is not blurred with a courier dispatch. (Current WEB-03212 does this well: "Sodra jy die vuurwapen aan die ontvangende handelaar oorgedra het, bevestig versending hier…") If a firearm-only label is ever split from the shared courier label, `oorhandiging`/`oordrag` is clearer for firearms than `versending`; that is a source/product change for the firearm reviewer, not something to fix by mass replacement.
+- `versending` versus `aflewering`: do not use `aflewering` for the seller's dispatch, and do not use `versending` for the buyer's receipt/parcel delivery. The base's separate use (`Versending / aflewering` in WEB-02833) is the distinction to preserve.
+- `Dealer-stocked transfer` (WEB-02711, SRV-00378): the current longer variants `Handelaarvoorraadoordrag` (WEB-02711) and `Handelaarvoorraad-oordrag` (SRV-00378) describe the same route. **Preferred:** use the one standard term **`Handelaaroordrag`** in customer-facing copy; the "stock" stage is already named separately by `Handelaarvoorraad`/`voorraadontvangs`. If the client insists on keeping the "stocked" emphasis in the literal source phrase, use one solid spelling `Handelaarvoorraadoordrag` (never the hyphenated mix) and only where the English says "Dealer-stocked transfer". For SRV-00378, recommended replacement: `Vuurwapenadvertensies moet minstens een oorhandigingsroete bied: Handelaaroordrag of Privaatreëling.`
+- **Alternatives to avoid:** `Handelaarsvoorraad` / `handelaarsvoorraad` (wrong linking form), `winkelvoorraad` (generic shop stock), `Handelaarvoorraad-oordrag` / `handelaarvoorraadoordrag` as the everyday route name (double compound, two names for one route), `handelaarsoordrag` / `handelaars-oordrag` (wrong linking form), `handelaaroorhandiging` (physical handover, not the legal transfer), `handelaarstransaksie` (too broad), `dealer transfer` / `Dealer Stock` left untranslated. For dispatch: avoid `aflewering`, `afstuur`, `verskeep`, `dispatch` untranslated. For handover: avoid leaving `handover`, or using `aflewering` for an in-person handover.
+- **Compliance:** do not introduce **"KYC"**, **"Escrow"** or **"Gun Galore"** into customer-facing copy. For identity checks use `identiteitsverifiëring` / `verifikasie`; for money held by the platform use wording such as `die betaling word deur ALL Outdoor gehou` / `gehoue betaling`; use only `ALL Outdoor` (or `{BRAND_NAME}`), never the retired name. None of the strings recommended in this draft uses those forbidden terms.
+- **Consistency follow-up (not a mass change):** the base has case/hyphen variants — `Handelaarvoorraadoordrag` (WEB-02711), `Handelaarvoorraad-oordrag` (SRV-00378), lower-case `handelaaroordrag` in running text (correct in sentences), and `DEALER_TRANSFER-versending` in SRV-00944. Labels take the capitalised form `Handelaaroordrag`; running text may use lower case. Where those rows are next edited, keep the preferred term and do not create a third spelling.
+
+3. SECTION 1 LABEL RECOMMENDATIONS
+
+## Like and Dislike
+
+**Preferred pair (visible buttons and aria labels):** **`Hou van`** / **`Hou nie van nie`**.
+
+- Emoji buttons: **`👍 Hou van`** and **`👎 Hou nie van nie`** (the source's emoji is decorative/`aria-hidden`; keep it).
+- Accessible names for the generic `Like` / `Dislike` (WEB-04229, WEB-04231, WEB-04234, WEB-04236, WEB-04319, WEB-04323): **`Hou van`** / **`Hou nie van nie`**.
+- For the comment/post-specific aria labels if they are aligned later: **`Hou van hierdie opmerking`** / **`Hou nie van hierdie opmerking nie`**, and **`Hou van hierdie plasing`** / **`Hou nie van hierdie plasing nie`**. Keep the visible label text ("Hou van" / "Hou nie van nie") at the front of any longer accessible name so voice-control users can match what they see (Label in Name).
+- **Why:** `Hou van` is the standard Afrikaans "like" (as used for social reactions), and `Hou nie van nie` is its clean, transparent opposite. Unlike `Like` / `Dislike`, it is unmistakably Afrikaans and works as a verb phrase in the button, the pressed state and the explanatory copy. `Hou nie van nie` is longer (15 characters) but still fits the small action buttons, especially with the emoji.
+- **Shorter alternative pair:** **`Duim op`** / **`Duim af`** ("thumbs up / thumbs down"). It is compact and idiomatic with the 👍/👎 icons and is useful if button width becomes tight. It is slightly more gesture-like and less directly "like/dislike" than `Hou van` / `Hou nie van nie`, so use it only as the deliberate short pair, not mixed with the longer one.
+- **Avoid:** leaving **`Like`** / **`Dislike`** as the labels (the worklist explicitly says not to leave them English); `Waardeer` / `Waardeer nie` (means appreciate / do not appreciate — softer and not the same as like/dislike); `Moenie van hou nie` as a button (reads as a prohibition, not a reaction button); `Lekker` / `Nie lekker nie` (too informal, wrong meaning); `Goedkeur` / `Afkeur` (approve/disapprove — a different judgment).
+- **Surrounding-copy note (do not mass-edit in this pass):** the base currently uses `like` / `dislike` as loan verbs in the surrounding community rows: `Meld aan om opmerkings te like`, `Like opmerking`, `Verwyder like`, `gelike`, `Meld aan om plasings te dislike`, `Dislike opmerking`, `Verwyder dislike`, `gedislike`, `Gelike deur`, `Gedislike deur`, `likes`, `dislikes`. The pressed-state aria labels in the components are `Remove like` / `Remove dislike` (rendered in base as `Verwyder like` / `Verwyder dislike`), and the sign-in tooltips say `Sign in to like posts` / `Sign in to dislike posts`. If the client adopts `Hou van` / `Hou nie van nie`, those rows need a separate alignment pass (for example, `Meld aan om van opmerkings te hou` and `Hou van hierdie opmerking`); agree the pressed-state wording for `Remove like` / `Remove dislike` with the client in that pass. Do not silently mix `Hou van` buttons with `gelike` / `gedislike` counts; flag the inconsistency for the follow-up pass.
+
+**Section 1 worklist mapping (exact proposed values):** WEB-04070 `👍 Hou van`; WEB-04075 `👎 Hou nie van nie`; WEB-04229 `Hou van`; WEB-04231 `Hou van`; WEB-04234 `Hou nie van nie`; WEB-04236 `Hou nie van nie`; WEB-04319 `Hou van`; WEB-04321 `👍 Hou van`; WEB-04323 `Hou nie van nie`; WEB-04325 `👎 Hou nie van nie`; WEB-06297 `Vassit`; WEB-06298 `Vassit ✓`.
+
+## Snap (corner editor)
+
+**Context (confirmed in source):** `frontend/components/scan/corner-editor.tsx` lines 1112–1134: this is a toggle button inside the crop-corner editor, with `aria-pressed={snapOn}`, `title` explaining that corners jump onto the document edge when released. It is **not** the camera shutter. The hint copy (WEB-06291) currently reads: `Los naby ’n rand en die hoek spring daarop — skakel Snap af om dit presies te plaas.`
+
+**Preferred label:** **`Vassit`**; **pressed-state label:** **`Vassit ✓`** (keep the check mark exactly as in the source's `Snap ✓`).
+
+- **Why:** `Vassit` is the natural Afrikaans verb for snapping/anchoring into place (the corner "sit vas" on the edge). It is six letters, button-friendly, and reads as a mode toggle with `aria-pressed`. It avoids `Klik` (too easily read as a mouse click), `Kiek` / `Skiet` / `Neem foto` (camera-shutter words; wrong here), and English `Snap`.
+- **Pressed state:** the code already uses `aria-pressed`; a screen reader announces "Vassit, pressed" when on. The button's visible text is `Vassit ✓` when on, so the accessible name still contains `Vassit`. No code change is needed for the label swap.
+- **Surrounding copy to align later:** WEB-06291 should have its remaining `Snap` replaced with `Vassit`: **`Los naby ’n rand en die hoek spring daarop — skakel Vassit af om dit presies te plaas.`** The on-state tooltip WEB-06295 ("Hoeke spring op die dokument se rand wanneer jy los. Skakel dit af om hulle presies te plaas waar jy hulle neersit.") and off-state WEB-06296 ("Hoeke bly presies waar jy hulle neersit.") do not name the toggle and can stay as translated; the descriptive verb `spring` is natural and does not need changing. WEB-06290 ("Sleep die blou kolletjies…") also needs no change.
+- **Avoid:** `Snap` / `Snap ✓` (English left in place), `Klik` (mouse-click ambiguity), `Kiek` / `Skiet` / `Neem foto` (camera shutter — wrong function), `Spring` as the button label (the descriptive verb works in the hint, but `Spring` alone reads oddly as a mode name), `Magneet` / `Magnetiseer` (describes the mechanism rather than the snap action; longer and less direct), `Regstel` / `Herstel` (reset — that is the neighbouring Reset button, WEB-06294), `Pas` (too vague). If the client rejects `Vassit`, a single fallback is **`Magneet`** / **`Magneet ✓`**; do not mix more than one pair.
+
+4. NEW FIRST-VISIT PREFERENCE COPY
+
+All strings below are new (not in the 10,163-row base). Keep labels and buttons short, use informal `jy` / `jou`, sentence case, and no full stops on headings, labels or buttons. The error message takes its two sentences and full stops.
+
+| English draft | Proposed Afrikaans | Note |
+|---|---|---|
+| Choose your preferences | **`Kies jou voorkeure`** | Heading; `voorkeure` = preferences; `Kies` matches the site's "Choose" verbs. |
+| You can change these later in Account. | **`Jy kan dit later onder Rekening verander.`** | `Rekening` is the existing nav/page name for Account (WEB-01115, WEB-06828); `onder Rekening` is the natural way to point to that section. |
+| Language | **`Taal`** | |
+| Default page | **`Verstekbladsy`** | Short form of the preferred `Versteklandingsbladsy` (4(d)); consistent with the future button label. |
+| Continue | **`Gaan voort`** | Matches existing Continue buttons in the base (e.g. WEB-00901, WEB-01662). |
+| Skip for now | **`Slaan vir eers oor`** | Matches existing WEB-00987 exactly. |
+| English | **`Engels`** | |
+| Afrikaans | **`Afrikaans`** | |
+| We couldn’t save your choices. Please try again. | **`Ons kon nie jou keuses stoor nie. Probeer asseblief weer.`** | Mirrors the existing save-error template (`Kon nie jou keuse stoor nie`, WEB-06573), now plural "choices" → `keuses`; informal `jou`; `asseblief` keeps the tone polite. |
+
+**Reused option labels (confirmed against the base):** Theme = **`Tema`**; System = **`Stelsel`**; Light = **`Lig`**; Dark = **`Donker`**; Marketplace = **`Markplek`**; Auction = **`Veiling`**; Community = **`Gemeenskap`**. Keep the same capitalisation (initial capital only) in the chooser as in the existing Theme and start-page controls.
+
+**Non-obvious choices, briefly:**
+- **`Verstekbladsy`** is deliberately shorter than the full card title `Versteklandingsbladsy`, so the label and future button fit without hyphenating or abbreviating. Both share the same first element (`verstek-`).
+- **`onder Rekening`** rather than `in Account` or `in jou rekening`: it points to the Account section/page named in the site's navigation, and reads naturally to a first-time visitor.
+- **`keuses`** (not `voorkeure`) in the error matches the English "choices" and the existing singular `keuse` error; the heading uses `voorkeure` for "preferences". Both are intentional.
+- **`Gaan voort`** and **`Slaan vir eers oor`** reuse established base labels verbatim rather than inventing new button wording.
+
+========================================================================
+
+5. SECTION 2 REVIEW — SHORT ENTRIES, MAIN-FILE EDITS AND INTEGRATION NOTES
+--------------------------------------------------------------------------
+
+Main-file edits made
+
+- WEB-00148 → "Óf jy het"
+  Full English context: "Either you've already relisted {payload.listing.title}, or the next-highest bidder can no longer be offered it. Nothing has changed — your listing is exactly where you left it."
+  In the base, the remainder of the first clause — including "relisted" — already appears in adjacent WEB-00147 (" reeds weer geadverteer, óf die naas-hoogste bieër ..."). WEB-00148 was changed from "Jy het óf" to "Óf jy het" so the title inserts into a natural correlative sentence:
+  "Óf jy het {title} reeds weer geadverteer, óf die naas-hoogste bieër kan dit nie meer aangebied word nie. Niks het verander nie — jou advertensie is presies waar jy dit gelos het."
+  WEB-00147 was not edited (it is not on the worklist).
+
+- WEB-00463 → "Meld aan"
+  Full English context: "We need a phone number on file before checkout. Please sign in to add one, then return to this checkout."
+  "Meld aan" is the site's established wording for "sign in". Integration note: adjacent WEB-00462 currently ends "Meld asseblief", because the base split "Meld asseblief aan" across the text and this link. With the link label now "Meld aan", WEB-00462 should end at "afrekening." when the strings are wired, so the full text reads:
+  "Ons het ’n selfoonnommer op rekord nodig voor afrekening. Meld aan om een by te voeg en dan na hierdie afrekening terug te kom."
+  WEB-00462 is not on the edit list and was left untouched in this pass.
+
+Short entries checked against their source context — no change needed
+
+- WEB-01486 ("Jy bied") — fits directly before the offer-price line: "Jy bied [prys]." Natural and complete with that component.
+- WEB-02847 ("Jy kan ook die") — fits directly before the FAQ link: "Jy kan ook die FAQ ..." No missing word in this fragment.
+- WEB-02894 ("jy het dan") — fits after "Aanvaar om te bevestig —" and before "5 dae om te versend.": "… jy het dan 5 dae om te versend." Natural and complete.
+- WEB-04777 ("reg") — pairs with WEB-04776 "lyk": "{n} lyk reg" ("looks right"). No change needed.
+- WEB-05739 ("Lees") — terse status label before "1 van 3 dokumente"; follows the site's short status style ("Laai…", "Lees…") and fits the progress sentence. No change needed.
+- WEB-05784 ("Jy het al") — with "een" and "hiervan" it reads "Jy het al een hiervan." Natural and complete.
+- WEB-06193 ("het") — with {needCount}, "jou nodig ·" and "wag", it reads "1 het jou nodig · 2 wag". The plural and singular forms use the same verb "het" in Afrikaans; "het" is correct.
+- WEB-01207 ("onthou") — in "{filled} besonderheid(e) onthou", "onthou" is the correct past participle ("remembered") and the construction is natural in context.
+- WEB-05767 ("Laai wyksyfers") — a natural loading status for the aria-label "Loading precinct figures"; it matches the existing "Laai…" convention on the site. No change needed.
+- WEB-03462 ("Soek adres…") — natural placeholder for "Search for address…". No change needed.
+
+Unresolved questions and out-of-scope observations
+
+- While checking WEB-02847's sentence, the adjacent pre-existing fragment WEB-02848 (", dien ’n formele") appears to be missing the separable particle "in" after the linked "klag" (WEB-02851). Those rows are not on the edit list, so they were not changed; this needs a follow-up pass.
+- Several Section 3 rows are marked "inferred from code" in the source inventory. Their visibility should be confirmed by the developer; the proposed wording is supplied regardless. In particular, WEB-06302 and WEB-07387 appear to be scanner diagnostics and may be internal-only.
+- WEB-04470 composes its weekday name from WEEKDAY_SHORT, which is currently English and has no translation rows; see the note under WEB-04470. WEB-04468's month names come from existing translations that are capitalised; standard Afrikaans month names are lower-case.
+- WEB-05461's note flags that the no-bid branch WEB-05462 says "Beginnersbod", while "Beginbod" (WEB-01619) is the established term. WEB-05462 is outside this pass and was not edited.
+- The terminology decisions in section 2 include follow-ups (for example proxy/outobied wording elsewhere, like/dislike surrounding copy, Snap in WEB-06291, and hyphenation of unrelated verstek-/privaatreëling- compounds). Those rows were left byte-for-byte unchanged in this pass.

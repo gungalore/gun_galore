@@ -29,6 +29,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth, useUser } from './auth';
 import { useStandalone } from './use-standalone';
 import { urlBase64ToUint8Array } from './vapid-key';
+import { detectPushTimezone } from './push-timezone';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -212,6 +213,9 @@ export function usePush(): PushState {
             endpoint: json.endpoint,
             keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
             userAgent: navigator.userAgent,
+            // The backend accepts this optionally; the SW-driven resubscribe
+            // is a recovery path, so a missing/extra zone must never break it.
+            timezone: detectPushTimezone(),
           }),
         });
         if (r.ok) setEnabled(true);
@@ -278,6 +282,10 @@ export function usePush(): PushState {
           endpoint: sj.endpoint,
           keys: { p256dh: sj.keys.p256dh, auth: sj.keys.auth },
           userAgent: navigator.userAgent,
+          // Schedule anchor for quiet hours / the morning digest. Sent on
+          // opt-in so the backend knows the member's zone even if they never
+          // open Settings; the Settings save sends it again (usePushPreferences).
+          timezone: detectPushTimezone(),
         }),
       });
       if (!r.ok) return false;

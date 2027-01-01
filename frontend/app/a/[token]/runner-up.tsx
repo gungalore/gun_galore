@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * Auction runner-up page — the seller's one-tap "offer it to the next bidder"
@@ -23,6 +23,7 @@
  */
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -76,6 +77,7 @@ export function RunnerUpPage({
   token: string;
   payload: RunnerUpPayload;
 }) {
+  const t = useTranslations('ActionOffer');
   const [view, setView] = useState<ViewState>({ kind: 'choice' });
 
   async function accept(): Promise<void> {
@@ -91,7 +93,7 @@ export function RunnerUpPage({
         };
         const message = Array.isArray(body.message)
           ? body.message.join(', ')
-          : (body.message ?? `Error ${res.status}`);
+          : (body.message ?? t('errorStatus', { status: res.status }));
         setView({ kind: 'error', message });
         return;
       }
@@ -102,7 +104,7 @@ export function RunnerUpPage({
         message:
           err instanceof Error
             ? err.message
-            : "Couldn't reach ALL Outdoor — try again in a moment.",
+            : t('couldntReach'),
       });
     }
   }
@@ -117,7 +119,9 @@ export function RunnerUpPage({
         <p
           style={{ fontSize: 17, fontWeight: 600, color: 'var(--text-primary)' }}
         >
-          Offered to {payload.runnerUp.username ?? 'the next bidder'}
+          {t('runnerUpDoneHeading', {
+            bidder: payload.runnerUp.username ?? t('runnerUpNextBidder'),
+          })}
         </p>
         <p
           style={{
@@ -127,10 +131,10 @@ export function RunnerUpPage({
             lineHeight: 1.55,
           }}
         >
-          We&apos;ve told them they can buy {payload.listing.title} for{' '}
-          {rand(payload.runnerUp.amount)}, and they have 24 hours to pay. If
-          they don&apos;t, nothing is lost — the listing comes back to you and
-          you can relist it as normal.
+          {t('runnerUpDoneBody', {
+            listingTitle: payload.listing.title,
+            amount: rand(payload.runnerUp.amount),
+          })}
         </p>
       </div>
     );
@@ -143,7 +147,7 @@ export function RunnerUpPage({
         <p
           style={{ fontSize: 17, fontWeight: 600, color: 'var(--text-primary)' }}
         >
-          No problem
+          {t('runnerUpNoProblem')}
         </p>
         <p
           style={{
@@ -153,8 +157,9 @@ export function RunnerUpPage({
             lineHeight: 1.55,
           }}
         >
-          We haven&apos;t offered it to anyone. {payload.listing.title} is still
-          yours — relist it whenever you&apos;re ready from your listings page.
+          {t('runnerUpDeclinedBody', {
+            listingTitle: payload.listing.title,
+          })}
         </p>
       </div>
     );
@@ -164,7 +169,7 @@ export function RunnerUpPage({
     return (
       <div style={{ ...CARD, border: '0.5px solid var(--red)' }}>
         <p style={{ fontSize: 16, fontWeight: 600, color: 'var(--red)' }}>
-          Couldn&apos;t offer it
+          {t('runnerUpErrorTitle')}
         </p>
         <p
           style={{
@@ -191,7 +196,7 @@ export function RunnerUpPage({
             cursor: 'pointer',
           }}
         >
-          Back
+          {t('back')}
         </button>
       </div>
     );
@@ -204,7 +209,7 @@ export function RunnerUpPage({
         <p
           style={{ fontSize: 17, fontWeight: 600, color: 'var(--text-primary)' }}
         >
-          This offer is no longer available
+          {t('runnerUpUnavailableTitle')}
         </p>
         <p
           style={{
@@ -214,9 +219,9 @@ export function RunnerUpPage({
             lineHeight: 1.55,
           }}
         >
-          Either you&apos;ve already relisted {payload.listing.title}, or the
-          next-highest bidder can no longer be offered it. Nothing has changed —
-          your listing is exactly where you left it.
+          {t('runnerUpUnavailableBody', {
+            listingTitle: payload.listing.title,
+          })}
         </p>
       </div>
     );
@@ -234,12 +239,12 @@ export function RunnerUpPage({
             marginBottom: 4,
           }}
         >
-          Hi {payload.greeting},
+          {t('greeting', { greeting: payload.greeting })}
         </p>
         <p
           style={{ fontSize: 17, fontWeight: 600, color: 'var(--text-primary)' }}
         >
-          Your winning bidder didn&apos;t pay
+          {t('runnerUpWinningBidder')}
         </p>
         <p
           style={{
@@ -249,7 +254,7 @@ export function RunnerUpPage({
             lineHeight: 1.55,
           }}
         >
-          There&apos;s a second buyer who already bid on this item.
+          {t('runnerUpSecondBuyer')}
         </p>
       </div>
 
@@ -306,7 +311,10 @@ export function RunnerUpPage({
       {/* The offer */}
       <div style={{ ...CARD, textAlign: 'center' }}>
         <p style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
-          {payload.runnerUp.username ?? 'The next bidder'} bid
+          {t('runnerUpBid', {
+            bidder:
+              payload.runnerUp.username ?? t('runnerUpTheNextBidder'),
+          })}
         </p>
         <p
           style={{
@@ -326,9 +334,7 @@ export function RunnerUpPage({
             lineHeight: 1.55,
           }}
         >
-          Offer it to them at that price and they get 24 hours to pay, exactly
-          like a normal win. If they don&apos;t pay, the listing comes back to
-          you and you can still relist.
+          {t('runnerUpExplain')}
         </p>
       </div>
 
@@ -349,8 +355,8 @@ export function RunnerUpPage({
         }}
       >
         {submitting
-          ? 'Offering…'
-          : `Sell to them for ${rand(payload.runnerUp.amount)}`}
+          ? t('runnerUpOffering')
+          : t('runnerUpSellCta', { amount: rand(payload.runnerUp.amount) })}
       </button>
 
       <button
@@ -368,7 +374,7 @@ export function RunnerUpPage({
           cursor: submitting ? 'not-allowed' : 'pointer',
         }}
       >
-        No thanks — I&apos;ll relist it
+        {t('runnerUpDeclineCta')}
       </button>
     </div>
   );

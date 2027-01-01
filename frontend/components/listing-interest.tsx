@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/auth';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -72,6 +73,7 @@ export function ListingInterest({
   listingId: string;
   className?: string;
 }) {
+  const t = useTranslations('SharedForms');
   const { getToken } = useAuth();
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<InterestData | null>(null);
@@ -210,17 +212,25 @@ export function ListingInterest({
 
   const rows = data
     ? ([
-        { label: 'Views', counter: data.views },
-        { label: 'Saved', counter: data.saves },
-        { label: 'Offers', counter: data.offers },
-        { label: 'Questions', counter: data.questions },
+        { id: 'views', label: t('interest.views'), counter: data.views },
+        { id: 'saved', label: t('interest.saved'), counter: data.saves },
+        { id: 'offers', label: t('interest.offers'), counter: data.offers },
+        {
+          id: 'questions',
+          label: t('interest.questions'),
+          counter: data.questions,
+        },
         ...(data.listingType === 'AUCTION'
           ? [
-              { label: 'Bids', counter: data.bids },
-              { label: 'Watching', counter: data.watchers },
+              { id: 'bids', label: t('interest.bids'), counter: data.bids },
+              {
+                id: 'watching',
+                label: t('interest.watching'),
+                counter: data.watchers,
+              },
             ]
           : []),
-      ] as { label: string; counter: Counter }[])
+      ] as { id: string; label: string; counter: Counter }[])
     : [];
 
   const panel = open ? (
@@ -241,7 +251,7 @@ export function ListingInterest({
         ref={panelRef}
         role="dialog"
         aria-modal={phone ? true : undefined}
-        aria-label="Listing interest"
+        aria-label={t('interest.title')}
         tabIndex={-1}
         style={
           phone
@@ -277,12 +287,12 @@ export function ListingInterest({
             className="text-sm font-medium"
             style={{ color: 'var(--text-primary)' }}
           >
-            Listing interest
+            {t('interest.title')}
           </h2>
           <button
             type="button"
             onClick={close}
-            aria-label="Close listing interest"
+            aria-label={t('interest.closeAria')}
             style={{
               background: 'transparent',
               border: 'none',
@@ -299,14 +309,14 @@ export function ListingInterest({
 
         {!data && loading && (
           <p className="text-xs py-4" style={{ color: 'var(--text-tertiary)' }}>
-            Loading…
+            {t('interest.loading')}
           </p>
         )}
 
         {!data && failed && (
           <div className="py-2">
             <p className="text-xs mb-2" style={{ color: 'var(--text-secondary)' }}>
-              We couldn&apos;t load this listing&apos;s interest.
+              {t('interest.loadFailed')}
             </p>
             <button
               type="button"
@@ -319,7 +329,7 @@ export function ListingInterest({
                 cursor: 'pointer',
               }}
             >
-              Try again
+              {t('interest.tryAgain')}
             </button>
           </div>
         )}
@@ -342,7 +352,7 @@ export function ListingInterest({
                       color: 'var(--text-tertiary)',
                     }}
                   >
-                    Total
+                    {t('interest.total')}
                   </th>
                   <th
                     scope="col"
@@ -353,13 +363,13 @@ export function ListingInterest({
                       color: 'var(--text-tertiary)',
                     }}
                   >
-                    Last 7 days
+                    {t('interest.last7Days')}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.label}>
+                  <tr key={row.id}>
                     <th
                       scope="row"
                       style={{
@@ -370,10 +380,12 @@ export function ListingInterest({
                       }}
                     >
                       {row.label}
-                      {row.label === 'Offers' && data.offers.open > 0 && (
+                      {row.id === 'offers' && data.offers.open > 0 && (
                         <span style={{ color: 'var(--text-tertiary)' }}>
                           {' '}
-                          ({data.offers.open} open)
+                          {t('interest.openOffers', {
+                            count: data.offers.open,
+                          })}
                         </span>
                       )}
                     </th>
@@ -405,14 +417,12 @@ export function ListingInterest({
               className="text-[11px] mt-3"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              Live for {data.liveSinceDays}{' '}
-              {data.liveSinceDays === 1 ? 'day' : 'days'}. Views are page
-              opens, not people.
+              {t('interest.liveFor', { days: data.liveSinceDays })}
             </p>
 
             {failed && (
               <p className="text-[11px] mt-1" style={{ color: 'var(--text-tertiary)' }}>
-                Showing the last figures we loaded.
+                {t('interest.staleFigures')}
               </p>
             )}
           </>
@@ -429,7 +439,7 @@ export function ListingInterest({
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
-        title="See how much interest this listing has generated"
+        title={t('interest.triggerTitle')}
         className={className}
         style={{
           display: 'inline-flex',
@@ -452,7 +462,7 @@ export function ListingInterest({
           <circle cx="8" cy="4.7" r="0.85" fill="currentColor" />
           <rect x="7.25" y="6.6" width="1.5" height="5.2" rx="0.6" fill="currentColor" />
         </svg>
-        Interest
+        {t('interest.trigger')}
       </button>
 
       {typeof document !== 'undefined' && panel

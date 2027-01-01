@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 
 const API_URL =
@@ -16,6 +17,7 @@ export function DownloadReceiptButton({
 }: {
   transactionId: string;
 }) {
+  const t = useTranslations('TxMain');
   const { getToken } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export function DownloadReceiptButton({
       );
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
-        throw new Error(e.message ?? `Error ${res.status}`);
+        throw new Error(e.message ?? t('errorStatus', { status: res.status }));
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -43,7 +45,7 @@ export function DownloadReceiptButton({
       a.remove();
       URL.revokeObjectURL(url);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Download failed');
+      setError(e instanceof Error ? e.message : t('downloadFailed'));
     } finally {
       setBusy(false);
     }
@@ -63,7 +65,7 @@ export function DownloadReceiptButton({
           cursor: busy ? 'default' : 'pointer',
         }}
       >
-        {busy ? 'Preparing…' : '↓ Download receipt (PDF)'}
+        {busy ? t('preparing') : t('downloadReceipt')}
       </button>
       {error && (
         <p className="text-xs mt-1.5" style={{ color: 'var(--red)' }}>

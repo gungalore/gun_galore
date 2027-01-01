@@ -1,8 +1,46 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import TrackerTimeline, { elapsedWord } from './TrackerTimeline';
 import type { TrackerEventView } from '@/lib/licence-tracker-api';
+
+vi.mock('next-intl', () => {
+  const messages: Record<string, string> = {
+    trackerApiStatusUnread: 'No status read yet',
+    trackerApiStatusApproved: 'Approved',
+    trackerApiStatusInPreparation: 'In preparation',
+    trackerApiStatusCardPrinted: 'Card printed',
+    trackerApiStatusSentToCfr: 'Sent to CFR',
+    trackerBadgeNoRecords: 'SAPS has no record yet',
+    trackerBadgeError: 'We could not read it',
+    trackerBadgeAsking: 'Asking SAPS…',
+    trackerTimelineSourceSaps: 'SAPS enquiry',
+    trackerTimelineSourceMember: 'You noted',
+    trackerTimelineSourceYou: 'You',
+    trackerTimelineElapsedLodged: '{span} after you lodged it',
+    trackerTimelineElapsedSeen: '{span} after the previous one we saw',
+    trackerTimelineElapsedSaps:
+      '{span} after the previous status SAPS printed',
+    trackerTimelineNext: 'Next:',
+    trackerTimelineStatusDate: 'Status date {date}',
+    trackerTimelineHeading: 'History',
+    trackerTimelineNotRead:
+      'We have not read SAPS for this application yet. When you press Check now, whatever it answers is recorded here.',
+    trackerTimelineLodged: 'You lodged this application.',
+    trackerTimelineFootnote:
+      'The SAPS enquiry answers with the current status only, so we cannot show you anything from before the first time you checked here.',
+  };
+  const t = (key: string, values?: Record<string, string | number>) => {
+    if (key === 'trackerApiDays') {
+      const n = Number(values?.days ?? 0);
+      return `${n} ${n === 1 ? 'day' : 'days'}`;
+    }
+    return (messages[key] ?? key).replace(/\{(\w+)\}/g, (_, name) =>
+      String(values?.[name] ?? ''),
+    );
+  };
+  return { useTranslations: () => t };
+});
 
 // ────────────────────────────────────────────────────────────────────
 // THE ORDER OF THE HISTORY IS THE WHOLE POINT OF THE HISTORY.

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth, useSession } from '@/lib/auth';
 
 const API_URL =
@@ -26,6 +27,7 @@ interface Me {
  * treated as a verified contact.
  */
 export function VerifyPhoneForm() {
+  const t = useTranslations('Auth');
   const router = useRouter();
   const params = useSearchParams();
   const { getToken } = useAuth();
@@ -91,18 +93,18 @@ export function VerifyPhoneForm() {
         setError(
           Array.isArray(data.message)
             ? data.message.join(' ')
-            : (data.message ?? 'We could not send the code just now.'),
+            : (data.message ?? t('sendCodeNowError')),
         );
         return;
       }
       setStage('code');
       setNote(
         data.stub
-          ? 'Development mode: the code was written to the SMS log, not sent.'
-          : 'We sent a 6-digit code by SMS. It expires in 10 minutes.',
+          ? t('devModeSms')
+          : t('codeSentSms'),
       );
     } catch {
-      setError('We could not reach the server. Check your connection.');
+      setError(t('serverUnreachable'));
     } finally {
       setBusy(false);
     }
@@ -132,7 +134,7 @@ export function VerifyPhoneForm() {
         setError(
           Array.isArray(data.message)
             ? data.message.join(' ')
-            : (data.message ?? 'That code is not right.'),
+            : (data.message ?? t('codeNotRight')),
         );
         return;
       }
@@ -140,7 +142,7 @@ export function VerifyPhoneForm() {
       router.push(next);
       router.refresh();
     } catch {
-      setError('We could not reach the server. Check your connection.');
+      setError(t('serverUnreachable'));
     } finally {
       setBusy(false);
     }
@@ -149,7 +151,7 @@ export function VerifyPhoneForm() {
   if (loading) {
     return (
       <p className="fg-auth-loading">
-        Loading your account…
+        {t('loadingAccount')}
       </p>
     );
   }
@@ -158,13 +160,13 @@ export function VerifyPhoneForm() {
     return (
       <div>
         <h1 className="fg-page-title fg-page-title--compact">
-          Your phone number is verified
+          {t('phoneVerifiedTitle')}
         </h1>
         <p className="fg-auth-lead">
-          {me.phone} is confirmed. Nothing else to do.
+          {t('phoneConfirmed', { phone: me.phone ?? '' })}
         </p>
         <Link href={next} className="fg-button">
-          Continue
+          {t('continue')}
         </Link>
       </div>
     );
@@ -174,31 +176,30 @@ export function VerifyPhoneForm() {
     <div>
       <div>
         <h1 className="fg-page-title fg-page-title--compact">
-          Verify your phone number
+          {t('verifyPhoneTitle')}
         </h1>
         <p className="fg-auth-lead">
-          We use your number for delivery updates and, when you sell, for your
-          payout. It is never shown to other members.
+          {t('verifyPhoneLead')}
         </p>
       </div>
 
       {me && !me.emailVerifiedAt && (
         <p className="fg-auth-notice" style={{ marginBottom: 16 }}>
-          Your email address is still unverified.{' '}
+          {t('emailStillUnverified')}{' '}
           <Link
             href={`/verify-email?email=${encodeURIComponent(me.email)}`}
             style={{ color: 'var(--red)' }}
           >
-            Verify it here
+            {t('verifyItHere')}
           </Link>{' '}
-          — both are needed before you can buy or sell.
+          {t('bothNeeded')}
         </p>
       )}
 
       {stage === 'phone' ? (
         <form onSubmit={requestCode} className="fg-auth-form">
           <label>
-            Mobile number
+            {t('mobileNumber')}
           </label>
           <input
             type="tel"
@@ -210,8 +211,7 @@ export function VerifyPhoneForm() {
             onChange={(e) => setPhone(e.target.value)}
           />
           <p className="fg-auth-muted">
-            South African numbers can be typed as 082 123 4567 — we add the
-            country code.
+            {t('phoneFormatHint')}
           </p>
           {error && (
             <p className="fg-auth-error" role="alert">
@@ -228,13 +228,13 @@ export function VerifyPhoneForm() {
             disabled={busy || phone.trim().length < 9}
             className="fg-button w-full"
           >
-            {busy ? 'Sending…' : 'Send code'}
+            {busy ? t('sending') : t('sendCode')}
           </button>
         </form>
       ) : (
         <form onSubmit={verify} className="fg-auth-form">
           <p className="fg-auth-lead" style={{ marginBottom: 0 }}>
-            Enter the 6-digit code sent to {phone.trim()}
+            {t('enterCodeSentTo', { phone: phone.trim() })}
           </p>
           <input
             inputMode="numeric"
@@ -244,6 +244,7 @@ export function VerifyPhoneForm() {
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
             className="fg-otp-input"
+            aria-label={t('verificationCode')}
           />
           {error && (
             <p className="fg-auth-error" role="alert">
@@ -260,7 +261,7 @@ export function VerifyPhoneForm() {
             disabled={busy || code.length < 4}
             className="fg-button w-full"
           >
-            {busy ? 'Verifying…' : 'Verify number'}
+            {busy ? t('verifying') : t('verifyNumber')}
           </button>
           <button
             type="button"
@@ -273,7 +274,7 @@ export function VerifyPhoneForm() {
             className="fg-linkbtn"
             style={{ alignSelf: 'center' }}
           >
-            Use a different number
+            {t('useDifferentNumber')}
           </button>
         </form>
       )}

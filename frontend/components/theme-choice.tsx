@@ -18,14 +18,15 @@
 // Light/Dark switch would silently destroy the System choice with no way back.
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useTheme, STORAGE_KEY } from '@/lib/use-theme';
 
 type ThemeValue = 'light' | 'dark' | 'system';
 
-const OPTIONS: { value: ThemeValue; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
+const OPTIONS: { value: ThemeValue; labelKey: 'themeSystem' | 'themeLight' | 'themeDark' }[] = [
+  { value: 'system', labelKey: 'themeSystem' },
+  { value: 'light', labelKey: 'themeLight' },
+  { value: 'dark', labelKey: 'themeDark' },
 ];
 
 /**
@@ -46,6 +47,7 @@ function readPreference(): ThemeValue {
 }
 
 export function ThemeChoice() {
+  const t = useTranslations('Preferences');
   const { setTheme } = useTheme();
   const [preference, setPreference] = useState<ThemeValue>('light');
 
@@ -54,20 +56,10 @@ export function ThemeChoice() {
   }, []);
 
   return (
-    <div
-      className="fg-m-card rounded-[10px] p-5 mb-6 flex items-center justify-between gap-4 flex-wrap"
-      style={{
-        background: 'var(--bg-card)',
-        border: '0.5px solid var(--border)',
-      }}
-    >
-      <div style={{ minWidth: 0 }}>
-        <p className="fg-m-card-title" style={{ margin: 0 }}>
-          Theme
-        </p>
-      </div>
+    <div className="gg-pref-row">
+      <p className="gg-pref-label">{t('theme')}</p>
 
-      <div className="fg-m-segment" role="radiogroup" aria-label="Theme">
+      <div className="fg-m-segment" role="radiogroup" aria-label={t('theme')}>
         {OPTIONS.map((option) => {
           const selected = preference === option.value;
           return (
@@ -85,7 +77,7 @@ export function ThemeChoice() {
               }}
               className="fg-m-segment-option gg-press"
             >
-              {option.label}
+              {t(option.labelKey)}
             </button>
           );
         })}

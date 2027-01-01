@@ -23,7 +23,7 @@ function makeService(over: {
         ),
     },
   };
-  const notifications = { persist: jest.fn().mockResolvedValue(undefined) };
+  const notifications = { persist: jest.fn().mockResolvedValue('n1') };
   const push = { sendToUser: jest.fn().mockResolvedValue(1) };
   const svc = new WishlistAlertsService(
     prisma as never,
@@ -46,6 +46,12 @@ describe('WishlistAlertsService', () => {
       // seller excluded → 2 recipients, not 3.
       expect(notifications.persist).toHaveBeenCalledTimes(2);
       expect(push.sendToUser).toHaveBeenCalledTimes(2);
+      // Explicit direct-sender policy options: non-urgent + linked inbox row.
+      expect(push.sendToUser.mock.calls[0][3]).toMatchObject({
+        urgent: false,
+        notificationId: 'n1',
+        kind: 'DIRECT',
+      });
       expect(notifications.persist.mock.calls[0][0]).toMatchObject({
         type: 'price_dropped',
         dismissible: true,

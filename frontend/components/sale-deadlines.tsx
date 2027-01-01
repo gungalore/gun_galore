@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import {
   useCallback,
   useEffect,
@@ -24,15 +25,72 @@ import {
   type SaleDeadlineItem,
   type SaleDeadlinesPayload,
   type SaleDeadlineTone,
+  type SaleDeadlineTranslate,
 } from '@/lib/sale-deadlines';
 import styles from './sale-deadlines.module.css';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+const HIDDEN_KEY = 'gg-sale-deadlines-hidden';
 
 const TONE_CLASS: Record<SaleDeadlineTone, string> = {
   red: styles.toneRed,
   amber: styles.toneAmber,
   neutral: styles.toneNeutral,
+};
+
+const BACKEND_LABEL_KEYS: Record<string, string> = {
+  'Offer response window': 'backendLabelOfferResponse',
+  'Counter-offer response window': 'backendLabelCounterResponse',
+  'Accepted-offer payment window': 'backendLabelAcceptedPayment',
+  'Paid sale acceptance window': 'backendLabelPaidSaleAcceptance',
+  'Dealer-transfer deadline': 'backendLabelDealerTransfer',
+  'Dispatch deadline': 'backendLabelDispatch',
+  'Courier delivery confirmation': 'backendLabelCourierDelivery',
+  'Private Arrangement auto-release': 'backendLabelPrivateArrange',
+  'Auction winner payment window': 'backendLabelAuctionWinnerPayment',
+};
+
+const BACKEND_CONSEQUENCE_KEYS: Record<string, string> = {
+  'If the seller does not respond, the offer expires automatically.':
+    'backendConsequenceOfferResponse',
+  'If the buyer does not respond, the counter lapses and the deal is off.':
+    'backendConsequenceCounterResponse',
+  'If the winner does not pay before the window closes, the accepted offer lapses and the unpaid auction win records a non-payment strike.':
+    'backendConsequenceAcceptedAuction',
+  'If the buyer does not pay before the window closes, the offer lapses and the item goes back on sale.':
+    'backendConsequenceAcceptedGoods',
+  "If the window closes, the sale can no longer be accepted and the buyer's card hold is released.":
+    'backendConsequenceAcceptancePreauth',
+  'If the window closes, the sale can no longer be accepted and admin will review the captured payment for a refund.':
+    'backendConsequenceAcceptanceCaptured',
+  'If the deadline is missed, the seller is nudged and the stalled transfer is escalated to admin review. No auto-refund applies.':
+    'backendConsequenceDispatchDealer',
+  'If the deadline is missed, the sale is automatically refunded to the buyer and the seller receives a dispatch strike.':
+    'backendConsequenceDispatchSale',
+  'If the buyer does not confirm delivery or raise a dispute, payment is automatically released to the seller.':
+    'backendConsequenceCourier',
+  'If the buyer does not confirm handover or raise a dispute, payment is automatically released to the seller.':
+    'backendConsequencePrivate',
+  'If the winner does not pay, the unpaid auction win lapses and records a non-payment strike.':
+    'backendConsequenceAuctionWinner',
+};
+
+const BACKEND_ACTION_KEYS: Record<string, string> = {
+  'View offer': 'backendActionViewOffer',
+  'Review offer': 'backendActionReviewOffer',
+  'Respond to counter': 'backendActionRespondCounter',
+  'View counter': 'backendActionViewCounter',
+  'Pay now': 'backendActionPayNow',
+  'Continue payment': 'backendActionContinuePayment',
+  'View sale': 'backendActionViewSale',
+  'View order': 'backendActionViewOrder',
+  'Accept or decline': 'backendActionAcceptDecline',
+  'Complete dealer transfer': 'backendActionCompleteDealerTransfer',
+  'Dispatch item': 'backendActionDispatchItem',
+  'Confirm delivery': 'backendActionConfirmDelivery',
+  'Confirm handover': 'backendActionConfirmHandover',
+  'View handover': 'backendActionViewHandover',
+  'Mark handed over': 'backendActionMarkHandedOver',
 };
 
 interface SaleDeadlinesProps {
@@ -51,6 +109,11 @@ interface SaleDeadlinesProps {
  * immediately, while the row itself stays until the endpoint stops returning it.
  */
 export function SaleDeadlines({ initialData, id }: SaleDeadlinesProps) {
+  const t = useTranslations('SaleDeadlines');
+  const translate = useCallback<SaleDeadlineTranslate>(
+    (key, values) => t(key, values),
+    [t],
+  );
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [snapshot, setSnapshot] = useState<SaleDeadlinesPayload | null>(() =>
     normalizeSaleDeadlinesPayload(initialData),
@@ -60,6 +123,7 @@ export function SaleDeadlines({ initialData, id }: SaleDeadlinesProps) {
     return initial ? Date.parse(initial.serverNow) : 0;
   });
   const [refreshFailed, setRefreshFailed] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const offsetRef = useRef(0);
   const mountedRef = useRef(true);
   const inFlightRef = useRef(false);
@@ -71,6 +135,14 @@ export function SaleDeadlines({ initialData, id }: SaleDeadlinesProps) {
     return () => {
       mountedRef.current = false;
     };
+  }, []);
+
+  useEffect(() => {
+    try {
+      setHidden(window.sessionStorage.getItem(HIDDEN_KEY) === '1');
+    } catch {
+      // Storage can be blocked; the Hide/Show controls still work for this mount.
+    }
   }, []);
 
   // One shared clock for all rows. The effect resets the server offset whenever
@@ -119,16 +191,20 @@ export function SaleDeadlines({ initialData, id }: SaleDeadlinesProps) {
     inFlightRef.current = true;
     try {
       const token = await getToken();
-      if (!token) throw new Error('No authenticated session');
+      if (!token) throw new Error(translate('errors.noSession'));
       const res = await fetch(`${API_URL}/users/me/sale-deadlines`, {
         headers: { Authorization: `Bearer ${token}` },
         cache: 'no-store',
       });
-      if (!res.ok) throw new Error(`Deadline refresh failed (${res.status})`);
+      if (!res.ok) {
+        throw new Error(
+          translate('errors.refreshFailed', { status: res.status }),
+        );
+      }
       const text = await res.text();
-      if (!text) throw new Error('Empty deadline refresh');
+      if (!text) throw new Error(translate('errors.emptyRefresh'));
       const payload = normalizeSaleDeadlinesPayload(JSON.parse(text) as unknown);
-      if (!payload) throw new Error('Invalid deadline refresh');
+      if (!payload) throw new Error(translate('errors.invalidRefresh'));
       if (!mountedRef.current) return;
 
       const deviceNow = Date.now();
@@ -142,7 +218,7 @@ export function SaleDeadlines({ initialData, id }: SaleDeadlinesProps) {
     } finally {
       inFlightRef.current = false;
     }
-  }, [getToken]);
+  }, [getToken, translate]);
 
   // Poll every 30s while visible, refresh on focus/return, and retry promptly
   // when the server-rendered read failed. Overlapping triggers share one
@@ -194,12 +270,40 @@ export function SaleDeadlines({ initialData, id }: SaleDeadlinesProps) {
     [snapshot],
   );
   const visibleGroups = [
-    { key: 'action', title: 'Needs your action', items: groups.needsAction },
-    { key: 'waiting', title: 'Waiting on the other party', items: groups.waiting },
+    { key: 'action', title: t('needsAction'), items: groups.needsAction },
+    { key: 'waiting', title: t('waitingOnOther'), items: groups.waiting },
   ].filter((group) => group.items.length > 0);
   const hasItems = visibleGroups.length > 0;
   const needCount = groups.needsAction.length;
   const waitingCount = groups.waiting.length;
+
+  function hide() {
+    setHidden(true);
+    try {
+      window.sessionStorage.setItem(HIDDEN_KEY, '1');
+    } catch {
+      // Non-fatal: hidden for this mount only.
+    }
+  }
+
+  function show() {
+    setHidden(false);
+    try {
+      window.sessionStorage.removeItem(HIDDEN_KEY);
+    } catch {
+      // Non-fatal.
+    }
+  }
+
+  if (hidden) {
+    return (
+      <div id={id} className={styles.collapsedBar}>
+        <button type="button" className={styles.showButton} onClick={show}>
+          {t('show')}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <section
@@ -209,35 +313,46 @@ export function SaleDeadlines({ initialData, id }: SaleDeadlinesProps) {
     >
       <header className={styles.header}>
         <div className={styles.heading}>
-          <p className="fg-eyebrow">Time-critical sales</p>
+          <p className="fg-eyebrow">{t('eyebrow')}</p>
           <h2 id={headingId} className={styles.title}>
-            Sale deadlines
+            {t('title')}
           </h2>
         </div>
-        {snapshot && (hasItems || refreshFailed) && (
-          <div className={styles.headerAside}>
-            {hasItems && (
-              <p className={styles.summary}>
-                {needCount} {needCount === 1 ? 'needs' : 'need'} you · {waitingCount} waiting
-              </p>
-            )}
-            {refreshFailed && (
-              <p className={styles.refreshNote} role="status">
-                Couldn&apos;t refresh — showing the last update.
-              </p>
-            )}
-          </div>
-        )}
+        <div className={styles.headerTools}>
+          {snapshot && (hasItems || refreshFailed) && (
+            <div className={styles.headerAside}>
+              {hasItems && (
+                <p className={styles.summary}>
+                  {t('summary', { needCount, waitingCount })}
+                </p>
+              )}
+              {refreshFailed && (
+                <p className={styles.refreshNote} role="status">
+                  {t('refreshFailed')}
+                </p>
+              )}
+            </div>
+          )}
+          <button
+            type="button"
+            className={styles.hideButton}
+            onClick={hide}
+            aria-label={t('hideAria')}
+            title={t('hideAria')}
+          >
+            <span aria-hidden="true">×</span>
+            {t('hide')}
+          </button>
+        </div>
       </header>
 
       {!snapshot ? (
         <div className={styles.state}>
           <p className={styles.stateTitle}>
-            Sale deadlines are unavailable right now.
+            {t('unavailableTitle')}
           </p>
           <p className={styles.stateBody}>
-            We couldn&apos;t load your time-critical sales. Refresh the page to
-            try again.
+            {t('unavailableBody')}
           </p>
         </div>
       ) : !hasItems ? (
@@ -246,7 +361,7 @@ export function SaleDeadlines({ initialData, id }: SaleDeadlinesProps) {
             ✓
           </span>
           <p className={styles.emptyText}>
-            No sale deadlines running — you&apos;re all caught up.
+            {t('empty')}
           </p>
         </div>
       ) : (
@@ -275,13 +390,23 @@ function DeadlineRow({
   item: SaleDeadlineItem;
   nowMs: number;
 }) {
+  const t = useTranslations('SaleDeadlines');
+  const translate: SaleDeadlineTranslate = (key, values) => t(key, values);
   const remainingMs = remainingMsAt(item.deadlineAt, nowMs);
   const overdue = remainingMs <= 0;
   const tone = countdownTone(remainingMs);
-  const countdown = formatCountdown(remainingMs);
+  const countdown = formatCountdown(remainingMs, translate);
   const absolute = formatAbsoluteDeadline(item.deadlineAt);
   const roleLabel =
-    item.viewerRole === 'BUYER' ? "You're the buyer" : "You're the seller";
+    item.viewerRole === 'BUYER' ? t('roleBuyer') : t('roleSeller');
+  const labelKey = BACKEND_LABEL_KEYS[item.label];
+  const label = labelKey ? t(labelKey) : item.label;
+  const consequenceKey = BACKEND_CONSEQUENCE_KEYS[item.consequence];
+  const consequence = consequenceKey
+    ? t(consequenceKey)
+    : item.consequence;
+  const actionKey = BACKEND_ACTION_KEYS[item.action.label];
+  const actionLabel = actionKey ? t(actionKey) : item.action.label;
 
   return (
     <li
@@ -291,7 +416,7 @@ function DeadlineRow({
     >
       <div className={styles.identity}>
         <div className={styles.meta}>
-          <span className={styles.clockLabel}>{item.label}</span>
+          <span className={styles.clockLabel}>{label}</span>
           <span className={styles.role}>{roleLabel}</span>
         </div>
         <h4 className={styles.listingTitle}>{item.listingTitle}</h4>
@@ -300,7 +425,11 @@ function DeadlineRow({
       <time
         className={styles.clock}
         dateTime={item.deadlineAt}
-        aria-label={formatAccessibleDeadline(item, remainingMs)}
+        aria-label={formatAccessibleDeadline(
+          { label, deadlineAt: item.deadlineAt },
+          remainingMs,
+          translate,
+        )}
       >
         <span
           className={`${styles.countdown} ${overdue ? styles.countdownOverdue : ''}`}
@@ -309,16 +438,18 @@ function DeadlineRow({
           {countdown}
         </span>
         <span className={styles.absolute} aria-hidden="true">
-          Deadline {absolute}
+          {t('deadlineAt', { deadline: absolute })}
         </span>
       </time>
 
       <div className={styles.action}>
         <Link href={item.action.href} className={styles.cta}>
-          {item.action.label}
-          <span className={styles.srOnly}> for {item.listingTitle}</span>
+          {actionLabel}
+          <span className={styles.srOnly}>
+            {t('forListing', { title: item.listingTitle })}
+          </span>
         </Link>
-        <p className={styles.consequence}>{item.consequence}</p>
+        <p className={styles.consequence}>{consequence}</p>
       </div>
     </li>
   );

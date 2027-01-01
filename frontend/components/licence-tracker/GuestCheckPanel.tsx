@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import Link from 'next/link';
 import {
   kindLabel,
@@ -35,6 +36,7 @@ function fmtDate(value: string | null | undefined): string | null {
 }
 
 export function GuestCheckPanel() {
+  const t = useTrackerT();
   const [kind, setKind] = useState<TrackerKind>('FIREARM_LICENCE');
   const [reference, setReference] = useState('');
   const [serial, setSerial] = useState('');
@@ -48,11 +50,14 @@ export function GuestCheckPanel() {
     setError(null);
     setResult(null);
     try {
-      const out = await licenceTrackerApi.guestCheck({
-        kind,
-        reference,
-        serial: kind === 'COMPETENCY' ? undefined : serial || undefined,
-      });
+      const out = await licenceTrackerApi.guestCheck(
+        {
+          kind,
+          reference,
+          serial: kind === 'COMPETENCY' ? undefined : serial || undefined,
+        },
+        t,
+      );
       setResult(out);
     } catch (err) {
       setError((err as Error).message);
@@ -78,17 +83,16 @@ export function GuestCheckPanel() {
         className="gg-tile rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg-card)] p-4"
       >
         <p className="m-0 text-[14px] font-medium text-[var(--text-primary)]">
-          Check an application status
+          {t('guestCheckHeading')}
         </p>
         <p className="m-0 mt-1 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
-          One check, no account needed. Sign in if you want us to save it,
-          watch for changes and remind you.
+          {t('guestCheckIntro')}
         </p>
 
         <div className="mt-3 grid gap-3">
           <label className="grid gap-1">
             <span className="text-[12px] text-[var(--text-tertiary)]">
-              Application type
+              {t('guestCheckKindLabel')}
             </span>
             <select
               value={kind}
@@ -97,7 +101,7 @@ export function GuestCheckPanel() {
             >
               {KINDS.map((k) => (
                 <option key={k} value={k}>
-                  {kindLabel(k)}
+                  {kindLabel(k, t)}
                 </option>
               ))}
             </select>
@@ -105,14 +109,14 @@ export function GuestCheckPanel() {
 
           <label className="grid gap-1">
             <span className="text-[12px] text-[var(--text-tertiary)]">
-              Application reference
+              {t('guestCheckReferenceLabel')}
             </span>
             <input
               value={reference}
               onChange={(e) => setReference(e.target.value)}
               required
               autoComplete="off"
-              placeholder="e.g. 12345678"
+              placeholder={t('guestCheckReferencePlaceholder')}
               style={inputStyle}
             />
           </label>
@@ -120,7 +124,7 @@ export function GuestCheckPanel() {
           {kind !== 'COMPETENCY' && (
             <label className="grid gap-1">
               <span className="text-[12px] text-[var(--text-tertiary)]">
-                Firearm serial (if the application has one)
+                {t('guestCheckSerialLabel')}
               </span>
               <input
                 value={serial}
@@ -144,7 +148,7 @@ export function GuestCheckPanel() {
             cursor: busy ? 'progress' : 'pointer',
           }}
         >
-          {busy ? 'Asking SAPS…' : 'Check status'}
+          {busy ? t('guestCheckAsking') : t('guestCheckSubmit')}
         </button>
 
         {error && (
@@ -157,26 +161,28 @@ export function GuestCheckPanel() {
       {result && (
         <div className="gg-tile mt-4 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg-card)] p-4">
           <p className="m-0 text-[12px] font-medium text-[var(--text-tertiary)]">
-            Reference {result.reference}
-            {result.serial ? ` · serial ${result.serial}` : ''}
+            {t('guestCheckReference', { reference: result.reference })}
+            {result.serial
+              ? ` ${t('guestCheckSerialSuffix', { serial: result.serial })}`
+              : ''}
           </p>
           {result.outcome === 'no_records' ? (
             <p className="m-0 mt-2 text-[14px] leading-[1.5] text-[var(--text-secondary)]">
-              SAPS&rsquo;s public enquiry holds nothing against this reference
-              yet. That is normal for a recently lodged application; follow up
-              with your DFO if it stays empty.
+              {t('guestCheckNoRecord')}
             </p>
           ) : (
             <>
               <p className="m-0 mt-2 text-[15px] font-medium text-[var(--text-primary)]">
-                {result.status || 'Status not printed'}
+                {result.status || t('guestCheckStatusNotPrinted')}
               </p>
               {(result.applicationNumber || fmtDate(result.statusDate)) && (
                 <p className="m-0 mt-1 text-[13px] text-[var(--text-secondary)]">
                   {[
                     result.applicationNumber,
                     fmtDate(result.statusDate)
-                      ? `status date ${fmtDate(result.statusDate)}`
+                      ? t('guestCheckStatusDate', {
+                          date: fmtDate(result.statusDate) ?? '',
+                        })
                       : null,
                   ]
                     .filter(Boolean)
@@ -195,18 +201,20 @@ export function GuestCheckPanel() {
               )}
               {fmtDate(result.sapsUpdatedOn) && (
                 <p className="m-0 mt-2 text-[11.5px] text-[var(--text-tertiary)]">
-                  SAPS page updated {fmtDate(result.sapsUpdatedOn)}
+                  {t('guestCheckSapsUpdated', {
+                    date: fmtDate(result.sapsUpdatedOn) ?? '',
+                  })}
                 </p>
               )}
             </>
           )}
           <p className="m-0 mt-3 text-[13px] text-[var(--text-secondary)]">
-            Want us to watch it and tell you when it changes?{' '}
+            {t('guestCheckWatchPrompt')}{' '}
             <Link
               href="/sign-in?redirect_url=%2Flicence-centre%2Ftracking"
               style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}
             >
-              Sign in to save it
+              {t('guestCheckSignIn')}
             </Link>
             .
           </p>

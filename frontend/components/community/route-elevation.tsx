@@ -1,8 +1,8 @@
 'use client';
 
 import { useId, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import {
-  NOT_IN_GPX,
   buildElevationGeometry,
   formatDistance,
   formatElevation,
@@ -61,6 +61,7 @@ export function RouteElevation({
   hasElevation,
   source = 'none',
 }: RouteElevationProps) {
+  const t = useTranslations('CommunityRoutes');
   const svgRef = useRef<SVGSVGElement | null>(null);
   const rangeId = `route-elevation-${useId().replace(/:/g, '')}`;
 
@@ -73,7 +74,7 @@ export function RouteElevation({
     ? [
         formatDistance(selectedPoint.distM),
         selectedPoint.ele === null
-          ? `${NOT_IN_GPX} (elevation)`
+          ? t('notInElevation')
           : formatElevation(selectedPoint.ele),
       ].join(' · ')
     : '';
@@ -110,7 +111,7 @@ export function RouteElevation({
   const rangeControl = points.length > 0 && (
     <>
       <label htmlFor={rangeId} className="sr-only">
-        Route point
+        {t('routePoint')}
       </label>
       <input
         id={rangeId}
@@ -120,7 +121,7 @@ export function RouteElevation({
         step={1}
         value={Math.round(selectedDistanceM)}
         onChange={(event) => selectNearestDistance(Number(event.target.value))}
-        aria-label="Route point"
+        aria-label={t('routePoint')}
         aria-valuetext={valueText}
         className="mt-2 block w-full"
         style={{ accentColor: 'var(--red)', margin: 0, padding: 0 }}
@@ -130,11 +131,11 @@ export function RouteElevation({
           className="num text-[11px]"
           style={{ color: 'var(--text-tertiary)' }}
         >
-          Selected: {formatDistance(selectedPoint?.distM ?? 0)}
+          {t('selected')} {formatDistance(selectedPoint?.distM ?? 0)}
           {' · '}
           {selectedPoint && selectedPoint.ele !== null
             ? formatElevation(selectedPoint.ele)
-            : NOT_IN_GPX}
+            : t('notInThisGpx')}
         </p>
       </div>
     </>
@@ -148,12 +149,12 @@ export function RouteElevation({
           background: 'var(--bg-card)',
           border: '0.5px solid var(--border)',
         }}
-        aria-label="Elevation profile"
+        aria-label={t('elevationProfile')}
       >
         <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>
           {source === 'gpx'
-            ? 'No elevation data in this GPX.'
-            : 'No elevation data for this route.'}
+            ? t('noElevationInGpx')
+            : t('noElevationForRoute')}
         </p>
         {rangeControl}
       </section>
@@ -187,24 +188,24 @@ export function RouteElevation({
         background: 'var(--bg-card)',
         border: '0.5px solid var(--border)',
       }}
-      aria-label="Elevation profile"
+      aria-label={t('elevationProfile')}
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2
           className="text-[11px] font-medium uppercase tracking-[0.04em]"
           style={{ color: 'var(--text-tertiary)' }}
         >
-          Elevation
+          {t('elevation')}
           {source === 'terrain'
-            ? ' · MapTiler terrain'
+            ? t('terrainSuffix')
             : source === 'gpx'
-              ? ' · GPX'
+              ? t('gpxSuffix')
               : ''}
         </h2>
         <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-          max <span style={{ color: 'var(--text-secondary)' }}>{formatElevation(geometry.maxEle)}</span>
+          {t('max')} <span style={{ color: 'var(--text-secondary)' }}>{formatElevation(geometry.maxEle)}</span>
           {' · '}
-          min <span style={{ color: 'var(--text-secondary)' }}>{formatElevation(geometry.minEle)}</span>
+          {t('min')} <span style={{ color: 'var(--text-secondary)' }}>{formatElevation(geometry.minEle)}</span>
         </p>
       </div>
 
@@ -219,11 +220,11 @@ export function RouteElevation({
           viewBox={`0 0 ${geometry.width} ${geometry.height}`}
           preserveAspectRatio="none"
           role="img"
-          aria-label={`Route elevation profile: ${formatElevation(
-            geometry.minEle,
-          )} to ${formatElevation(geometry.maxEle)} over ${formatDistance(
-            points[points.length - 1]?.distM ?? 0,
-          )}.`}
+          aria-label={t('routeElevationAria', {
+            min: formatElevation(geometry.minEle),
+            max: formatElevation(geometry.maxEle),
+            distance: formatDistance(points[points.length - 1]?.distM ?? 0),
+          })}
           style={{ display: 'block', width: '100%', height: '100%', touchAction: 'none' }}
           onPointerDown={(event) => {
             event.currentTarget.setPointerCapture?.(event.pointerId);

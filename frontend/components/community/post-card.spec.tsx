@@ -5,6 +5,24 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { FeedPost } from '../../lib/community-api';
 
+vi.mock('next-intl', async () => {
+  const en = (await import('@/messages/en.json')).default as unknown as Record<
+    string,
+    Record<string, string>
+  >;
+  return {
+    useTranslations:
+      (namespace: string) =>
+      (key: string, values?: Record<string, unknown>): string => {
+        let message = en[namespace]?.[key] ?? key;
+        for (const [name, value] of Object.entries(values ?? {})) {
+          message = message.split(`{${name}}`).join(String(value));
+        }
+        return message;
+      },
+  };
+});
+
 // Signed-in by default: the member controls below (⋯ menu, reactions) are
 // what these tests were written against. The guest cases flip `auth.userId`.
 const auth = vi.hoisted(() => ({ userId: 'member-1' as string | null }));

@@ -44,6 +44,53 @@ const SPECIAL_RE = /[^A-Za-z0-9\s]/;
 /** The one-line version, under the field. */
 export const PASSWORD_HINT = `At least ${PASSWORD_MIN} characters, with a number and a special character.`;
 
+export type PasswordKey =
+  | 'hint'
+  | 'ruleMin'
+  | 'ruleNumber'
+  | 'ruleSpecial'
+  | 'minChars'
+  | 'aNumber'
+  | 'aSpecial'
+  | 'tooLong'
+  | 'needs'
+  | 'and'
+  | 'done'
+  | 'stillNeeded';
+
+export type PasswordTranslate = (
+  key: PasswordKey,
+  values?: Record<string, string | number>,
+) => string;
+
+export function passwordHint(t: PasswordTranslate): string {
+  return t('hint', { min: PASSWORD_MIN });
+}
+
+export function passwordRules(t: PasswordTranslate): ReadonlyArray<{
+  key: 'ruleMin' | 'ruleNumber' | 'ruleSpecial';
+  label: string;
+  ok: (password: string) => boolean;
+}> {
+  return [
+    {
+      key: 'ruleMin',
+      label: t('ruleMin', { min: PASSWORD_MIN }),
+      ok: (p) => p.length >= PASSWORD_MIN,
+    },
+    {
+      key: 'ruleNumber',
+      label: t('ruleNumber'),
+      ok: (p) => DIGIT_RE.test(p),
+    },
+    {
+      key: 'ruleSpecial',
+      label: t('ruleSpecial'),
+      ok: (p) => SPECIAL_RE.test(p),
+    },
+  ];
+}
+
 /**
  * The long version, for the tooltip. Each entry is checked independently so
  * the member is told every requirement they have not met yet, not just the
@@ -72,26 +119,40 @@ export const PASSWORD_RULES: ReadonlyArray<{
  * An EMPTY password returns null: "you have not typed anything yet" is not an
  * error to shout at someone, and `required` already covers the empty submit.
  */
-export function passwordProblem(password: string): string | null {
+export function passwordProblem(
+  password: string,
+  t?: PasswordTranslate,
+): string | null {
   if (password.length === 0) return null;
   if (password.length > PASSWORD_MAX) {
-    return `Use ${PASSWORD_MAX} characters or fewer.`;
+    return t
+      ? t('tooLong', { max: PASSWORD_MAX })
+      : `Use ${PASSWORD_MAX} characters or fewer.`;
   }
 
   const missing: string[] = [];
-  if (password.length < PASSWORD_MIN) missing.push(`${PASSWORD_MIN} characters`);
-  if (!DIGIT_RE.test(password)) missing.push('a number');
-  if (!SPECIAL_RE.test(password)) missing.push('a special character');
+  if (password.length < PASSWORD_MIN) {
+    missing.push(
+      t ? t('minChars', { min: PASSWORD_MIN }) : `${PASSWORD_MIN} characters`,
+    );
+  }
+  if (!DIGIT_RE.test(password)) {
+    missing.push(t ? t('aNumber') : 'a number');
+  }
+  if (!SPECIAL_RE.test(password)) {
+    missing.push(t ? t('aSpecial') : 'a special character');
+  }
   if (missing.length === 0) return null;
 
+  const joiner = t ? t('and') : ' and ';
   const list =
     missing.length === 1
       ? missing[0]
-      : `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}`;
-  return `Needs ${list}.`;
+      : `${missing.slice(0, -1).join(', ')}${joiner}${missing[missing.length - 1]}`;
+  return t ? t('needs', { list }) : `Needs ${list}.`;
 }
 
 /** True when the password satisfies every rule. */
-export function passwordOk(password: string): boolean {
-  return password.length > 0 && passwordProblem(password) === null;
+export function passwordOk(password: string, t?: PasswordTranslate): boolean {
+  return password.length > 0 && passwordProblem(password, t) === null;
 }

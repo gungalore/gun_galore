@@ -7,7 +7,10 @@ import { NotificationsFeedController } from './notifications-feed.controller';
 function makeController() {
   const prisma = {
     user: { findUnique: jest.fn() },
-    notification: { findMany: jest.fn().mockResolvedValue([]) },
+    notification: {
+      findMany: jest.fn().mockResolvedValue([]),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
   };
   const controller = new NotificationsFeedController(prisma as never);
   return { controller, prisma };
@@ -74,5 +77,26 @@ describe('NotificationsFeedController.list — cursor', () => {
 
     const arg = prisma.notification.findMany.mock.calls[0][0];
     expect(arg.where.resolvedAt).toBeNull();
+  });
+});
+
+describe('NotificationsFeedController.dismiss', () => {
+  it('clears any one of the member’s active rows, including action-required reminders', async () => {
+    const { controller, prisma } = makeController();
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1' });
+    prisma.notification.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(
+      controller.dismiss('u1', { ids: ['n-action-needed'] } as never),
+    ).resolves.toEqual({ dismissed: 1 });
+
+    expect(prisma.notification.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ['n-action-needed'] },
+        userId: 'u1',
+        resolvedAt: null,
+      },
+      data: { resolvedAt: expect.any(Date), resolvedBy: 'dismissed' },
+    });
   });
 });

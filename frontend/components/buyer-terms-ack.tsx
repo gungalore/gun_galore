@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 // vicinityLabel lives in a PLAIN module, not here: this file is 'use client',
 // and Server Components (the product page, the offer-checkout page) call it
 // during render. Importing a function out of a client module and invoking it
@@ -50,12 +51,13 @@ export function BuyerTermsAck({
   onChange,
   items,
 }: Props) {
+  const t = useTranslations('MotivationUi');
   const isCart = !!items?.length;
   const where = isCart
-    ? 'these items are'
+    ? t('buyerAckItemsAre')
     : variant === 'firearm'
-      ? 'this item transfers'
-      : 'this item is';
+      ? t('buyerAckItemTransfers')
+      : t('buyerAckItemIs');
 
   return (
     <div
@@ -77,29 +79,25 @@ export function BuyerTermsAck({
           style={{ accentColor: 'var(--red)', width: 16, height: 16 }}
         />
         <span className="text-sm" style={{ lineHeight: 1.5 }}>
-          I&rsquo;ve seen where {where}
+          {t('buyerAckSeenWhere')} {where}
           {!isCart && location ? (
             <>
               {' '}
               (<strong>{location}</strong>)
             </>
           ) : null}{' '}
-          and I understand that its location and the distance to it are not
-          grounds for a refund or a dispute. I have read the listing and asked
-          any questions I have before paying. I understand that condition,
-          description and change of mind are not refund grounds: ALL Outdoor
-          verifies the seller and refunds only an item that is not delivered.
+          {t('buyerAckLocationNotRefundGrounds')}
         </span>
       </label>
 
       <p className="text-xs mt-3" style={{ color: 'var(--text-tertiary)' }}>
-        Full detail:{' '}
+        {t('buyerAckFullDetail')}{' '}
         <Link href="/refund-policy" style={{ color: 'var(--red)' }}>
-          Refund &amp; Dispute Policy
+          {t('buyerAckRefundPolicy')}
         </Link>
         {' · '}
         <Link href="/terms" style={{ color: 'var(--red)' }}>
-          Terms of Service
+          {t('buyerAckTermsOfService')}
         </Link>
         {variant === 'firearm' && (
           <>
@@ -108,7 +106,7 @@ export function BuyerTermsAck({
               href="/members/regulated-items"
               style={{ color: 'var(--red)' }}
             >
-              Regulated Items Annex
+              {t('buyerAckRegulatedItemsAnnex')}
             </Link>
           </>
         )}

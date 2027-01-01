@@ -24,6 +24,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from 'react';
+import { useTranslations } from 'next-intl';
 import { ProvenanceNote } from '@/components/motivation/provenance';
 import { stationLabel } from '@/lib/crime-stats';
 import {
@@ -81,6 +82,7 @@ export function StationPicker({
   /** A suggestion was picked — the whole station, so the caller can write both keys. */
   onSelectStation: (station: CrimeStatsStation) => void;
 }) {
+  const t = useTranslations('MotivationUi');
   const [results, setResults] = useState<CrimeStatsStation[] | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -245,7 +247,7 @@ export function StationPicker({
         }
         autoComplete="off"
         className={base}
-        placeholder="Start typing a station name…"
+        placeholder={t('stationPickerPlaceholder')}
         value={value}
         onChange={(e) => onChangeText(e.target.value)}
         onFocus={() => {
@@ -263,7 +265,7 @@ export function StationPicker({
             onClick={focusSearch}
             className="text-xs text-[var(--text-secondary)] underline underline-offset-2 hover:text-[var(--text-primary)]"
           >
-            Not my station
+            {t('stationPickerNotMyStation')}
           </button>
         </div>
       )}
@@ -274,15 +276,15 @@ export function StationPicker({
           : hitCount === 0
             ? busy
               ? ''
-              : `No stations match “${value}”`
-            : `${hitCount} station${hitCount === 1 ? '' : 's'} found. Use the up and down arrow keys to review.`}
+              : t('stationPickerNoMatches', { value })
+            : t('stationPickerResultsStatus', { count: hitCount })}
       </span>
 
       {panelOpen && results !== null && (
         <ul
           id={listboxId}
           role="listbox"
-          aria-label="Matching SAPS stations"
+          aria-label={t('stationPickerListboxAria')}
           // ⚠️ NO box-shadow. globals.css kills every raw box-shadow with
           // `* { box-shadow: none !important }` unless the element carries
           // `.gg-tile` — a plain border does the separating job here instead.
@@ -294,7 +296,9 @@ export function StationPicker({
         >
           {hitCount === 0 ? (
             <li className="px-3 py-2.5 text-sm text-[var(--text-tertiary)]">
-              {busy ? 'Searching…' : `No stations match “${value}”`}
+              {busy
+                ? t('stationPickerSearching')
+                : t('stationPickerNoMatches', { value })}
             </li>
           ) : (
             // role="presentation" on the <li> so the option role lands on the

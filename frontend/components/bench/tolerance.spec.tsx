@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { benchApi, type BenchView } from '@/lib/bench/api';
 import { DEFAULT_TOLERANCE, WEIGHT_TOLERANCES } from './contract';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 /*
  * ⚠️ ONE getToken, HOISTED OUT OF THE HOOK. `token` is a useCallback over
  * getToken and the bench effect depends on its identity, so a fresh arrow

@@ -1709,6 +1709,36 @@ export class UsersService {
     return { startSurface: row.startSurface };
   }
 
+  /**
+   * Save the member's interface language. Accepted values match the frontend
+   * locale catalogue; anything else is a 400, never a database error.
+   */
+  async updatePreferredLocale(
+    userId: string,
+    locale: 'en' | 'af' | null,
+  ): Promise<{ preferredLocale: 'en' | 'af' | null }> {
+    const ALLOWED = ['en', 'af'] as const;
+    if (locale !== null && !(ALLOWED as readonly string[]).includes(locale)) {
+      throw new BadRequestException(
+        `locale must be one of ${ALLOWED.join(', ')}, or null to clear it`,
+      );
+    }
+    const row = await this.prisma.user
+      .update({
+        where: { id: userId },
+        data: { preferredLocale: locale },
+        select: { preferredLocale: true },
+      })
+      .catch(() => null);
+    if (!row) throw new NotFoundException('User not found');
+    return {
+      preferredLocale:
+        row.preferredLocale === 'en' || row.preferredLocale === 'af'
+          ? row.preferredLocale
+          : null,
+    };
+  }
+
   // ─────────────────── Channel-preferences sheet (post-sign-up) ────────
   // Stamps `channelPrefsPromptedAt` the first time the sheet is shown — by a
   // submit OR a dismiss, either counts, which is why the caller for both

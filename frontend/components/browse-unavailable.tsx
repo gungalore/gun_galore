@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 /**
  * Shown when a browse request FAILED, as opposed to returning nothing.
  *
@@ -20,6 +22,7 @@
  * client state to re-run. A plain reload link is honest about what it does.
  */
 export function BrowseUnavailable({ scopeName }: { scopeName?: string }) {
+  const t = useTranslations('SharedWidgets');
   return (
     <div
       className="mt-8 fg-card fg-card--compact fg-empty"
@@ -30,12 +33,12 @@ export function BrowseUnavailable({ scopeName }: { scopeName?: string }) {
       data-browse-error="true"
     >
       <p>
-        We could not load
-        {scopeName ? ` the ${scopeName} listings` : ' these listings'} just
-        now. This is a problem on our side, not an empty shelf.
+        {scopeName
+          ? t('browseUnavailableWithScope', { scopeName })
+          : t('browseUnavailableWithoutScope')}
       </p>
       <p className="fg-empty-note">
-        Refresh the page to try again.
+        {t('browseUnavailableRefresh')}
       </p>
     </div>
   );

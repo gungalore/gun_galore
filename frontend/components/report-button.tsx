@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../lib/auth';
 
 const API_URL =
@@ -8,12 +9,12 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL ??
   'http://localhost:3001/api';
 
-const REASONS: { value: string; label: string }[] = [
-  { value: 'prohibited', label: 'Prohibited / illegal item' },
-  { value: 'scam', label: 'Scam or fraud' },
-  { value: 'counterfeit', label: 'Counterfeit / misrepresented' },
-  { value: 'suspicious', label: 'Suspicious behaviour' },
-  { value: 'other', label: 'Something else' },
+const REASONS: { value: string; labelKey: string }[] = [
+  { value: 'prohibited', labelKey: 'prohibited' },
+  { value: 'scam', labelKey: 'scam' },
+  { value: 'counterfeit', labelKey: 'counterfeit' },
+  { value: 'suspicious', labelKey: 'suspicious' },
+  { value: 'other', labelKey: 'other' },
 ];
 
 // Reusable "Report" affordance for a listing or a seller. Renders a subtle
@@ -28,6 +29,7 @@ export function ReportButton({
   targetId: string;
   label?: string;
 }) {
+  const t = useTranslations('SharedForms');
   const { getToken, isSignedIn } = useAuth();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('prohibited');
@@ -55,11 +57,15 @@ export function ReportButton({
       });
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
-        throw new Error(e.message ?? `Error ${res.status}`);
+        throw new Error(
+          e.message ?? t('report.statusError', { status: res.status }),
+        );
       }
       setDone(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not submit report');
+      setError(
+        e instanceof Error ? e.message : t('report.submitError'),
+      );
     } finally {
       setBusy(false);
     }
@@ -79,7 +85,10 @@ export function ReportButton({
           textDecoration: 'underline',
         }}
       >
-        {label ?? `⚑ Report ${kind}`}
+        {label ??
+          (kind === 'listing'
+            ? t('report.triggerListing')
+            : t('report.triggerSeller'))}
       </button>
 
       {open && (
@@ -110,10 +119,10 @@ export function ReportButton({
             {done ? (
               <>
                 <p className="text-base mb-2" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-                  Thanks — report received
+                  {t('report.thanksTitle')}
                 </p>
                 <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                  Our team will review this {kind}. We don&apos;t share who reported it.
+                  {t('report.thanksBody', { kind })}
                 </p>
                 <button
                   type="button"
@@ -121,26 +130,26 @@ export function ReportButton({
                   className="w-full py-2.5 rounded-[6px] text-sm"
                   style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)', border: '0.5px solid var(--border)', cursor: 'pointer' }}
                 >
-                  Close
+                  {t('report.close')}
                 </button>
               </>
             ) : (
               <>
                 <p className="text-base mb-1" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-                  Report this {kind}
+                  {t('report.title', { kind })}
                 </p>
                 <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-                  Tell us what&apos;s wrong. Reports are confidential and help keep ALL Outdoor safe.
+                  {t('report.intro')}
                 </p>
 
                 {!isSignedIn ? (
                   <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)' }}>
-                    Please sign in to report.
+                    {t('report.signIn')}
                   </p>
                 ) : (
                   <>
                     <label className="text-xs block mb-1" style={{ color: 'var(--text-tertiary)' }}>
-                      Reason
+                      {t('report.reason')}
                     </label>
                     <select
                       value={reason}
@@ -150,14 +159,14 @@ export function ReportButton({
                     >
                       {REASONS.map((r) => (
                         <option key={r.value} value={r.value}>
-                          {r.label}
+                          {t(`report.reasons.${r.labelKey}`)}
                         </option>
                       ))}
                     </select>
                     <textarea
                       value={note}
                       onChange={(e) => setNote(e.target.value.slice(0, 500))}
-                      placeholder="Add any detail (optional)"
+                      placeholder={t('report.notePlaceholder')}
                       rows={3}
                       className="w-full mb-3"
                       style={{ background: 'var(--field-bg)', border: '0.5px solid var(--border)', color: 'var(--text-primary)', borderRadius: 6, padding: '8px 10px', fontSize: 14, outline: 'none', resize: 'vertical' }}
@@ -179,7 +188,7 @@ export function ReportButton({
                     className="flex-1 py-2.5 rounded-[6px] text-sm"
                     style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)', border: '0.5px solid var(--border)', cursor: 'pointer' }}
                   >
-                    Cancel
+                    {t('report.cancel')}
                   </button>
                   {isSignedIn && (
                     <button
@@ -189,7 +198,9 @@ export function ReportButton({
                       className="flex-1 py-2.5 rounded-[6px] text-sm font-medium"
                       style={{ background: 'var(--danger-fill)', color: 'var(--danger-ink)', border: 'none', cursor: 'pointer' }}
                     >
-                      {busy ? 'Submitting…' : 'Submit report'}
+                      {busy
+                        ? t('report.submitting')
+                        : t('report.submit')}
                     </button>
                   )}
                 </div>

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
 import { viewerFetch } from '@/lib/api-viewer';
 import { formatPrice } from '@/lib/utils';
 
@@ -19,11 +20,12 @@ import { formatPrice } from '@/lib/utils';
  * recipient may be any losing bidder, and the 18+ gate is already in front of
  * it via middleware (which is also why a crawler never reaches it).
  */
-export const metadata = {
-  title: 'Auction result — ALL Outdoor',
-  description:
-    'How an auction on ALL Outdoor ended: the final bid, whether it sold, and what happens next.',
-};
+export async function generateMetadata() {
+  const t = await getTranslations('ListingResult');
+  return { title: t('metaTitle'), description: t('metaDescription') };
+}
+
+type ResultT = (key: string, values?: Record<string, string | number>) => string;
 
 interface AuctionResultState {
   id: string;
@@ -78,21 +80,25 @@ function formatWhen(value: string | null): string {
  * than accuse a seller of withdrawing — and never to claim a winner who was
  * never paid.
  */
-function outcomeFor(state: AuctionResultState): Outcome {
+function outcomeFor(state: AuctionResultState, t: ResultT): Outcome {
   if (state.status === 'SOLD') {
     const soldFor = state.currentBid ?? state.startingBid;
     return {
-      label: 'Sold',
-      detail: `${soldFor ? formatPrice(soldFor) : 'The item'} was paid${
-        state.currentBidderName ? ` by ${state.currentBidderName}` : ''
-      } after ${state.bidCount} bid${state.bidCount === 1 ? '' : 's'}.`,
+      label: t('sold'),
+      detail: t('soldDetail', {
+        amount: soldFor ? formatPrice(soldFor) : t('theItem'),
+        buyer: state.currentBidderName
+          ? t('soldBy', { buyer: state.currentBidderName })
+          : '',
+        count: state.bidCount,
+      }),
       tone: 'success',
     };
   }
   if (state.status === 'PAYMENT_PENDING') {
     return {
-      label: 'Sold — awaiting payment',
-      detail: `The winning bidder has 24 hours to complete payment. If that window lapses, the sale is cancelled.`,
+      label: t('soldPending'),
+      detail: t('soldPendingDetail'),
       tone: 'warning',
     };
   }
@@ -104,25 +110,29 @@ function outcomeFor(state: AuctionResultState): Outcome {
       Number.isFinite(wasDueAt) &&
       closedAt < wasDueAt;
     return {
-      label: 'Cancelled',
+      label: t('cancelled'),
       detail: cancelledBeforeClose
-        ? 'This auction was cancelled before it closed. No sale was made and nothing is payable.'
-        : 'This sale did not complete. No payment was taken and nothing is owed.',
+        ? t('cancelledBeforeClose')
+        : t('saleNotComplete'),
       tone: 'neutral',
     };
   }
   if (state.status === 'EXPIRED') {
     if (state.bidCount === 0) {
       return {
-        label: 'No bids',
-        detail: 'This auction closed without a bid. Nothing was sold and nothing is payable.',
+        label: t('noBids'),
+        detail: t('noBidsDetail'),
         tone: 'neutral',
       };
     }
     if (state.hasReserve && !state.reserveMet) {
       return {
-        label: 'Reserve not met',
-        detail: `The highest bid${state.currentBid ? ` of ${formatPrice(state.currentBid)}` : ''} did not reach the seller's reserve, so the item did not sell.`,
+        label: t('reserveNotMet'),
+        detail: t('reserveMissedDetail', {
+          bidPart: state.currentBid
+            ? t('reserveBidOf', { amount: formatPrice(state.currentBid) })
+            : '',
+        }),
         tone: 'warning',
       };
     }
@@ -131,8 +141,8 @@ function outcomeFor(state: AuctionResultState): Outcome {
   // link may be opened again while the auction is still running) and any
   // status this page does not recognise. Saying less is the safe direction.
   return {
-    label: 'Auction closed',
-    detail: 'This auction is no longer running. See the live auctions for items you can still bid on.',
+    label: t('auctionClosed'),
+    detail: t('auctionClosedDetail'),
     tone: 'neutral',
   };
 }
@@ -148,6 +158,7 @@ export default async function AuctionResultPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const t = await getTranslations('ListingResult');
   const { id } = await params;
   const state = await viewerFetch<AuctionResultState>(`/auctions/${id}`).catch(
     () => null,
@@ -160,13 +171,12 @@ export default async function AuctionResultPage({
           className="text-lg font-medium mb-2"
           style={{ color: 'var(--text-primary)' }}
         >
-          Auction result unavailable
+          {t('unavailable')}
         </h1>
         <p className="text-sm mb-5" style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-          We could not find this auction. It may have been removed, or the link
-          may be incomplete.
+          {t('unavailableBody')}
         </p>
-        <BrowseLinks />
+        <BrowseLinks t={t} />
       </main>
     );
   }
@@ -179,7 +189,7 @@ export default async function AuctionResultPage({
     .then(() => true)
     .catch(() => false);
 
-  const outcome = outcomeFor(state);
+  const outcome = outcomeFor(state, t);
   const tone = TONE_STYLE[outcome.tone];
   const finalPrice = state.currentBid ?? state.startingBid;
 
@@ -189,7 +199,7 @@ export default async function AuctionResultPage({
         className="text-xs uppercase mb-1"
         style={{ color: 'var(--text-tertiary)', letterSpacing: '0.08em' }}
       >
-        Auction result
+        {t('eyebrow')}
       </p>
       <h1
         className="text-xl font-medium mb-5 leading-snug"
@@ -240,26 +250,26 @@ export default async function AuctionResultPage({
       >
         <div className="flex justify-between">
           <dt style={{ color: 'var(--text-tertiary)' }}>
-            {state.currentBid != null ? 'Final bid' : 'Starting bid'}
+            {state.currentBid != null ? t('finalBid') : t('startingBid')}
           </dt>
           <dd style={{ color: 'var(--text-primary)' }}>
             {finalPrice != null ? formatPrice(finalPrice) : '—'}
           </dd>
         </div>
         <div className="flex justify-between">
-          <dt style={{ color: 'var(--text-tertiary)' }}>Bids received</dt>
+          <dt style={{ color: 'var(--text-tertiary)' }}>{t('bidsReceived')}</dt>
           <dd style={{ color: 'var(--text-primary)' }}>{state.bidCount}</dd>
         </div>
         {state.hasReserve ? (
           <div className="flex justify-between">
-            <dt style={{ color: 'var(--text-tertiary)' }}>Reserve</dt>
+            <dt style={{ color: 'var(--text-tertiary)' }}>{t('reserve')}</dt>
             <dd style={{ color: state.reserveMet ? 'var(--success)' : 'var(--warning)' }}>
-              {state.reserveMet ? 'Met' : 'Not met'}
+              {state.reserveMet ? t('met') : t('notMet')}
             </dd>
           </div>
         ) : null}
         <div className="flex justify-between">
-          <dt style={{ color: 'var(--text-tertiary)' }}>Closed</dt>
+          <dt style={{ color: 'var(--text-tertiary)' }}>{t('closed')}</dt>
           <dd style={{ color: 'var(--text-primary)' }}>
             {formatWhen(state.endedAt ?? state.endTime)}
           </dd>
@@ -277,7 +287,7 @@ export default async function AuctionResultPage({
             textDecoration: 'none',
           }}
         >
-          Browse live auctions
+          {t('browseLiveAuctions')}
         </Link>
         {listingResolves ? (
           <Link
@@ -290,7 +300,7 @@ export default async function AuctionResultPage({
               textDecoration: 'none',
             }}
           >
-            View the listing
+            {t('viewListing')}
           </Link>
         ) : null}
       </div>
@@ -298,7 +308,7 @@ export default async function AuctionResultPage({
   );
 }
 
-function BrowseLinks() {
+function BrowseLinks({ t }: { t: ResultT }) {
   return (
     <div className="flex flex-wrap gap-3">
       <Link
@@ -311,7 +321,7 @@ function BrowseLinks() {
           textDecoration: 'none',
         }}
       >
-        Browse live auctions
+        {t('browseLiveAuctions')}
       </Link>
       <Link
         href="/"
@@ -323,7 +333,7 @@ function BrowseLinks() {
           textDecoration: 'none',
         }}
       >
-        Back to the marketplace
+        {t('backToMarketplace')}
       </Link>
     </div>
   );

@@ -18,6 +18,7 @@
 // note there on why these two can't be allowed to drift apart.
 
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useUser } from '../lib/auth';
 import { useWishlist } from '@/lib/use-wishlist';
 import { TopBarIconButton } from '@/components/top-bar-icon-button';
@@ -41,6 +42,7 @@ function IconHeart() {
 }
 
 export function TopWishlistButton() {
+  const t = useTranslations('WishlistPage');
   const { isSignedIn } = useUser();
   const pathname = usePathname();
   const wishlist = useWishlist();
@@ -48,7 +50,7 @@ export function TopWishlistButton() {
   return (
     <TopBarIconButton
       href={isSignedIn ? '/wishlist' : '/sign-in?redirect_url=/wishlist'}
-      label={`Wishlist${wishlist.count > 0 ? `, ${wishlist.count} saved` : ''}`}
+      label={t('topButton', { count: wishlist.count })}
       active={pathname.startsWith('/wishlist')}
       count={wishlist.count}
     >

@@ -21,6 +21,39 @@ vi.mock('@/components/licence-pack/delete-application', () => ({
   default: ({ label }: { label: string }) => <button>{label}</button>,
 }));
 
+vi.mock('next-intl', () => {
+  const messages: Record<string, string> = {
+    applicationRowStatusDraft: 'In progress',
+    applicationRowStatusGenerating: 'Being written',
+    applicationRowStatusNeedsMoreInfo: 'Needs more from you',
+    applicationRowStatusCompleted: 'Ready',
+    applicationRowStatusFailed: 'Being finished',
+    applicationRowStatusAbandoned: 'Put aside',
+    applicationRowPrintReady: '· Print-ready',
+    applicationRowPaymentDue: 'Payment due',
+    applicationRowBeingWritten: 'Being written',
+    applicationRowDownloadError:
+      'Could not download — open the pack and try again.',
+    applicationRowDownloadTitle: 'Download the PDF',
+    applicationRowPreparing: 'Preparing…',
+    applicationRowRetry: 'Retry',
+    applicationRowDownload: 'Download',
+    applicationRowDelete: 'Delete',
+    licenceLabelsTypeS16Label: 'Dedicated hunting or sport-shooting',
+    sectionSuffix: 'Section {number}',
+  };
+  const t = (key: string, values?: Record<string, string | number>) => {
+    let out = messages[key] ?? key;
+    if (values) {
+      for (const [name, value] of Object.entries(values)) {
+        out = out.replace(`{${name}}`, String(value));
+      }
+    }
+    return out;
+  };
+  return { useTranslations: () => t };
+});
+
 const row = (over: Partial<MotivationSummary> = {}): MotivationSummary => ({
   id: 'mo-1',
   referenceNumber: 'MO000074',

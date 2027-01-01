@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="en-ZA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1080, initial-scale=1" />
+    <title>ALL Outdoor — 20 second Facebook promo video</title>
+    <link rel="icon" href="data:," />
+    <style>
+      @font-face {
+        font-family: "League Spartan";
+        src: url("../../../frontend/app/fonts/league-spartan-variable.woff2") format("woff2");
+        font-weight: 500 800;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: "Montserrat";
+        src: url("../../../frontend/app/fonts/montserrat-variable.woff2") format("woff2");
+        font-weight: 300 700;
+        font-style: normal;
+        font-display: block;
+      }
+
+      :root {
+        --forest: #102019;
+        --forest-2: #173127;
+        --paper: #f5eddf;
+        --paper-bright: #fffcf5;
+        --ink: #17241d;
+        --body-light: #c8d0c7;
+        --gold: #f2a64a;
+        --gold-bright: #ffb867;
+        --rust: #b45309;
+        --rule-dark: rgba(255, 247, 234, 0.17);
+        --rule-paper: rgba(23, 36, 29, 0.16);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1350px;
+        margin: 0;
+        overflow: hidden;
+        background: #09120d;
+      }
+
+      body {
+        font-family: "Montserrat", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
+
+      .stage {
+        position: relative;
+        width: 1080px;
+        height: 1350px;
+        overflow: hidden;
+        background: var(--forest);
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        opacity: 0;
+        transform-origin: 50% 50%;
+        will-change: opacity, transform;
+      }
+
+      .topbar {
+        position: relative;
+        z-index: 5;
+        display: flex;
+        width: 1080px;
+        height: 96px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 56px;
+        border-bottom: 1px solid var(--rule-dark);
+        background: var(--forest);
+      }
+
+      .topbar--paper {
+        border-bottom-color: var(--rule-paper);
+        background: var(--paper);
+      }
+
+      .topbar--overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        border-bottom-color: rgba(255, 247, 234, 0.18);
+        background: transparent;
+      }
+
+      .logo {
+        display: block;
+        width: auto;
+        height: 43px;
+      }
+
+      .topbar-copy {
+        text-align: right;
+        text-transform: uppercase;
+      }
+
+      .topbar-kicker {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--gold);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.19em;
+      }
+
+      .topbar-title {
+        display: block;
+        color: #fbf4e6;
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: 0.105em;
+      }
+
+      .topbar--paper .topbar-kicker {
+        color: #97501d;
+      }
+
+      .topbar--paper .topbar-title {
+        color: var(--ink);
+      }
+
+      /* ── Scene 1: hook ────────────────────────────────────────────────── */
+
+      .scene-hook {
+        background: var(--forest);
+      }
+
+      .hook-photo {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 58% 52%;
+        transform-origin: 58% 50%;
+      }
+
+      .hook-shade {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(
+            180deg,
+            rgba(6, 16, 10, 0.68) 0%,
+            rgba(6, 16, 10, 0.1) 17%,
+            rgba(6, 16, 10, 0) 42%,
+            rgba(6, 16, 10, 0.25) 61%,
+            rgba(6, 16, 10, 0.87) 82%,
+            #0d1b15 100%
+          ),
+          linear-gradient(
+            90deg,
+            rgba(6, 16, 10, 0.54) 0%,
+            rgba(6, 16, 10, 0.15) 54%,
+            rgba(6, 16, 10, 0) 81%
+          );
+      }
+
+      .hook-copy {
+        position: absolute;
+        z-index: 4;
+        right: 56px;
+        bottom: 94px;
+        left: 56px;
+      }
+
+      .hero-eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin: 0 0 17px;
+        color: var(--gold-bright);
+        font-size: 25px;
+        font-weight: 800;
+        letter-spacing: 0.145em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .hero-rule {
+        display: block;
+        width: 44px;
+        height: 3px;
+        flex: 0 0 44px;
+        background: var(--gold-bright);
+        transform-origin: left center;
+      }
+
+      .hook-title {
+        margin: 0;
+        color: #fffaf0;
+        font-family: "League Spartan", "Arial Black", sans-serif;
+        font-size: 150px;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+        line-height: 0.82;
+        text-transform: uppercase;
+      }
+
+      .hook-line {
+        display: block;
+        transform-origin: left bottom;
+      }
+
+      .hook-line--gold {
+        color: var(--gold-bright);
+      }
+
+      .hook-sub {
+        margin: 24px 0 0;
+        color: #f5eddf;
+        font-size: 32px;
+        font-weight: 500;
+        letter-spacing: -0.012em;
+        line-height: 1.4;
+      }
+
+      /* ── Benefit story scenes ─────────────────────────────────────────── */
+
+      .dark-scene {
+        background:
+          radial-gradient(78% 62% at 104% -2%, rgba(242, 166, 74, 0.22), transparent 61%),
+          linear-gradient(155deg, #0c1c15 0%, #142b20 100%);
+        color: #fff8ea;
+      }
+
+      .paper-scene {
+        background:
+          radial-gradient(78% 60% at 100% 0%, rgba(215, 139, 67, 0.2), transparent 65%),
+          var(--paper);
+        color: var(--ink);
+      }
+
+      .scene-art {
+        position: absolute;
+        z-index: 0;
+        display: block;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 0.55;
+        pointer-events: none;
+      }
+
+      .dark-scene .scene-art {
+        color: rgba(242, 166, 74, 0.1);
+      }
+
+      .paper-scene .scene-art {
+        color: rgba(180, 83, 9, 0.11);
+      }
+
+      .story {
+        position: absolute;
+        z-index: 2;
+        top: 96px;
+        right: 56px;
+        bottom: 0;
+        left: 56px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        padding-bottom: 28px;
+      }
+
+      .icon-badge {
+        display: flex;
+        width: 132px;
+        height: 132px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 36px;
+        background: var(--gold);
+        color: var(--forest);
+        transform-origin: 50% 50%;
+      }
+
+      .paper-scene .icon-badge {
+        background: var(--rust);
+        color: #fff8ea;
+      }
+
+      .icon-badge svg {
+        display: block;
+        width: 68px;
+        height: 68px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+      }
+
+      .story-kicker {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 29px 0 0;
+        color: var(--gold);
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: 0.155em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .paper-scene .story-kicker {
+        color: #96501d;
+      }
+
+      .story-kicker .rule {
+        display: block;
+        width: 43px;
+        height: 3px;
+        flex: 0 0 43px;
+        background: currentColor;
+        transform-origin: left center;
+      }
+
+      .story-title {
+        margin: 26px 0 0;
+        color: #fff8ea;
+        font-family: "League Spartan", "Arial Black", sans-serif;
+        font-size: 166px;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+        line-height: 0.84;
+        text-transform: uppercase;
+      }
+
+      .paper-scene .story-title {
+        color: var(--ink);
+      }
+
+      .story-line {
+        display: block;
+        transform-origin: left bottom;
+      }
+
+      .story-line--accent {
+        color: var(--gold);
+      }
+
+      .paper-scene .story-line--accent {
+        color: var(--rust);
+      }
+
+      .story-sub {
+        max-width: 900px;
+        margin: 27px 0 0;
+        color: var(--body-light);
+        font-size: 39px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        line-height: 1.32;
+      }
+
+      .paper-scene .story-sub {
+        color: #4f5e53;
+      }
+
+      .story-sub strong {
+        color: inherit;
+        font-weight: 700;
+      }
+
+      /* Scene 2 — List for free */
+
+      .scene-list .scene-art {
+        right: -131px;
+        bottom: -122px;
+        width: 585px;
+        height: 585px;
+        transform-origin: 50% 50%;
+      }
+
+      .scene-list .story-title {
+        font-size: 174px;
+      }
+
+      /* Scene 3 — Buyer protection */
+
+      .scene-protection .scene-art {
+        right: -110px;
+        bottom: -104px;
+        width: 630px;
+        height: 630px;
+        transform-origin: 50% 50%;
+      }
+
+      .scene-protection .story-title {
+        font-size: 150px;
+      }
+
+      .scene-protection .story-sub {
+        font-size: 44px;
+        font-weight: 600;
+      }
+
+      /* Scene 4 — Courier arranged */
+
+      .scene-courier .story {
+        justify-content: center;
+        padding-top: 0;
+        padding-bottom: 90px;
+      }
+
+      .scene-courier .story-title {
+        font-size: 153px;
+      }
+
+      .scene-courier .scene-art {
+        top: 146px;
+        right: -115px;
+        width: 520px;
+        height: 520px;
+        transform: rotate(18deg);
+      }
+
+      .courier-route {
+        position: absolute;
+        z-index: 3;
+        right: 56px;
+        bottom: 138px;
+        left: 56px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .route-end {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 10px;
+        color: #fff8ea;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .route-dot {
+        display: block;
+        width: 17px;
+        height: 17px;
+        flex: 0 0 17px;
+        border: 3px solid var(--gold);
+        border-radius: 50%;
+        background: var(--forest);
+      }
+
+      .route-end--buyer .route-dot {
+        background: var(--gold);
+        box-shadow: 0 0 0 8px rgba(242, 166, 74, 0.15);
+      }
+
+      .route-track {
+        position: relative;
+        height: 62px;
+        flex: 1 1 auto;
+      }
+
+      .route-track-line {
+        position: absolute;
+        top: 30px;
+        right: 0;
+        left: 0;
+        height: 4px;
+        border-radius: 99px;
+        background: repeating-linear-gradient(
+          90deg,
+          rgba(255, 248, 234, 0.3) 0 14px,
+          transparent 14px 26px
+        );
+      }
+
+      .route-fill {
+        position: absolute;
+        top: 30px;
+        right: 0;
+        left: 0;
+        height: 4px;
+        border-radius: 99px;
+        background: var(--gold);
+        transform: scaleX(0);
+        transform-origin: left center;
+      }
+
+      .route-truck {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        display: flex;
+        width: 58px;
+        height: 58px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--gold);
+        color: var(--forest);
+        opacity: 0;
+        transform: translate(-50%, -50%);
+      }
+
+      .route-truck svg {
+        display: block;
+        width: 33px;
+        height: 33px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+      }
+
+      /* Scene 5 — Community */
+
+      .scene-community .scene-art {
+        right: -115px;
+        bottom: -117px;
+        width: 610px;
+        height: 610px;
+        transform-origin: 50% 50%;
+      }
+
+      .scene-community .story-title {
+        max-width: 975px;
+        margin-top: 23px;
+        font-size: 131px;
+      }
+
+      .scene-community .story-sub {
+        margin-top: 23px;
+        font-size: 34px;
+      }
+
+      .community-link {
+        color: var(--rust);
+        font-weight: 700;
+      }
+
+      /* Scene 6 — Motivation creator */
+
+      .scene-motivation .scene-art {
+        right: -96px;
+        bottom: -110px;
+        width: 560px;
+        height: 560px;
+        transform-origin: 50% 50%;
+      }
+
+      .scene-motivation .story-title {
+        margin-top: 23px;
+        font-size: 143px;
+      }
+
+      .scene-motivation .story-sub {
+        margin-top: 25px;
+        color: var(--gold-bright);
+        font-size: 42px;
+        font-weight: 700;
+      }
+
+      /* ── Final scene: CTA + partner footer ────────────────────────────── */
+
+      .scene-cta {
+        background: var(--forest);
+      }
+
+      .cta-photo {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: block;
+        width: 1080px;
+        height: 620px;
+        object-fit: cover;
+        object-position: center 52%;
+        transform-origin: 62% 48%;
+      }
+
+      .cta-photo-shade {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1080px;
+        height: 620px;
+        background:
+          linear-gradient(
+            180deg,
+            rgba(6, 16, 10, 0.68) 0%,
+            rgba(6, 16, 10, 0.12) 22%,
+            rgba(6, 16, 10, 0) 55%,
+            rgba(6, 16, 10, 0.42) 100%
+          ),
+          linear-gradient(
+            90deg,
+            rgba(6, 16, 10, 0.62) 0%,
+            rgba(6, 16, 10, 0.06) 67%
+          );
+      }
+
+      .cta-photo-tag {
+        position: absolute;
+        z-index: 4;
+        top: 551px;
+        left: 56px;
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        margin: 0;
+        color: #fff8ea;
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: 0.15em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .cta-photo-tag::before {
+        display: block;
+        width: 38px;
+        height: 3px;
+        background: var(--gold-bright);
+        content: "";
+      }
+
+      .cta-band {
+        position: absolute;
+        z-index: 3;
+        top: 620px;
+        left: 0;
+        display: flex;
+        width: 1080px;
+        height: 460px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+        padding: 30px 56px 30px;
+        background:
+          radial-gradient(80% 135% at 0% 100%, #8f3e09 0%, transparent 64%),
+          var(--rust);
+        color: #fff8ea;
+      }
+
+      .cta-copy {
+        min-width: 0;
+      }
+
+      .cta-kicker {
+        margin: 0 0 10px;
+        color: #ffe4c2;
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: 0.13em;
+        line-height: 1.2;
+        text-transform: uppercase;
+      }
+
+      .cta-url {
+        margin: 0;
+        color: #fffdf6;
+        font-family: "League Spartan", "Arial Black", sans-serif;
+        font-size: 88px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 0.94;
+        white-space: nowrap;
+      }
+
+      .cta-arrow {
+        display: inline-block;
+        margin-left: 6px;
+        color: #ffd59f;
+        font-family: Arial, sans-serif;
+        font-size: 67px;
+        font-weight: 400;
+        line-height: 1;
+        transform-origin: left center;
+      }
+
+      .cta-qr {
+        display: flex;
+        flex: 0 0 auto;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .cta-qr .qr-box {
+        display: flex;
+        width: 148px;
+        height: 148px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 18px;
+        background: #fff6e6;
+        transform-origin: 50% 50%;
+      }
+
+      .cta-qr .qr-box img {
+        display: block;
+        width: 122px;
+        height: 122px;
+      }
+
+      .qr-copy {
+        margin: 0;
+        color: #fff1dd;
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: 0.125em;
+        line-height: 1.2;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .partners-band {
+        position: absolute;
+        top: 1080px;
+        left: 0;
+        display: flex;
+        width: 1080px;
+        height: 270px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 17px;
+        padding: 20px 56px;
+        background:
+          radial-gradient(65% 150% at 100% 100%, #1a3629 0%, transparent 63%),
+          var(--forest);
+      }
+
+      .partners-label {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        margin: 0;
+        color: #f3b56b;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+
+      .partners-label::before,
+      .partners-label::after {
+        display: block;
+        width: 32px;
+        height: 2px;
+        background: rgba(243, 181, 107, 0.7);
+        content: "";
+      }
+
+      .partner-logos {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .partner-logos li {
+        display: flex;
+        width: 220px;
+        height: 104px;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-radius: 14px;
+        background: #ffffff;
+        transform-origin: 50% 50%;
+      }
+
+      .partner-logos img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="scene scene-hook" data-scene="hook">
+        <img
+          class="hook-photo"
+          src="../../../frontend/public/sell-bg.jpg"
+          alt="Camping gear and boots on a mountain ledge at sunrise"
+        />
+        <div class="hook-shade"></div>
+        <header class="topbar topbar--overlay">
+          <img
+            class="logo"
+            src="../../../frontend/public/brand/logo-horizontal-dark-transparent.svg"
+            alt="ALL Outdoor"
+          />
+          <div class="topbar-copy">
+            <span class="topbar-kicker">South Africa’s</span>
+            <span class="topbar-title">Outdoor store</span>
+          </div>
+        </header>
+        <div class="hook-copy">
+          <p class="hero-eyebrow"><span class="hero-rule"></span>Any &amp; all outdoor gear</p>
+          <h1 class="hook-title">
+            <span class="hook-line">Gear up.</span>
+            <span class="hook-line hook-line--gold">Get outside.</span>
+          </h1>
+          <p class="hook-sub">
+            Buy it. Sell it. Get out there.<br />
+            New &amp; secondhand gear, all in one place.
+          </p>
+        </div>
+      </section>
+
+      <section class="scene dark-scene scene-list" data-scene="list">
+        <header class="topbar">
+          <img
+            class="logo"
+            src="../../../frontend/public/brand/logo-horizontal-dark-transparent.svg"
+            alt="ALL Outdoor"
+          />
+          <div class="topbar-copy">
+            <span class="topbar-kicker">South Africa’s</span>
+            <span class="topbar-title">Outdoor store</span>
+          </div>
+        </header>
+        <svg class="scene-art" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20.4 13.3 13.3 6.2A2 2 0 0 0 12 5.6H6a2 2 0 0 0-2 2v6a2 2 0 0 0 .6 1.4l7.1 7.1a2 2 0 0 0 2.8 0l5.9-5.9a2 2 0 0 0 0-2.9Z" />
+          <circle cx="8.3" cy="8.3" r="1.15" />
+        </svg>
+        <div class="story">
+          <div class="icon-badge" data-el="icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.4 13.3 13.3 6.2A2 2 0 0 0 12 5.6H6a2 2 0 0 0-2 2v6a2 2 0 0 0 .6 1.4l7.1 7.1a2 2 0 0 0 2.8 0l5.9-5.9a2 2 0 0 0 0-2.9Z" />
+              <circle cx="8.3" cy="8.3" r="1.15" />
+            </svg>
+          </div>
+          <p class="story-kicker" data-el="kicker">
+            <span class="rule" data-el="rule"></span>Seller listing fee
+          </p>
+          <h2 class="story-title">
+            <span class="story-line" data-el="line1">List</span>
+            <span class="story-line story-line--accent" data-el="line2">for free.</span>
+          </h2>
+          <p class="story-sub" data-el="sub">Success fee only when sold.</p>
+        </div>
+      </section>
+
+      <section class="scene paper-scene scene-protection" data-scene="protection">
+        <header class="topbar topbar--paper">
+          <img
+            class="logo"
+            src="../../../frontend/public/brand/logo-horizontal-light-transparent.svg"
+            alt="ALL Outdoor"
+          />
+          <div class="topbar-copy">
+            <span class="topbar-kicker">South Africa’s</span>
+            <span class="topbar-title">Outdoor store</span>
+          </div>
+        </header>
+        <svg class="scene-art" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3.2 4.7 6v5.2c0 4.3 3 7.7 7.3 9.5 4.3-1.8 7.3-5.2 7.3-9.5V6L12 3.2Z" />
+          <path d="m8.7 12 2.2 2.2 4.4-4.7" />
+        </svg>
+        <div class="story">
+          <div class="icon-badge" data-el="icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3.2 4.7 6v5.2c0 4.3 3 7.7 7.3 9.5 4.3-1.8 7.3-5.2 7.3-9.5V6L12 3.2Z" />
+              <path d="m8.7 12 2.2 2.2 4.4-4.7" />
+            </svg>
+          </div>
+          <p class="story-kicker" data-el="kicker">
+            <span class="rule" data-el="rule"></span>Buy with confidence
+          </p>
+          <h2 class="story-title">
+            <span class="story-line" data-el="line1">Buyer</span>
+            <span class="story-line story-line--accent" data-el="line2">protection.</span>
+          </h2>
+          <p class="story-sub" data-el="sub">On every sale.</p>
+        </div>
+      </section>
+
+      <section class="scene dark-scene scene-courier" data-scene="courier">
+        <header class="topbar">
+          <img
+            class="logo"
+            src="../../../frontend/public/brand/logo-horizontal-dark-transparent.svg"
+            alt="ALL Outdoor"
+          />
+          <div class="topbar-copy">
+            <span class="topbar-kicker">South Africa’s</span>
+            <span class="topbar-title">Outdoor store</span>
+          </div>
+        </header>
+        <svg class="scene-art" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="5" cy="18.2" r="2.4" />
+          <circle cx="19" cy="5.8" r="2.4" />
+          <path d="M7.4 18.2H13a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5.4" />
+          <path d="m16 3.3 3 2.5-3 2.5" />
+        </svg>
+        <div class="story">
+          <div class="icon-badge" data-el="icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="5" cy="18.2" r="2.4" />
+              <circle cx="19" cy="5.8" r="2.4" />
+              <path d="M7.4 18.2H13a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5.4" />
+              <path d="m16 3.3 3 2.5-3 2.5" />
+            </svg>
+          </div>
+          <p class="story-kicker" data-el="kicker">
+            <span class="rule" data-el="rule"></span>For eligible gear
+          </p>
+          <h2 class="story-title">
+            <span class="story-line" data-el="line1">Courier</span>
+            <span class="story-line story-line--accent" data-el="line2">arranged.</span>
+          </h2>
+          <p class="story-sub" data-el="sub">From seller to buyer.</p>
+        </div>
+        <div class="courier-route" data-el="route">
+          <div class="route-end">
+            <span>Seller</span><span class="route-dot"></span>
+          </div>
+          <div class="route-track">
+            <span class="route-track-line"></span>
+            <span class="route-fill" data-el="routeFill"></span>
+            <span class="route-truck" data-el="truck">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.8 6.8h11.2v9.8H2.8z" />
+                <path d="M14 9.6h4.4l3 3.2v3.8H14z" />
+                <circle cx="7.1" cy="17.7" r="2" />
+                <circle cx="17.6" cy="17.7" r="2" />
+              </svg>
+            </span>
+          </div>
+          <div class="route-end route-end--buyer">
+            <span class="route-dot"></span><span>Buyer</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene paper-scene scene-community" data-scene="community">
+        <header class="topbar topbar--paper">
+          <img
+            class="logo"
+            src="../../../frontend/public/brand/logo-horizontal-light-transparent.svg"
+            alt="ALL Outdoor"
+          />
+          <div class="topbar-copy">
+            <span class="topbar-kicker">South Africa’s</span>
+            <span class="topbar-title">Outdoor store</span>
+          </div>
+        </header>
+        <svg class="scene-art" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4.4 5.2h15.2v10.3H9.8L5.4 19v-3.5H4.4V5.2Z" />
+          <circle cx="8.5" cy="10.3" r=".8" />
+          <circle cx="12" cy="10.3" r=".8" />
+          <circle cx="15.5" cy="10.3" r=".8" />
+        </svg>
+        <div class="story">
+          <div class="icon-badge" data-el="icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.4 5.2h15.2v10.3H9.8L5.4 19v-3.5H4.4V5.2Z" />
+              <circle cx="8.5" cy="10.3" r=".8" />
+              <circle cx="12" cy="10.3" r=".8" />
+              <circle cx="15.5" cy="10.3" r=".8" />
+            </svg>
+          </div>
+          <p class="story-kicker" data-el="kicker">
+            <span class="rule" data-el="rule"></span>Community
+          </p>
+          <h2 class="story-title">
+            <span class="story-line" data-el="line1">Share your</span>
+            <span class="story-line" data-el="line2">favourite</span>
+            <span class="story-line" data-el="line3">outdoor memory.</span>
+          </h2>
+          <p class="story-sub" data-el="sub">
+            Tell your story on the <span class="community-link">Community page.</span>
+          </p>
+        </div>
+      </section>
+
+      <section class="scene dark-scene scene-motivation" data-scene="motivation">
+        <header class="topbar">
+          <img
+            class="logo"
+            src="../../../frontend/public/brand/logo-horizontal-dark-transparent.svg"
+            alt="ALL Outdoor"
+          />
+          <div class="topbar-copy">
+            <span class="topbar-kicker">South Africa’s</span>
+            <span class="topbar-title">Outdoor store</span>
+          </div>
+        </header>
+        <svg class="scene-art" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6.2 3.2h8l3.6 3.6v14H6.2V3.2Z" />
+          <path d="M14.2 3.2v3.8h3.6" />
+          <path d="m12.8 8.8-4.2 6h3.2l-1.1 4.3 4.7-6.5h-3.1l.5-3.8Z" />
+        </svg>
+        <div class="story">
+          <div class="icon-badge" data-el="icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6.2 3.2h8l3.6 3.6v14H6.2V3.2Z" />
+              <path d="M14.2 3.2v3.8h3.6" />
+              <path d="m12.8 8.8-4.2 6h3.2l-1.1 4.3 4.7-6.5h-3.1l.5-3.8Z" />
+            </svg>
+          </div>
+          <p class="story-kicker" data-el="kicker">
+            <span class="rule" data-el="rule"></span>Motivation creator
+          </p>
+          <h2 class="story-title">
+            <span class="story-line" data-el="line1">New firearm</span>
+            <span class="story-line" data-el="line2">licence</span>
+            <span class="story-line story-line--accent" data-el="line3">application?</span>
+          </h2>
+          <p class="story-sub" data-el="sub">Create your Motivation instantly.</p>
+        </div>
+      </section>
+
+      <section class="scene scene-cta" data-scene="cta">
+        <img
+          class="cta-photo"
+          src="../../../frontend/public/sell-bg.jpg"
+          alt="Camping gear on a mountain ledge at sunrise"
+        />
+        <div class="cta-photo-shade"></div>
+        <header class="topbar topbar--overlay">
+          <img
+            class="logo"
+            src="../../../frontend/public/brand/logo-horizontal-dark-transparent.svg"
+            alt="ALL Outdoor"
+          />
+          <div class="topbar-copy">
+            <span class="topbar-kicker">South Africa’s</span>
+            <span class="topbar-title">Outdoor store</span>
+          </div>
+        </header>
+        <p class="cta-photo-tag" data-el="photoTag">Any &amp; all outdoor gear</p>
+
+        <div class="cta-band">
+          <div class="cta-copy">
+            <p class="cta-kicker" data-el="ctaKicker">Find your next adventure at</p>
+            <p class="cta-url" data-el="ctaUrl">
+              alloutdoor.co.za <span class="cta-arrow" data-el="ctaArrow">→</span>
+            </p>
+          </div>
+          <div class="cta-qr">
+            <div class="qr-box" data-el="qr">
+              <img
+                src="../all-outdoor-promo-poster/qr-alloutdoor.svg"
+                alt="QR code linking to alloutdoor.co.za"
+              />
+            </div>
+            <p class="qr-copy" data-el="qrCopy">Scan to explore</p>
+          </div>
+        </div>
+
+        <div class="partners-band">
+          <p class="partners-label" data-el="partnerLabel">Partnered with</p>
+          <ul class="partner-logos" aria-label="Partner logos">
+            <li data-el="partner">
+              <img src="../../../frontend/public/partners/absa.png" alt="Absa" />
+            </li>
+            <li data-el="partner">
+              <img
+                src="../../../frontend/public/partners/peach-payments.png"
+                alt="Peach Payments"
+              />
+            </li>
+            <li data-el="partner">
+              <img src="../../../frontend/public/partners/bobgo.png" alt="Bob Go" />
+            </li>
+            <li data-el="partner">
+              <img src="../../../frontend/public/partners/ozow.png" alt="Ozow" />
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const SCENE_STARTS = [0, 2.5, 5.5, 7.5, 10.5, 13.0, 17.0];
+      const DURATION = 20;
+      const XFADE = 0.28;
+      const scenes = Array.from(document.querySelectorAll(".scene"));
+      const $ = (scene, selector) => scene.querySelector(selector);
+      const $$ = (scene, selector) => Array.from(scene.querySelectorAll(selector));
+
+      const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+      const easeOutCubic = (value) => 1 - Math.pow(1 - clamp(value), 3);
+      const easeInOutCubic = (value) => {
+        const t = clamp(value);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      };
+      const easeOutBack = (value) => {
+        const t = clamp(value);
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+
+      // Opacity + translate reveal. Returns the eased progress for chained bits.
+      function rise(element, local, start, duration = 0.5, y = 46, x = 0) {
+        const p = clamp((local - start) / duration);
+        const e = easeOutCubic(p);
+        element.style.opacity = String(clamp(p * 1.4));
+        element.style.transform = `translate3d(${x * (1 - e)}px, ${y * (1 - e)}px, 0)`;
+        return e;
+      }
+
+      function pop(element, local, start, duration = 0.55, overshoot = 0.09) {
+        const p = clamp((local - start) / duration);
+        const e = p === 0 ? 0 : easeOutBack(p);
+        const scale = Math.max(0, 0.58 + 0.42 * e) + overshoot * Math.sin(Math.PI * p);
+        element.style.opacity = String(clamp(p * 4));
+        element.style.transform = `scale(${scale})`;
+        return p;
+      }
+
+      function ruleReveal(rule, local, start, duration = 0.45) {
+        const p = easeOutCubic(clamp((local - start) / duration));
+        rule.style.opacity = "1";
+        rule.style.transform = `scaleX(${p})`;
+      }
+
+      const hooks = {
+        hook(scene, local) {
+          const photo = $(scene, ".hook-photo");
+          photo.style.transform = `scale(${1.025 + 0.085 * easeOutCubic(local / 2.75)})`;
+
+          rise($(scene, ".hero-eyebrow"), local, 0.18, 0.42, 18);
+          ruleReveal($(scene, ".hero-rule"), local, 0.2, 0.42);
+          rise($$(scene, ".hook-line")[0], local, 0.27, 0.54, 72);
+          rise($$(scene, ".hook-line")[1], local, 0.41, 0.54, 72);
+          rise($(scene, ".hook-sub"), local, 0.78, 0.48, 24);
+        },
+
+        list(scene, local) {
+          const art = $(scene, ".scene-art");
+          const drift = easeOutCubic(clamp(local / 2.8));
+          art.style.transform = `translate3d(${-18 + 18 * drift}px, ${12 - 12 * drift}px, 0) rotate(${-19 + 8 * drift}deg) scale(${0.97 + 0.05 * drift})`;
+
+          pop($(scene, "[data-el='icon']"), local, 0.1, 0.54);
+          rise($(scene, "[data-el='kicker']"), local, 0.22, 0.42, 18);
+          ruleReveal($(scene, "[data-el='rule']"), local, 0.26, 0.42);
+          rise($(scene, "[data-el='line1']"), local, 0.29, 0.43, 55);
+          rise($(scene, "[data-el='line2']"), local, 0.39, 0.48, 62);
+          rise($(scene, "[data-el='sub']"), local, 0.62, 0.4, 20);
+        },
+
+        protection(scene, local) {
+          const art = $(scene, ".scene-art");
+          art.style.transform = `translate3d(${20 - 20 * easeOutCubic(local / 1.9)}px, ${-12 + 12 * easeOutCubic(local / 1.9)}px, 0) scale(${0.98 + 0.035 * easeOutCubic(local / 1.9)})`;
+
+          pop($(scene, "[data-el='icon']"), local, 0.08, 0.5);
+          rise($(scene, "[data-el='kicker']"), local, 0.17, 0.36, 16);
+          ruleReveal($(scene, "[data-el='rule']"), local, 0.2, 0.36);
+          rise($(scene, "[data-el='line1']"), local, 0.23, 0.38, 50);
+          rise($(scene, "[data-el='line2']"), local, 0.31, 0.4, 54);
+          rise($(scene, "[data-el='sub']"), local, 0.52, 0.35, 18);
+        },
+
+        courier(scene, local) {
+          const art = $(scene, ".scene-art");
+          art.style.transform = `translate3d(${20 - 20 * easeOutCubic(local / 2.8)}px, 0, 0) rotate(${16 + 4 * easeOutCubic(local / 2.8)}deg) scale(${0.98 + 0.03 * easeOutCubic(local / 2.8)})`;
+
+          pop($(scene, "[data-el='icon']"), local, 0.08, 0.52);
+          rise($(scene, "[data-el='kicker']"), local, 0.18, 0.4, 16);
+          ruleReveal($(scene, "[data-el='rule']"), local, 0.22, 0.4);
+          rise($(scene, "[data-el='line1']"), local, 0.25, 0.4, 52);
+          rise($(scene, "[data-el='line2']"), local, 0.34, 0.44, 56);
+          rise($(scene, "[data-el='sub']"), local, 0.55, 0.38, 18);
+          rise($(scene, "[data-el='route']"), local, 0.55, 0.42, 24);
+
+          const travel = easeInOutCubic(clamp((local - 0.78) / 1.32));
+          $(scene, "[data-el='routeFill']").style.transform = `scaleX(${travel})`;
+          const truck = $(scene, "[data-el='truck']");
+          truck.style.left = `${travel * 100}%`;
+          truck.style.opacity = String(clamp(travel * 18));
+          if (travel >= 1) {
+            const settle = 1 + 0.055 * Math.sin((local - 2.1) * Math.PI * 2.2) * Math.exp(-(local - 2.1) * 3.6);
+            truck.style.transform = `translate(-50%, -50%) scale(${settle})`;
+          } else {
+            truck.style.transform = "translate(-50%, -50%)";
+          }
+        },
+
+        community(scene, local) {
+          const art = $(scene, ".scene-art");
+          art.style.transform = `translate3d(${18 - 18 * easeOutCubic(local / 2.55)}px, ${18 - 18 * easeOutCubic(local / 2.55)}px, 0) rotate(${5 - 5 * easeOutCubic(local / 2.55)}deg) scale(${0.97 + 0.05 * easeOutCubic(local / 2.55)})`;
+
+          pop($(scene, "[data-el='icon']"), local, 0.08, 0.5);
+          rise($(scene, "[data-el='kicker']"), local, 0.18, 0.4, 16);
+          ruleReveal($(scene, "[data-el='rule']"), local, 0.21, 0.4);
+          rise($(scene, "[data-el='line1']"), local, 0.25, 0.39, 48);
+          rise($(scene, "[data-el='line2']"), local, 0.33, 0.4, 54);
+          rise($(scene, "[data-el='line3']"), local, 0.41, 0.43, 58);
+          rise($(scene, "[data-el='sub']"), local, 0.65, 0.4, 20);
+        },
+
+        motivation(scene, local) {
+          const art = $(scene, ".scene-art");
+          art.style.transform = `translate3d(${22 - 22 * easeOutCubic(local / 3.7)}px, ${24 - 24 * easeOutCubic(local / 3.7)}px, 0) rotate(${-7 + 5 * easeOutCubic(local / 3.7)}deg) scale(${0.98 + 0.035 * easeOutCubic(local / 3.7)})`;
+
+          pop($(scene, "[data-el='icon']"), local, 0.1, 0.52);
+          rise($(scene, "[data-el='kicker']"), local, 0.2, 0.4, 16);
+          ruleReveal($(scene, "[data-el='rule']"), local, 0.23, 0.4);
+          rise($(scene, "[data-el='line1']"), local, 0.27, 0.4, 52);
+          rise($(scene, "[data-el='line2']"), local, 0.36, 0.42, 56);
+          rise($(scene, "[data-el='line3']"), local, 0.45, 0.45, 58);
+          rise($(scene, "[data-el='sub']"), local, 0.73, 0.42, 20);
+
+          const pulse = 1 + 0.018 * Math.sin((local - 0.7) * Math.PI * 2 / 1.55) * clamp((local - 0.7) / 0.4);
+          $(scene, "[data-el='icon']").style.transform = `scale(${pulse})`;
+        },
+
+        cta(scene, local) {
+          $(scene, ".cta-photo").style.transform = `scale(${1.02 + 0.07 * easeOutCubic(local / 3.25)})`;
+          rise($(scene, "[data-el='photoTag']"), local, 0.12, 0.4, 18);
+          rise($(scene, "[data-el='ctaKicker']"), local, 0.25, 0.42, 24);
+          rise($(scene, "[data-el='ctaUrl']"), local, 0.34, 0.5, 48);
+          pop($(scene, "[data-el='qr']"), local, 0.55, 0.52);
+          rise($(scene, "[data-el='qrCopy']"), local, 0.72, 0.35, 12);
+          rise($(scene, "[data-el='partnerLabel']"), local, 0.64, 0.4, 18);
+
+          $$(scene, "[data-el='partner']").forEach((item, index) => {
+            pop(item, local, 0.76 + index * 0.11, 0.5);
+          });
+
+          const arrow = $(scene, "[data-el='ctaArrow']");
+          const nudge = local > 1.9 ? Math.max(0, Math.sin((local - 1.9) * Math.PI * 2)) * Math.exp(-(local - 1.9) * 2.2) : 0;
+          arrow.style.transform = `translateX(${nudge * 9}px)`;
+        },
+      };
+
+      window.VIDEO_DURATION = DURATION;
+      window.seekVideoTime = function seekVideoTime(seconds) {
+        const t = clamp(seconds, 0, DURATION);
+
+        scenes.forEach((scene, index) => {
+          const start = SCENE_STARTS[index];
+          const nextStart = index < scenes.length - 1 ? SCENE_STARTS[index + 1] : DURATION + XFADE;
+          let opacity = 1;
+
+          if (t < start) opacity = 0;
+          if (index > 0 && t < start + XFADE) {
+            opacity = Math.min(opacity, easeInOutCubic((t - start) / XFADE));
+          }
+          if (index < scenes.length - 1 && t >= nextStart) {
+            opacity = Math.min(opacity, 1 - easeInOutCubic((t - nextStart) / XFADE));
+          }
+
+          // Match the soundtrack's short closing fade.
+          opacity *= 1 - clamp((t - 19.76) / 0.24);
+          opacity = clamp(opacity);
+          scene.style.opacity = String(opacity);
+          scene.style.visibility = opacity > 0.0001 ? "visible" : "hidden";
+
+          const scale = index === 0 ? 1 : 1.018 - 0.018 * easeOutCubic(clamp((t - start) / XFADE));
+          const outgoing = index < scenes.length - 1 ? easeInOutCubic(clamp((t - nextStart) / XFADE)) : 0;
+          scene.style.transform = `scale(${scale + outgoing * 0.012})`;
+
+          if (opacity > 0.0001 && t >= start) {
+            hooks[scene.dataset.scene](scene, t - start);
+          }
+        });
+      };
+
+      window.seekVideoTime(0);
+    </script>
+  </body>
+</html>

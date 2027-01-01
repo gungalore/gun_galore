@@ -68,9 +68,13 @@ export function isClosureReason(v: unknown): v is AccountClosureReason {
  * (which is also the word on the button they just pressed) into a valid
  * confirmation. Whitespace is trimmed because a phone keyboard appends a
  * space after autocomplete and that is not the member changing their mind.
+ *
+ * `word` lets a localised caller pass the word actually shown on screen (the
+ * Afrikaans page shows SLUIT). It defaults to CLOSE so every existing caller
+ * and the original confirmation contract stay unchanged.
  */
-export function confirmAccepted(typed: string): boolean {
-  return typed.trim() === 'CLOSE';
+export function confirmAccepted(typed: string, word = 'CLOSE'): boolean {
+  return typed.trim() === word;
 }
 
 // ─── Closure eligibility ─────────────────────────────────────────────
@@ -251,6 +255,7 @@ async function request<T>(
   getToken: TokenGetter,
   path: string,
   init: RequestInit = {},
+  fallbackMessage = 'Something went wrong. Please try again in a moment.',
 ): Promise<T> {
   const token = await getToken();
   const res = await fetch(`${API_URL}${path}`, {
@@ -265,7 +270,7 @@ async function request<T>(
     const body = await safeJson<{ message?: string | string[] }>(res, {});
     const message = Array.isArray(body.message)
       ? body.message.join(' ')
-      : (body.message ?? 'Something went wrong. Please try again in a moment.');
+      : (body.message ?? fallbackMessage);
     throw new UsersApiError(message, res.status);
   }
   return safeJson<T>(res, null as T);
@@ -273,9 +278,15 @@ async function request<T>(
 
 export async function fetchClosureEligibility(
   getToken: TokenGetter,
+  fallbackMessage?: string,
 ): Promise<ClosureEligibility> {
   return normaliseEligibility(
-    await request<unknown>(getToken, '/users/me/closure-eligibility'),
+    await request<unknown>(
+      getToken,
+      '/users/me/closure-eligibility',
+      {},
+      fallbackMessage,
+    ),
   );
 }
 
@@ -290,9 +301,15 @@ export async function fetchClosureEligibility(
 export async function closeAccount(
   getToken: TokenGetter,
   reason: AccountClosureReason,
+  fallbackMessage?: string,
 ): Promise<void> {
-  await request<unknown>(getToken, '/users/me/close', {
-    method: 'POST',
-    body: JSON.stringify({ reason, confirm: 'CLOSE' }),
-  });
+  await request<unknown>(
+    getToken,
+    '/users/me/close',
+    {
+      method: 'POST',
+      body: JSON.stringify({ reason, confirm: 'CLOSE' }),
+    },
+    fallbackMessage,
+  );
 }

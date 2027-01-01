@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { BugReportForm } from './bug-report-form';
 import {
   FeedbackKindSlider,
@@ -21,6 +22,7 @@ export function BugReportModal({
   onScreenshotChange: (file: File | null) => void;
   onClose: () => void;
 }) {
+  const t = useTranslations('BugReport');
   const [kind, setKind] = useState<FeedbackKind>('bug');
 
   useEffect(() => {
@@ -43,13 +45,13 @@ export function BugReportModal({
       data-bug-report-skip="true"
       role="dialog"
       aria-modal="true"
-      aria-label={feedbackKindTitle(kind)}
+      aria-label={feedbackKindTitle(kind, t)}
       className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4"
       style={{ zIndex: 200 }}
     >
       <button
         type="button"
-        aria-label="Close"
+        aria-label={t('close')}
         onClick={onClose}
         className="absolute inset-0"
         style={{
@@ -66,7 +68,7 @@ export function BugReportModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('close')}
             className="text-[var(--text-tertiary)] text-xl leading-none"
           >
             ✕

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useSession } from '../../lib/auth';
 import { authErrorMessage } from '@/lib/auth-error';
 
@@ -11,6 +12,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 const RESEND_COOLDOWN_S = 60;
 
 export function VerifyEmailForm() {
+  const t = useTranslations('Auth');
   const router = useRouter();
   const params = useSearchParams();
   const { adopt } = useSession();
@@ -28,8 +30,8 @@ export function VerifyEmailForm() {
 
   useEffect(() => {
     if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
   }, [cooldown]);
 
   async function submit(e: React.FormEvent) {
@@ -51,7 +53,7 @@ export function VerifyEmailForm() {
         message?: string;
       };
       if (!res.ok) {
-        setError(authErrorMessage(res, data, 'That code is not right.'));
+        setError(authErrorMessage(res, data, t('codeNotRight'), t));
         return;
       }
       if (data.accessToken && data.expiresAt) {
@@ -60,7 +62,7 @@ export function VerifyEmailForm() {
       router.push('/dashboard');
       router.refresh();
     } catch {
-      setError('We could not reach the server. Check your connection.');
+      setError(t('serverUnreachable'));
     } finally {
       setBusy(false);
     }
@@ -78,26 +80,30 @@ export function VerifyEmailForm() {
         body: JSON.stringify({ email }),
       });
       const data = (await res.json().catch(() => ({}))) as { message?: string };
-      setNote(res.ok ? 'A new code is on its way.' : null);
+      setNote(res.ok ? t('newCodeOnWay') : null);
       if (!res.ok) {
-        setError(authErrorMessage(res, data, 'Could not send a new code.'));
+        setError(
+          authErrorMessage(res, data, t('couldNotSendNewCode'), t),
+        );
       }
     } catch {
-      setError('We could not reach the server.');
+      setError(t('serverUnreachable'));
     }
   }
 
   return (
     <form onSubmit={submit} className="fg-auth-form">
-      <h1 className="fg-page-title fg-page-title--compact">Verify your email</h1>
+      <h1 className="fg-page-title fg-page-title--compact">
+        {t('verifyEmailTitle')}
+      </h1>
       <p className="fg-auth-lead" style={{ marginBottom: 0 }}>
-        Enter the 6-digit code we emailed to
+        {t('verifyEmailPrompt')}
       </p>
       <p
         className="fg-auth-lead"
         style={{ marginTop: -10, marginBottom: 4, color: 'var(--text-primary)' }}
       >
-        {email || 'your address'}
+        {email || t('addressFallback')}
       </p>
 
       <input
@@ -108,7 +114,7 @@ export function VerifyEmailForm() {
         value={code}
         onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
         className="fg-otp-input"
-        aria-label="Verification code"
+        aria-label={t('verificationCode')}
       />
 
       {error && (
@@ -127,7 +133,7 @@ export function VerifyEmailForm() {
         disabled={busy || code.length < 4}
         className="fg-button w-full"
       >
-        {busy ? 'Checking…' : 'Verify'}
+        {busy ? t('checking') : t('verify')}
       </button>
 
       <button
@@ -137,7 +143,9 @@ export function VerifyEmailForm() {
         className="fg-linkbtn"
         style={{ alignSelf: 'center' }}
       >
-        {cooldown > 0 ? `Send a new code in ${cooldown}s` : 'Send a new code'}
+        {cooldown > 0
+          ? t('sendNewCodeIn', { seconds: cooldown })
+          : t('sendNewCode')}
       </button>
     </form>
   );

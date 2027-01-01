@@ -62,6 +62,7 @@ import {
   type RefObject,
 } from 'react';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { FeedClient } from '@/components/community/feed-client';
 import { CreatePostButton } from '@/components/community/create-post-button';
 import { ShellScrollProvider } from '@/components/shell/shell-scroll';
@@ -138,10 +139,11 @@ function useChromeOffset(enabled: boolean) {
 
 /** A quiet placeholder for the frame between hydration and the feed mounting. */
 function CommunitySkeleton() {
+  const t = useTranslations('SplitWorkspace');
   return (
     <div className="gg-split-skeleton">
       <p className="sr-only" role="status">
-        Loading the community feed…
+        {t('loadingFeed')}
       </p>
       <div className="gg-split-skeleton-card" aria-hidden="true" />
       <div className="gg-split-skeleton-card" aria-hidden="true" />
@@ -166,6 +168,7 @@ export function SplitWorkspace({
   const wide = useSplitViewport();
   const collapsed = useSplitCollapsed();
   const pathname = usePathname();
+  const t = useTranslations('SplitWorkspace');
   const buyRef = useRef<HTMLDivElement>(null);
   const communityScrollRef = useRef<HTMLDivElement>(null);
   const [flipping, setFlipping] = useState(false);
@@ -226,19 +229,19 @@ export function SplitWorkspace({
   // toward it (left for this page, right for Community) and its label names
   // that direction; the minimize button expands the same side to full screen.
   const buyDominant = focus === 'buy';
-  const dominantLabel = buyDominant ? 'this page' : 'Community';
+  const dominantLabel = buyDominant ? t('thisPage') : t('community');
   const switchLabel = buyDominant
-    ? 'Move the split toward this page'
-    : 'Move the split toward Community';
+    ? t('moveTowardPage')
+    : t('moveTowardCommunity');
   const collapseLabel = collapsed
     ? // Collapsed on the buying side, this control is the ONLY way into
       // Community: name what it opens rather than the mechanics. Collapsed on
       // the Community side the feed is already visible, so restoring the 70/30
       // split is the whole action.
       buyDominant
-      ? 'Open Community'
-      : 'Restore the split screen'
-    : `Open ${dominantLabel} full screen`;
+      ? t('openCommunity')
+      : t('restoreSplit')
+    : t('openFullScreen', { target: dominantLabel });
   // Only the 30% pane can be hidden by a collapse, and which one follows the
   // dominant side. Hidden means the feed is NOT MOUNTED (below), not just
   // covered: no feed requests or polling run while Community is collapsed away.
@@ -272,7 +275,7 @@ export function SplitWorkspace({
         // gate the wrapper is display: contents and has no box to focus.
         tabIndex={wide ? 0 : undefined}
         role={wide ? 'region' : undefined}
-        aria-label={wide ? 'Current page' : undefined}
+        aria-label={wide ? t('currentPage') : undefined}
         // Collapsed on the Community side, this pane is 0px wide; `inert` keeps
         // its links out of the tab order and `aria-hidden` out of the tree.
         inert={buyHidden || undefined}
@@ -360,7 +363,7 @@ export function SplitWorkspace({
               is hidden for guests by the component itself. */}
           <div className="gg-split-community-head">
             <div className="gg-split-community-head-inner">
-              <h2 id="gg-split-community-title">Community</h2>
+              <h2 id="gg-split-community-title">{t('community')}</h2>
               <CreatePostButton />
             </div>
           </div>
@@ -369,7 +372,7 @@ export function SplitWorkspace({
             className="gg-split-community-scroll"
             tabIndex={wide ? 0 : undefined}
             role={wide ? 'region' : undefined}
-            aria-label={wide ? 'Community feed' : undefined}
+            aria-label={wide ? t('communityFeed') : undefined}
           >
             <ShellScrollProvider paneRef={communityScrollRef}>
               <div className="gg-split-community-body">

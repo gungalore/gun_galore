@@ -3,6 +3,8 @@ import { render, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AddressAutocomplete } from './address-autocomplete';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // The suggestions come from our backend, not the Google widget. Pin the
 // request, the dropdown, and the selected-place callbacks.
 describe('AddressAutocomplete — server-backed suggestions', () => {

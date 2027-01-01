@@ -1,7 +1,9 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
+import { BRAND_NAME } from '../../../lib/brand';
 
 // Mirrors backend/src/shipping/tracking.service.ts:getTimeline() response.
 interface TimelineEvent {
@@ -32,9 +34,28 @@ interface TimelineResponse {
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
-const SOURCE_LABEL: Record<string, string> = {
-  INTERNAL: 'ALL Outdoor',
-  COURIER: 'Door delivery',
+const SOURCE_LABEL_KEYS: Record<string, string> = {
+  COURIER: 'doorDelivery',
+};
+
+// Known internal/courier milestones are system copy. Translate the status code
+// here; an unknown event falls back to the label the API supplied (which may be
+// a carrier message).
+const EVENT_LABEL_KEYS: Record<string, string> = {
+  PAYMENT_RECEIVED: 'timelinePaymentReceived',
+  AWAITING_SELLER_DISPATCH: 'timelineAwaitingSellerDispatch',
+  SELLER_DISPATCHED: 'timelineSellerDispatched',
+  DEALER_HANDOVER_STARTED: 'timelineDealerHandoverStarted',
+  BUYER_CONFIRMED_DELIVERY: 'timelineBuyerConfirmedDelivery',
+  AUTO_RELEASED_AFTER_REVIEW: 'timelineAutoReleased',
+  PAYOUT_RELEASED: 'timelinePayoutReleased',
+  COLLECTED: 'timelineCollected',
+  IN_TRANSIT: 'shippingStatusInTransit',
+  OUT_FOR_DELIVERY: 'shippingStatusOutForDelivery',
+  READY_FOR_PICKUP: 'timelineReadyForPickup',
+  DELIVERED: 'shippingStatusDelivered',
+  DELIVERY_FAILED: 'shippingStatusDeliveryFailed',
+  RETURNED: 'timelineReturned',
 };
 
 const SOURCE_COLOR: Record<string, string> = {
@@ -49,17 +70,31 @@ function isLatestActive(idx: number, total: number): boolean {
   return idx === total - 1;
 }
 
-function formatWhen(iso: string): string {
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+function sourceLabel(source: string, t: Translate): string {
+  if (source === 'INTERNAL') return BRAND_NAME;
+  const key = SOURCE_LABEL_KEYS[source];
+  return key ? t(key) : source;
+}
+
+function eventLabel(event: TimelineEvent, t: Translate): string {
+  const key = EVENT_LABEL_KEYS[event.status?.toUpperCase()];
+  return key ? t(key) : event.label;
+}
+
+function formatWhen(iso: string, locale: string, t: Translate): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const today = new Date();
   const sameDay = d.toDateString() === today.toDateString();
-  const time = d.toLocaleTimeString('en-ZA', {
+  const localeTag = locale === 'af' ? 'af-ZA' : 'en-ZA';
+  const time = d.toLocaleTimeString(localeTag, {
     hour: '2-digit',
     minute: '2-digit',
   });
-  if (sameDay) return `Today, ${time}`;
-  const date = d.toLocaleDateString('en-ZA', {
+  if (sameDay) return t('todayAt', { time });
+  const date = d.toLocaleDateString(localeTag, {
     day: 'numeric',
     month: 'short',
   });
@@ -67,6 +102,8 @@ function formatWhen(iso: string): string {
 }
 
 export function TrackingTimeline({ transactionId }: { transactionId: string }) {
+  const t = useTranslations('TxMain');
+  const locale = useLocale();
   const { getToken } = useAuth();
   const [data, setData] = useState<TimelineResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +123,7 @@ export function TrackingTimeline({ transactionId }: { transactionId: string }) {
         );
         if (!res.ok) {
           if (!cancelled) {
-            setError('Tracking unavailable');
+            setError('unavailable');
             setLoading(false);
           }
           return;
@@ -98,7 +135,7 @@ export function TrackingTimeline({ transactionId }: { transactionId: string }) {
         }
       } catch {
         if (!cancelled) {
-          setError('Tracking unavailable');
+          setError('unavailable');
           setLoading(false);
         }
       }
@@ -118,14 +155,14 @@ export function TrackingTimeline({ transactionId }: { transactionId: string }) {
   if (loading) {
     return (
       <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-        Loading tracking…
+        {t('loadingTracking')}
       </p>
     );
   }
   if (error || !data) {
     return (
       <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-        {error ?? 'No tracking events yet.'}
+        {error ? t('trackingUnavailable') : t('noTrackingEvents')}
       </p>
     );
   }
@@ -133,8 +170,8 @@ export function TrackingTimeline({ transactionId }: { transactionId: string }) {
     return (
       <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
         {data.shippingMethod === 'DEALER_TRANSFER'
-          ? 'Updates will appear here as the dealer transfer progresses.'
-          : 'Tracking events will appear here as the parcel moves.'}
+          ? t('dealerTransferUpdates')
+          : t('parcelTrackingUpdates')}
       </p>
     );
   }
@@ -181,15 +218,15 @@ export function TrackingTimeline({ transactionId }: { transactionId: string }) {
                     : 'var(--text-secondary)',
                 }}
               >
-                {e.label}
+                {eventLabel(e, t)}
               </p>
               <p
                 className="text-xs mt-0.5"
                 style={{ color: 'var(--text-tertiary)' }}
               >
-                {formatWhen(e.occurredAt)}
+                {formatWhen(e.occurredAt, locale, t)}
                 <span style={{ margin: '0 6px' }}>·</span>
-                <span style={{ color }}>{SOURCE_LABEL[e.source] ?? e.source}</span>
+                <span style={{ color }}>{sourceLabel(e.source, t)}</span>
               </p>
             </div>
           </li>

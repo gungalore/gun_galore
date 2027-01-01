@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import OwnedFirearmsPanel from './owned-firearms-panel';
 import type { IntakeOwnedFirearm } from '@/lib/motivations-api';
+
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
 
 // ────────────────────────────────────────────────────────────────────
 // THE OWNED-FIREARMS STEP'S OPENING PANEL.

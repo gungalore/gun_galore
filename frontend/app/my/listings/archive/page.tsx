@@ -1,9 +1,14 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
 import { serverAuth as auth } from '@/lib/auth-server';
 import { PageReveal } from '@/components/page-reveal';
-import { LISTING_STATUS, resolveStatus, toneColor } from '@/lib/status-labels';
+import {
+  LISTING_STATUS,
+  localizedListingStatus,
+  toneColor,
+} from '@/lib/status-labels';
 import {
   archiveDateLabel,
   archiveImageUrl,
@@ -26,6 +31,8 @@ function priceLabel(cents: number | null | undefined): string | null {
 }
 
 export default async function ListingsArchivePage() {
+  const t = await getTranslations('ListingsArchive');
+  const tHelper = await getTranslations('HelperLabels');
   const { userId, getToken } = await auth();
   if (!userId) redirect('/sign-in?redirect_url=/my/listings/archive');
 
@@ -53,13 +60,13 @@ export default async function ListingsArchivePage() {
               className="fg-m-link text-xs"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              ← My Listings
+              {t('back')}
             </Link>
             <h1
               className="fg-page-title fg-page-title--compact mt-1"
               style={{ color: 'var(--text-primary)' }}
             >
-              Listing archive
+              {t('title')}
             </h1>
           </div>
           <Link
@@ -67,7 +74,7 @@ export default async function ListingsArchivePage() {
             className="fg-button fg-button--sm shrink-0"
             style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
           >
-            + New listing
+            {t('newListing')}
           </Link>
         </div>
 
@@ -76,8 +83,7 @@ export default async function ListingsArchivePage() {
           className="fg-m-sub text-sm mb-6 max-w-[640px]"
           style={{ color: 'var(--text-secondary)' }}
         >
-          Removed and expired listings are kept here for your records. They are
-          not visible to buyers, and they no longer crowd your working list.
+          {t('intro')}
         </p>
 
         {failed ? (
@@ -93,13 +99,13 @@ export default async function ListingsArchivePage() {
               className="fg-m-state-title text-base mb-2"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
-              We couldn&apos;t load your archive
+              {t('loadErrorTitle')}
             </p>
             <p
               className="fg-m-state-body text-sm mb-5"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              This is a problem on our side — your archive is still intact.
+              {t('loadErrorBody')}
             </p>
             <a
               href="/my/listings/archive"
@@ -111,7 +117,7 @@ export default async function ListingsArchivePage() {
                 textDecoration: 'none',
               }}
             >
-              Try again
+              {t('tryAgain')}
             </a>
           </div>
         ) : listings.length === 0 ? (
@@ -127,13 +133,13 @@ export default async function ListingsArchivePage() {
               className="fg-m-state-title text-base mb-2"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
-              Your archive is empty
+              {t('emptyTitle')}
             </p>
             <p
               className="fg-m-state-body text-sm mb-5"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              Removed and expired listings will appear here automatically.
+              {t('emptyBody')}
             </p>
             <Link
               href="/my/listings"
@@ -145,18 +151,21 @@ export default async function ListingsArchivePage() {
                 textDecoration: 'none',
               }}
             >
-              Back to My Listings
+              {t('backToListings')}
             </Link>
           </div>
         ) : (
           <div data-reveal className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {listings.map((l) => {
-              const status = resolveStatus(LISTING_STATUS, l.status);
+              const status = localizedListingStatus(l.status, tHelper);
+              const statusLabel = LISTING_STATUS[l.status]
+                ? status.label
+                : archiveStatusLabel(l.status, tHelper);
               const color = toneColor(status.tone);
               const image = archiveImageUrl(l);
               const price = priceLabel(l.price);
               const date = archiveDateLabel(l);
-              const reason = archiveReason(l);
+              const reason = archiveReason(l, tHelper);
               const relist = canRelistFromArchive(l);
               return (
                 <div
@@ -185,7 +194,7 @@ export default async function ListingsArchivePage() {
                         border: '0.5px solid var(--border)',
                       }}
                     >
-                      No photo
+                      {t('noPhoto')}
                     </div>
                   )}
 
@@ -200,14 +209,14 @@ export default async function ListingsArchivePage() {
                       </p>
                       <span
                         className="fg-m-pill shrink-0"
-                        title={status.hint ?? archiveStatusLabel(l.status)}
+                        title={status.hint ?? statusLabel}
                         style={{
                           color,
                           background: `color-mix(in srgb, ${color} 9%, transparent)`,
                           border: `0.5px solid color-mix(in srgb, ${color} 25%, transparent)`,
                         }}
                       >
-                        {archiveStatusLabel(l.status)}
+                        {statusLabel}
                       </span>
                     </div>
 
@@ -215,9 +224,9 @@ export default async function ListingsArchivePage() {
                       className="text-xs"
                       style={{ color: 'var(--text-tertiary)' }}
                     >
-                      {l.category?.name ?? 'Listing'}
+                      {l.category?.name ?? t('listingFallback')}
                       {date ? ` · ${date}` : ''}
-                      {l.mediaPurgedAt ? ' · photos archived' : ''}
+                      {l.mediaPurgedAt ? ` ${t('photosArchived')}` : ''}
                     </p>
 
                     <p
@@ -246,7 +255,7 @@ export default async function ListingsArchivePage() {
                             fontWeight: 500,
                           }}
                         >
-                          Relist
+                          {t('relist')}
                         </Link>
                       )}
                     </div>

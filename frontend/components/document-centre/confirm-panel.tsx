@@ -1,15 +1,19 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useDocCentreT } from './use-doc-centre-t';
 import DateField from '@/components/date-field';
 import { todayYmd, toIso } from '@/lib/date-picker-model';
 import {
   CredentialKind,
   CredentialProposal,
-  KIND_LABELS,
   LicenceApiError,
   licenceCentreApi,
+  licenceErrorMessage,
 } from '@/lib/licence-centre-api';
+import { localizeDerivedExpiryWhy } from '@/lib/licence-extras-copy';
+import { detailLabel, kindLabel } from './labels';
 
 // Lifted out of app/licence-centre/page.tsx unchanged. Shared by the review
 // screen and the stored-document card, which is why it is its own file: a
@@ -23,7 +27,7 @@ export default function ConfirmPanel({
   proposed,
   onDone,
   onCancel,
-  cancelLabel = 'I will do this later',
+  cancelLabel,
   kinds,
   currentKind,
   uncertain,
@@ -69,6 +73,10 @@ export default function ConfirmPanel({
   neverExpires?: boolean;
   issuedOnUnknown?: boolean;
 }) {
+  const t = useDocCentreT();
+  const tHelpers = useTranslations('LcHelpers');
+  const tExtras = useTranslations('LicenceExtras');
+  const cancelText = cancelLabel ?? t('confirm_cancelDefault');
   // ⚠️ THE DERIVED DATE PREFILLS THE BOX, and the panel says where it came
   // from. It is still unconfirmed like everything else here, so nothing drives
   // a reminder until the member has looked at it.
@@ -138,11 +146,11 @@ export default function ConfirmPanel({
       <p className="text-sm font-medium">
         {neverExpires
           ? showKind
-            ? 'Check what this is'
-            : 'Check this document'
+            ? t('confirm_checkWhatThisIs')
+            : t('confirm_checkThisDocument')
           : showKind
-            ? 'Check this document'
-            : 'Check the expiry date'}
+            ? t('confirm_checkThisDocument')
+            : t('confirm_checkExpiryDate')}
       </p>
       {/* ⚠️ SAY WHAT WE ACTUALLY READ. This used to talk only about the
           expiry, so a competency certificate whose issue date, number, holder
@@ -157,15 +165,15 @@ export default function ConfirmPanel({
       <p className="mt-1 text-xs text-[var(--text-secondary)]">
         {neverExpires
           ? showKind
-            ? 'Nothing on this one runs out, so there is no date to check. Make sure it is filed as the right type and named so you will know it again.'
-            : 'Nothing on this one runs out. We keep it on file and schedule nothing against it.'
+            ? t('confirm_neverExpiresWithKind')
+            : t('confirm_neverExpiresNoKind')
           : proposed.expiresOn
-            ? 'We read this off your document. Check it against the document itself — a photograph can be misread, and every reminder is worked out from this date.'
+            ? t('confirm_dateRead')
             : proposed.derivedExpiry
-              ? proposed.derivedExpiry.why
+              ? localizeDerivedExpiryWhy(proposed.derivedExpiry.why, tExtras)
               : proposed.issuedOn || Object.keys(proposed.details).length > 0
-                ? 'We read what is below off your document, but it does not print an expiry date we could find. Type it if it has one, or tick “Never expires” if it has none — every reminder is worked out from it.'
-                : 'We could not read anything off that one. Fill it in as it is printed on the document, or tick “Never expires” if there is no date on it.'}
+                ? t('confirm_noExpiryRead')
+                : t('confirm_nothingRead')}
       </p>
 
         {/* WHY this document is in front of you.
@@ -191,7 +199,7 @@ export default function ConfirmPanel({
                  That is arithmetic rather than a guess, but it is still
                  something we did to their document without asking. */
               <p key={n} className="mt-1 text-[var(--text-secondary)]">
-                We corrected something as we read it: {n}
+                {t('confirm_correctedNote', { note: n })}
               </p>
             ))}
           </div>
@@ -203,10 +211,10 @@ export default function ConfirmPanel({
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">
             <span className="text-[var(--text-secondary)]">
-              What this is
+              {t('confirm_whatThisIs')}
               {uncertain && (
                 <span className="ml-1 text-xs text-[var(--warning)]">
-                  (check this)
+                  {t('confirm_checkThis')}
                 </span>
               )}
             </span>
@@ -217,20 +225,20 @@ export default function ConfirmPanel({
             >
               {kindOptions.map((k) => (
                 <option key={k} value={k}>
-                  {KIND_LABELS[k]}
+                  {kindLabel(k, t)}
                 </option>
               ))}
             </select>
           </label>
           <label className="block text-sm">
             <span className="text-[var(--text-secondary)]">
-              What you call it
+              {t('confirm_whatYouCallIt')}
             </span>
             <input
               className={control}
               value={title}
               maxLength={120}
-              placeholder="“my .308”"
+              placeholder={t('confirm_titlePlaceholder')}
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
@@ -240,7 +248,9 @@ export default function ConfirmPanel({
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="block text-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <span className="text-[var(--text-secondary)]">Expires on</span>
+            <span className="text-[var(--text-secondary)]">
+              {t('confirm_expiresOn')}
+            </span>
             {/* ⚠️ BESIDE THE FIELD, NOT UNDER IT. The tick is the answer to
                 the same question the box asks, and a member looking at a
                 document with no expiry printed on it has to be able to see the
@@ -264,7 +274,7 @@ export default function ConfirmPanel({
                   }
                 }}
               />
-              Never expires
+              {t('confirm_neverExpires')}
             </label>
           </div>
           <div>
@@ -272,7 +282,7 @@ export default function ConfirmPanel({
                 members legitimately load — the Centre's job is to tell them
                 so, not to refuse the date. */}
             <DateField
-              label="Expires on"
+              label={t('confirm_expiresOn')}
               value={expiresOn}
               onChange={setExpiresOn}
               className={control}
@@ -285,7 +295,7 @@ export default function ConfirmPanel({
         <div className="block text-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <span className="text-[var(--text-secondary)]">
-              Issued on (optional)
+              {t('confirm_issuedOnOptional')}
             </span>
             <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
               <input
@@ -303,7 +313,7 @@ export default function ConfirmPanel({
                   }
                 }}
               />
-              Not sure
+              {t('confirm_notSure')}
             </label>
           </div>
           <div>
@@ -313,7 +323,7 @@ export default function ConfirmPanel({
                 so "Not sure" is now the deliberate way to clear one, and it
                 says WHY the field is empty instead of leaving a silent blank. */}
             <DateField
-              label="Issued on"
+              label={t('confirm_issuedOn')}
               value={issuedOn}
               onChange={setIssuedOn}
               className={control}
@@ -330,10 +340,10 @@ export default function ConfirmPanel({
           {Object.entries(proposed.details).map(([k, v]) => (
             <div key={k} className="flex gap-3 py-1.5">
               <dt className="w-1/2 shrink-0 text-[var(--text-secondary)]">
-                {k.replace(/_/g, ' ')}
+                {detailLabel(k, t)}
                 {proposed.lowConfidence.includes(k) && (
                   <span className="ml-1 text-xs text-[var(--warning)]">
-                    (check this)
+                    {t('confirm_checkThis')}
                   </span>
                 )}
               </dt>
@@ -372,8 +382,8 @@ export default function ConfirmPanel({
             } catch (ex) {
               setErr(
                 ex instanceof LicenceApiError
-                  ? ex.message
-                  : 'We could not save that just now.',
+                  ? licenceErrorMessage(ex, tHelpers)
+                  : t('confirm_saveError'),
               );
               setBusy(false);
             }
@@ -384,27 +394,25 @@ export default function ConfirmPanel({
               member is agreeing to on a kept-on-file document is that there is
               nothing to expire and that we have filed it correctly. */}
           {busy
-            ? 'Saving…'
+            ? t('confirm_saving')
             : neverExpires
-              ? 'That is right'
-              : 'That date is right'}
+              ? t('confirm_thatIsRight')
+              : t('confirm_thatDateIsRight')}
         </button>
         <button
           type="button"
           className="rounded border border-[var(--border)] px-4 py-2 text-sm hover:bg-[var(--bg-card-hover)]"
           onClick={() => (onCancel ? onCancel() : void onDone())}
         >
-          {cancelLabel}
+          {cancelText}
         </button>
       </div>
       <p className="mt-2 text-xs text-[var(--text-tertiary-on-card)]">
         {neverExpires
-          ? 'We keep this on file. There is no date to remind you about.'
-          : 'Until a date is confirmed we do not schedule anything against it.'}
+          ? t('confirm_keptOnFileNote')
+          : t('confirm_unconfirmedNote')}
       </p>
       {err && <p className="mt-2 text-sm text-[var(--red)]">{err}</p>}
     </section>
   );
 }
-
-

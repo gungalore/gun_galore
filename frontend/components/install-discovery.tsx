@@ -1,10 +1,10 @@
 'use client';
 
 // INSTALL DISCOVERY IN THE BROWSER SITE — the quiet "Get the app" entries
-// added in the PWA redesign (Phase 3), plus the Menu-sheet action added by the
-// browser-site audit (Phase 2 P0): the single-button Menu replaces the five-tab
-// bar and the passive install strip on browser mobile, so the install entry
-// moved inside the Menu (InstallMenuAction).
+// added in the PWA redesign (Phase 3), plus the More-sheet action. The
+// persistent five-tab dock is back on browser mobile; the passive install strip
+// stays suppressed wherever the dock exists, so the install entry lives in the
+// More sheet (InstallMenuAction) and the compact Account Preferences row.
 //
 // The footer CTA and the install popup already exist; a member browsing the
 // desktop site had no other place to find the app. These two entries sit where
@@ -30,6 +30,7 @@
 
 import { installPlatform, useInstallPrompt } from '@/lib/use-install-prompt';
 import { trackInstall, type InstallSurface } from '@/lib/activity-beacon';
+import { useTranslations } from 'next-intl';
 
 /** The shared click path for every install entry added here. */
 function useInstallAction(surface: InstallSurface): {
@@ -71,6 +72,7 @@ function useInstallAction(surface: InstallSurface): {
 
 /** A quiet member-tools-rail entry. Desktop/tablet only. */
 export function InstallToolsRailButton() {
+  const t = useTranslations('Install');
   const { visible, install } = useInstallAction('tools_rail');
   if (!visible) return null;
 
@@ -100,8 +102,8 @@ export function InstallToolsRailButton() {
           </svg>
         </span>
         <span className="gg-member-tool-copy">
-          <span className="gg-member-tool-title">Get the app</span>
-          <span className="gg-member-tool-desc">Home-screen icon · faster launches</span>
+          <span className="gg-member-tool-title">{t('getTheApp')}</span>
+          <span className="gg-member-tool-desc">{t('shortDesc')}</span>
         </span>
       </button>
     </span>
@@ -115,6 +117,7 @@ export function InstallToolsRailButton() {
  * (surface 'nav'); `onActivate` lets the sheet close itself first.
  */
 export function InstallMenuAction({ onActivate }: { onActivate?: () => void }) {
+  const t = useTranslations('Install');
   const { visible, install } = useInstallAction('nav');
   if (!visible) return null;
 
@@ -144,9 +147,9 @@ export function InstallMenuAction({ onActivate }: { onActivate?: () => void }) {
         </svg>
       </span>
       <span className="pwa-menu-account-copy">
-        <span className="pwa-menu-account-name">Get the app</span>
+        <span className="pwa-menu-account-name">{t('getTheApp')}</span>
         <span className="pwa-menu-account-sub">
-          Home-screen icon · faster launches
+          {t('shortDesc')}
         </span>
       </span>
       <span className="pwa-menu-account-chevron" aria-hidden="true">
@@ -167,37 +170,35 @@ export function InstallMenuAction({ onActivate }: { onActivate?: () => void }) {
   );
 }
 
-/** A compact install row on /account, beside Theme and the landing-page picker. */
+/** A compact install row on /account, directly under the Preferences block. */
 export function AccountInstallCard() {
+  const t = useTranslations('Install');
   const { visible, install } = useInstallAction('account');
   if (!visible) return null;
 
   return (
     <div
-      className="fg-m-card rounded-[10px] p-5 mb-6 flex items-center justify-between gap-4 flex-wrap"
+      className="gg-pref-row"
       style={{
+        marginBottom: '1.5rem',
+        border: '1.5px solid var(--border)',
+        borderRadius: 'var(--fg-radius-compact, 20px)',
         background: 'var(--bg-card)',
-        border: '0.5px solid var(--border)',
       }}
     >
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <p className="fg-m-card-title" style={{ margin: 0 }}>
-          Get the app
-        </p>
-        <p
-          className="text-xs"
-          style={{ margin: '4px 0 0', color: 'var(--text-secondary)', lineHeight: 1.5 }}
-        >
-          Home-screen icon, faster launches, and a reconnect screen when
-          you&apos;re offline.
+      <div className="gg-pref-copy">
+        <p className="gg-pref-label">{t('getTheApp')}</p>
+        <p className="gg-pref-help">
+          {t('accountDesc')}
         </p>
       </div>
       <button
         type="button"
         onClick={() => void install()}
         className="fg-button fg-button--secondary fg-button--sm gg-press"
+        style={{ minHeight: 44 }}
       >
-        Install app
+        {t('installApp')}
       </button>
     </div>
   );

@@ -19,6 +19,7 @@
 // is mid-browse and doesn't want to be yanked to the sign-in screen.
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { SignInButton } from '../lib/auth';
 import { useWishlist } from '@/lib/use-wishlist';
 
@@ -37,6 +38,7 @@ export function WishlistButton({
   variant = 'overlay',
   onChange,
 }: Props) {
+  const t = useTranslations('Wishlist');
   const { isSignedIn, isSaved, toggle, ready } = useWishlist();
   const [busy, setBusy] = useState(false);
   // When signed-out users tap the heart, briefly show a sign-in
@@ -101,7 +103,7 @@ export function WishlistButton({
         onClick={onClick}
         disabled={busy || !ready}
         aria-pressed={saved}
-        aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
+        aria-label={saved ? t('remove') : t('save')}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -125,7 +127,7 @@ export function WishlistButton({
         }}
       >
         {heart}
-        {saved ? 'Saved' : 'Save to wishlist'}
+        {saved ? t('saved') : t('save')}
       </button>
     );
   }
@@ -138,7 +140,7 @@ export function WishlistButton({
         onClick={onClick}
         disabled={busy || !ready}
         aria-pressed={saved}
-        aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
+        aria-label={saved ? t('remove') : t('save')}
         style={{
           // Absolute-positioned by the parent (listing card uses
           // `relative` on the image container). Wrapping with a span
@@ -199,7 +201,7 @@ export function WishlistButton({
               whiteSpace: 'normal',
             }}
           >
-            Sign in to save listings →
+            {t('signInHint')}
           </button>
         </SignInButton>
       )}

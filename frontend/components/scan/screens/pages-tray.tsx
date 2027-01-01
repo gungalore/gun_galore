@@ -1,5 +1,6 @@
-﻿'use client';
+'use client';
 
+import { useTranslations } from 'next-intl';
 import type { Grade } from '@/lib/scan/quality';
 import { T, primaryBtn, quietBtn } from '../scan-theme';
 
@@ -34,9 +35,9 @@ const GRADE_INK: Record<Grade, string> = {
 };
 
 const GRADE_WORD: Record<Grade, string> = {
-  good: 'Good',
-  acceptable: 'Acceptable',
-  poor: 'Poor',
+  good: 'pagesTrayGradeGood',
+  acceptable: 'pagesTrayGradeAcceptable',
+  poor: 'pagesTrayGradePoor',
 };
 
 export default function PagesTray({
@@ -60,6 +61,7 @@ export default function PagesTray({
   onSave: () => void;
   onBack: () => void;
 }) {
+  const t = useTranslations('ScanUi');
   const worst = pages.reduce<Grade>(
     (g, p) =>
       p.grade === 'poor' || g === 'poor'
@@ -109,10 +111,10 @@ export default function PagesTray({
             cursor: 'pointer',
           }}
         >
-          Back
+          {t('pagesTrayBack')}
         </button>
         <span style={{ fontFamily: T.head, fontSize: 16, fontWeight: 600 }}>
-          {pages.length} {pages.length === 1 ? 'page' : 'pages'}
+          {t('pagesTrayPageCount', { count: pages.length })}
         </span>
         <button
           type="button"
@@ -129,7 +131,7 @@ export default function PagesTray({
             cursor: 'pointer',
           }}
         >
-          Save
+          {t('pagesTraySave')}
         </button>
       </div>
 
@@ -150,7 +152,7 @@ export default function PagesTray({
               <button
                 type="button"
                 onClick={onOpen ? () => onOpen(p.id) : undefined}
-                aria-label={`Open page ${i + 1}`}
+                aria-label={t('pagesTrayOpenPage', { page: i + 1 })}
                 style={{
                   display: 'block',
                   width: '100%',
@@ -166,7 +168,7 @@ export default function PagesTray({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={p.preview}
-                  alt={`Page ${i + 1}`}
+                  alt={t('pagesTrayPageAlt', { page: i + 1 })}
                   // ⚠️ contain, not cover. A card page cropped to A4
                   // proportions shows a strip of its middle, and two similar
                   // licences become indistinguishable on the pile.
@@ -191,7 +193,10 @@ export default function PagesTray({
                         type="button"
                         disabled={!can}
                         onClick={() => onMove(p.id, dir)}
-                        aria-label={dir === -1 ? `Move page ${i + 1} earlier` : `Move page ${i + 1} later`}
+                        aria-label={t(
+                          dir === -1 ? 'pagesTrayMoveEarlier' : 'pagesTrayMoveLater',
+                          { page: i + 1 },
+                        )}
                         style={{
                           width: 28,
                           height: 28,
@@ -237,7 +242,7 @@ export default function PagesTray({
                   color: '#fff',
                 }}
               >
-                {i + 1} · {GRADE_WORD[p.grade]}
+                {i + 1} · {t(GRADE_WORD[p.grade])}
               </span>
               <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
                 <button
@@ -250,12 +255,12 @@ export default function PagesTray({
                     fontSize: 12.5,
                   }}
                 >
-                  Retake
+                  {t('pagesTrayRetake')}
                 </button>
                 <button
                   type="button"
                   onClick={() => onRemove(p.id)}
-                  aria-label={`Remove page ${i + 1}`}
+                  aria-label={t('pagesTrayRemovePage', { page: i + 1 })}
                   style={{
                     ...quietBtn,
                     width: 40,
@@ -312,7 +317,7 @@ export default function PagesTray({
             >
               <path d="M12 5v14M5 12h14" />
             </svg>
-            Add another
+            {t('pagesTrayAddAnother')}
           </button>
         </div>
 
@@ -335,8 +340,8 @@ export default function PagesTray({
               }}
             >
               {weak.length === 1
-                ? `Page ${pages.indexOf(weak[0]) + 1} is worth another go`
-                : `${weak.length} pages are worth another go`}
+                ? t('pagesTrayWeakOne', { page: pages.indexOf(weak[0]) + 1 })
+                : t('pagesTrayWeakMany', { count: weak.length })}
             </div>
             <div
               style={{
@@ -348,8 +353,8 @@ export default function PagesTray({
             >
               {weak[0].note ??
                 (weak[0].dpi
-                  ? `${Math.round(weak[0].dpi)} dpi. It will still read, but a retake in better light would be sharper.`
-                  : 'A retake in better light would be sharper.')}
+                  ? t('pagesTrayWeakDpi', { dpi: String(Math.round(weak[0].dpi)) })
+                  : t('pagesTrayWeakHint'))}
             </div>
           </div>
         )}
@@ -362,7 +367,9 @@ export default function PagesTray({
         }}
       >
         <button type="button" onClick={onSave} style={{ ...primaryBtn, width: '100%' }}>
-          Save {pages.length === 1 ? 'this page' : `all ${pages.length}`}
+          {pages.length === 1
+            ? t('pagesTraySaveThisPage')
+            : t('pagesTraySaveAll', { count: pages.length })}
         </button>
       </div>
     </div>

@@ -38,6 +38,17 @@ export interface SaleDeadlinesPayload {
   items: SaleDeadlineItem[];
 }
 
+/**
+ * Optional translator supplied by the component that renders the board. Keys
+ * are relative to the `SaleDeadlines` message namespace. When omitted, the
+ * formatters keep their original English output so the pure helpers (and the
+ * non-localised callers) behave exactly as before.
+ */
+export type SaleDeadlineTranslate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
 export const SALE_DEADLINE_REFRESH_MS = 30_000;
 export const SALE_DEADLINE_CLOCK_MS = 1_000;
 
@@ -161,9 +172,14 @@ export function countdownTone(remainingMs: number): SaleDeadlineTone {
 }
 
 /** Visual countdown: mm:ss under an hour, Nh Nm under a day, otherwise Nd Nh. */
-export function formatCountdown(remainingMs: number): string {
+export function formatCountdown(
+  remainingMs: number,
+  translate?: SaleDeadlineTranslate,
+): string {
   if (!Number.isFinite(remainingMs)) return '—';
-  if (remainingMs <= 0) return 'Overdue — finalising…';
+  if (remainingMs <= 0) {
+    return translate ? translate('overdue') : 'Overdue — finalising the outcome';
+  }
 
   const ms = Math.floor(remainingMs);
   if (ms < HOUR_MS) {
@@ -181,24 +197,42 @@ function plural(n: number, unit: string): string {
 }
 
 /** Screen-reader wording for the same value, without a per-second live region. */
-export function describeCountdown(remainingMs: number): string {
-  if (!Number.isFinite(remainingMs)) return 'deadline unavailable';
-  if (remainingMs <= 0) return 'overdue, finalising';
+export function describeCountdown(
+  remainingMs: number,
+  translate?: SaleDeadlineTranslate,
+): string {
+  if (!Number.isFinite(remainingMs)) {
+    return translate ? translate('describe.unavailable') : 'deadline unavailable';
+  }
+  if (remainingMs <= 0) {
+    return translate
+      ? translate('describe.overdue')
+      : 'overdue, finalising the outcome';
+  }
 
   const ms = Math.max(0, Math.floor(remainingMs));
   if (ms < HOUR_MS) {
     const totalSeconds = Math.max(1, Math.ceil(ms / 1000));
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
+    if (translate) {
+      return translate('describe.minutesSeconds', { minutes, seconds });
+    }
     return `${plural(minutes, 'minute')} ${plural(seconds, 'second')} remaining`;
   }
   if (ms < DAY_MS) {
     const hours = Math.floor(ms / HOUR_MS);
     const minutes = Math.floor((ms % HOUR_MS) / 60_000);
+    if (translate) {
+      return translate('describe.hoursMinutes', { hours, minutes });
+    }
     return `${plural(hours, 'hour')} ${plural(minutes, 'minute')} remaining`;
   }
   const days = Math.floor(ms / DAY_MS);
   const hours = Math.floor((ms % DAY_MS) / HOUR_MS);
+  if (translate) {
+    return translate('describe.daysHours', { days, hours });
+  }
   return `${plural(days, 'day')} ${plural(hours, 'hour')} remaining`;
 }
 
@@ -213,10 +247,23 @@ export function formatAbsoluteDeadline(deadlineAt: string): string {
 export function formatAccessibleDeadline(
   item: Pick<SaleDeadlineItem, 'label' | 'deadlineAt'>,
   remainingMs: number,
+  translate?: SaleDeadlineTranslate,
 ): string {
   const absolute = formatAbsoluteDeadline(item.deadlineAt);
   if (remainingMs <= 0) {
-    return `${item.label}: overdue, finalising. Deadline was ${absolute}.`;
+    return translate
+      ? translate('accessible.overdue', {
+          label: item.label,
+          deadline: absolute,
+        })
+      : `${item.label}: overdue, finalising the outcome. Deadline was ${absolute}.`;
+  }
+  if (translate) {
+    return translate('accessible.remaining', {
+      label: item.label,
+      remaining: describeCountdown(remainingMs, translate),
+      deadline: absolute,
+    });
   }
   return `${item.label}: ${describeCountdown(remainingMs)}. Deadline ${absolute}.`;
 }

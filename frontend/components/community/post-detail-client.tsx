@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth, useUser } from '../../lib/auth';
 import {
   CommunityApiError,
@@ -19,6 +20,7 @@ import { PostModal } from './post-modal';
 import { CommentThread } from './comment-thread';
 
 export function PostDetailClient({ id }: { id: string }) {
+  const t = useTranslations('CommunityThread');
   const { isLoaded, isSignedIn } = useUser();
   const { getToken } = useAuth();
   const [post, setPost] = useState<FeedPost | null>(null);
@@ -85,28 +87,28 @@ export function PostDetailClient({ id }: { id: string }) {
   }
 
   async function reportPostAction() {
-    if (!window.confirm('Report this post to the moderators?')) return;
+    if (!window.confirm(t('reportPostConfirm'))) return;
     const token = await getToken();
     if (!token) return;
     try {
       await reportPost(token, id, 'other');
-      window.alert('Thanks — the moderators will review it.');
+      window.alert(t('reportThanks'));
     } catch {
-      window.alert('Could not send the report. Please try again.');
+      window.alert(t('reportFailed'));
     }
   }
 
   if (notFound) {
     return (
       <p className="text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
-        This post is not available.
+        {t('postUnavailable')}
       </p>
     );
   }
   if (loading || !post) {
     return (
       <p className="text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
-        Loading…
+        {t('loading')}
       </p>
     );
   }

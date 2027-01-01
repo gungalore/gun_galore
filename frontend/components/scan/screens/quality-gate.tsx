@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { T, primaryBtn, quietBtn } from '../scan-theme';
 
 // ────────────────────────────────────────────────────────────────────
@@ -29,6 +30,7 @@ export default function QualityGate({
   onRetake: () => void;
   onKeep: () => void;
 }) {
+  const t = useTranslations('ScanUi');
   return (
     <div
       role="dialog"
@@ -89,7 +91,7 @@ export default function QualityGate({
               fontWeight: 600,
             }}
           >
-            This one came out poor
+            {t('qualityGateHeading')}
           </h2>
         </div>
         <p style={{ margin: '0 0 14px', fontSize: 14, lineHeight: 1.45, color: T.ink2 }}>
@@ -97,10 +99,10 @@ export default function QualityGate({
         </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <button type="button" onClick={onRetake} style={{ ...primaryBtn, width: '100%' }}>
-            Take it again
+            {t('qualityGateRetake')}
           </button>
           <button type="button" onClick={onKeep} style={{ ...quietBtn, width: '100%' }}>
-            Keep it anyway
+            {t('qualityGateKeep')}
           </button>
         </div>
       </div>

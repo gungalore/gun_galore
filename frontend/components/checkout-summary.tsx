@@ -12,6 +12,7 @@
 
 import { formatPrice } from '@/lib/utils';
 import { TrustBullets } from '@/components/trust-bullets';
+import { useTranslations } from 'next-intl';
 
 export interface CheckoutSummaryItem {
   imageUrl?: string | null;
@@ -49,28 +50,12 @@ export interface CheckoutSummaryProps {
   isFirearm?: boolean;
 }
 
-/** The CTA label, in one place, so the sticky bar and the summary agree. */
-export function checkoutCtaLabel({
-  needsAddress,
-  submitting,
-}: {
-  needsAddress: boolean;
-  submitting?: boolean;
-}): string {
-  if (needsAddress) return 'Select Delivery Address';
-  if (submitting) return 'Setting up payment…';
-  // ⚠️ "SECURE PAY", NOT "PAY R X" (operator, 2026-12-04). The amount is already
-  // the boldest line in the summary this button sits under, and the button now
-  // carries the reassurance instead of repeating it. It is also why the
-  // `totalCents` parameter is gone: a label that no longer prints the total
-  // must not take one, or the next person will assume it does.
-  return 'Secure Pay';
-}
-
 /**
  * The primary action. "Select Delivery Address" when the courier rail has no
  * destination yet (it opens the drawer), then "Pay R X" — disabled with the
- * host's plain-language reason until the order is actually ready.
+ * host's plain-language reason until the order is actually ready. The CTA
+ * label lives here (not in the host) so the desktop rail and the phone sticky
+ * bar can never disagree — both render this component with the same state.
  */
 export function CheckoutCta({
   needsAddress,
@@ -91,7 +76,18 @@ export function CheckoutCta({
   onPay: () => void;
   className?: string;
 }) {
+  const t = useTranslations('CheckoutFlow');
   const disabled = !needsAddress && (submitting || !ready);
+  // ⚠️ "SECURE PAY", NOT "PAY R X" (operator, 2026-12-04). The amount is already
+  // the boldest line in the summary this button sits under, and the button now
+  // carries the reassurance instead of repeating it. It is also why the
+  // `totalCents` parameter is unused for the label: a label that no longer
+  // prints the total must not depend on it.
+  const label = needsAddress
+    ? t('common.selectDeliveryAddress')
+    : submitting
+      ? t('common.settingUpPayment')
+      : t('summary.securePay');
   return (
     <div className={className}>
       <button
@@ -107,7 +103,7 @@ export function CheckoutCta({
           border: 'none',
         }}
       >
-        {checkoutCtaLabel({ needsAddress, submitting })}
+        {label}
       </button>
       {!needsAddress && !ready && blockedReason && (
         <p
@@ -137,6 +133,7 @@ export function CheckoutSummary({
   onPay,
   isFirearm = false,
 }: CheckoutSummaryProps) {
+  const t = useTranslations('CheckoutFlow');
   return (
     <div className="space-y-4">
       {/* Items for delivery — what is actually being bought, and from whom. */}
@@ -155,7 +152,9 @@ export function CheckoutSummary({
             fontWeight: 600,
           }}
         >
-          {item.quantity > 1 ? 'Items for delivery' : 'Item for delivery'}
+          {item.quantity > 1
+            ? t('summary.itemsForDelivery')
+            : t('summary.itemForDelivery')}
         </p>
 
         <div className="flex gap-3">
@@ -194,10 +193,12 @@ export function CheckoutSummary({
               </p>
             )}
             <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
-              {item.quantity > 1 ? `Qty ${item.quantity} · ` : ''}
-              Sold by{' '}
+              {item.quantity > 1
+                ? `${t('summary.qty', { quantity: item.quantity })} `
+                : ''}
+              {t('summary.soldBy')}{' '}
               <span style={{ color: 'var(--text-secondary)' }}>
-                {item.sellerUsername ?? 'Anonymous seller'}
+                {item.sellerUsername ?? t('common.anonymousSeller')}
               </span>
             </p>
           </div>
@@ -251,22 +252,22 @@ export function CheckoutSummary({
           border: '0.5px solid var(--border)',
         }}
       >
-        <SummaryRow label="Items" value={formatPrice(itemsCents)} />
+        <SummaryRow label={t('summary.items')} value={formatPrice(itemsCents)} />
         <SummaryRow
-          label="Shipping"
+          label={t('common.shipping')}
           value={delivery.value}
           muted={delivery.muted}
         />
         {shippingHandling && (
           <SummaryRow
-            label="Shipping handling"
+            label={t('common.shippingHandling')}
             value={shippingHandling.value}
             muted={shippingHandling.muted}
           />
         )}
         {platformFeeCents > 0 && (
           <SummaryRow
-            label="Platform Fee"
+            label={t('common.platformFee')}
             value={formatPrice(platformFeeCents)}
             muted
           />
@@ -279,7 +280,7 @@ export function CheckoutSummary({
             className="text-sm"
             style={{ color: 'var(--text-primary)', fontWeight: 600 }}
           >
-            Total
+            {t('common.total')}
           </span>
           <span
             className="text-base"
@@ -297,7 +298,7 @@ export function CheckoutSummary({
             className="text-xs mt-2"
             style={{ color: 'var(--text-tertiary)', lineHeight: 1.4 }}
           >
-            Payment handling, seller checks and non-delivery protection.
+            {t('summary.feeNote')}
           </p>
         )}
       </div>
@@ -316,7 +317,7 @@ export function CheckoutSummary({
         className="text-xs text-center"
         style={{ color: 'var(--text-tertiary)' }}
       >
-        The seller is only paid once delivery is confirmed — or 48 hours after a courier delivery if no issue is raised.
+        {t('summary.sellerPaidNote')}
       </p>
 
       <div

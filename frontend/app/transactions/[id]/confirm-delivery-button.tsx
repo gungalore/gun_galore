@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../../lib/auth';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { RaiseDisputeModal } from './raise-dispute-button';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -37,6 +38,7 @@ export function ConfirmDeliveryButton({
   transactionId: string;
   variant?: 'delivery' | 'collection';
 }) {
+  const t = useTranslations('TxPanels');
   const isCollection = variant === 'collection';
   const { getToken } = useAuth();
   const router = useRouter();
@@ -62,11 +64,11 @@ export function ConfirmDeliveryButton({
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.message ?? `Error ${res.status}`);
+        throw new Error(err.message ?? t('errorHttp', { status: res.status }));
       }
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(e instanceof Error ? e.message : t('somethingWentWrong'));
       setBusy(false);
     }
   }
@@ -84,7 +86,7 @@ export function ConfirmDeliveryButton({
           fontWeight: 500,
         }}
       >
-        {isCollection ? 'I have collected the item' : 'I have received the item'}
+        {isCollection ? t('confirmBtnCollectionItem') : t('confirmBtnDeliveryItem')}
       </button>
 
       {open && (
@@ -116,15 +118,19 @@ export function ConfirmDeliveryButton({
               className="text-base mb-1"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
-              {isCollection ? 'Confirm collection' : 'Confirm delivery'}
+              {isCollection
+                ? t('confirmCollectionTitle')
+                : t('confirmDeliveryTitle')}
             </p>
             <p
               className="text-sm mb-4"
               style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
             >
-              This releases payment to the seller and is final. Inspect the item first.
-              If it has not {isCollection ? 'been handed over' : 'arrived'}, do not
-              confirm — report it instead.
+              {t(
+                isCollection
+                  ? 'confirmIntroCollection'
+                  : 'confirmIntroDelivery',
+              )}
             </p>
 
             <div
@@ -147,7 +153,13 @@ export function ConfirmDeliveryButton({
                   style={{ marginTop: 3, accentColor: 'var(--red)' }}
                 />
                 <span>
-                  I have <strong style={{ color: 'var(--text-primary)' }}>physically inspected</strong> the item and it matches the listing.
+                  {t.rich('checklistInspected', {
+                    strong: (chunks) => (
+                      <strong style={{ color: 'var(--text-primary)' }}>
+                        {chunks}
+                      </strong>
+                    ),
+                  })}
                 </span>
               </label>
               <label
@@ -161,7 +173,13 @@ export function ConfirmDeliveryButton({
                   style={{ marginTop: 3, accentColor: 'var(--red)' }}
                 />
                 <span>
-                  Any <strong style={{ color: 'var(--text-primary)' }}>condition or description concern</strong> is between me and the seller.
+                  {t.rich('checklistCondition', {
+                    strong: (chunks) => (
+                      <strong style={{ color: 'var(--text-primary)' }}>
+                        {chunks}
+                      </strong>
+                    ),
+                  })}
                 </span>
               </label>
               <label
@@ -175,9 +193,13 @@ export function ConfirmDeliveryButton({
                   style={{ marginTop: 3, accentColor: 'var(--red)' }}
                 />
                 <span>
-                  I understand confirming{' '}
-                  <strong style={{ color: 'var(--text-primary)' }}>releases payment to the seller</strong>{' '}
-                  and is final.
+                  {t.rich('checklistUnderstood', {
+                    strong: (chunks) => (
+                      <strong style={{ color: 'var(--text-primary)' }}>
+                        {chunks}
+                      </strong>
+                    ),
+                  })}
                 </span>
               </label>
             </div>
@@ -201,7 +223,7 @@ export function ConfirmDeliveryButton({
                   cursor: 'pointer',
                 }}
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 type="button"
@@ -215,7 +237,7 @@ export function ConfirmDeliveryButton({
                   cursor: allChecked && !busy ? 'pointer' : 'not-allowed',
                 }}
               >
-                {busy ? 'Releasing…' : 'Release payment'}
+                {busy ? t('releasing') : t('releasePayment')}
               </button>
             </div>
 
@@ -248,7 +270,7 @@ export function ConfirmDeliveryButton({
                   lineHeight: 1.5,
                 }}
               >
-                The item has not {isCollection ? 'been handed over' : 'arrived'} — report non-delivery instead
+                {t(isCollection ? 'notHandedOverReport' : 'notArrivedReport')}
               </button>
             </div>
           </div>

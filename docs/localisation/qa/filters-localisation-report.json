@@ -1,0 +1,110 @@
+[
+  {
+    "name": "Afrikaans desktop filter controls, options and active chips",
+    "bar": {
+      "selects": [
+        {
+          "aria": "Filtreer volgens kategorie",
+          "options": [
+            "Alle kategorieë"
+          ]
+        },
+        {
+          "aria": "Filtreer volgens provinsie",
+          "options": [
+            "Alle provinsies",
+            "Oos-Kaap",
+            "Vrystaat",
+            "Gauteng",
+            "KwaZulu-Natal",
+            "Limpopo",
+            "Mpumalanga",
+            "Noordwes",
+            "Noord-Kaap",
+            "Wes-Kaap"
+          ]
+        },
+        {
+          "aria": "Filtreer volgens toestand",
+          "options": [
+            "Alle toestande",
+            "Nuut",
+            "Soos Nuut",
+            "Goed",
+            "Redelik",
+            "Swak"
+          ]
+        },
+        {
+          "aria": "Filtreer volgens advertensietipe",
+          "options": [
+            "Alle tipes",
+            "Markplek",
+            "Veiling",
+            "Take a Shot"
+          ]
+        },
+        {
+          "aria": "Sorteer resultate",
+          "options": [
+            "Nuutste eerste",
+            "Eindig binnekort",
+            "Prys: laag → hoog",
+            "Prys: hoog → laag"
+          ]
+        }
+      ],
+      "inputs": [
+        {
+          "aria": "Minimumprys (Rande)",
+          "placeholder": "Min",
+          "type": "number"
+        },
+        {
+          "aria": "Maksimumprys (Rande)",
+          "placeholder": "Maks",
+          "type": "number"
+        }
+      ],
+      "buttons": [
+        {
+          "text": "Filters (1)",
+          "aria": null
+        },
+        {
+          "text": "Veiling×",
+          "aria": "Verwyder filter: Veiling"
+        },
+        {
+          "text": "Vee alles uit",
+          "aria": null
+        }
+      ]
+    },
+    "ok": true
+  },
+  {
+    "name": "Afrikaans phone filter sheet labels, selects and actions",
+    "triggerText": "Filters (1)",
+    "aria": "Filters",
+    "buttons": [
+      {
+        "text": "×",
+        "aria": "Sluit filters"
+      },
+      {
+        "text": "Vee alles uit",
+        "aria": null
+      },
+      {
+        "text": "Wys resultate",
+        "aria": null
+      }
+    ],
+    "ok": true
+  },
+  {
+    "name": "English default filter bar unchanged",
+    "ok": true
+  }
+]

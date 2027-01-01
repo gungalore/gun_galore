@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth, useUser } from '../../lib/auth';
 import {
   type FeedPreferences,
   fetchPreferences,
   savePreferences,
 } from '../../lib/community-api';
-import { POST_TYPE_LABELS, POST_TYPE_ORDER } from '../../lib/post-types';
+import { POST_TYPE_ORDER, postTypeLabel } from '../../lib/post-types';
 
 const EMPTY: FeedPreferences = {
   feedMutedPostTypes: [],
@@ -18,6 +19,8 @@ const EMPTY: FeedPreferences = {
 };
 
 export function FeedPreferencesClient() {
+  const t = useTranslations('CommunityManage');
+  const tFeed = useTranslations('CommunityFeed');
   const { isLoaded, isSignedIn } = useUser();
   const { getToken } = useAuth();
   const [prefs, setPrefs] = useState<FeedPreferences>(EMPTY);
@@ -76,7 +79,7 @@ export function FeedPreferencesClient() {
   if (loading) {
     return (
       <p className="text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
-        Loading…
+        {t('loading')}
       </p>
     );
   }
@@ -88,11 +91,10 @@ export function FeedPreferencesClient() {
           className="text-[15px] font-medium mb-2"
           style={{ color: 'var(--text-primary)' }}
         >
-          Profile picture
+          {t('profilePicture')}
         </h2>
         <p className="text-[13px] mb-3" style={{ color: 'var(--text-tertiary)' }}>
-          Show your profile picture next to your posts and comments. On by
-          default — turn it off to use your initial instead.
+          {t('profilePictureHelp')}
         </p>
         <button
           type="button"
@@ -107,7 +109,7 @@ export function FeedPreferencesClient() {
             border: '1px solid var(--border-visible)',
           }}
         >
-          {prefs.feedShowAvatar ? 'On' : 'Off'}
+          {prefs.feedShowAvatar ? t('on') : t('off')}
         </button>
       </section>
 
@@ -116,12 +118,10 @@ export function FeedPreferencesClient() {
           className="text-[15px] font-medium mb-2"
           style={{ color: 'var(--text-primary)' }}
         >
-          Graphic content
+          {t('graphicContent')}
         </h2>
         <p className="text-[13px] mb-3" style={{ color: 'var(--text-tertiary)' }}>
-          Photos of hunting, fishing and field dressing are always blurred in
-          the feed. Tap an image to reveal it. There is no setting to turn the
-          blur off.
+          {t('graphicContentHelp')}
         </p>
       </section>
 
@@ -130,20 +130,19 @@ export function FeedPreferencesClient() {
           className="text-[15px] font-medium mb-2"
           style={{ color: 'var(--text-primary)' }}
         >
-          Post types
+          {t('postTypes')}
         </h2>
         <p className="text-[13px] mb-3" style={{ color: 'var(--text-tertiary)' }}>
-          Turn off the kinds of posts you don&apos;t want to see. This only
-          affects your community feed — never the shop.
+          {t('postTypesHelp')}
         </p>
         <div className="flex flex-wrap gap-2">
-          {POST_TYPE_ORDER.map((t) => {
-            const muted = prefs.feedMutedPostTypes.includes(t);
+          {POST_TYPE_ORDER.map((type) => {
+            const muted = prefs.feedMutedPostTypes.includes(type);
             return (
               <button
-                key={t}
+                key={type}
                 type="button"
-                onClick={() => toggleType(t)}
+                onClick={() => toggleType(type)}
                 className="gg-press px-3 py-1.5 rounded-full text-[12px]"
                 style={{
                   background: muted ? 'var(--bg-inset)' : 'var(--red-wash)',
@@ -151,7 +150,7 @@ export function FeedPreferencesClient() {
                   textDecoration: muted ? 'line-through' : 'none',
                 }}
               >
-                {POST_TYPE_LABELS[t]}
+                {postTypeLabel(type, tFeed)}
               </button>
             );
           })}
@@ -163,7 +162,7 @@ export function FeedPreferencesClient() {
           className="text-[15px] font-medium mb-2"
           style={{ color: 'var(--text-primary)' }}
         >
-          Muted tags
+          {t('mutedTags')}
         </h2>
         <div className="flex gap-2 mb-3">
           <input
@@ -175,7 +174,7 @@ export function FeedPreferencesClient() {
                 addTag();
               }
             }}
-            placeholder="e.g. venison"
+            placeholder={t('mutedTagsPlaceholder')}
             className="px-3 py-2 rounded-[6px] text-[13px] flex-1"
             style={{
               background: 'var(--field-bg)',
@@ -189,12 +188,12 @@ export function FeedPreferencesClient() {
             className="gg-press px-4 py-2 rounded-[6px] text-[13px]"
             style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
           >
-            Add
+            {t('add')}
           </button>
         </div>
         {prefs.feedMutedTags.length === 0 ? (
           <p className="text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-            No muted tags.
+            {t('noMutedTags')}
           </p>
         ) : (
           <div className="flex flex-wrap gap-2">
@@ -223,11 +222,11 @@ export function FeedPreferencesClient() {
           className="text-[15px] font-medium mb-2"
           style={{ color: 'var(--text-primary)' }}
         >
-          Muted members
+          {t('mutedMembers')}
         </h2>
         {prefs.feedMutedAuthorIds.length === 0 ? (
           <p className="text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-            No muted members. Use the ⋯ menu on a post to mute someone.
+            {t('noMutedMembers')}
           </p>
         ) : (
           <div className="flex flex-wrap gap-2">

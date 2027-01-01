@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { SUPPORT_EMAIL } from '@/lib/brand';
 import { removeFromCart } from '@/lib/cart-store';
 import { useAuth } from '@/lib/auth';
@@ -31,6 +32,7 @@ const RETRY_DELAY_MS = 5000;
 function CheckoutCompleteInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const t = useTranslations('CheckoutFlow');
   const { getToken } = useAuth();
   // 'declined' = gateway said the payment did not succeed (card not charged).
   // 'error'    = we couldn't verify (network / unexpected) — unknown state,
@@ -218,7 +220,10 @@ function CheckoutCompleteInner() {
 
   const viewHref =
     target?.kind === 'order' ? destinationFor(target) : '/my/orders';
-  const viewLabel = target?.kind === 'order' ? 'View order' : 'View my orders';
+  const viewLabel =
+    target?.kind === 'order'
+      ? t('complete.viewOrder')
+      : t('common.viewMyOrders');
 
   return (
     <>
@@ -229,12 +234,13 @@ function CheckoutCompleteInner() {
             style={{ borderColor: 'var(--red)', borderTopColor: 'transparent' }}
           />
           <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
-            {attempt > 1 ? 'Still confirming your payment…' : 'Verifying payment…'}
+            {attempt > 1
+              ? t('complete.stillConfirming')
+              : t('complete.verifying')}
           </p>
           {attempt > 1 && (
             <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
-              Some payments take a few seconds to settle. Don&apos;t close this
-              page or pay again — we&apos;re checking with the bank.
+              {t('complete.verifyingBody')}
             </p>
           )}
         </>
@@ -249,10 +255,10 @@ function CheckoutCompleteInner() {
             ✓
           </div>
           <h1 className="fg-page-title fg-page-title--compact mb-2" style={{ color: 'var(--text-primary)' }}>
-            Payment successful
+            {t('complete.paymentSuccessful')}
           </h1>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-            Redirecting to your order…
+            {t('complete.redirecting')}
           </p>
         </>
       )}
@@ -270,13 +276,10 @@ function CheckoutCompleteInner() {
               matches that uncertainty, and the button below lets the buyer
               re-ask instead of leaving them on a terminal screen. */}
           <h1 className="fg-page-title fg-page-title--compact mb-2" style={{ color: 'var(--text-primary)' }}>
-            Payment not confirmed
+            {t('complete.notConfirmed')}
           </h1>
           <p className="text-sm mb-5" style={{ color: 'var(--text-secondary)' }}>
-            Your payment isn&apos;t confirmed yet, so your order isn&apos;t
-            complete. If you cancelled, you can start the checkout again from
-            the cart. If you completed payment, it may take a moment to
-            reflect — check again below before paying a second time.
+            {t('complete.notConfirmedBody')}
           </p>
           <div className="flex gap-2 justify-center">
             <button
@@ -285,7 +288,9 @@ function CheckoutCompleteInner() {
               aria-busy={rechecking}
               className="fg-button"
             >
-              {rechecking ? 'Checking…' : 'Check again'}
+              {rechecking
+                ? t('complete.checking')
+                : t('complete.checkAgain')}
             </button>
             <button
               onClick={() => router.replace(viewHref)}
@@ -300,8 +305,10 @@ function CheckoutCompleteInner() {
               style={{ color: 'var(--text-tertiary)' }}
               aria-live="polite"
             >
-              Checked at {lastCheckedAt} — still not confirmed. If your bank
-              shows a charge, email {SUPPORT_EMAIL} before paying again.
+              {t('complete.checkedAt', {
+                time: lastCheckedAt,
+                email: SUPPORT_EMAIL,
+              })}
             </p>
           )}
         </>
@@ -316,13 +323,10 @@ function CheckoutCompleteInner() {
             !
           </div>
           <h1 className="fg-page-title fg-page-title--compact mb-2" style={{ color: 'var(--text-primary)' }}>
-            We couldn&apos;t confirm your payment
+            {t('complete.errorTitle')}
           </h1>
           <p className="text-sm mb-5" style={{ color: 'var(--text-secondary)' }}>
-            We weren&apos;t able to verify the result. Check your order page
-            in a minute to see its status — if it hasn&apos;t updated, contact
-            {SUPPORT_EMAIL} before paying again so you aren&apos;t
-            charged twice.
+            {t('complete.errorBody', { email: SUPPORT_EMAIL })}
           </p>
           <button
             onClick={() => router.replace(viewHref)}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import { useTranslations } from 'next-intl';
 import {
   AddressAutocomplete,
   type ParsedAddressComponents,
@@ -58,6 +59,7 @@ function toDataUrl(file: File): Promise<string> {
 }
 
 export default function SellerConsentPage() {
+  const t = useTranslations('ConsentPage');
   const token = String(useParams()?.token ?? '');
 
   const [state, setState] = useState<OpenState | null>(null);
@@ -130,8 +132,10 @@ export default function SellerConsentPage() {
         if (!res.ok) {
           const j = await res.json().catch(() => ({}));
           setFatal(
-            (j as { message?: string })?.message ??
-              'This link is not valid or has expired.',
+            res.status === 404 || res.status === 410
+              ? t('linkExpired')
+              : (j as { message?: string })?.message ??
+              t('linkExpired'),
           );
           return;
         }
@@ -140,10 +144,10 @@ export default function SellerConsentPage() {
         if (j.status === 'COMPLETED') setDone('signed');
         else if (j.declined) setDone('declined');
       } catch {
-        setFatal('We could not open this link. Check your signal and retry.');
+        setFatal(t('openLinkError'));
       }
     })();
-  }, [token]);
+  }, [token, t]);
 
   // ── The front, read in the background ─────────────────────────────
   const onSide = useCallback(
@@ -219,7 +223,7 @@ export default function SellerConsentPage() {
 
   const useMyLocation = async () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setError('Location is not available on this device — please type it in.');
+      setError(t('locationUnavailable'));
       return;
     }
     setLocating(true);
@@ -238,9 +242,9 @@ export default function SellerConsentPage() {
         pos.coords.longitude,
       );
       if (area) setPlace(area);
-      else setError('We could not name that place — please type it in.');
+      else setError(t('placeNotFound'));
     } catch {
-      setError('We could not read your location — please type it in.');
+      setError(t('locationError'));
     } finally {
       setLocating(false);
     }
@@ -272,13 +276,13 @@ export default function SellerConsentPage() {
         const j = await res.json().catch(() => ({}));
         setError(
           (j as { message?: string })?.message ??
-            'That did not go through. Please try again.',
+            t('submitError'),
         );
         return;
       }
       setDone('signed');
     } catch {
-      setError('That did not go through. Check your signal and try again.');
+      setError(t('networkError'));
     } finally {
       setBusy(false);
     }
@@ -290,7 +294,7 @@ export default function SellerConsentPage() {
       await fetch(`${API}/seller-consent/${token}/decline`, { method: 'POST' });
       setDone('declined');
     } catch {
-      setError('That did not go through. Please try again.');
+      setError(t('submitError'));
     } finally {
       setBusy(false);
     }
@@ -300,10 +304,10 @@ export default function SellerConsentPage() {
   if (fatal) {
     return (
       <Shell>
-        <h1 className="text-lg font-semibold">This link cannot be opened</h1>
+        <h1 className="text-lg font-semibold">{t('linkCannotBeOpened')}</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">{fatal}</p>
         <p className="mt-4 text-sm text-[var(--text-secondary)]">
-          Links last 48 hours. Ask the buyer to send you a new one.
+          {t('linksLast48Hours')}
         </p>
       </Shell>
     );
@@ -312,10 +316,9 @@ export default function SellerConsentPage() {
   if (done === 'signed') {
     return (
       <Shell>
-        <h1 className="text-lg font-semibold">Thank you — that is done</h1>
+        <h1 className="text-lg font-semibold">{t('signedTitle')}</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Your consent has been recorded and sent to the buyer for their
-          application. You do not need to do anything else.
+          {t('signedBody')}
         </p>
       </Shell>
     );
@@ -324,10 +327,9 @@ export default function SellerConsentPage() {
   if (done === 'declined') {
     return (
       <Shell>
-        <h1 className="text-lg font-semibold">You have declined</h1>
+        <h1 className="text-lg font-semibold">{t('declinedTitle')}</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Nothing has been recorded against you, and the buyer has been told
-          they will need to sort this out with you directly.
+          {t('declinedBody')}
         </p>
       </Shell>
     );
@@ -336,7 +338,7 @@ export default function SellerConsentPage() {
   if (!state) {
     return (
       <Shell>
-        <p className="text-sm text-[var(--text-secondary)]">Opening…</p>
+        <p className="text-sm text-[var(--text-secondary)]">{t('opening')}</p>
       </Shell>
     );
   }
@@ -353,11 +355,12 @@ export default function SellerConsentPage() {
   return (
     <Shell>
       <h1 className="text-lg font-semibold">
-        {state.applicantName ?? 'A buyer'} needs your consent
+        {t('buyerHeading', {
+          name: state.applicantName ?? t('aBuyer'),
+        })}
       </h1>
       <p className="mt-2 text-sm text-[var(--text-secondary)]">
-        They are applying for a licence for the firearm below, and SAPS needs
-        the current owner to agree in writing. This takes about two minutes.
+        {t('intro')}
       </p>
 
       {/* What they are consenting to, before anything is asked of them. */}
@@ -373,20 +376,22 @@ export default function SellerConsentPage() {
       )}
 
       {/* ── 1. The photographs ─────────────────────────────────────── */}
-      <h2 className="mt-6 text-sm font-semibold">1. Photograph your licence</h2>
+      <h2 className="mt-6 text-sm font-semibold">
+        {t('photographHeading')}
+      </h2>
       <p className="mt-1 text-xs text-[var(--text-secondary)]">
-        Both sides of the licence card for this firearm.
+        {t('photographBody')}
       </p>
       <button
         type="button"
         onClick={() => setCapturing(true)}
         className="mt-2 w-full rounded-[var(--r-md)] bg-[var(--action-primary-bg)] px-4 py-3 text-sm font-semibold text-white"
       >
-        {photographed ? 'Retake the photographs' : 'Open the camera'}
+        {photographed ? t('retakePhotos') : t('openCamera')}
       </button>
       {photographed && (
         <p className="mt-2 text-xs text-[var(--success)]">
-          Both sides captured.
+          {t('bothSidesCaptured')}
         </p>
       )}
 
@@ -397,25 +402,16 @@ export default function SellerConsentPage() {
           right person to catch an OCR slip on a document they sign. */}
       {Object.keys(cardFields).length > 0 && (
         <div className="mt-4 rounded-[var(--r-md)] border border-[var(--border)] p-3">
-          <p className="text-sm font-semibold">Check the firearm details</p>
+          <p className="text-sm font-semibold">{t('checkFirearmTitle')}</p>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            We read these from your card. They are what the consent will state,
-            so please correct anything we got wrong.
+            {t('checkFirearmBody')}
           </p>
-          {(
-            [
-              ['make', 'Make'],
-              ['model', 'Model'],
-              ['type', 'Type'],
-              ['calibre', 'Calibre'],
-              ['serial', 'Serial number'],
-            ] as const
-          ).map(([key, label]) => (
+          {FIREARM_FIELDS.map(([key, labelKey]) => (
             <label
               key={key}
               className="mt-2 block text-xs text-[var(--text-secondary)]"
             >
-              {label}
+              {t(labelKey)}
               <input
                 value={cardFields[key] ?? ''}
                 onChange={(e) =>
@@ -429,52 +425,49 @@ export default function SellerConsentPage() {
       )}
 
       {/* ── 2. Their details ───────────────────────────────────────── */}
-      <h2 className="mt-6 text-sm font-semibold">2. Your details</h2>
+      <h2 className="mt-6 text-sm font-semibold">{t('detailsHeading')}</h2>
       {reading && (
         <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          Still reading your licence — you can start typing, we will not
-          overwrite anything you have entered.
+          {t('readingLicence')}
         </p>
       )}
       <label className="mt-2 block text-xs text-[var(--text-secondary)]">
-        Your full names
+        {t('fullNamesLabel')}
         {/* The card carries initials only, so this genuinely has to be typed. */}
         <input
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
-          placeholder="As they appear on your identity document"
+          placeholder={t('asTheyAppearOnIdentityDocument')}
           className="mt-1 w-full rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--text-primary)]"
         />
       </label>
       <label className="mt-3 block text-xs text-[var(--text-secondary)]">
-        Your identity number
+        {t('identityNumberLabel')}
         <input
           value={idNumber}
           onChange={(e) => setIdNumber(e.target.value)}
           inputMode="numeric"
-          placeholder="13 digits"
+          placeholder={t('identityNumberPlaceholder')}
           className="mt-1 w-full rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--text-primary)]"
         />
       </label>
 
       {/* ── 2b. His half of the buyer's SAPS 271 ───────────────────── */}
       <h2 className="mt-6 text-sm font-semibold">
-        3. Your details{' '}
+        {t('optionalDetailsHeading')}{' '}
         <span className="font-normal text-[var(--text-tertiary)]">
-          (optional)
+          {t('optional')}
         </span>
       </h2>
       <p className="mt-1 text-xs text-[var(--text-secondary)]">
-        SAPS asks the current owner for these on the buyer&rsquo;s form. Fill in
-        what you are happy to give and we will type it in for them — anything
-        you leave out they will write in by hand.
+        {t('optionalDetailsBody')}
       </p>
       {SECTION_F_FIELDS.map((f) => (
         <label
           key={f.key}
           className="mt-3 block text-xs text-[var(--text-secondary)]"
         >
-          {f.label}
+          {t(f.labelKey)}
           {/*
             ⚠️ THE ADDRESS GETS THE PICKER, AND STAYS TYPEABLE AFTER IT.
             Operator, 2026-09-08: "google maps autofill must be used as well for
@@ -503,14 +496,18 @@ export default function SellerConsentPage() {
                 if (c.city) setF('addressCity', c.city);
                 if (c.province) setF('addressProvince', c.province);
               }}
-              placeholder={f.placeholder}
+              placeholder={
+                f.placeholderKey ? t(f.placeholderKey) : undefined
+              }
             />
           ) : (
             <input
               value={sectionF[f.key] ?? ''}
               onChange={(e) => setF(f.key, e.target.value)}
               inputMode={f.numeric ? 'numeric' : undefined}
-              placeholder={f.placeholder}
+              placeholder={
+                f.placeholderKey ? t(f.placeholderKey) : undefined
+              }
               className="mt-1 w-full rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--text-primary)]"
             />
           )}
@@ -530,8 +527,8 @@ export default function SellerConsentPage() {
         className="mt-2 text-xs underline text-[var(--text-secondary)]"
       >
         {manualAddress
-          ? 'Hide the address fields'
-          : 'Type my address in parts instead'}
+          ? t('hideAddressFields')
+          : t('typeAddressInParts')}
       </button>
 
       {manualAddress ? (
@@ -541,11 +538,13 @@ export default function SellerConsentPage() {
               key={f.key}
               className="block text-xs text-[var(--text-secondary)]"
             >
-              {f.label}
+              {t(f.labelKey)}
               <input
                 value={sectionF[f.key] ?? ''}
                 onChange={(e) => setF(f.key, e.target.value)}
-                placeholder={f.placeholder}
+                placeholder={
+                  f.placeholderKey ? t(f.placeholderKey) : undefined
+                }
                 className="mt-1 w-full rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--text-primary)]"
               />
             </label>
@@ -554,7 +553,7 @@ export default function SellerConsentPage() {
       ) : null}
 
       {/* ── 4. The declaration, then the signature ─────────────────── */}
-      <h2 className="mt-6 text-sm font-semibold">4. Sign</h2>
+      <h2 className="mt-6 text-sm font-semibold">{t('signHeading')}</h2>
 
       {/* ⚠️ THE DECLARATION IS SHOWN, NOT SUMMARISED. He is about to sign it,
           and it carries a criminal penalty for a false statement — so the two
@@ -568,9 +567,9 @@ export default function SellerConsentPage() {
             className="mt-0.5 shrink-0"
           />
           <span>
-            The firearm above is legally in my possession, and I agree to
-            supply it to {state.applicantName ?? 'the applicant'} once their
-            licence has been granted.
+            {t('declarationPossession', {
+              name: state.applicantName ?? t('theApplicant'),
+            })}
           </span>
         </label>
         <label className="mt-3 flex gap-2 text-xs text-[var(--text-primary)]">
@@ -580,19 +579,15 @@ export default function SellerConsentPage() {
             onChange={(e) => setDeclaredTrue(e.target.checked)}
             className="mt-0.5 shrink-0"
           />
-          <span>
-            The details I have given are true and correct. I understand that
-            it is an offence under section 120(9)(f) of the Firearms Control
-            Act to make a false statement in this application.
-          </span>
+          <span>{t('declarationTruth')}</span>
         </label>
       </div>
       <label className="mt-2 block text-xs text-[var(--text-secondary)]">
-        Where you are signing
+        {t('signingPlaceLabel')}
         <input
           value={place}
           onChange={(e) => setPlace(e.target.value)}
-          placeholder="Town or city"
+          placeholder={t('townOrCityPlaceholder')}
           className="mt-1 w-full rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--text-primary)]"
         />
       </label>
@@ -602,7 +597,7 @@ export default function SellerConsentPage() {
         disabled={locating}
         className="mt-2 text-xs underline text-[var(--text-secondary)]"
       >
-        {locating ? 'Finding you…' : 'Use my location'}
+        {locating ? t('findingYou') : t('useMyLocation')}
       </button>
 
       <div className="mt-3">
@@ -617,15 +612,15 @@ export default function SellerConsentPage() {
         disabled={!ready || busy}
         className="mt-5 w-full rounded-[var(--r-md)] bg-[var(--action-primary-bg)] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
       >
-        {busy ? 'Sending…' : 'Give my consent'}
+        {busy ? t('sending') : t('giveConsent')}
       </button>
       {!ready && (
         <p className="mt-2 text-xs text-[var(--text-secondary)]">
           {!photographed
-            ? 'Photograph both sides of your licence to continue.'
+            ? t('hintPhotograph')
             : !consentGiven || !declaredTrue
-              ? 'Tick both declarations above to continue.'
-              : 'Fill in your names and identity number, and sign above.'}
+              ? t('hintDeclarations')
+              : t('hintDetails')}
         </p>
       )}
 
@@ -639,7 +634,7 @@ export default function SellerConsentPage() {
         disabled={busy}
         className="mt-4 w-full text-xs underline text-[var(--text-tertiary)]"
       >
-        I do not consent to this
+        {t('declineButton')}
       </button>
 
       {capturing && (
@@ -652,6 +647,15 @@ export default function SellerConsentPage() {
     </Shell>
   );
 }
+
+/** The firearm boxes, in the order the card and form show them. */
+const FIREARM_FIELDS = [
+  ['make', 'firearmMake'],
+  ['model', 'firearmModel'],
+  ['type', 'firearmType'],
+  ['calibre', 'firearmCalibre'],
+  ['serial', 'firearmSerial'],
+] as const;
 
 /**
  * The section F boxes the seller can fill, in the order the form prints them.
@@ -673,33 +677,37 @@ export default function SellerConsentPage() {
  */
 const SECTION_F_FIELDS: {
   key: string;
-  label: string;
-  placeholder?: string;
+  labelKey: string;
+  placeholderKey?: string;
   numeric?: true;
 }[] = [
   // In the order the form prints them: item 4, then item 5, then the address.
   {
     key: 'surname',
-    label: 'Your surname',
-    placeholder: 'As it appears on your identity document',
+    labelKey: 'surnameLabel',
+    placeholderKey: 'asItAppearsOnIdentityDocument',
   },
   {
     key: 'initials',
-    label: 'Your initials',
-    placeholder: 'For example GJP',
+    labelKey: 'initialsLabel',
+    placeholderKey: 'initialsPlaceholder',
   },
   {
     key: 'residentialAddress',
-    label: 'Your residential address',
-    placeholder: 'Street, suburb, town',
+    labelKey: 'residentialAddressLabel',
+    placeholderKey: 'residentialAddressPlaceholder',
   },
-  { key: 'residentialPostalCode', label: 'Postal code', numeric: true },
   {
-    key: 'cellphone',
-    label: 'Your cellphone number',
+    key: 'residentialPostalCode',
+    labelKey: 'postalCodeLabel',
     numeric: true,
   },
-  { key: 'email', label: 'Your email address' },
+  {
+    key: 'cellphone',
+    labelKey: 'cellphoneLabel',
+    numeric: true,
+  },
+  { key: 'email', labelKey: 'emailLabel' },
 ];
 
 /**
@@ -713,13 +721,29 @@ const SECTION_F_FIELDS: {
  */
 const MANUAL_ADDRESS_FIELDS: {
   key: string;
-  label: string;
-  placeholder?: string;
+  labelKey: string;
+  placeholderKey?: string;
 }[] = [
-  { key: 'addressStreet', label: 'Street or farm', placeholder: '12 Main Road' },
-  { key: 'addressSuburb', label: 'Suburb or district', placeholder: 'Langeberg Glen' },
-  { key: 'addressCity', label: 'Town or city', placeholder: 'Cape Town' },
-  { key: 'addressProvince', label: 'Province', placeholder: 'Western Cape' },
+  {
+    key: 'addressStreet',
+    labelKey: 'addressStreetLabel',
+    placeholderKey: 'addressStreetPlaceholder',
+  },
+  {
+    key: 'addressSuburb',
+    labelKey: 'addressSuburbLabel',
+    placeholderKey: 'addressSuburbPlaceholder',
+  },
+  {
+    key: 'addressCity',
+    labelKey: 'addressCityLabel',
+    placeholderKey: 'addressCityPlaceholder',
+  },
+  {
+    key: 'addressProvince',
+    labelKey: 'addressProvinceLabel',
+    placeholderKey: 'addressProvincePlaceholder',
+  },
 ];
 
 // ⚠️ WE DO NOT ASK WHERE THE FIREARM IS KEPT. Items 79 and 80 belong to the

@@ -22,6 +22,19 @@ vi.mock('@/lib/auth', () => ({
   useUser: () => auth,
 }));
 
+vi.mock('next-intl', async () => {
+  const en = (await import('@/messages/en.json')).default as unknown as Record<
+    string,
+    Record<string, string>
+  >;
+  return {
+    useTranslations:
+      (namespace: string) =>
+      (key: string): string =>
+        en[namespace]?.[key] ?? key,
+  };
+});
+
 const gtag = vi.fn();
 
 beforeEach(() => {

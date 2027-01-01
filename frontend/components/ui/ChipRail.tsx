@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { useTranslations } from "next-intl";
 
 export type Chip = { value: string; label: string; icon?: ReactNode; count?: number };
 
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function ChipRail({ items, value, onChange, multiple = false, size = "md", label, className }: Props) {
+  const t = useTranslations('CommunityFeed');
   const scroller = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: false, end: false });
   const reduce = useReducedMotion();
@@ -74,7 +76,7 @@ export function ChipRail({ items, value, onChange, multiple = false, size = "md"
   return (
     <div className={`chip-rail chip-rail--${size} ${className ?? ""}`}
       data-fade-start={edge.start} data-fade-end={edge.end}>
-      <button type="button" className="chip-rail__arrow chip-rail__arrow--start" aria-label="Scroll left"
+      <button type="button" className="chip-rail__arrow chip-rail__arrow--start" aria-label={t('chipRailScrollLeft')}
         tabIndex={-1} hidden={!edge.start} onClick={() => page(-1)}>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>
       </button>
@@ -103,7 +105,7 @@ export function ChipRail({ items, value, onChange, multiple = false, size = "md"
         })}
       </div>
 
-      <button type="button" className="chip-rail__arrow chip-rail__arrow--end" aria-label="Scroll right"
+      <button type="button" className="chip-rail__arrow chip-rail__arrow--end" aria-label={t('chipRailScrollRight')}
         tabIndex={-1} hidden={!edge.end} onClick={() => page(1)}>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" /></svg>
       </button>

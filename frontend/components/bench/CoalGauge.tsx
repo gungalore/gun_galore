@@ -16,6 +16,7 @@
  */
 
 import type { CSSProperties } from 'react';
+import { useTranslations } from 'next-intl';
 import type { CoalGaugeProps } from '@/components/bench/contract';
 import { COAL_NEAR_MAX_MM, coalCheck, type Units, MM_PER_INCH } from '@/lib/bench/geometry';
 
@@ -74,6 +75,7 @@ export default function CoalGauge({
   coalLoMm,
   coalHiMm,
 }: CoalGaugeProps) {
+  const t = useTranslations('BenchCore');
   // The two ends of the band, when the load's COALs spread far enough for
   // the backend to have set them. Both optional AND nullable on the wire, so
   // they are narrowed once here rather than at every use.
@@ -93,7 +95,7 @@ export default function CoalGauge({
   // different things depending on a field it does not depend on.
   const reading =
     hi === null
-      ? 'No COAL for this load.'
+      ? t('coalNoCoal')
       : hasBand
         ? `COAL ${fmtBand(bandLo, bandHi, units)}`
         : `COAL ${fmtLen(hi, units)}`;
@@ -105,12 +107,12 @@ export default function CoalGauge({
     return (
       <div>
         <div style={labelRow}>
-          <span>COAL against the maximum</span>
+          <span>{t('coalAgainstMax')}</span>
         </div>
         <div style={readoutRow}>
           <span className="num">{reading}</span>
           <span style={{ color: 'var(--text-tertiary)' }}>
-            The maximum is not available for this cartridge.
+            {t('coalMaxUnavailable')}
           </span>
         </div>
       </div>
@@ -134,15 +136,17 @@ export default function CoalGauge({
     check === null
       ? ''
       : check.over
-        ? `${Math.abs(check.diff).toFixed(2)} mm over the maximum`
-        : `${check.diff.toFixed(2)} mm under the maximum${check.bad ? ' · check' : ''}`;
+        ? t('coalOverMax', { value: Math.abs(check.diff).toFixed(2) })
+        : check.bad
+          ? t('coalUnderMaxCheck', { value: check.diff.toFixed(2) })
+          : t('coalUnderMax', { value: check.diff.toFixed(2) });
 
   return (
     <div>
       <div style={labelRow}>
-        <span>COAL against the maximum</span>
+        <span>{t('coalAgainstMax')}</span>
         <span className="num" style={{ textTransform: 'none', letterSpacing: 0 }}>
-          max {fmtLen(maxLengthMm, units)}
+          {t('coalMaxLabel', { length: fmtLen(maxLengthMm, units) })}
         </span>
       </div>
 
@@ -234,8 +238,7 @@ export default function CoalGauge({
           standard, not your rifle."; the load card had no counterpart, so a
           green pin read as "this length is fine in your rifle". */}
       <p style={{ margin: '6px 0 0', fontSize: 11.5, color: 'var(--text-tertiary)' }}>
-        Measured against the cartridge maximum. Your chamber and magazine decide the usable
-        length.
+        {t('coalNote')}
       </p>
     </div>
   );

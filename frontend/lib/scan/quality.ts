@@ -1,5 +1,6 @@
 import { FLOOR_DPI, TARGET_DPI } from './framing';
 import { SQUARE_MAX, SQUARE_MIN } from './guidance';
+import type { ScanEngineTranslate } from './shapes';
 
 // ────────────────────────────────────────────────────────────────────
 // ONE WORD ABOUT THE SCAN, AND THE REASON BEHIND IT.
@@ -100,7 +101,7 @@ export const LUMA_HIGH = 215;
  * processing brings them back. So it is the only input that can force 'poor'
  * by itself.
  */
-export function gradeScan(q: QualityInput): Quality {
+export function gradeScan(q: QualityInput, t?: ScanEngineTranslate): Quality {
   const reasons: string[] = [];
   let grade: Grade = 'good';
 
@@ -112,11 +113,18 @@ export function gradeScan(q: QualityInput): Quality {
   if (q.dpi !== null && q.dpi !== undefined) {
     if (q.dpi < FLOOR_DPI) {
       reasons.push(
-        `Only ${Math.round(q.dpi)} dpi — small print may not be readable.`,
+        t?.('gradeScanReasonDpiLow', { dpi: Math.round(q.dpi) }) ??
+          `Only ${Math.round(q.dpi)} dpi — small print may not be readable.`,
       );
       down('poor');
     } else if (q.dpi < TARGET_DPI) {
-      reasons.push(`${Math.round(q.dpi)} dpi, just under the ${TARGET_DPI} we aim for.`);
+      reasons.push(
+        t?.('gradeScanReasonDpiUnderTarget', {
+          dpi: Math.round(q.dpi),
+          target: TARGET_DPI,
+        }) ??
+          `${Math.round(q.dpi)} dpi, just under the ${TARGET_DPI} we aim for.`,
+      );
       down('acceptable');
     }
   }
@@ -135,19 +143,27 @@ export function gradeScan(q: QualityInput): Quality {
         : 0;
     reasons.unshift(
       off > 0.1
-        ? 'Part of the page ran off the edge — the shape is wrong for this document. Move back and take it again.'
-        : 'The page is touching the edge of the picture. Move back a little so nothing is cut off.',
+        ? (t?.('gradeScanReasonClippedShape') ??
+          'Part of the page ran off the edge — the shape is wrong for this document. Move back and take it again.')
+        : (t?.('gradeScanReasonClippedEdge') ??
+          'The page is touching the edge of the picture. Move back a little so nothing is cut off.'),
     );
     down('poor');
   }
 
   if (q.tilt !== undefined && q.tilt > TILT_OK) {
-    reasons.push(`Held at ${q.tilt.toFixed(1)}° off square.`);
+    reasons.push(
+      t?.('gradeScanReasonTilt', { tilt: q.tilt.toFixed(1) }) ??
+        `Held at ${q.tilt.toFixed(1)}° off square.`,
+    );
     down('acceptable');
   }
 
   if (q.glare !== undefined && q.glare > GLARE_BAD) {
-    reasons.push('There is a glare on it — part of the page has blown out.');
+    reasons.push(
+      t?.('gradeScanReasonGlare') ??
+        'There is a glare on it — part of the page has blown out.',
+    );
     down('acceptable');
   }
 
@@ -159,16 +175,19 @@ export function gradeScan(q: QualityInput): Quality {
   // The threshold is the one already calibrated on raw input: 0 of 94 real
   // fixture photographs fall under it, so anything that does is abnormal.
   if (q.sharpness !== undefined && q.sharpness < SHARP_MIN) {
-    reasons.push('It came out soft — hold still, or tap to focus, and take it again.');
+    reasons.push(
+      t?.('gradeScanReasonSoft') ??
+        'It came out soft — hold still, or tap to focus, and take it again.',
+    );
     down('acceptable');
   }
 
   if (q.luma !== undefined) {
     if (q.luma < LUMA_LOW) {
-      reasons.push('It came out dark.');
+      reasons.push(t?.('gradeScanReasonDark') ?? 'It came out dark.');
       down('acceptable');
     } else if (q.luma > LUMA_HIGH) {
-      reasons.push('It came out very bright.');
+      reasons.push(t?.('gradeScanReasonBright') ?? 'It came out very bright.');
       down('acceptable');
     }
   }
@@ -179,17 +198,25 @@ export function gradeScan(q: QualityInput): Quality {
   // where checking the corners is most worth a moment, but it does not lower
   // the grade on its own.
   if (q.source === 'aim' || q.source === 'frame') {
-    reasons.push('We used your frame rather than finding the edges.');
+    reasons.push(
+      t?.('gradeScanReasonFallback') ??
+        'We used your frame rather than finding the edges.',
+    );
   }
 
   const label =
-    grade === 'good' ? 'Good' : grade === 'acceptable' ? 'Acceptable' : 'Poor';
+    grade === 'good'
+      ? (t?.('gradeScanLabelGood') ?? 'Good')
+      : grade === 'acceptable'
+        ? (t?.('gradeScanLabelAcceptable') ?? 'Acceptable')
+        : (t?.('gradeScanLabelPoor') ?? 'Poor');
 
   const detail =
     reasons.length === 0
       ? q.dpi
-        ? `Sharp and square at ${Math.round(q.dpi)} dpi. Nothing to fix.`
-        : 'Sharp and square. Nothing to fix.'
+        ? (t?.('gradeScanDetailSharpDpi', { dpi: Math.round(q.dpi) }) ??
+          `Sharp and square at ${Math.round(q.dpi)} dpi. Nothing to fix.`)
+        : (t?.('gradeScanDetailSharp') ?? 'Sharp and square. Nothing to fix.')
       : reasons[0];
 
   return {
@@ -199,7 +226,8 @@ export function gradeScan(q: QualityInput): Quality {
     reasons,
     dpiLabel:
       q.dpi !== null && q.dpi !== undefined && Number.isFinite(q.dpi)
-        ? ` — ${Math.round(q.dpi)} dpi`
+        ? (t?.('gradeScanDpiLabel', { dpi: Math.round(q.dpi) }) ??
+          ` — ${Math.round(q.dpi)} dpi`)
         : '',
   };
 }

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // iOS install-flow animation. 4 scenes × 4s = 16s loop.
 //
@@ -13,7 +13,9 @@
 // previous text-only step list with a visual walkthrough.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { av } from '@/lib/asset-version';
+import { BRAND_NAME } from '@/lib/brand';
 
 // ─── Stage layout (verbatim from the design) ───────────────────────
 const STAGE_W = 1080;
@@ -70,7 +72,7 @@ const clamp = (v: number, lo: number, hi: number) =>
 type HaloShape = 'circle' | 'rounded' | 'pill';
 interface SceneDef {
   n: number;
-  label: string;
+  labelKey: string;
   img: string;
   target: [number, number];
   haloW: number;
@@ -111,28 +113,28 @@ interface SceneDef {
 const SCENES: SceneDef[] = [
   {
     n: 1,
-    label: 'Tap the more menu',
+    labelKey: 'installAnimationStepMore',
     img: av('/install-steps/step1-safari.jpeg'),
     target: T(658, 1490),
     haloW: 130, haloH: 130, haloShape: 'circle',
   },
   {
     n: 2,
-    label: 'Tap Share',
+    labelKey: 'installAnimationStepShare',
     img: av('/install-steps/step2-menu.jpeg'),
     target: T(450, 843),
     haloW: 480, haloH: 110, haloShape: 'rounded',
   },
   {
     n: 3,
-    label: 'Tap Add to Home Screen',
+    labelKey: 'installAnimationStepAddHome',
     img: av('/install-steps/step3-sharesheet.jpeg'),
     target: T(370, 1458),
     haloW: 660, haloH: 110, haloShape: 'rounded',
   },
   {
     n: 4,
-    label: "Tap Add — you're done",
+    labelKey: 'installAnimationStepDone',
     img: av('/install-steps/step4-addhome.jpeg'),
     target: T(635, 202),
     haloW: 170, haloH: 110, haloShape: 'pill',
@@ -537,6 +539,7 @@ function Caption({
 
 // ─── Header chrome ─────────────────────────────────────────────────
 function Header() {
+  const t = useTranslations('PublicPages');
   return (
     <div
       style={{
@@ -559,7 +562,7 @@ function Header() {
           color: GG.red,
         }}
       >
-        HOW TO INSTALL
+        {t('installAnimationHeader')}
       </div>
       <div
         style={{
@@ -570,8 +573,10 @@ function Header() {
           letterSpacing: '-0.025em',
         }}
       >
-        ALL Outdoor{' '}
-        <span style={{ color: GG.muted, fontWeight: 500 }}>on iPhone</span>
+        {BRAND_NAME}{' '}
+        <span style={{ color: GG.muted, fontWeight: 500 }}>
+          {t('installAnimationOnIphone')}
+        </span>
       </div>
     </div>
   );
@@ -652,6 +657,7 @@ function Scene({
   badgeOffset: [number, number];
   time: number;
 }) {
+  const t = useTranslations('PublicPages');
   const start = index * SCENE_DUR;
   const end = start + SCENE_DUR;
   // Slight padding either side so the scene's exit/entry transitions
@@ -711,7 +717,7 @@ function Scene({
 
       <Caption
         step={scene.n}
-        label={scene.label}
+        label={t(scene.labelKey)}
         start={start + 0.35}
         end={end - 0.25}
         time={time}

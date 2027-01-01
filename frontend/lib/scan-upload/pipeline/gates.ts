@@ -157,6 +157,12 @@ export type Hint =
   | 'far'
   | 'ok';
 
+/** Optional translator for displayed scanner copy; English stays the default. */
+export type ScanUploadTranslate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
 export const HINT_TEXT: Record<Hint, string> = {
   searching: 'Point your phone at the page',
   closer: 'Move a bit closer',
@@ -169,6 +175,28 @@ export const HINT_TEXT: Record<Hint, string> = {
   far: 'Too close to focus - move back a little',
   ok: 'Hold still...',
 };
+
+const HINT_TEXT_KEYS: Record<Hint, string> = {
+  searching: 'hintTextSearching',
+  closer: 'hintTextCloser',
+  flat: 'hintTextFlat',
+  edge: 'hintTextEdge',
+  dark: 'hintTextDark',
+  glare: 'hintTextGlare',
+  blur: 'hintTextBlur',
+  focus: 'hintTextFocus',
+  far: 'hintTextFar',
+  ok: 'hintTextOk',
+};
+
+/**
+ * The caption for a live gate hint, in the member's language when translated.
+ *
+ * `Hint` itself stays a raw code because logic branches on it.
+ */
+export function hintText(hint: Hint, t?: ScanUploadTranslate): string {
+  return t?.(HINT_TEXT_KEYS[hint]) ?? HINT_TEXT[hint];
+}
 
 export interface GateThresholds {
   /** Fallback linear fill when the still size is unknown. */

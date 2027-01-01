@@ -1,5 +1,6 @@
-﻿'use client';
+'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import type { ScanFilter } from '@/lib/scan/capture';
 import type { FilterMode } from '@/lib/scan/filters';
@@ -40,18 +41,18 @@ const GRADE_STYLE = {
  * "Original" sits at the end because it is the escape hatch, not a filter, and
  * it is spelled for what it gives them rather than for what it skips.
  */
-const SEGMENTS: ReadonlyArray<{ value: ScanFilter; label: string }> = [
-  { value: 'auto', label: 'Auto' },
-  { value: 'colour', label: 'Colour' },
-  { value: 'grey', label: 'Grey' },
-  { value: 'bw', label: 'B&W' },
-  { value: 'none', label: 'Original' },
+const SEGMENTS: ReadonlyArray<{ value: ScanFilter; labelKey: string }> = [
+  { value: 'auto', labelKey: 'reviewScreenFilterAuto' },
+  { value: 'colour', labelKey: 'reviewScreenFilterColour' },
+  { value: 'grey', labelKey: 'reviewScreenFilterGrey' },
+  { value: 'bw', labelKey: 'reviewScreenFilterBw' },
+  { value: 'none', labelKey: 'reviewScreenFilterOriginal' },
 ];
 
 const MODE_LABEL: Record<FilterMode, string> = {
-  colour: 'Colour',
-  grey: 'Grey',
-  bw: 'B&W',
+  colour: 'reviewScreenModeColour',
+  grey: 'reviewScreenModeGrey',
+  bw: 'reviewScreenModeBw',
 };
 
 function ToolButton({
@@ -160,6 +161,7 @@ export default function ReviewScreen({
   onSaveToPhone?: () => void;
   pageCount: number;
 }) {
+  const t = useTranslations('ScanUi');
   const [why, setWhy] = useState(false);
   const g = GRADE_STYLE[quality.grade];
 
@@ -256,10 +258,10 @@ export default function ReviewScreen({
             cursor: 'pointer',
           }}
         >
-          Discard
+          {t('reviewScreenDiscard')}
         </button>
         <span style={{ fontFamily: T.head, fontSize: 16, fontWeight: 600 }}>
-          Check it over
+          {t('reviewScreenCheckOver')}
         </span>
         <button
           type="button"
@@ -277,7 +279,7 @@ export default function ReviewScreen({
             cursor: 'pointer',
           }}
         >
-          {pageCount > 1 ? 'Done' : 'Save'}
+          {pageCount > 1 ? t('reviewScreenDone') : t('reviewScreenSave')}
         </button>
       </div>
 
@@ -299,8 +301,8 @@ export default function ReviewScreen({
             data-field-flat
           value={name}
           onChange={(e) => onName(e.target.value)}
-          placeholder="Name this document"
-          aria-label="Document name"
+          placeholder={t('reviewScreenNamePlaceholder')}
+          aria-label={t('reviewScreenNameLabel')}
           style={{
             flex: 1,
             minHeight: T.tap,
@@ -398,7 +400,7 @@ export default function ReviewScreen({
           </div>
         )}
 
-        <Zoomable src={preview} alt="The document as it will be saved" />
+        <Zoomable src={preview} alt={t('reviewScreenPreviewAlt')} />
       </div>
 
       <div
@@ -413,7 +415,7 @@ export default function ReviewScreen({
       >
         <div
           role="radiogroup"
-          aria-label="Filter"
+          aria-label={t('reviewScreenFilterGroup')}
           style={{
             display: 'flex',
             width: '100%',
@@ -427,7 +429,8 @@ export default function ReviewScreen({
         >
           {SEGMENTS.map((seg) => {
             const on = selected === seg.value;
-            const sub = on && seg.value === 'auto' && autoMode ? MODE_LABEL[autoMode] : null;
+            const sub =
+              on && seg.value === 'auto' && autoMode ? t(MODE_LABEL[autoMode]) : null;
             return (
               <button
                 key={seg.value}
@@ -463,7 +466,7 @@ export default function ReviewScreen({
                   cursor: busy ? 'default' : 'pointer',
                 }}
               >
-                <span>{seg.label}</span>
+                <span>{t(seg.labelKey)}</span>
                 {sub && (
                   <span style={{ fontSize: 10, fontWeight: 400, color: T.ink3 }}>
                     {sub}
@@ -489,7 +492,7 @@ export default function ReviewScreen({
               cursor: 'pointer',
             }}
           >
-            Save to phone
+            {t('reviewScreenSaveToPhone')}
           </button>
         )}
       </div>
@@ -504,10 +507,30 @@ export default function ReviewScreen({
           borderTop: `1px solid ${T.divider}`,
         }}
       >
-        <ToolButton label="Add page" icon={ICON.add} onClick={onAddPage} disabled={busy} />
-        <ToolButton label="Corners" icon={ICON.corners} onClick={onCorners} disabled={busy} />
-        <ToolButton label="Rotate" icon={ICON.rotate} onClick={onRotate} disabled={busy} />
-        <ToolButton label="Retake" icon={ICON.retake} onClick={onRetake} disabled={busy} />
+        <ToolButton
+          label={t('reviewScreenAddPage')}
+          icon={ICON.add}
+          onClick={onAddPage}
+          disabled={busy}
+        />
+        <ToolButton
+          label={t('reviewScreenCorners')}
+          icon={ICON.corners}
+          onClick={onCorners}
+          disabled={busy}
+        />
+        <ToolButton
+          label={t('reviewScreenRotate')}
+          icon={ICON.rotate}
+          onClick={onRotate}
+          disabled={busy}
+        />
+        <ToolButton
+          label={t('reviewScreenRetake')}
+          icon={ICON.retake}
+          onClick={onRetake}
+          disabled={busy}
+        />
       </div>
 
       <div
@@ -522,7 +545,11 @@ export default function ReviewScreen({
           disabled={busy}
           style={{ ...primaryBtn, width: '100%', opacity: busy ? 0.6 : 1 }}
         >
-          {busy ? 'Working…' : pageCount > 1 ? `Save all ${pageCount}` : 'Save it'}
+          {busy
+            ? t('reviewScreenWorking')
+            : pageCount > 1
+              ? t('reviewScreenSaveAll', { count: pageCount })
+              : t('reviewScreenSaveIt')}
         </button>
       </div>
     </div>

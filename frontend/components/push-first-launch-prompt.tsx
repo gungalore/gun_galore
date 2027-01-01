@@ -52,6 +52,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useUser } from '../lib/auth';
 import { usePush } from '@/lib/use-push';
 import {
@@ -90,6 +91,7 @@ function markDismissed(forever = false) {
 }
 
 export function PushFirstLaunchPrompt() {
+  const t = useTranslations('SharedWidgets');
   const { isSignedIn, isLoaded } = useUser();
   const push = usePush();
   const pathname = usePathname() ?? '/';
@@ -196,7 +198,7 @@ export function PushFirstLaunchPrompt() {
       markDismissed(true);
       setVisible(false);
     } else {
-      setHint("Couldn't enable right now — try again from the bell tab.");
+      setHint(t('pushFirstLaunchPromptEnableError'));
     }
   }
 
@@ -209,7 +211,7 @@ export function PushFirstLaunchPrompt() {
   return (
     <div
       role="dialog"
-      aria-label="Enable push notifications"
+      aria-label={t('pushFirstLaunchPromptEnableAria')}
       style={{
         position: 'fixed',
         left: 12,
@@ -270,7 +272,7 @@ export function PushFirstLaunchPrompt() {
               color: 'var(--text-primary)',
             }}
           >
-            Turn on notifications?
+            {t('pushFirstLaunchPromptTitle')}
           </p>
           <p
             style={{
@@ -280,8 +282,7 @@ export function PushFirstLaunchPrompt() {
               lineHeight: 1.45,
             }}
           >
-            {hint ??
-              "We'll ping you when an auction you're in gets outbid, an offer lands, or a sale needs dispatching. Nothing else."}
+            {hint ?? t('pushFirstLaunchPromptBody')}
           </p>
         </div>
       </div>
@@ -311,7 +312,9 @@ export function PushFirstLaunchPrompt() {
             cursor: push.busy ? 'wait' : 'pointer',
           }}
         >
-          {push.busy ? 'Enabling…' : 'Turn on'}
+          {push.busy
+            ? t('pushFirstLaunchPromptEnabling')
+            : t('pushFirstLaunchPromptTurnOn')}
         </button>
         <button
           type="button"
@@ -328,7 +331,7 @@ export function PushFirstLaunchPrompt() {
             cursor: 'pointer',
           }}
         >
-          Not now
+          {t('pushFirstLaunchPromptNotNow')}
         </button>
       </div>
     </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { SignInButton, useAuth, useUser } from '../../lib/auth';
 import {
   type FeedPost,
@@ -42,6 +43,7 @@ interface ProfileData {
 }
 
 export function ProfileClient({ username }: { username: string }) {
+  const t = useTranslations('CommunityProfile');
   const { isLoaded, isSignedIn } = useUser();
   const { getToken } = useAuth();
   const [data, setData] = useState<ProfileData | null>(null);
@@ -143,7 +145,7 @@ export function ProfileClient({ username }: { username: string }) {
   if (loading || !data) {
     return (
       <p className="text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
-        Loading…
+        {t('loading')}
       </p>
     );
   }
@@ -190,7 +192,7 @@ export function ProfileClient({ username }: { username: string }) {
                 className="text-[10px] font-medium px-1.5 py-0.5 rounded"
                 style={{ background: 'var(--gold-wash)', color: 'var(--gold-strong)' }}
               >
-                Verified expert
+                {t('verifiedExpert')}
               </span>
             )}
           </div>
@@ -198,7 +200,10 @@ export function ProfileClient({ username }: { username: string }) {
             className="text-[13px] mt-0.5"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            {data.postCount} posts · {data.followerCount} followers
+            {t('profileStats', {
+              posts: data.postCount,
+              followers: data.followerCount,
+            })}
           </div>
         </div>
         {isSignedIn ? (
@@ -212,7 +217,7 @@ export function ProfileClient({ username }: { username: string }) {
               border: data.isFollowing ? '0.5px solid var(--border)' : 'none',
             }}
           >
-            {data.isFollowing ? 'Following' : 'Follow'}
+            {data.isFollowing ? t('following') : t('follow')}
           </button>
         ) : (
           <SignInButton mode="modal">
@@ -220,7 +225,7 @@ export function ProfileClient({ username }: { username: string }) {
               className="gg-press inline-block px-4 py-2 rounded-[6px] text-[13px] font-medium"
               style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
             >
-              Sign in to follow
+              {t('signInToFollow')}
             </span>
           </SignInButton>
         )}
@@ -228,7 +233,7 @@ export function ProfileClient({ username }: { username: string }) {
 
       {data.posts.length === 0 && (
         <p className="text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
-          No posts yet.
+          {t('noPostsYet')}
         </p>
       )}
       <div className="flex flex-col gap-4">

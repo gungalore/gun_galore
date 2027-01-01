@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { BRAND_NAME } from '../../../../lib/brand';
 import { ProfileClient } from '../../../../components/community/profile-client';
 
@@ -11,9 +12,10 @@ export async function generateMetadata({
   params: Promise<{ username: string }>;
 }): Promise<Metadata> {
   const { username } = await params;
+  const t = await getTranslations('CommunityProfile');
   return {
-    title: `${username} — Community`,
-    description: `${username} on the ${BRAND_NAME} community.`,
+    title: t('profileMetaTitle', { username }),
+    description: t('profileMetaDescription', { username, brand: BRAND_NAME }),
     robots: { index: false, follow: false },
   };
 }
@@ -28,6 +30,7 @@ export default async function CommunityProfilePage({
   params: Promise<{ username: string }>;
 }) {
   const { username } = await params;
+  const t = await getTranslations('CommunityProfile');
 
   return (
     <main
@@ -39,7 +42,7 @@ export default async function CommunityProfilePage({
         className="gg-press inline-block text-[13px] mb-4"
         style={{ color: 'var(--text-tertiary)' }}
       >
-        ← Back to the feed
+        {t('backToFeed')}
       </Link>
       <ProfileClient username={username} />
     </main>

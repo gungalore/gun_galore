@@ -62,7 +62,7 @@ export class WishlistAlertsService {
       try {
         // Informational + swipe-dismissible (so auto-push is skipped), then an
         // explicit push so the user still gets the ping.
-        await this.notifications.persist({
+        const notificationId = await this.notifications.persist({
           userId,
           category: 'BUYER',
           type: payload.type,
@@ -75,12 +75,23 @@ export class WishlistAlertsService {
           dismissible: true,
         });
         await this.push
-          .sendToUser(userId, 'BUYER', {
-            title: payload.title,
-            body: payload.body,
-            url: payload.url,
-            tag: payload.tag,
-          })
+          .sendToUser(
+            userId,
+            'BUYER',
+            {
+              title: payload.title,
+              body: payload.body,
+              url: payload.url,
+              tag: payload.tag,
+            },
+            {
+              // Informational wishlist alert: non-urgent, so quiet hours and
+              // the daily cap apply. Linked to the inbox row created above.
+              urgent: false,
+              notificationId: notificationId ?? undefined,
+              kind: 'DIRECT',
+            },
+          )
           .catch(() => {});
       } catch (err) {
         // One bad recipient must not stop the fan-out.

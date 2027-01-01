@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 
 const API_URL =
@@ -57,6 +58,7 @@ interface Statement {
 }
 
 export default function EarningsPage() {
+  const t = useTranslations('MyEarnings');
   const { getToken, isLoaded, isSignedIn } = useAuth();
   const [period, setPeriod] = useState<Period>('30d');
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
@@ -74,15 +76,15 @@ export default function EarningsPage() {
         fetch(`${API_URL}/sellers/me/analytics?period=${period}`, { headers }),
         fetch(`${API_URL}/sellers/me/statement`, { headers }),
       ]);
-      if (!aRes.ok || !sRes.ok) throw new Error('Could not load your earnings');
+      if (!aRes.ok || !sRes.ok) throw new Error(t('loadError'));
       setAnalytics(await aRes.json());
       setStatement(await sRes.json());
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(e instanceof Error ? e.message : t('somethingWentWrong'));
     } finally {
       setLoading(false);
     }
-  }, [getToken, period]);
+  }, [getToken, period, t]);
 
   useEffect(() => {
     if (isLoaded && isSignedIn) void load();
@@ -119,7 +121,7 @@ export default function EarningsPage() {
   }
 
   if (isLoaded && !isSignedIn) {
-    return <p className="p-6 text-[var(--text-secondary)]">Please sign in to view your earnings.</p>;
+    return <p className="p-6 text-[var(--text-secondary)]">{t('signInPrompt')}</p>;
   }
 
   const k = analytics?.kpis;
@@ -128,45 +130,49 @@ export default function EarningsPage() {
   return (
     <div className="fg-member max-w-4xl mx-auto px-4 py-6 space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h1 className="fg-page-title fg-page-title--compact text-xl font-semibold text-[var(--text-primary)]">Earnings &amp; insights</h1>
+        <h1 className="fg-page-title fg-page-title--compact text-xl font-semibold text-[var(--text-primary)]">{t('title')}</h1>
         <select
-          aria-label="Period"
+          aria-label={t('period')}
           value={period}
           onChange={(e) => setPeriod(e.target.value as Period)}
           className="text-sm px-2 py-1.5 rounded-md bg-[var(--field-bg)] border border-[var(--border)] text-[var(--text-primary)]"
         >
-          <option value="7d">Last 7 days</option>
-          <option value="30d">Last 30 days</option>
-          <option value="90d">Last 90 days</option>
-          <option value="365d">Last year</option>
-          <option value="all">All time</option>
+          <option value="7d">{t('period7d')}</option>
+          <option value="30d">{t('period30d')}</option>
+          <option value="90d">{t('period90d')}</option>
+          <option value="365d">{t('periodYear')}</option>
+          <option value="all">{t('periodAll')}</option>
         </select>
       </div>
 
       {error && <p className="text-sm text-[var(--red)]">{error}</p>}
-      {loading && <p className="text-sm text-[var(--text-tertiary)]">Loading…</p>}
+      {loading && <p className="text-sm text-[var(--text-tertiary)]">{t('loading')}</p>}
 
       {k && (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          <Kpi label="Net payout" value={rand(k.netPayoutCents)} accent />
-          <Kpi label="Sales" value={String(k.salesCount)} />
-          <Kpi label="Buyer paid" value={rand(k.buyerPaidCents)} />
-          <Kpi label="Avg order" value={rand(k.avgOrderValueCents)} />
-          <Kpi label="Active listings" value={String(k.activeListings)} />
-          <Kpi label="Sold listings" value={String(k.soldListings)} />
+          <Kpi label={t('netPayout')} value={rand(k.netPayoutCents)} accent />
+          <Kpi label={t('sales')} value={String(k.salesCount)} />
+          <Kpi label={t('buyerPaid')} value={rand(k.buyerPaidCents)} />
+          <Kpi label={t('avgOrder')} value={rand(k.avgOrderValueCents)} />
+          <Kpi label={t('activeListings')} value={String(k.activeListings)} />
+          <Kpi label={t('soldListings')} value={String(k.soldListings)} />
         </div>
       )}
 
       {analytics && analytics.timeSeries.length > 0 && (
         <div className="fg-m-card rounded-lg border border-[var(--border)] p-4">
           <p className="fg-m-label text-xs uppercase tracking-wider text-[var(--text-tertiary)] mb-3">
-            Revenue (released sales)
+            {t('revenueReleased')}
           </p>
           <div className="flex items-end gap-1 h-28">
             {analytics.timeSeries.map((p) => (
               <div
                 key={p.bucket}
-                title={`${p.bucket.slice(0, 10)} · ${rand(p.gmvCents)} (${p.salesCount} sale${p.salesCount === 1 ? '' : 's'})`}
+                title={t('chartBarTitle', {
+                  date: p.bucket.slice(0, 10),
+                  amount: rand(p.gmvCents),
+                  count: p.salesCount,
+                })}
                 className="flex-1 rounded-t"
                 style={{
                   height: `${Math.max(4, (p.gmvCents / maxGmv) * 100)}%`,
@@ -186,10 +192,12 @@ export default function EarningsPage() {
         <div className="fg-m-card rounded-lg border border-[var(--border)] overflow-hidden">
           <div className="flex items-center justify-between p-4 border-b border-[var(--border)]">
             <div>
-              <p className="fg-m-card-title text-sm font-medium text-[var(--text-primary)]">Payout statement</p>
+              <p className="fg-m-card-title text-sm font-medium text-[var(--text-primary)]">{t('statementTitle')}</p>
               <p className="text-xs text-[var(--text-tertiary)]">
-                Last 90 days · {statement.summary.orderCount} released ·{' '}
-                {rand(statement.summary.netPayout)} net
+                {t('statementSummary', {
+                  released: statement.summary.orderCount,
+                  net: rand(statement.summary.netPayout),
+                })}
               </p>
             </div>
             <button
@@ -197,20 +205,20 @@ export default function EarningsPage() {
               onClick={downloadCsv}
               className="fg-button fg-button--secondary fg-button--sm border border-[var(--border)] text-[var(--text-secondary)]"
             >
-              Download CSV
+              {t('downloadCsv')}
             </button>
           </div>
           <div className="flex overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-[var(--text-tertiary)] text-xs">
-                  <th className="p-3">Item</th>
-                  <th className="p-3">Date</th>
-                  <th className="p-3 text-right">Item price</th>
-                  <th className="p-3 text-right">Sale (principal)</th>
-                  <th className="p-3 text-right">Success Fee</th>
-                  <th className="p-3 text-right">Net</th>
-                  <th className="p-3 text-right">Remittance</th>
+                  <th className="p-3">{t('colItem')}</th>
+                  <th className="p-3">{t('colDate')}</th>
+                  <th className="p-3 text-right">{t('colItemPrice')}</th>
+                  <th className="p-3 text-right">{t('colSalePrincipal')}</th>
+                  <th className="p-3 text-right">{t('colSuccessFee')}</th>
+                  <th className="p-3 text-right">{t('colNet')}</th>
+                  <th className="p-3 text-right">{t('colRemittance')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -223,7 +231,7 @@ export default function EarningsPage() {
                     <td className="p-3 text-[var(--text-primary)]">
                       {o.listingTitle}
                       {o.status === 'REFUNDED' && (
-                        <span className="ml-1 text-xs text-[var(--red)]">(refunded)</span>
+                        <span className="ml-1 text-xs text-[var(--red)]">{t('refunded')}</span>
                       )}
                     </td>
                     <td className="p-3 text-[var(--text-tertiary)]">{o.date.slice(0, 10)}</td>
@@ -235,8 +243,8 @@ export default function EarningsPage() {
                         paid. Shipping is never a seller deduction. */}
                     <td className="p-3 text-right text-[var(--text-secondary)]">
                       {o.feesInPrice ? (
-                        <span className="text-[var(--text-tertiary)]" title="This historical sale used the buyer-paid fee model, so no fee was deducted from you.">
-                          buyer-paid
+                        <span className="text-[var(--text-tertiary)]" title={t('historicalFeeTitle')}>
+                          {t('buyerPaidFee')}
                         </span>
                       ) : (
                         rand(o.commission + o.processingFee)
@@ -251,12 +259,12 @@ export default function EarningsPage() {
                           type="button"
                           onClick={() => void downloadRemittance(o.id, o.reference)}
                           className="fg-button fg-button--quiet fg-button--sm border border-[var(--border)] text-[var(--text-secondary)]"
-                          title="Download the remittance advice for your bank records"
+                          title={t('remittanceTitle')}
                         >
-                          PDF
+                          {t('pdf')}
                         </button>
                       ) : (
-                        <span className="text-xs text-[var(--text-tertiary)]">pending</span>
+                        <span className="text-xs text-[var(--text-tertiary)]">{t('pending')}</span>
                       )}
                     </td>
                   </tr>
@@ -264,7 +272,7 @@ export default function EarningsPage() {
                 {statement.orders.length === 0 && (
                   <tr>
                     <td colSpan={7} className="p-6 text-center text-[var(--text-tertiary)]">
-                      No payouts in this window yet.
+                      {t('noPayouts')}
                     </td>
                   </tr>
                 )}

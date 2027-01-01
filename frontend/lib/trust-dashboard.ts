@@ -14,12 +14,12 @@ import type { SellerTier, TrustDashboard } from './types';
 
 /** The six bars, their maxima, and the order they render in. */
 export const TRUST_BAR_SPECS = [
-  { key: 'sales', label: 'Completed sales', max: 25 },
-  { key: 'rating', label: 'Rating average', max: 25 },
-  { key: 'delivery', label: 'Delivery success', max: 20 },
-  { key: 'dispatch', label: 'Dispatch speed', max: 15 },
-  { key: 'quality', label: 'Listing quality', max: 10 },
-  { key: 'age', label: 'Account age', max: 5 },
+  { key: 'sales', label: 'Completed sales', labelKey: 'trust.bars.sales', max: 25 },
+  { key: 'rating', label: 'Rating average', labelKey: 'trust.bars.rating', max: 25 },
+  { key: 'delivery', label: 'Delivery success', labelKey: 'trust.bars.delivery', max: 20 },
+  { key: 'dispatch', label: 'Dispatch speed', labelKey: 'trust.bars.dispatch', max: 15 },
+  { key: 'quality', label: 'Listing quality', labelKey: 'trust.bars.quality', max: 10 },
+  { key: 'age', label: 'Account age', labelKey: 'trust.bars.age', max: 5 },
 ] as const;
 
 export type TrustBarKey = (typeof TRUST_BAR_SPECS)[number]['key'];
@@ -65,7 +65,32 @@ export const SELLER_TIER_LABELS: Record<SellerTier, string> = {
   DEALER: 'Dealer',
 };
 
-export function sellerTierLabel(tier: SellerTier): string {
+/**
+ * Tier labels live in the shared `Account` catalogue (the account hub shows the
+ * same public labels). Kept here as keys so the trust helper stays the one
+ * place that maps a tier to what the member reads.
+ */
+export type SellerTierLabelKey =
+  | 'tierNew'
+  | 'tierEstablished'
+  | 'tierTrusted'
+  | 'tierTopSeller'
+  | 'tierDealer';
+
+export const SELLER_TIER_LABEL_KEYS: Record<SellerTier, SellerTierLabelKey> = {
+  NEW: 'tierNew',
+  ESTABLISHED: 'tierEstablished',
+  TRUSTED: 'tierTrusted',
+  TOP_SELLER: 'tierTopSeller',
+  DEALER: 'tierDealer',
+};
+
+export function sellerTierLabel(
+  tier: SellerTier,
+  t?: (key: SellerTierLabelKey) => string,
+): string {
+  const key = SELLER_TIER_LABEL_KEYS[tier];
+  if (t && key) return t(key);
   return SELLER_TIER_LABELS[tier] ?? tier;
 }
 

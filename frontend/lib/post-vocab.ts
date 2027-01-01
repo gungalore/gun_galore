@@ -40,6 +40,45 @@ export interface VocabEntry {
   group?: string;
 }
 
+/**
+ * Translator accepted by the optional localisation hooks below. Components
+ * pass next-intl's `t` for the `CommunityThread` namespace; omitting it keeps
+ * the English labels (and every existing caller) unchanged.
+ */
+export type VocabTranslator = (key: string) => string;
+
+/** Build the stable message-key suffix for a label or group heading. */
+function vocabKeyPart(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join('');
+}
+
+/** The `CommunityThread` message key for a suggestion label. */
+export function vocabLabelKey(label: string): string {
+  return `vocabLabel${vocabKeyPart(label)}`;
+}
+
+/** The `CommunityThread` message key for a suggestion group heading. */
+export function vocabGroupKey(group: string): string {
+  return `vocabGroup${vocabKeyPart(group)}`;
+}
+
+function localizeVocabEntry(entry: VocabEntry, t: VocabTranslator): VocabEntry {
+  return {
+    ...entry,
+    label: t(vocabLabelKey(entry.label)),
+    ...(entry.group ? { group: t(vocabGroupKey(entry.group)) } : {}),
+  };
+}
+
 const e = (value: string, label?: string, aliases?: string[], group?: string): VocabEntry => ({
   value,
   label: label ?? value,
@@ -343,13 +382,23 @@ const VOCAB: Record<VocabKey, readonly VocabEntry[]> = {
   cartridge: CARTRIDGES,
 };
 
-export function entriesFor(key: VocabKey): readonly VocabEntry[] {
-  return VOCAB[key] ?? [];
+export function entriesFor(
+  key: VocabKey,
+  t?: VocabTranslator,
+): readonly VocabEntry[] {
+  const entries = VOCAB[key] ?? [];
+  // Cartridge names are proper designations with no translated copy.
+  if (!t || key === 'cartridge') return entries;
+  return entries.map((entry) => localizeVocabEntry(entry, t));
 }
 
 /** The display label for a stored value, or undefined when it is not known. */
-export function labelFor(key: VocabKey, value: string): string | undefined {
-  return entriesFor(key).find((x) => x.value === value)?.label;
+export function labelFor(
+  key: VocabKey,
+  value: string,
+  t?: VocabTranslator,
+): string | undefined {
+  return entriesFor(key, t).find((x) => x.value === value)?.label;
 }
 
 /** Best match rank for one haystack; -1 means no match. */

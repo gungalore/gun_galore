@@ -1,5 +1,6 @@
-﻿'use client';
+'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { av } from '@/lib/asset-version';
 import { T, primaryBtn } from '../scan-theme';
@@ -152,6 +153,7 @@ export default function AddDocument({
   existing?: number;
   onUseExisting?: () => void;
 }) {
+  const t = useTranslations('ScanUi');
   const picker = useRef<HTMLInputElement | null>(null);
 
   return (
@@ -192,12 +194,12 @@ export default function AddDocument({
             color: T.ink,
           }}
         >
-          Document Centre
+          {t('addDocumentTitle')}
         </span>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={t('addDocumentClose')}
           style={{
             width: T.tap,
             height: T.tap,
@@ -235,7 +237,7 @@ export default function AddDocument({
             textWrap: 'balance',
           }}
         >
-          Add a document
+          {t('addDocumentHeading')}
         </h1>
         <p
           style={{
@@ -245,20 +247,20 @@ export default function AddDocument({
             color: T.ink2,
           }}
         >
-          It goes straight to your documents, ready at your computer.
+          {t('addDocumentIntro')}
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <Card
             icon={CAMERA_ICON}
-            title="Photograph it"
-            desc="We find the edges, straighten the page and take the shadow off."
+            title={t('addDocumentPhotographTitle')}
+            desc={t('addDocumentPhotographDesc')}
             onClick={onCamera}
           />
           <Card
             icon={FOLDER_ICON}
-            title="Choose a photo"
-            desc="Pictures already on your phone. Up to 20 pages at a time."
+            title={t('addDocumentChooseTitle')}
+            desc={t('addDocumentChooseDesc')}
             onClick={() => picker.current?.click()}
           />
         </div>
@@ -296,7 +298,7 @@ export default function AddDocument({
               color: T.ink,
             }}
           >
-            Nothing here is public
+            {t('addDocumentPrivacyTitle')}
           </div>
           <div
             style={{
@@ -306,8 +308,7 @@ export default function AddDocument({
               color: T.ink2,
             }}
           >
-            Your documents are yours. Nothing is shown on a listing or shared
-            with a buyer.
+            {t('addDocumentPrivacyBody')}
           </div>
         </div>
       </div>
@@ -320,7 +321,7 @@ export default function AddDocument({
           }}
         >
           <button type="button" onClick={onUseExisting} style={{ ...primaryBtn, width: '100%' }}>
-            Save the {existing} {existing === 1 ? 'page' : 'pages'} I have
+            {t('addDocumentSaveExisting', { count: existing })}
           </button>
         </div>
       ) : null}

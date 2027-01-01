@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../../lib/auth';
 import { formatPrice } from '@/lib/utils';
 import { auctionBuyerFeeCents } from '@/lib/platform-fee';
@@ -99,6 +100,7 @@ export function OfferCheckoutForm({
    */
   actionToken?: string | null;
 }) {
+  const t = useTranslations('CheckoutFlow');
   const { getToken } = useAuth();
 
   /**
@@ -517,7 +519,10 @@ export function OfferCheckoutForm({
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        const msg = Array.isArray(err.message) ? err.message.join(', ') : (err.message ?? `Error ${res.status}`);
+        const msg = Array.isArray(err.message)
+          ? err.message.join(', ')
+          : (err.message ??
+            t('common.errorStatus', { status: res.status }));
         // Phase-1 payment gate: the API returns 503 "card payments are
         // launching soon" until PAYMENTS_LIVE. Show the launching-soon state.
         if (/launching soon/i.test(msg)) {
@@ -561,7 +566,9 @@ export function OfferCheckoutForm({
       setComingSoon(true);
       setSubmitting(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(
+        e instanceof Error ? e.message : t('common.somethingWentWrong'),
+      );
       setSubmitting(false);
     }
   }
@@ -596,20 +603,19 @@ export function OfferCheckoutForm({
             className="text-sm"
             style={{ color: 'var(--text-primary)', fontWeight: 600 }}
           >
-            You have an unfinished payment for this offer
+            {t('offerCheckout.unfinishedTitle')}
           </p>
           <p
             className="text-xs mt-1"
             style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
           >
-            It wasn&apos;t completed. Resume it to avoid paying twice — the
-            existing payment window still applies.
+            {t('offerCheckout.unfinishedBody')}
           </p>
           <a
             href={`/checkout/resume/${unpaidAttempt}`}
             className="fg-button gg-fg-sm mt-3"
           >
-            Resume payment
+            {t('common.resumePayment')}
           </a>
         </div>
       )}
@@ -625,20 +631,27 @@ export function OfferCheckoutForm({
 
       {method === 'COURIER' && (
         <div className="space-y-3">
-          <p className="gg-fg-label text-sm">Delivery address</p>
+          <p className="gg-fg-label text-sm">
+            {t('offerCheckout.deliveryAddress')}
+          </p>
           {(actionToken ? !profileLoaded : !addressBookLoaded) &&
           !hasDeliveryAddress ? (
             <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              Loading your address…
+              {t('common.loadingAddress')}
             </p>
           ) : (
             <DeliveryAddressSummary
               label={
-                hasDeliveryAddress ? 'Delivery to' : 'Select Delivery Address'
+                hasDeliveryAddress
+                  ? t('common.deliveryTo')
+                  : t('common.selectDeliveryAddress')
               }
               address={hasDeliveryAddress ? summaryAddress : ''}
               incomplete={hasDeliveryAddress && summaryIncomplete}
-              changeLabel={hasDeliveryAddress ? 'Change' : 'Select'}
+              incompleteMessage={t('common.incompleteAddress')}
+              changeLabel={
+                hasDeliveryAddress ? t('common.change') : t('common.select')
+              }
               buttonRef={addressTriggerRef}
               onChange={() => setAddressDialogOpen(true)}
             />
@@ -649,7 +662,9 @@ export function OfferCheckoutForm({
               never asked to choose a carrier, and the same component serves
               both checkouts, so the two cannot drift. */}
           <div className="pt-1">
-            <p className="gg-fg-label text-sm mb-2">Delivery date &amp; time</p>
+            <p className="gg-fg-label text-sm mb-2">
+              {t('common.deliveryDateTime')}
+            </p>
             <DeliveryOptionsPicker
               listingId={listingId}
               deliveryAddress={pickerAddress}
@@ -702,8 +717,13 @@ export function OfferCheckoutForm({
           Auctions retain their separate 5% buyer Platform Fee. Delivery is
           only priced server-side at payment. */}
       <div className="fg-card fg-card--compact gg-fg-offer-total p-4">
-        <p className="fg-section-title text-base mb-3">What you&apos;ll pay</p>
-        <SummaryLine label="Agreed price" value={formatPrice(settledTotal)} />
+        <p className="fg-section-title text-base mb-3">
+          {t('offerCheckout.whatYouPay')}
+        </p>
+        <SummaryLine
+          label={t('common.agreedPrice')}
+          value={formatPrice(settledTotal)}
+        />
         {quantity > 1 && (
           <p className="text-xs mb-1" style={{ color: 'var(--text-tertiary)' }}>
             <OfferPriceLine unitAmount={settledAmount} quantity={quantity} />
@@ -712,16 +732,16 @@ export function OfferCheckoutForm({
         {isCourier ? (
           <>
             <SummaryLine
-              label="Shipping"
+              label={t('common.shipping')}
               value={
                 courierShippingCents != null
                   ? formatPrice(courierShippingCents)
-                  : 'Enter your delivery address above'
+                  : t('offerCheckout.enterAddressAbove')
               }
               muted={!deliveryOption}
             />
             <SummaryLine
-              label="Shipping handling"
+              label={t('common.shippingHandling')}
               value={
                 courierHandlingCents != null
                   ? formatPrice(courierHandlingCents)
@@ -731,15 +751,15 @@ export function OfferCheckoutForm({
             />
             {listingType === 'AUCTION' && (
               <SummaryLine
-                label="Platform Fee"
-                value="Calculated at payment"
+                label={t('common.platformFee')}
+                value={t('offerCheckout.calculatedAtPayment')}
                 muted
               />
             )}
           </>
         ) : listingType === 'AUCTION' ? (
           <SummaryLine
-            label="Platform Fee"
+            label={t('common.platformFee')}
             value={formatPrice(feeOnAgreedPrice)}
             muted
           />
@@ -753,7 +773,7 @@ export function OfferCheckoutForm({
               className="text-sm"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
-              Total
+              {t('common.total')}
             </span>
             <span
               className="text-base"
@@ -771,9 +791,7 @@ export function OfferCheckoutForm({
               borderTop: '0.5px solid var(--border)',
             }}
           >
-            We can only price the courier leg once we have your delivery
-            details, so your final total is shown on the payment page before
-            you pay anything.
+            {t('offerCheckout.courierTotalNote')}
           </p>
         )}
       </div>
@@ -791,9 +809,7 @@ export function OfferCheckoutForm({
             className="text-xs"
             style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
           >
-            Your card will be authorised now. You&apos;ll only be charged when
-            the seller accepts within 48 hours. If they don&apos;t accept, the
-            hold is released and you&apos;re not charged.
+            {t('common.preauthNote')}
           </p>
         )}
       {!paymentLoading &&
@@ -802,8 +818,7 @@ export function OfferCheckoutForm({
             className="text-xs"
             style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
           >
-            Card payments are temporarily unavailable — please try again
-            shortly.
+            {t('common.cardUnavailable')}
           </p>
         )}
 
@@ -818,10 +833,12 @@ export function OfferCheckoutForm({
             server quotes it, so the old `Pay {agreed price}` label named a
             number the buyer was never going to be charged. */}
         {submitting
-          ? 'Setting up payment…'
+          ? t('common.settingUpPayment')
           : knownTotal != null
-            ? `Pay ${formatPrice(knownTotal)}`
-            : 'Continue to payment'}
+            ? t('offerCheckout.payAmount', {
+                price: formatPrice(knownTotal),
+              })
+            : t('common.continueToPayment')}
       </button>
     </div>
   );

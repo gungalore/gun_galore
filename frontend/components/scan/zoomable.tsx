@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // ────────────────────────────────────────────────────────────────────
@@ -67,6 +68,7 @@ export default function Zoomable({
   /** Told when zoom leaves or returns to 1, so a parent can hide chrome. */
   onZoomChange?: (zoomed: boolean) => void;
 }) {
+  const t = useTranslations('ScanUi');
   // ⚠️ A VISIBLE BUTTON, NOT ONLY A GESTURE. This shipped as pinch and
   // double-tap alone, with a caption saying so. Scanbot puts a magnifier
   // button on the preview that opens a dedicated full-screen view with its own
@@ -228,7 +230,7 @@ export default function Zoomable({
         <button
           type="button"
           onClick={() => setFull(true)}
-          aria-label="Zoom in on the document"
+          aria-label={t('zoomableZoomIn')}
           style={{
             position: 'absolute',
             right: 10,
@@ -293,7 +295,7 @@ export default function Zoomable({
                 fontWeight: 600,
               }}
             >
-              Close
+              {t('zoomableClose')}
             </button>
           </div>
           {/* A second instance, so closing returns the small one to 1x rather

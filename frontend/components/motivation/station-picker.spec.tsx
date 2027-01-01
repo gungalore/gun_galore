@@ -4,6 +4,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StationPicker } from './station-picker';
 import { crimeStatsApi, type CrimeStatsStation } from '@/lib/motivations-api';
 
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const translator = createTranslator({
+    locale: 'en',
+    namespace: 'MotivationUi',
+    messages: {
+      MotivationUi: {
+        stationPickerPlaceholder: 'Start typing a station name…',
+        stationPickerNotMyStation: 'Not my station',
+        stationPickerNoMatches: 'No stations match “{value}”',
+        stationPickerResultsStatus:
+          '{count, plural, one {# station found. Use the up and down arrow keys to review.} other {# stations found. Use the up and down arrow keys to review.}}',
+        stationPickerListboxAria: 'Matching SAPS stations',
+        stationPickerSearching: 'Searching…',
+        provenanceFrom: 'from {source}',
+        provenanceCheckThis: 'check this',
+      },
+    },
+  });
+  return { useTranslations: () => translator };
+});
+
 const STATIONS: CrimeStatsStation[] = [
   { name: 'Sea Point', district: 'Cape Town', province: 'Western Cape' },
   { name: 'Table View', district: 'Cape Town', province: 'Western Cape' },

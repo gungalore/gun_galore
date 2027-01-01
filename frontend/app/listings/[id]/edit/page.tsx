@@ -2,6 +2,7 @@
 
 import { useState, useEffect, FormEvent } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../../lib/auth';
 import { Listing, CategoryAttributeDef } from '@/lib/types';
 import { CONDITION_LABELS, PROVINCE_LABELS } from '@/lib/utils';
@@ -46,6 +47,38 @@ async function failureReason(res: Response): Promise<string> {
   return `error ${res.status}`;
 }
 
+const CONDITION_OPTIONS: ReadonlyArray<[string, string]> = [
+  ['NEW', 'conditionNew'],
+  ['LIKE_NEW', 'conditionLikeNew'],
+  ['GOOD', 'conditionGood'],
+  ['FAIR', 'conditionFair'],
+  ['POOR', 'conditionPoor'],
+];
+
+const PROVINCE_OPTIONS: ReadonlyArray<[string, string]> = [
+  ['EASTERN_CAPE', 'provinceEasternCape'],
+  ['FREE_STATE', 'provinceFreeState'],
+  ['GAUTENG', 'provinceGauteng'],
+  ['KWAZULU_NATAL', 'provinceKwazuluNatal'],
+  ['LIMPOPO', 'provinceLimpopo'],
+  ['MPUMALANGA', 'provinceMpumalanga'],
+  ['NORTH_WEST', 'provinceNorthWest'],
+  ['NORTHERN_CAPE', 'provinceNorthernCape'],
+  ['WESTERN_CAPE', 'provinceWesternCape'],
+];
+
+const DEALER_PROVINCE_OPTIONS: ReadonlyArray<[string, string]> = [
+  ['Eastern Cape', 'provinceEasternCape'],
+  ['Free State', 'provinceFreeState'],
+  ['Gauteng', 'provinceGauteng'],
+  ['KwaZulu-Natal', 'provinceKwazuluNatal'],
+  ['Limpopo', 'provinceLimpopo'],
+  ['Mpumalanga', 'provinceMpumalanga'],
+  ['North West', 'provinceNorthWest'],
+  ['Northern Cape', 'provinceNorthernCape'],
+  ['Western Cape', 'provinceWesternCape'],
+];
+
 // Field Guide form field: a small caption above a paper-sheet control. Styling
 // lives in app/field-guide-discovery.css under .listing-edit.
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -58,6 +91,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 export default function EditListingPage() {
+  const t = useTranslations('ListingEdit');
+  const tFilters = useTranslations('Filters');
   const { id } = useParams<{ id: string }>();
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const router = useRouter();
@@ -736,25 +771,24 @@ export default function EditListingPage() {
   if (editLock && !editLock.canEdit) {
     const detail =
       editLock.code === 'listing-locked-by-bids'
-        ? 'Bidders committed on the listing as it stands, so the details are locked. Bids cannot be withdrawn and an auction cannot be cancelled once bids are placed — let it run, or contact support if something is wrong.'
+        ? t('lockBidsDetail')
         : editLock.code === 'listing-locked-by-offer'
-          ? "There's an offer in negotiation. Once you change the item, the offer would no longer be on what the buyer agreed to. Reject the offer (or wait for it to expire), then edit."
-          : (editLock.reason ?? 'This listing is locked.');
+          ? t('lockOfferDetail')
+          : (editLock.reason ?? t('lockDefaultDetail'));
     return (
       <main className="listing-edit max-w-[640px] mx-auto px-4 py-12">
         <div className="le-locked fg-card fg-card--compact">
-          <p className="fg-eyebrow">Seller tools</p>
-          <h1 className="fg-page-title fg-page-title--compact">Listing locked</h1>
+          <p className="fg-eyebrow">{t('sellerTools')}</p>
+          <h1 className="fg-page-title fg-page-title--compact">{t('listingLocked')}</h1>
           <p className="le-locked-copy">{editLock.reason}</p>
           <p className="le-locked-copy">{detail}</p>
           <a href={`/listings/${listing.id}`} className="fg-button le-locked-back">
-            Back to listing
+            {t('backToListing')}
           </a>
         </div>
       </main>
     );
   }
-
   const isFirearm = listing.category.isFirearm;
   const parcelNeedsMeasurements = !isFirearm && !listing.collectionOnly;
   const editParcelWarnings = parcelNeedsMeasurements
@@ -828,8 +862,8 @@ export default function EditListingPage() {
   return (
     <main className="listing-edit max-w-[640px] mx-auto px-4 py-8">
       <header className="le-head">
-        <p className="fg-eyebrow">Seller tools</p>
-        <h1 className="fg-page-title fg-page-title--compact">Edit listing</h1>
+        <p className="fg-eyebrow">{t('sellerTools')}</p>
+        <h1 className="fg-page-title fg-page-title--compact">{t('editListing')}</h1>
       </header>
 
       {/* Re-audit callout — saving any change re-runs Claude
@@ -840,9 +874,7 @@ export default function EditListingPage() {
       <div className="le-notice">
         <span className="le-notice-mark" aria-hidden>⚠</span>
         <span>
-          Saving any change re-runs automated moderation. Your listing
-          may briefly return to <strong>Pending review</strong> while
-          our AI review re-checks it.
+          {t('reauditPrefix')} <strong>{t('pendingReview')}</strong> {t('reauditSuffix')}
         </span>
       </div>
 
@@ -860,23 +892,23 @@ export default function EditListingPage() {
       {photoTrouble.length > 0 && (
         <div role="status" className="le-banner le-banner--warning">
           <strong>
-            Your listing details were saved
+            {t('detailsSaved')}
           </strong>{' '}
-          — but {photoTrouble.join(' and ')}. See the notes below, then press{' '}
-          <strong>Save changes</strong> again to retry just those.
+          {t('but')} {photoTrouble.join(` ${t('and')} `)}{t('seeNotesBelow')}{' '}
+          <strong>{t('saveChanges')}</strong> {t('againRetry')}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="le-form fg-card fg-card--compact">
         <h2 className="fg-section-title le-section-title le-section-title--first">
-          Listing details
+          {t('listingDetails')}
         </h2>
 
-        <Field label="Title">
+        <Field label={t('fieldTitle')}>
           <input type="text" required minLength={5} maxLength={200} value={form.title} onChange={(e) => set('title', e.target.value)} className="le-input" />
         </Field>
 
-        <Field label="Description">
+        <Field label={t('fieldDescription')}>
           <textarea required minLength={10} maxLength={5000} rows={5} value={form.description} onChange={(e) => set('description', e.target.value)} className="le-input le-textarea" />
         </Field>
 
@@ -889,7 +921,7 @@ export default function EditListingPage() {
               DERIVED from the reserve (floor(reserve * 0.7)) and fixed after
               publishing, so the field is read-only and nothing is PATCHed. */}
           {listing.listingType === 'BUY_NOW' && (
-            <Field label="Price (R)">
+            <Field label={t('fieldPrice')}>
               <input type="number" required min={1} step="0.01" value={form.price} onChange={(e) => set('price', e.target.value)} className="le-input" />
             </Field>
           )}
@@ -897,8 +929,8 @@ export default function EditListingPage() {
             <Field
               label={
                 auctionOpeningBidIsDerived
-                  ? 'Opening bid (set automatically)'
-                  : 'Opening bid'
+                  ? t('openingBidAuto')
+                  : t('openingBid')
               }
             >
               {/* Static display, not a form control: a readOnly <input> was
@@ -906,23 +938,23 @@ export default function EditListingPage() {
                   look editable. */}
               <div
                 className="le-input le-readonly"
-                aria-label={`Opening bid ${auctionOpeningBidLabel}, fixed after publishing`}
+                aria-label={t('openingBidAria', { amount: auctionOpeningBidLabel })}
               >
                 {auctionOpeningBidLabel}
               </div>
               <p className="le-note">
                 {auctionOpeningBidIsDerived
-                  ? 'Set automatically 30% below your reserve. It cannot be edited after publishing.'
+                  ? t('openingBidHelpAuto')
                   : auctionHasReserve
-                    ? 'This auction was published before opening bids were set automatically — this fixed amount is what buyers see, and it cannot be edited after publishing.'
-                    : 'This auction was published without a reserve, so its opening bid is the amount shown. It cannot be edited after publishing.'}
+                    ? t('openingBidHelpLegacy')
+                    : t('openingBidHelpNoReserve')}
               </p>
             </Field>
           )}
-          <Field label="Condition">
+          <Field label={t('fieldCondition')}>
             <select value={form.condition} onChange={(e) => set('condition', e.target.value)} className="le-input">
-              {Object.entries(CONDITION_LABELS).map(([k, v]) => (
-                <option key={k} value={k}>{v}</option>
+              {CONDITION_OPTIONS.map(([k, key]) => (
+                <option key={k} value={k}>{tFilters(key)}</option>
               ))}
             </select>
           </Field>
@@ -936,21 +968,18 @@ export default function EditListingPage() {
             `listingType === 'BUY_NOW'` wrapper went too — a conditional whose
             body is just a comment is `{}`, which is not a ReactNode.) */}
 
-        <Field label="Province">
+        <Field label={t('fieldProvince')}>
           <select value={form.province} onChange={(e) => set('province', e.target.value)} className="le-input">
-            {Object.entries(PROVINCE_LABELS).map(([k, v]) => (
-              <option key={k} value={k}>{v}</option>
+            {PROVINCE_OPTIONS.map(([k, key]) => (
+              <option key={k} value={k}>{tFilters(key)}</option>
             ))}
           </select>
         </Field>
 
         {parcelNeedsMeasurements && (
-          <Field label="Packed parcel measurements">
+          <Field label={t('parcelTitle')}>
             <p className="le-note">
-              Use the drawing: L = length, W = width, H = height. Measure the
-              outer box at its widest points — include packaging and padding.
-              Weight is the packed parcel in kg; dimensions are in cm, never
-              millimetres. We round each side up before quoting.
+              {t('parcelHelp')}
             </p>
             <ParcelMeasuringDiagram
               value={parcel}
@@ -968,7 +997,7 @@ export default function EditListingPage() {
                 }}
               >
                 <strong style={{ color: 'var(--text-primary)' }}>
-                  Check these measurements before saving
+                  {t('parcelWarnHeading')}
                 </strong>
                 <ul className="mt-2 space-y-1">
                   {editParcelWarnings.map((warning) => (
@@ -996,13 +1025,13 @@ export default function EditListingPage() {
                             setParcelConfirmed(false);
                           }}
                         >
-                          Use {warning.correction.valueCm} cm instead
+                          {t('useCmInstead', { value: warning.correction.valueCm })}
                         </button>
                       ),
                   )}
                   {parcelConfirmed ? (
                     <span role="status" style={{ color: 'var(--success)' }}>
-                      Measurements confirmed ✓
+                      {t('parcelConfirmed')}
                     </span>
                   ) : (
                     <button
@@ -1016,7 +1045,7 @@ export default function EditListingPage() {
                       }}
                       onClick={() => setParcelConfirmed(true)}
                     >
-                      Yes, these measurements are correct
+                      {t('parcelConfirmButton')}
                     </button>
                   )}
                 </div>
@@ -1043,17 +1072,17 @@ export default function EditListingPage() {
         {isFirearm && (
           <>
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Make">
-                <input type="text" value={form.make} onChange={(e) => set('make', e.target.value)} className="le-input" placeholder="e.g. Glock" />
+              <Field label={t('fieldMake')}>
+                <input type="text" value={form.make} onChange={(e) => set('make', e.target.value)} className="le-input" placeholder={t('placeholderMake')} />
               </Field>
-              <Field label="Model">
-                <input type="text" value={form.model} onChange={(e) => set('model', e.target.value)} className="le-input" placeholder="e.g. 17 Gen 5" />
+              <Field label={t('fieldModel')}>
+                <input type="text" value={form.model} onChange={(e) => set('model', e.target.value)} className="le-input" placeholder={t('placeholderModel')} />
               </Field>
             </div>
-            <Field label="Calibre">
-              <input type="text" value={form.calibre} onChange={(e) => set('calibre', e.target.value)} className="le-input" placeholder="e.g. 9mm" />
+            <Field label={t('fieldCalibre')}>
+              <input type="text" value={form.calibre} onChange={(e) => set('calibre', e.target.value)} className="le-input" placeholder={t('placeholderCalibre')} />
             </Field>
-            <Field label="Planned dealer-stock location (required)">
+            <Field label={t('fieldDealerLocation')}>
               <div className="space-y-2">
                 <input
                   type="text"
@@ -1061,8 +1090,8 @@ export default function EditListingPage() {
                   value={form.plannedDealerName}
                   onChange={(e) => set('plannedDealerName', e.target.value)}
                   className="le-input"
-                  placeholder="Dealer name — e.g. Pretoria Arms"
-                  aria-label="Dealer name"
+                  placeholder={t('dealerNamePlaceholder')}
+                  aria-label={t('dealerNameAria')}
                 />
                 <AddressAutocomplete
                   value={form.plannedDealerAddress}
@@ -1095,29 +1124,19 @@ export default function EditListingPage() {
                       plannedDealerArea: components.city || components.suburb || current.plannedDealerArea,
                     }))
                   }
-                  placeholder="Search for the gunshop address in Google Places…"
+                  placeholder={t('dealerAddressPlaceholder')}
                   hideLocate
                 />
                 <select
                   value={form.plannedDealerProvince}
                   onChange={(e) => set('plannedDealerProvince', e.target.value)}
                   className="le-input"
-                  aria-label="Dealer province"
+                  aria-label={t('dealerProvinceAria')}
                 >
-                  <option value="">Select province…</option>
-                  {[
-                    'Eastern Cape',
-                    'Free State',
-                    'Gauteng',
-                    'KwaZulu-Natal',
-                    'Limpopo',
-                    'Mpumalanga',
-                    'North West',
-                    'Northern Cape',
-                    'Western Cape',
-                  ].map((p) => (
-                    <option key={p} value={p}>
-                      {p}
+                  <option value="">{t('selectProvince')}</option>
+                  {DEALER_PROVINCE_OPTIONS.map(([value, key]) => (
+                    <option key={value} value={value}>
+                      {tFilters(key)}
                     </option>
                   ))}
                 </select>
@@ -1127,8 +1146,8 @@ export default function EditListingPage() {
                   value={form.plannedDealerArea}
                   onChange={(e) => set('plannedDealerArea', e.target.value)}
                   className="le-input"
-                  placeholder="Area / town — e.g. Centurion"
-                  aria-label="Dealer area or town"
+                  placeholder={t('dealerAreaPlaceholder')}
+                  aria-label={t('dealerAreaAria')}
                 />
                 <input
                   type="tel"
@@ -1136,8 +1155,8 @@ export default function EditListingPage() {
                   value={form.plannedDealerPhone}
                   onChange={(e) => set('plannedDealerPhone', e.target.value)}
                   className="le-input"
-                  placeholder="Dealer phone (optional)"
-                  aria-label="Dealer phone"
+                  placeholder={t('dealerPhonePlaceholder')}
+                  aria-label={t('dealerPhoneAria')}
                 />
                 <input
                   type="email"
@@ -1145,14 +1164,12 @@ export default function EditListingPage() {
                   value={form.plannedDealerEmail}
                   onChange={(e) => set('plannedDealerEmail', e.target.value)}
                   className="le-input"
-                  placeholder="Dealer email — used to send the stock form"
-                  aria-label="Dealer email"
+                  placeholder={t('dealerEmailPlaceholder')}
+                  aria-label={t('dealerEmailAria')}
                 />
               </div>
               <p className="le-note">
-                Required for firearms — search the gunshop, or use the manual
-                details. Buyers see the address and area; phone and email stay
-                private and are only used to verify the dealer.
+                {t('dealerNote')}
               </p>
             </Field>
           </>
@@ -1165,19 +1182,16 @@ export default function EditListingPage() {
             and a seller needs to know why (cancel + relist is the path). */}
         {listing.listingType === 'AUCTION' && (
           <p className="le-note">
-            Auction length, reserve and opening bid are fixed after publishing.
-            {auctionOpeningBidIsDerived
-              ? ' The opening bid is set automatically 30% below your reserve.'
-              : ''}{' '}
-            To change them, cancel and relist the item — which is only possible
-            while it has no bids.
+            {t('auctionFixedNote')}
+            {auctionOpeningBidIsDerived ? ` ${t('auctionOpeningAutoNote')}` : ''}{' '}
+            {t('auctionChangeNote')}
           </p>
         )}
 
         {/* Take-a-Shot threshold — only honoured for TAKE_A_SHOT
             listings. Setting it auto-accepts any offer at-or-above. */}
         {listing.listingType === 'TAKE_A_SHOT' && (
-          <Field label="Auto-accept offers at or above (R)">
+          <Field label={t('autoAcceptLabel')}>
             <input
               type="number"
               min={0}
@@ -1185,17 +1199,17 @@ export default function EditListingPage() {
               value={form.autoAcceptThreshold}
               onChange={(e) => set('autoAcceptThreshold', e.target.value)}
               className="le-input"
-              placeholder="Leave blank to review every offer manually"
+              placeholder={t('autoAcceptPlaceholder')}
             />
             {form.autoAcceptThreshold.trim() && (
               <p className="le-note le-note--warn">
-                ⚠ Offers at or above R{form.autoAcceptThreshold} will be auto-accepted with no further review.
+                {t('autoAcceptWarn', { amount: form.autoAcceptThreshold })}
               </p>
             )}
           </Field>
         )}
         {listing.listingType === 'TAKE_A_SHOT' && (
-          <Field label="Auto-decline offers at or below (R)">
+          <Field label={t('autoDeclineLabel')}>
             <input
               type="number"
               min={0}
@@ -1203,11 +1217,11 @@ export default function EditListingPage() {
               value={form.autoDeclineThreshold}
               onChange={(e) => set('autoDeclineThreshold', e.target.value)}
               className="le-input"
-              placeholder="Leave blank to see every offer"
+              placeholder={t('autoDeclinePlaceholder')}
             />
             {form.autoDeclineThreshold.trim() && (
               <p className="le-note">
-                Offers at or below R{form.autoDeclineThreshold} are declined instantly — you won&apos;t be notified.
+                {t('autoDeclineWarn', { amount: form.autoDeclineThreshold })}
               </p>
             )}
             {form.autoDeclineThreshold.trim() &&
@@ -1215,7 +1229,7 @@ export default function EditListingPage() {
               parseFloat(form.autoDeclineThreshold) >=
                 parseFloat(form.autoAcceptThreshold) && (
                 <p className="le-note le-note--error">
-                  Must be below the auto-accept threshold (R{form.autoAcceptThreshold}).
+                  {t('autoDeclineBelowAccept', { amount: form.autoAcceptThreshold })}
                 </p>
               )}
           </Field>
@@ -1226,7 +1240,7 @@ export default function EditListingPage() {
             the listing. Only shown when the category has attribute defs. */}
         {attrDefs.length > 0 && (
           <>
-            <h2 className="fg-section-title le-section-title">Specifications</h2>
+            <h2 className="fg-section-title le-section-title">{t('specifications')}</h2>
             <div className="le-specs">
             {attrDefs.map((def) =>
               def.type === 'BOOLEAN' ? (
@@ -1256,7 +1270,7 @@ export default function EditListingPage() {
                       }
                       className="le-input"
                     >
-                      <option value="">Select…</option>
+                      <option value="">{t('selectEllipsis')}</option>
                       {def.options.map((opt) => (
                         <option key={opt} value={opt}>
                           {opt}
@@ -1289,11 +1303,11 @@ export default function EditListingPage() {
         {/* Existing images — each removable with an X button. Removals
             are queued and committed on Save so the seller can undo
             (refresh the page) until they hit Save. */}
-        <h2 className="fg-section-title le-section-title">Photos</h2>
+        <h2 className="fg-section-title le-section-title">{t('photos')}</h2>
         {listing.images.length > 0 && (
           <div className="le-photos">
             <p className="le-hint">
-              Current photos · click × to remove
+              {t('currentPhotos')}
             </p>
             <div className="le-photo-row">
               {listing.images
@@ -1310,7 +1324,7 @@ export default function EditListingPage() {
                           return next;
                         })
                       }
-                      aria-label="Remove this photo"
+                      aria-label={t('removePhotoAria')}
                       className="le-photo-remove"
                     >
                       ×
@@ -1320,7 +1334,7 @@ export default function EditListingPage() {
             </div>
             {removedImageIds.size > 0 && (
               <p className="le-hint">
-                {removedImageIds.size} photo{removedImageIds.size === 1 ? '' : 's'} marked for delete on save.{' '}
+                {t('markedForDelete', { count: removedImageIds.size })}
                 <button
                   type="button"
                   onClick={() => {
@@ -1332,7 +1346,7 @@ export default function EditListingPage() {
                   }}
                   className="le-undo"
                 >
-                  Undo
+                  {t('undo')}
                 </button>
               </p>
             )}
@@ -1344,7 +1358,7 @@ export default function EditListingPage() {
             {deleteFailures.length > 0 && (
               <div className="le-fail">
                 <p className="le-fail-title">
-                  Still on the listing — the delete didn&apos;t go through:
+                  {t('stillOnListing')}
                 </p>
                 <ul className="le-fail-list">
                   {deleteFailures.map((f) => (
@@ -1354,15 +1368,14 @@ export default function EditListingPage() {
                   ))}
                 </ul>
                 <p className="le-fail-note">
-                  They&apos;re still marked for delete. Save again to retry, or
-                  Undo above to keep them.
+                  {t('stillMarked')}
                 </p>
               </div>
             )}
           </div>
         )}
 
-        <Field label="Add more photos (optional)">
+        <Field label={t('addMorePhotos')}>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -1378,7 +1391,7 @@ export default function EditListingPage() {
           {newImages.length > 0 && (
             <div className="le-queued">
               <p className="le-hint">
-                {newImages.length} new file{newImages.length !== 1 ? 's' : ''} to upload
+                {t('newFilesQueued', { count: newImages.length })}
               </p>
               <div className="le-file-row">
                 {newImages.map((file, index) => (
@@ -1397,7 +1410,7 @@ export default function EditListingPage() {
           {uploadFailures.length > 0 && (
             <div className="le-fail">
               <p className="le-fail-title">
-                These photos weren&apos;t added:
+                {t('uploadsNotAdded')}
               </p>
               <ul className="le-fail-list">
                 {uploadFailures.map((f, i) => (
@@ -1407,15 +1420,14 @@ export default function EditListingPage() {
                 ))}
               </ul>
               <p className="le-fail-note">
-                They&apos;re still queued. Save again to retry, or pick
-                different files (JPEG, PNG or WebP, up to 8 MB each).
+                {t('uploadsStillQueued')}
               </p>
             </div>
           )}
         </Field>
 
-        <h2 className="fg-section-title le-section-title">Listing video</h2>
-        <Field label="Listing video (optional)">
+        <h2 className="fg-section-title le-section-title">{t('listingVideo')}</h2>
+        <Field label={t('listingVideoOptional')}>
           <VideoDropzone
             file={newVideo}
             onChange={handleNewVideo}
@@ -1425,11 +1437,11 @@ export default function EditListingPage() {
             onHeroChange={setVideoIsHero}
             status={
               videoChecking
-                ? 'Checking…'
+                ? t('statusChecking')
                 : videoDecision
-                  ? 'Needs attention'
+                  ? t('statusNeedsAttention')
                   : videoReviewRequested
-                    ? 'Pending review'
+                    ? t('statusPendingReview')
                     : undefined
             }
             existingUrl={
@@ -1447,19 +1459,17 @@ export default function EditListingPage() {
           )}
           {videoReviewRequested && (
             <p className="le-note le-note--warn">
-              This video will be sent for admin review and will appear once approved
-              (up to 24 hours).
+              {t('videoPendingNote')}
             </p>
           )}
           {listing.video?.status === 'PENDING_REVIEW' && (
             <p className="le-note le-note--warn">
-              The current video is under review and is hidden from buyers until
-              approved.
+              {t('videoUnderReviewNote')}
             </p>
           )}
           {removeExistingVideo && (
             <p className="le-note">
-              The current video will be removed when you save.
+              {t('videoRemoveNote')}
             </p>
           )}
         </Field>
@@ -1470,13 +1480,13 @@ export default function EditListingPage() {
             disabled={submitting}
             className="fg-button le-save"
           >
-            {submitting ? 'Saving…' : 'Save changes'}
+            {submitting ? t('saving') : t('saveChanges')}
           </button>
           <a
             href={`/listings/${id}`}
             className="fg-button fg-button--quiet le-cancel"
           >
-            Cancel
+            {t('cancel')}
           </a>
         </div>
       </form>

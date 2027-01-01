@@ -6,10 +6,12 @@
 // so trust copy describes WHEN THE SELLER IS PAID, not where the buyer's
 // money sits (see feedback memory no-escrow-term).
 //
-// Pure presentational component (no hooks / no client-only APIs) so it works
-// inside both a server component (PDP) and a client component (cart).
+// Presentational component whose only hook is next-intl's translator (no
+// client-only APIs), so it works inside both a server component (PDP) and a
+// client component (cart).
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 export function TrustBullets({
   isFirearm = false,
@@ -20,11 +22,12 @@ export function TrustBullets({
   isFirearm?: boolean;
   className?: string;
 }) {
+  const t = useTranslations('CheckoutFlow');
   const bullets = [
-    'Sellers are only paid once delivery is confirmed, or 48 hours after a courier delivery if no issue is raised',
-    'Auto-refunded if the seller does not ship in time',
-    "Sellers ID-verified before they're paid",
-    'Dispute protection on every order',
+    t('trustBullets.sellerPaid'),
+    t('trustBullets.autoRefund'),
+    t('trustBullets.idVerified'),
+    t('trustBullets.dispute'),
   ];
 
   return (
@@ -54,7 +57,7 @@ export function TrustBullets({
                 textDecoration: 'none',
               }}
             >
-              Legal dealer transfer handled on-platform
+              {t('trustBullets.dealerTransfer')}
             </Link>
           </li>
         )}
@@ -69,7 +72,7 @@ export function TrustBullets({
           textDecoration: 'underline',
         }}
       >
-        How payment protection works
+        {t('trustBullets.howItWorks')}
       </Link>
     </div>
   );

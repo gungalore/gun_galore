@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useUser } from '../../../lib/auth';
 
 // Shows only to the seller of the listing — never to buyers.
@@ -35,6 +36,7 @@ export default function ModerationBanner({
   reasons: string[];
   autoFixApplied: boolean;
 }) {
+  const t = useTranslations('ListingDetail');
   const { user, isLoaded } = useUser();
   if (!isLoaded || !user || user.id !== sellerId) return null;
 
@@ -50,19 +52,16 @@ export default function ModerationBanner({
   let body = '';
   if (showPending) {
     color = 'var(--warning)';
-    title = 'Pending review';
-    body =
-      'Your listing has been flagged for human review and will go live once an admin approves it. Reviews can take up to 24 hours. Editing it now will trigger a fresh moderation review and pause the current one.';
+    title = t('moderation.pendingTitle');
+    body = t('moderation.pendingBody');
   } else if (showRejected) {
     color = 'var(--danger)';
-    title = 'Listing rejected';
-    body =
-      'This listing did not pass our content review. Fix the issues below and resubmit — editing re-runs the moderation check.';
+    title = t('moderation.rejectedTitle');
+    body = t('moderation.rejectedBody');
   } else if (showAutoFix) {
     color = 'var(--info)';
-    title = 'Description edited';
-    body =
-      'We removed contact details (phone, email, URLs, social handles) from your description so buyers always use the platform.';
+    title = t('moderation.autoFixTitle');
+    body = t('moderation.autoFixBody');
   }
 
   return (
@@ -104,7 +103,9 @@ export default function ModerationBanner({
             fontWeight: 500,
           }}
         >
-          {showRejected ? 'Edit & resubmit →' : 'Edit listing →'}
+          {showRejected
+            ? t('moderation.editResubmit')
+            : t('moderation.editListing')}
         </Link>
       )}
     </div>

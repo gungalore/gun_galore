@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
@@ -80,6 +81,7 @@ function localNoon(dateValue: string): string | null {
 }
 
 export default function TrackerDetailPage() {
+  const t = useTrackerT();
   const { getToken } = useAuth();
   const params = useParams<{ id: string }>();
   const id = params?.id ?? '';
@@ -102,7 +104,7 @@ export default function TrackerDetailPage() {
 
   const load = useCallback(async () => {
     try {
-      setDetail(await licenceTrackerApi.get(getToken, id));
+      setDetail(await licenceTrackerApi.get(getToken, id, t));
     } catch (err) {
       if (err instanceof LicenceApiError && err.status === 404) {
         setMissing(true);
@@ -110,7 +112,7 @@ export default function TrackerDetailPage() {
       }
       setError((err as Error).message);
     }
-  }, [getToken, id]);
+  }, [getToken, id, t]);
 
   useEffect(() => {
     void load();
@@ -120,42 +122,47 @@ export default function TrackerDetailPage() {
     setChecking(true);
     setNotice(null);
     try {
-      await licenceTrackerApi.check(getToken, id);
+      await licenceTrackerApi.check(getToken, id, t);
       // ⚠️ THE CHECK ANSWERS WITH THE SUMMARY, NOT THE HISTORY. A new SAPS
       // observation was very likely just written and the timeline below would
       // not contain it — so we re-read the detail rather than patching the
       // card and leaving the member staring at a list missing the row they
       // pressed the button to see.
-      setDetail(await licenceTrackerApi.get(getToken, id));
+      setDetail(await licenceTrackerApi.get(getToken, id, t));
     } catch (err) {
       setNotice(
         err instanceof TrackerCooldownError
-          ? retryMessage(err.retryAfter)
+          ? retryMessage(err.retryAfter, t)
           : (err as Error).message,
       );
     } finally {
       setChecking(false);
     }
-  }, [getToken, id]);
+  }, [getToken, id, t]);
 
   const addMilestone = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!milestone.title.trim()) {
-        setEventError('Give the milestone a title.');
+        setEventError(t('trackerDetailMilestoneTitleRequired'));
         return;
       }
       setSavingEvent(true);
       setEventError(null);
       try {
-        const updated = await licenceTrackerApi.addEvent(getToken, id, {
-          title: milestone.title.trim(),
-          status: milestone.status.trim() || null,
-          nextStep: milestone.nextStep.trim() || null,
-          observedAt: milestone.observedAt
-            ? localNoon(milestone.observedAt)
-            : null,
-        });
+        const updated = await licenceTrackerApi.addEvent(
+          getToken,
+          id,
+          {
+            title: milestone.title.trim(),
+            status: milestone.status.trim() || null,
+            nextStep: milestone.nextStep.trim() || null,
+            observedAt: milestone.observedAt
+              ? localNoon(milestone.observedAt)
+              : null,
+          },
+          t,
+        );
         setDetail(updated);
         setMilestone({ title: '', status: '', nextStep: '', observedAt: '' });
       } catch (err) {
@@ -164,24 +171,23 @@ export default function TrackerDetailPage() {
         setSavingEvent(false);
       }
     },
-    [getToken, id, milestone],
+    [getToken, id, milestone, t],
   );
 
   if (missing) {
     return (
       <main className="fg-armory fg-armory--tracking mx-auto w-full max-w-[760px] px-4 pb-10 pt-5">
         <h1 className="m-0 font-[family-name:var(--font-head)] text-[24px] font-medium leading-[1.15] tracking-[-0.01em] text-[var(--text-primary)]">
-          Application Tracker
+          {t('trackerDetailTitle')}
         </h1>
         <p className="m-0 mt-3 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
-          We could not find that application. It may have been removed, or the
-          link may be from another account.
+          {t('trackerDetailMissing')}
         </p>
         <Link
           href="/licence-centre/tracking"
           className="mt-3 inline-block text-[13px] text-[var(--text-secondary)] underline"
         >
-          Back to your tracked applications
+          {t('trackerDetailBack')}
         </Link>
       </main>
     );
@@ -193,18 +199,18 @@ export default function TrackerDetailPage() {
         href="/licence-centre/tracking"
         className="text-[12.5px] text-[var(--text-tertiary)] underline"
       >
-        Tracked applications
+        {t('trackerDetailTrackedApplications')}
       </Link>
 
       {detail === null ? (
         <p className="mt-4 text-[13.5px] text-[var(--text-tertiary)]">
-          {error ?? 'Loading…'}
+          {error ?? t('trackerDetailLoading')}
         </p>
       ) : (
         <>
           <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <h1 className="m-0 font-[family-name:var(--font-head)] text-[24px] font-medium leading-[1.15] tracking-[-0.01em] text-[var(--text-primary)]">
-              {trackerLabel(detail)}
+              {trackerLabel(detail, t)}
             </h1>
             <TrackerStatusBadge
               status={detail.status}
@@ -213,7 +219,7 @@ export default function TrackerDetailPage() {
           </div>
 
           <p className="m-0 mt-1 font-mono text-[12.5px] text-[var(--text-tertiary)]">
-            {detail.reference} · {kindLabel(detail.kind)}
+            {detail.reference} · {kindLabel(detail.kind, t)}
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -223,12 +229,16 @@ export default function TrackerDetailPage() {
               disabled={checking}
               className="min-h-[44px] rounded-[var(--r-sm)] border border-[var(--border-strong)] bg-[var(--bg-card)] px-4 text-[13.5px] font-medium text-[var(--text-primary)] disabled:opacity-45"
             >
-              {checking ? 'Checking…' : 'Check now'}
+              {checking
+                ? t('trackerDetailChecking')
+                : t('trackerDetailCheckNow')}
             </button>
             <span className="text-[11.5px] text-[var(--text-tertiary)]">
               {detail.lastCheckedAt
-                ? `We last asked ${formatWhen(detail.lastCheckedAt)}`
-                : 'We have not asked yet'}
+                ? t('trackerDetailLastAsked', {
+                    when: formatWhen(detail.lastCheckedAt),
+                  })
+                : t('trackerDetailNotAsked')}
             </span>
           </div>
 
@@ -243,15 +253,13 @@ export default function TrackerDetailPage() {
 
           {detail.lastOutcome === 'no_records' && !detail.status && (
             <p className="m-0 mt-3 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
-              SAPS has no record yet against this reference. That is normal for
-              an application that was lodged recently, and it is not a refusal.
+              {t('trackerDetailNoRecord')}
             </p>
           )}
 
           {detail.lastOutcome === 'error' && (
             <p className="m-0 mt-3 text-[13px] leading-[1.55] text-[var(--gold-strong)]">
-              Our last attempt to read SAPS failed, so what is below may be
-              older than it looks. We will try again on the next check.
+              {t('trackerDetailReadFailed')}
               {detail.lastError ? (
                 <span className="mt-[2px] block text-[12px] text-[var(--text-tertiary)]">
                   {detail.lastError}
@@ -262,39 +270,60 @@ export default function TrackerDetailPage() {
 
           <section className="gg-tile mt-4 grid grid-cols-2 gap-x-3 gap-y-3 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg-card)] p-4 sm:grid-cols-3">
             {detail.applicationType && (
-              <Fact label="Application" value={detail.applicationType} />
+              <Fact
+                label={t('trackerDetailFactApplication')}
+                value={detail.applicationType}
+              />
             )}
             {detail.applicationNumber && (
-              <Fact label="Application no." value={detail.applicationNumber} />
+              <Fact
+                label={t('trackerDetailFactApplicationNo')}
+                value={detail.applicationNumber}
+              />
             )}
-            {detail.make && <Fact label="Make" value={detail.make} />}
-            {detail.calibre && <Fact label="Calibre" value={detail.calibre} />}
+            {detail.make && (
+              <Fact label={t('trackerDetailFactMake')} value={detail.make} />
+            )}
+            {detail.calibre && (
+              <Fact
+                label={t('trackerDetailFactCalibre')}
+                value={detail.calibre}
+              />
+            )}
             {detail.serial && (
-              <Fact label="Serial on file" value={detail.serial} />
+              <Fact
+                label={t('trackerDetailFactSerialOnFile')}
+                value={detail.serial}
+              />
             )}
             {detail.serialSeen && detail.serialSeen !== detail.serial && (
-              <Fact label="Serial SAPS prints" value={detail.serialSeen} />
+              <Fact
+                label={t('trackerDetailFactSerialSaps')}
+                value={detail.serialSeen}
+              />
             )}
             {detail.statusDate && (
-              <Fact label="Status date" value={formatDay(detail.statusDate)} />
+              <Fact
+                label={t('trackerDetailFactStatusDate')}
+                value={formatDay(detail.statusDate)}
+              />
             )}
             <Fact
-              label="SAPS data as at"
+              label={t('trackerDetailFactSapsAsAt')}
               value={
                 detail.sapsUpdatedOn ? formatDay(detail.sapsUpdatedOn) : '—'
               }
             />
             {detail.submittedOn && (
               <Fact
-                label="You lodged it"
+                label={t('trackerDetailFactLodged')}
                 value={formatDay(detail.submittedOn)}
               />
             )}
           </section>
 
           <p className="m-0 mt-2 text-[11.5px] leading-[1.5] text-[var(--text-tertiary)]">
-            &ldquo;SAPS data as at&rdquo; is when the Service last refreshed its
-            own records. It is not when we last asked.
+            {t('trackerDetailSapsAsAtNote')}
           </p>
 
           <TrackerJourney tracker={detail} events={detail.events} />
@@ -304,15 +333,14 @@ export default function TrackerDetailPage() {
             onSubmit={addMilestone}
           >
             <h2 className="m-0 text-[15px] font-medium text-[var(--text-primary)]">
-              Add something you did
+              {t('trackerDetailAddHeading')}
             </h2>
             <p className="m-0 mt-1 text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
-              Handed it in, booked an interview, called the DFO. This goes on
-              your own timeline marked as yours — we never send it to SAPS.
+              {t('trackerDetailAddIntro')}
             </p>
 
             <label className={`${LABEL} mt-3`} htmlFor="milestone-title">
-              What happened
+              {t('trackerDetailLabelWhatHappened')}
             </label>
             <input
               id="milestone-title"
@@ -321,12 +349,12 @@ export default function TrackerDetailPage() {
                 setMilestone((m) => ({ ...m, title: e.target.value }))
               }
               maxLength={200}
-              placeholder="Handed the application in at the DFO"
+              placeholder={t('trackerDetailPlaceholderWhatHappened')}
               className={INPUT}
             />
 
             <label className={`${LABEL} mt-3`} htmlFor="milestone-status">
-              Status
+              {t('trackerDetailLabelStatus')}
             </label>
             <input
               id="milestone-status"
@@ -338,12 +366,11 @@ export default function TrackerDetailPage() {
               className={INPUT}
             />
             <span className={HINT}>
-              Optional, and only for you — this is your own note, not something
-              SAPS said.
+              {t('trackerDetailStatusHint')}
             </span>
 
             <label className={`${LABEL} mt-3`} htmlFor="milestone-next">
-              What happens next
+              {t('trackerDetailLabelNext')}
             </label>
             <input
               id="milestone-next"
@@ -356,7 +383,7 @@ export default function TrackerDetailPage() {
             />
 
             <label className={`${LABEL} mt-3`} htmlFor="milestone-date">
-              When
+              {t('trackerDetailLabelWhen')}
             </label>
             <DateField
               id="milestone-date"
@@ -365,12 +392,11 @@ export default function TrackerDetailPage() {
               onChange={(iso) =>
                 setMilestone((m) => ({ ...m, observedAt: iso }))
               }
-              label="When"
+              label={t('trackerDetailLabelWhen')}
               className={INPUT}
             />
             <span className={HINT}>
-              Leave it blank for now. You can date something in the past if you
-              are writing it up afterwards.
+              {t('trackerDetailDateHint')}
             </span>
 
             {eventError && (
@@ -384,14 +410,14 @@ export default function TrackerDetailPage() {
               disabled={savingEvent}
               className="mt-4 min-h-[44px] w-full rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg-card)] px-4 text-[13.5px] font-medium text-[var(--text-primary)] disabled:opacity-45 sm:w-auto"
             >
-              {savingEvent ? 'Adding…' : 'Add to my timeline'}
+              {savingEvent
+                ? t('trackerDetailAdding')
+                : t('trackerDetailAddButton')}
             </button>
           </form>
 
           <p className="m-0 mt-5 text-[11.5px] leading-[1.5] text-[var(--text-tertiary)]">
-            All Outdoor is not affiliated with the South African Police
-            Service. We read the status enquiry SAPS publishes and record what
-            it answers; your DFO can tell you more than it can.
+            {t('trackerDetailDisclaimer')}
           </p>
         </>
       )}

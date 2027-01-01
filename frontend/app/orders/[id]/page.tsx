@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 import { formatPrice } from '@/lib/utils';
 import { toneColor } from '@/lib/status-labels';
@@ -18,7 +19,8 @@ import {
   cartItemsFromOrder,
   orderItemCount,
   orderLineDeliveryClass,
-  orderLineDeliveryText,
+  orderLineDeliveryLabel,
+  orderLineShippingStatus,
   orderLineListingId,
   orderReference,
   orderSellerGroups,
@@ -31,7 +33,7 @@ import {
   orderCanCancel,
   orderCanRemoveLines,
   orderCanResumePayment,
-  orderStatusEntry,
+  localizedOrderStatus,
 } from '@/lib/order-status';
 import {
   clearPendingOrder,
@@ -49,8 +51,10 @@ import { PageReveal } from '@/components/page-reveal';
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
+type OrderT = (key: string, values?: Record<string, string | number>) => string;
+
 /** A saved rating, read-only: stars, comment and the seller's reply. */
-function SellerRatingSummary({ rating }: { rating: OrderSellerRating }) {
+function SellerRatingSummary({ rating, t }: { rating: OrderSellerRating; t: OrderT }) {
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-2">
@@ -59,7 +63,7 @@ function SellerRatingSummary({ rating }: { rating: OrderSellerRating }) {
           {'☆'.repeat(5 - rating.stars)}
         </span>
         <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-          Rating saved
+          {t('ratingSaved')}
         </span>
       </div>
       {rating.comment ? (
@@ -73,7 +77,7 @@ function SellerRatingSummary({ rating }: { rating: OrderSellerRating }) {
           style={{ borderLeft: '2px solid var(--border)' }}
         >
           <p className="text-[11px] mb-0.5" style={{ color: 'var(--text-tertiary)' }}>
-            Seller&apos;s reply
+            {t('sellerReply')}
           </p>
           <p className="text-xs m-0" style={{ color: 'var(--text-secondary)' }}>
             {rating.sellerResponse}
@@ -90,13 +94,22 @@ function OrderLineRow({
   canRemove,
   removing,
   onRemove,
+  t,
 }: {
   line: OrderLineItem;
   canRemove: boolean;
   removing: boolean;
   onRemove: () => void;
+  t: OrderT;
 }) {
   const units = Math.max(1, line.quantity ?? 1);
+  const tCheckout = useTranslations('CheckoutFlow');
+  const tHelper = useTranslations('HelperLabels');
+  const deliveryLabel = orderLineDeliveryLabel(line, tCheckout);
+  const shippingStatus = orderLineShippingStatus(line, tHelper);
+  const deliveryText = shippingStatus
+    ? `${deliveryLabel} · ${shippingStatus}`
+    : deliveryLabel;
   const transactionId = line.transaction?.id;
   const href = transactionId
     ? `/transactions/${transactionId}`
@@ -123,10 +136,10 @@ function OrderLineRow({
           className="block text-sm truncate"
           style={{ color: 'var(--text-primary)' }}
         >
-          {line.listing?.title ?? 'Item'}
+          {line.listing?.title ?? t('itemFallback')}
         </Link>
         <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
-          {orderLineDeliveryText(line)}
+          {deliveryText}
           {' · '}
           {units > 1 ? `${units} × ${formatPrice(line.unitPrice)}` : formatPrice(line.unitPrice)}
         </p>
@@ -143,7 +156,9 @@ function OrderLineRow({
           onClick={onRemove}
           disabled={removing}
           aria-busy={removing}
-          aria-label={`Remove ${line.listing?.title ?? 'item'} from this order`}
+          aria-label={t('removeAria', {
+            title: line.listing?.title ?? t('itemFallback'),
+          })}
           className="text-xs px-2 py-1 rounded-[4px] flex-shrink-0"
           style={{
             border: '0.5px solid var(--border)',
@@ -152,7 +167,7 @@ function OrderLineRow({
             cursor: removing ? 'wait' : 'pointer',
           }}
         >
-          {removing ? 'Removing…' : 'Remove'}
+          {removing ? t('removing') : t('remove')}
         </button>
       ) : (
         <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
@@ -164,6 +179,10 @@ function OrderLineRow({
 }
 
 export default function OrderDetailPage() {
+  const t = useTranslations('OrderDetailPage');
+  const tHelper = useTranslations('HelperLabels');
+  const tShared = useTranslations('SharedHelperLabels');
+  const tCheckout = useTranslations('CheckoutFlow');
   const params = useParams();
   const id = String(params?.id ?? '');
   const { getToken } = useAuth();
@@ -251,7 +270,7 @@ export default function OrderDetailPage() {
         const message = Array.isArray(data.message)
           ? data.message.join(', ')
           : data.message;
-        throw new Error(message || 'Could not resume this payment.');
+        throw new Error(message || t('resumeFailed'));
       }
       if (data.paid) {
         clearPendingOrder();
@@ -273,10 +292,10 @@ export default function OrderDetailPage() {
         window.location.href = data.redirectUrl;
         return;
       }
-      throw new Error('The payment gateway did not return a payment link.');
+      throw new Error(t('gatewayNoLink'));
     } catch (e) {
       setActionError(
-        e instanceof Error ? e.message : 'Could not resume this payment.',
+        e instanceof Error ? e.message : t('resumeFailed'),
       );
     } finally {
       setBusy(null);
@@ -303,16 +322,14 @@ export default function OrderDetailPage() {
         const message = Array.isArray(data.message)
           ? data.message.join(', ')
           : data.message;
-        throw new Error(message || 'Could not cancel this order.');
+        throw new Error(message || t('cancelFailed'));
       }
       if (getPendingOrder()?.orderId === order.id) clearPendingOrder();
-      setNotice(
-        'Order cancelled. The items were released and are still in your cart.',
-      );
+      setNotice(t('orderCancelledNotice'));
       await loadOrder();
     } catch (e) {
       setActionError(
-        e instanceof Error ? e.message : 'Could not cancel this order.',
+        e instanceof Error ? e.message : t('cancelFailed'),
       );
     } finally {
       setBusy(null);
@@ -338,13 +355,13 @@ export default function OrderDetailPage() {
       const outcome = await removeOrderLine({
         orderId: order.id,
         transactionId,
+        translate: tShared,
         request: (path, init) => authedRequest(path, init),
       });
       if (outcome.kind === 'paid') {
         // Already paid — removal is no longer allowed. Refresh to the truth.
         setNotice(
-          outcome.message ||
-            'This order has been paid, so items can no longer be removed.',
+          outcome.message || t('orderPaidNoRemove'),
         );
         await loadOrder();
         return;
@@ -357,14 +374,14 @@ export default function OrderDetailPage() {
         clearPendingOrder();
         for (const cartLine of cart) removeFromCart(cartLine.listingId);
         await loadOrder();
-        setNotice('The last item was removed, so this order was cancelled.');
+        setNotice(t('lastItemRemoved'));
         return;
       }
       const updated = outcome.order;
       setOrder(updated);
       // Sync the cart to the server's remaining lines (the cart may still
       // hold the removed one).
-      const nextItems = cartItemsFromOrder(updated, cart);
+      const nextItems = cartItemsFromOrder(updated, cart, tHelper);
       replaceCartItems(nextItems);
       setPendingOrder({
         orderId: updated.id,
@@ -374,12 +391,10 @@ export default function OrderDetailPage() {
         window.location.href = outcome.redirectUrl;
         return;
       }
-      setNotice(
-        'Item removed. Review the updated order and resume payment to finish.',
-      );
+      setNotice(t('itemRemovedNotice'));
     } catch (e) {
       setActionError(
-        e instanceof Error ? e.message : 'Could not remove that item.',
+        e instanceof Error ? e.message : t('removeItemFailed'),
       );
     } finally {
       setBusy(null);
@@ -389,25 +404,26 @@ export default function OrderDetailPage() {
   if (state === 'loading') {
     return (
       <main className="gg-fg-order max-w-xl mx-auto px-4 py-16 text-center">
-        <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>Loading your order…</p>
+        <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>{t('loading')}</p>
       </main>
     );
   }
   if (state === 'error' || !order) {
     return (
       <main className="gg-fg-order max-w-xl mx-auto px-4 py-16 text-center">
-        <h1 className="fg-page-title fg-page-title--compact mb-3" style={{ color: 'var(--text-primary)' }}>Order not found</h1>
+        <h1 className="fg-page-title fg-page-title--compact mb-3" style={{ color: 'var(--text-primary)' }}>{t('notFoundTitle')}</h1>
         <Link href="/my/orders" className="text-sm" style={{ color: 'var(--red)' }}>
-          Back to my orders
+          {t('backToOrders')}
         </Link>
       </main>
     );
   }
 
-  const st = orderStatusEntry(order.status);
+  const st = localizedOrderStatus(order.status, tHelper);
+  const statusLabel = st.label;
   const statusColor = toneColor(st.tone);
-  const sellerGroups = orderSellerGroups(order);
-  const shipments = orderShipments(order);
+  const sellerGroups = orderSellerGroups(order, tHelper);
+  const shipments = orderShipments(order, tHelper);
   const totals = orderTotals(order);
   const itemCount = orderItemCount(order);
   const canRemove = orderCanRemoveLines(order);
@@ -425,27 +441,27 @@ export default function OrderDetailPage() {
       <main className="gg-fg-order max-w-xl mx-auto px-4 py-8">
         <PageReveal variant="slide-up">
           <Link href="/my/orders" className="gg-fg-back text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            ← My orders
+            {t('backLink')}
           </Link>
           <div className="flex items-center justify-between mt-2 mb-2 gap-2 flex-wrap">
             <h1 className="fg-page-title fg-page-title--compact" style={{ color: 'var(--text-primary)' }}>
-              Order {orderReference(order)}
+              {t('orderTitle', { reference: orderReference(order) })}
             </h1>
             <span
               className="text-xs px-2.5 py-1 rounded-full flex-shrink-0"
               title={st.hint}
               style={{ background: 'var(--bg-card)', border: `0.5px solid ${statusColor}`, color: statusColor, fontWeight: 500 }}
             >
-              {st.label}
+              {statusLabel}
             </span>
           </div>
           <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
-            {itemCount} item{itemCount === 1 ? '' : 's'}
-            {sellerCount > 1 ? ` from ${sellerCount} sellers` : ''}
+            {t('itemCount', { count: itemCount })}
+            {sellerCount > 1 ? ` ${t('fromSellers', { count: sellerCount })}` : ''}
             {' · '}
-            one payment for the whole order
+            {t('onePayment')}
             {order.paidAt
-              ? ` · paid ${new Date(order.paidAt).toLocaleDateString('en-ZA')}`
+              ? ` ${t('paidOn', { date: new Date(order.paidAt).toLocaleDateString('en-ZA') })}`
               : ''}
           </p>
 
@@ -465,12 +481,10 @@ export default function OrderDetailPage() {
           {unpaid && (
             <div className="fg-card fg-card--compact p-4 mb-5">
               <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-                Payment not completed
+                {t('paymentNotCompleted')}
               </p>
               <p className="text-xs mb-3" style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-                Your items are reserved for this order. Resume the existing
-                payment rather than starting a new one — or cancel the order
-                and check out again later.
+                {t('paymentNotCompletedBody')}
               </p>
               <div className="flex flex-wrap gap-2">
                 {canResume && (
@@ -481,7 +495,7 @@ export default function OrderDetailPage() {
                     aria-busy={busy === 'resume'}
                     className="fg-button gg-fg-sm"
                   >
-                    {busy === 'resume' ? 'Opening payment…' : 'Resume payment'}
+                    {busy === 'resume' ? t('openingPayment') : t('resumePayment')}
                   </button>
                 )}
                 {canCancel && (
@@ -492,13 +506,12 @@ export default function OrderDetailPage() {
                     aria-busy={busy === 'cancel'}
                     className="fg-button fg-button--quiet gg-fg-sm"
                   >
-                    {busy === 'cancel' ? 'Cancelling…' : 'Cancel order'}
+                    {busy === 'cancel' ? t('cancelling') : t('cancelOrder')}
                   </button>
                 )}
               </div>
               <p className="text-[11px] mt-2" style={{ color: 'var(--text-tertiary)' }}>
-                Removing an item updates this order and opens a fresh payment
-                session for the new total.
+                {t('removeNote')}
               </p>
             </div>
           )}
@@ -516,15 +529,15 @@ export default function OrderDetailPage() {
               >
                 {seller.sellerName}
                 {seller.goods.length > 0 && seller.firearms.length > 0
-                  ? ' · accessories + firearms'
+                  ? ` ${t('accessoriesAndFirearms')}`
                   : seller.firearms.length > 0
-                    ? ' · firearms'
+                    ? ` ${t('firearmsSuffix')}`
                     : ''}
               </div>
 
               {seller.goods.length > 0 && (
                 <p className="px-3 pt-2 text-[10px] uppercase m-0" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
-                  Accessories
+                  {t('accessories')}
                 </p>
               )}
               {seller.goods.map((line) => (
@@ -534,11 +547,12 @@ export default function OrderDetailPage() {
                   canRemove={canRemove}
                   removing={busy === `remove:${line.transaction?.id}`}
                   onRemove={() => void removeLine(line)}
+                  t={t}
                 />
               ))}
               {seller.firearms.length > 0 && (
                 <p className="px-3 pt-2 text-[10px] uppercase m-0" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
-                  Firearms
+                  {t('firearms')}
                 </p>
               )}
               {seller.firearms.map((line) => (
@@ -548,6 +562,7 @@ export default function OrderDetailPage() {
                   canRemove={canRemove}
                   removing={busy === `remove:${line.transaction?.id}`}
                   onRemove={() => void removeLine(line)}
+                  t={t}
                 />
               ))}
             </div>
@@ -562,7 +577,7 @@ export default function OrderDetailPage() {
                 className="text-xs uppercase m-0 mb-2"
                 style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}
               >
-                Shipments
+                {t('shipments')}
               </p>
               <div className="flex flex-col gap-2">
                 {shipments.map((shipment) => (
@@ -571,13 +586,13 @@ export default function OrderDetailPage() {
                     className="flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
                     <span style={{ color: 'var(--text-secondary)' }}>
-                      {shipment.methodLabel} · {shipment.sellerName}
+                      {tCheckout('common.doorDelivery')} · {shipment.sellerName}
                       <span style={{ color: 'var(--text-tertiary)' }}>
                         {' '}
-                        · {shipment.statusLabel}
+                        · {shipment.statusLabel || t('shipmentAwaitingTracking')}
                         {shipment.trackingReference
-                          ? ` · Tracking ${shipment.trackingReference}`
-                          : ' · Tracking pending'}
+                          ? ` · ${t('tracking')} ${shipment.trackingReference}`
+                          : ` · ${t('trackingPending')}`}
                       </span>
                     </span>
                     <Link
@@ -591,7 +606,7 @@ export default function OrderDetailPage() {
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      Track
+                      {t('track')}
                     </Link>
                   </div>
                 ))}
@@ -601,8 +616,7 @@ export default function OrderDetailPage() {
 
           {unpaid && canRemove && (
             <p className="text-[11px] mb-4" style={{ color: 'var(--text-tertiary)' }}>
-              Removing an item recalculates delivery and the Platform Fee for
-              the remaining items.
+              {t('removeRecalculates')}
             </p>
           )}
 
@@ -615,7 +629,7 @@ export default function OrderDetailPage() {
           {showsSellerRatingSection(order.sellers) ? (
             <div className="fg-card fg-card--compact p-4 mb-5">
               <p className="fg-section-title text-base mb-3" style={{ color: 'var(--text-primary)' }}>
-                Rate your sellers
+                {t('rateSellers')}
               </p>
               <div className="space-y-4">
                 {visibleOrderSellers(order.sellers).map((seller) => {
@@ -628,12 +642,12 @@ export default function OrderDetailPage() {
                       className="pt-4 first:border-t-0 first:pt-0"
                     >
                       <p className="text-sm m-0" style={{ color: 'var(--text-primary)' }}>
-                        {seller.username ?? 'Anonymous seller'}
+                        {seller.username ?? t('anonymousSeller')}
                       </p>
                       {items.length ? (
                         <p className="text-xs mt-0.5 mb-2" style={{ color: 'var(--text-tertiary)' }}>
                           {items
-                            .map((line) => line.listing?.title ?? 'Item')
+                            .map((line) => line.listing?.title ?? t('itemFallback'))
                             .join(' · ')}
                         </p>
                       ) : (
@@ -643,12 +657,11 @@ export default function OrderDetailPage() {
                         <RatingWidget transactionId={seller.transactionId} />
                       ) : null}
                       {mode === 'saved' && seller.rating ? (
-                        <SellerRatingSummary rating={seller.rating} />
+                        <SellerRatingSummary rating={seller.rating} t={t} />
                       ) : null}
                       {mode === 'waiting' ? (
                         <p className="text-xs m-0" style={{ color: 'var(--text-tertiary)' }}>
-                          You can rate this seller once every item from them is
-                          delivered.
+                          {t('rateOnceDelivered')}
                         </p>
                       ) : null}
                     </div>
@@ -663,14 +676,14 @@ export default function OrderDetailPage() {
               Marketplace orders have no buyer fee. */}
           <div className="fg-card fg-card--compact p-4">
             <div className="flex justify-between text-sm py-1">
-              <span style={{ color: 'var(--text-tertiary)' }}>Items</span>
+              <span style={{ color: 'var(--text-tertiary)' }}>{t('items')}</span>
               <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
                 {formatPrice(totals.itemsCents)}
               </span>
             </div>
             {totals.shippingCents > 0 && (
               <div className="flex justify-between text-sm py-1">
-                <span style={{ color: 'var(--text-tertiary)' }}>Shipping</span>
+                <span style={{ color: 'var(--text-tertiary)' }}>{t('shipping')}</span>
                 <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
                   {formatPrice(totals.shippingCents)}
                 </span>
@@ -678,7 +691,7 @@ export default function OrderDetailPage() {
             )}
             {totals.shippingHandlingCents > 0 && (
               <div className="flex justify-between text-sm py-1">
-                <span style={{ color: 'var(--text-tertiary)' }}>Shipping handling</span>
+                <span style={{ color: 'var(--text-tertiary)' }}>{t('shippingHandling')}</span>
                 <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
                   {formatPrice(totals.shippingHandlingCents)}
                 </span>
@@ -686,7 +699,7 @@ export default function OrderDetailPage() {
             )}
             {totals.platformFeeCents > 0 && (
               <div className="flex justify-between text-sm py-1">
-                <span style={{ color: 'var(--text-tertiary)' }}>Platform Fee</span>
+                <span style={{ color: 'var(--text-tertiary)' }}>{t('platformFee')}</span>
                 <span style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
                   {formatPrice(totals.platformFeeCents)}
                 </span>
@@ -696,7 +709,7 @@ export default function OrderDetailPage() {
               className="flex justify-between text-sm py-2 mt-1"
               style={{ borderTop: '0.5px solid var(--border)' }}
             >
-              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Total</span>
+              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{t('total')}</span>
               <span style={{ color: 'var(--text-primary)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                 {formatPrice(totals.totalCents)}
               </span>
@@ -705,13 +718,12 @@ export default function OrderDetailPage() {
 
           {order.status === 'PARTIALLY_FULFILLED' && (
             <p className="text-xs mt-3" style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-              Some items in this order are still on their way. Delivery is
-              confirmed per seller as each one arrives.
+              {t('partiallyFulfilledNote')}
             </p>
           )}
           {order.status === 'COMPLETED' && (
             <p className="text-xs mt-3" style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-              Every item in this order has been delivered or handed over.
+              {t('completedNote')}
             </p>
           )}
         </PageReveal>

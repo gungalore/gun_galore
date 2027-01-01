@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ListingInterest } from './listing-interest';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // The button is the whole contract: a seller must NOT see numbers on the card,
 // and the panel must only exist after a deliberate click. These tests pin that
 // plus the two failure modes that matter — a bad response must not render

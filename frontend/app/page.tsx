@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { BRAND_NAME } from '@/lib/brand';
+import { localizePath, normalizeLocale } from '@/i18n/config';
 import { viewerFetch } from '@/lib/api-viewer';
 import { BrowseResponse, Category } from '@/lib/types';
 import { ListingCard } from '@/components/listing-card';
@@ -16,6 +18,7 @@ import { CrossSellRow } from '@/components/cross-sell-row';
 import { Pagination } from '@/components/pagination';
 import { CatalogLiveRefresh } from '@/components/catalog-live-refresh';
 import { PwaHomeDashboard } from '@/components/pwa/pwa-home-dashboard';
+import { LanguageHint } from '@/components/language-hint';
 import './pwa-home.css';
 
 interface SearchParams {
@@ -37,37 +40,41 @@ interface SearchParams {
   attrs?: string;
 }
 
-// Map a listingType URL param to the user-facing surface name.
-const SURFACE_TITLES: Record<string, { title: string; subtitle: string }> = {
-  BUY_NOW: {
-    // "Marketplace" is the user-facing label for the BUY_NOW surface — these
-    // are used-gear listings priced and ready to ship.
-    title: 'Marketplace',
-    subtitle: 'Gear, optics & outdoor kit — pay the listed price and go',
-  },
-  AUCTION: {
-    title: 'Auctions',
-    subtitle: 'Timed bidding with proxy bids and snipe protection',
-  },
-  TAKE_A_SHOT: {
-    title: 'Take a Shot',
-    subtitle: 'Make an offer — sellers can accept, counter once, or decline',
-  },
-};
-// Bare "/" with no listingType — landing experience with the hero.
-const DEFAULT_SURFACE = {
-  title: 'Live listings',
-  subtitle: 'Everything on sale right now, across the four shopping surfaces',
-};
-
-// The "All listings" entry from the Shop sheet routes here with a
-// sort param set (default sort=newest). Different copy from
-// DEFAULT_SURFACE because the user has actively asked to see
-// everything chronologically rather than a curated landing.
-const ALL_LISTINGS_SURFACE = {
-  title: 'All listings',
-  subtitle: 'Everything in stock — Marketplace, Auctions and Take a Shot combined',
-};
+// Map a listingType URL param to the user-facing surface copy. Built per
+// request from the message catalogue so /af renders Afrikaans throughout.
+async function getHomeCopy() {
+  const t = await getTranslations('Home');
+  const surfaces: Record<string, { title: string; subtitle: string }> = {
+    BUY_NOW: {
+      title: t('surfaceMarketplaceTitle'),
+      subtitle: t('surfaceMarketplaceSubtitle'),
+    },
+    AUCTION: {
+      title: t('surfaceAuctionsTitle'),
+      subtitle: t('surfaceAuctionsSubtitle'),
+    },
+    TAKE_A_SHOT: {
+      title: t('surfaceTakeAShotTitle'),
+      subtitle: t('surfaceTakeAShotSubtitle'),
+    },
+  };
+  return {
+    t,
+    surfaces,
+    // Bare "/" with no listingType — landing experience with the hero.
+    liveListings: {
+      title: t('liveListingsTitle'),
+      subtitle: t('liveListingsSubtitle'),
+    },
+    // The "All listings" entry from the Shop sheet routes here with a sort
+    // param set (default sort=newest), so the copy names the explicit
+    // chronological browse rather than the curated landing.
+    allListings: {
+      title: t('allListingsTitle'),
+      subtitle: t('allListingsSubtitle'),
+    },
+  };
+}
 
 // Per-page metadata so the browser tab + Open Graph reflect the surface.
 export async function generateMetadata({
@@ -76,24 +83,30 @@ export async function generateMetadata({
   searchParams: Promise<SearchParams>;
 }) {
   const { listingType, q } = await searchParams;
+  const { t, surfaces, liveListings } = await getHomeCopy();
   const surface = listingType
-    ? (SURFACE_TITLES[listingType] ?? DEFAULT_SURFACE)
-    : DEFAULT_SURFACE;
+    ? (surfaces[listingType] ?? liveListings)
+    : liveListings;
+  const canonical = localizePath('/', normalizeLocale(await getLocale()));
   // Search results title takes priority — the tab should say what was
   // searched, scoped to the surface when one is active.
   if (q) {
     return {
       title: listingType
-        ? `“${q}” in ${surface.title} — ALL Outdoor`
-        : `Results for “${q}” — ALL Outdoor`,
-      alternates: { canonical: '/' },
+        ? t('metaSearchInSurface', {
+            q,
+            surface: surface.title,
+            brand: BRAND_NAME,
+          })
+        : t('metaSearchTitle', { q, brand: BRAND_NAME }),
+      alternates: { canonical },
     };
   }
   return {
     title: listingType
-      ? `${surface.title} — ${BRAND_NAME}`
-      : `${BRAND_NAME} — New & Secondhand Outdoor Gear`,
-    alternates: { canonical: '/' },
+      ? t('metaSurfaceTitle', { surface: surface.title, brand: BRAND_NAME })
+      : t('metaHomeTitle', { brand: BRAND_NAME }),
+    alternates: { canonical },
   };
 }
 
@@ -103,6 +116,7 @@ export default async function HomePage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
+  const { t, surfaces, liveListings, allListings } = await getHomeCopy();
   // ⚠️ THIS PAGE NO LONGER READS THE SESSION ITSELF. It used to, for the
   // "Shop by mode" row's Armory tile — which now lives in the shell
   // (components/shop-mode-tiles.tsx) and reads the viewer there. The page is
@@ -117,10 +131,10 @@ export default async function HomePage({
   //     (user came from Shop → "All listings" — explicit cross-surface browse)
   //   * everything else → DEFAULT_SURFACE
   const surface = params.listingType
-    ? (SURFACE_TITLES[params.listingType] ?? DEFAULT_SURFACE)
+    ? (surfaces[params.listingType] ?? liveListings)
     : params.sort
-      ? ALL_LISTINGS_SURFACE
-      : DEFAULT_SURFACE;
+      ? allListings
+      : liveListings;
 
   // Only show the hero on the bare homepage. As soon as the user has
   // picked a surface, sort, search query, or category, hide the hero —
@@ -260,6 +274,11 @@ export default async function HomePage({
   return (
     <main className="relative">
       <CatalogLiveRefresh />
+      {/* Home-only non-modal language hint: never switches the locale itself,
+          never overlays content and never takes focus. It self-hides unless
+          the browser prefers Afrikaans, this is the English site and no
+          locale choice/dismissal is stored. */}
+      <LanguageHint />
       {/* ⚠️ THE PER-SURFACE SCENERY IS GONE, SITE-WIDE AND ON PURPOSE.
           Each shopping surface used to drop its own photograph behind the
           grid — marketplace.jpg here, auction.jpg, take-a-shot.jpg — under a
@@ -320,10 +339,10 @@ export default async function HomePage({
                listings" grid silently vanishes and a live site reads dead. */
             <div className="mt-10 fg-card fg-card--compact fg-empty">
               <p className="fg-empty-copy">
-                We couldn&apos;t load the latest listings right now.
+                {t('loadLatestError')}
               </p>
               <a href="/" className="fg-button fg-button--quiet">
-                Try again
+                {t('tryAgain')}
               </a>
             </div>
           )}
@@ -334,7 +353,7 @@ export default async function HomePage({
             <div className="mt-0 sm:mt-10">
               <div className="mb-3 sm:mb-5">
                 <h2 className="fg-section-title fg-home-section-title">
-                  Latest listings
+                  {t('latestListings')}
                 </h2>
               </div>
               {/* Explicit column counts, matching the boards (2-up mobile,
@@ -359,7 +378,7 @@ export default async function HomePage({
                 rel="next"
                 className="fg-button fg-button--quiet"
               >
-                Load more listings →
+                {t('loadMore')}
               </Link>
             </div>
           ) : (
@@ -416,13 +435,21 @@ export default async function HomePage({
               {/* Search results lead with the QUERY so the user sees what
                   they searched (the box is also seeded via FilterBar). */}
               {params.q
-                ? `Results for “${params.q}”`
+                ? t('resultsFor', { q: params.q })
                 : surface.title}
             </h1>
             <p className="fg-result-meta">
               {params.q
-                ? `${params.listingType ? `In ${surface.title.toLowerCase()} · ` : ''}${browse.total.toLocaleString('en-ZA')} result${browse.total !== 1 ? 's' : ''}`
-                : `${surface.subtitle} · ${browse.total.toLocaleString('en-ZA')} item${browse.total !== 1 ? 's' : ''}`}
+                ? params.listingType
+                  ? t('resultsInSurface', {
+                      surface: surface.title.toLowerCase(),
+                      total: browse.total,
+                    })
+                  : t('resultsCount', { total: browse.total })
+                : t('listingsMeta', {
+                    subtitle: surface.subtitle,
+                    total: browse.total,
+                  })}
             </p>
           </div>
         </div>
@@ -466,11 +493,10 @@ export default async function HomePage({
              URL) instead of the "nothing listed yet" nudge. */
           <div data-reveal className="fg-card fg-card--compact fg-empty mt-4">
             <p className="fg-empty-title">
-              We couldn&apos;t load listings right now
+              {t('loadListingsError')}
             </p>
             <p className="fg-empty-note">
-              Something hiccuped on our side — your search and filters are
-              safe, just try again.
+              {t('loadListingsNote')}
             </p>
             <a
               href={(() => {
@@ -483,7 +509,7 @@ export default async function HomePage({
               })()}
               className="fg-button"
             >
-              Try again
+              {t('tryAgain')}
             </a>
           </div>
         ) : browse.listings.length === 0 ? (
@@ -493,10 +519,17 @@ export default async function HomePage({
                   sees "Nothing matches live listings yet" can't tell
                   whether the term or the whole site is the problem. */}
               {stalePage
-                ? `Nothing left on page ${currentPage}`
+                ? t('nothingLeft', { currentPage })
                 : params.q
-                  ? `No results for “${params.q}”${params.listingType ? ` in ${surface.title}` : ''}`
-                  : `Nothing matches ${surface.title.toLowerCase()} yet`}
+                  ? params.listingType
+                    ? t('noResultsForIn', {
+                        q: params.q,
+                        surface: surface.title,
+                      })
+                    : t('noResultsFor', { q: params.q })
+                  : t('nothingMatches', {
+                      surface: surface.title.toLowerCase(),
+                    })}
             </p>
             <p className="fg-empty-note">
               {/* Every branch below must describe an action the buttons
@@ -504,17 +537,19 @@ export default async function HomePage({
                   search-only visitor to "clear some filters" while
                   rendering no Clear-filters button at all. */}
               {stalePage
-                ? `There are still ${browse.total.toLocaleString('en-ZA')} matches — items on this page have just sold or been pulled.`
+                ? t('staleMatches', {
+                    total: browse.total.toLocaleString('en-ZA'),
+                  })
                 : params.q && hasNonQFilters
-                  ? 'Your filters may be too tight for that search — clear them, or drop the search term and browse the rest.'
+                  ? t('filtersTooTight')
                   : params.q
-                    ? 'Check the spelling or try a broader term — or save this search and we’ll alert you the moment something matches.'
+                    ? t('checkSpelling')
                     : hasNonQFilters
-                      ? 'Try clearing some filters — or save this search and we’ll alert you the moment something matches.'
+                      ? t('tryClearing')
                       : // "in the safe" read as a gun safe — a firearm cue on
                         // the public, deliberately non-firearm storefront, and
                         // this copy shows to signed-out visitors and crawlers.
-                        'Nothing listed here yet — got good gear sitting in the garage? Yours could be the first.'}
+                        t('nothingListed')}
             </p>
             <div className="fg-empty-actions flex justify-center flex-wrap">
               {stalePage && (
@@ -525,7 +560,7 @@ export default async function HomePage({
                   href={pageHref(1)}
                   className="fg-button"
                 >
-                  Back to page 1 →
+                  {t('backToPage1')}
                 </a>
               )}
               {hasNonQFilters && (
@@ -546,7 +581,7 @@ export default async function HomePage({
                   })()}
                   className="fg-button"
                 >
-                  Clear filters →
+                  {t('clearFilters')}
                 </a>
               )}
               {params.q && (
@@ -567,7 +602,7 @@ export default async function HomePage({
                   })()}
                   className="fg-button"
                 >
-                  Clear search →
+                  {t('clearSearch')}
                 </a>
               )}
               <a
@@ -580,13 +615,13 @@ export default async function HomePage({
                   textDecoration: 'none',
                 }}
               >
-                Sell yours →
+                {t('sellYours')}
               </a>
               <a
                 href="/"
                 className="fg-button fg-button--quiet"
               >
-                Browse everything
+                {t('browseEverything')}
               </a>
             </div>
           </div>

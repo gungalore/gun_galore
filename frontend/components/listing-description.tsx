@@ -2,6 +2,7 @@
 // the server and ships no JavaScript. The sell form is a client component and
 // imports it too — that just pulls it into that bundle, which is fine.
 import { Fragment } from 'react';
+import { useTranslations } from 'next-intl';
 
 /**
  * Renders a listing description with the structure the "Polish + add specs"
@@ -20,7 +21,22 @@ import { Fragment } from 'react';
 // deliberately closed set: a seller whose description happens to contain the
 // line "Extras" should not get it rendered as a section header, and the
 // assistant is instructed to emit exactly these.
-const SECTION_HEADINGS = ['specs & details', 'from the photos'];
+const SECTION_HEADINGS = [
+  'specs & details',
+  'from the photos',
+  'spesifikasies en besonderhede',
+  'uit die foto’s',
+];
+
+function normaliseHeading(line: string): string {
+  return line.trim().toLowerCase().replace(/[’‘]/g, "'");
+}
+
+const SECTION_HEADING_KEYS = new Set(SECTION_HEADINGS.map(normaliseHeading));
+
+function isSectionHeading(line: string): boolean {
+  return SECTION_HEADING_KEYS.has(normaliseHeading(line));
+}
 
 const BULLET_RE = /^\s*[•\-*]\s+/;
 
@@ -40,9 +56,7 @@ export function parseDescriptionBlocks(text: string): Block[] {
   // description is never rewritten.
   const hasStructure =
     lines.some((line) => BULLET_RE.test(line)) ||
-    lines.some((line) =>
-      SECTION_HEADINGS.includes(line.trim().toLowerCase()),
-    );
+    lines.some((line) => isSectionHeading(line));
   if (!hasStructure) {
     const items = normalised
       .split(/\n+/)
@@ -70,7 +84,7 @@ export function parseDescriptionBlocks(text: string): Block[] {
   for (const line of lines) {
     const trimmed = line.trim();
 
-    if (SECTION_HEADINGS.includes(trimmed.toLowerCase())) {
+    if (isSectionHeading(trimmed)) {
       flushPara();
       flushBullets();
       blocks.push({ kind: 'heading', text: trimmed });
@@ -109,7 +123,24 @@ export function ListingDescription({
   text: string;
   className?: string;
 }) {
+  const t = useTranslations('SmallShared');
   const blocks = parseDescriptionBlocks(text);
+  const headingLabel = (heading: string) => {
+    const normalised = normaliseHeading(heading);
+    if (
+      normalised === 'specs & details' ||
+      normalised === 'spesifikasies en besonderhede'
+    ) {
+      return t('listingSpecsHeading');
+    }
+    if (
+      normalised === 'from the photos' ||
+      normalised === "uit die foto's"
+    ) {
+      return t('listingPhotosHeading');
+    }
+    return heading;
+  };
 
   return (
     <div
@@ -133,7 +164,7 @@ export function ListingDescription({
                 marginBottom: -4,
               }}
             >
-              {b.text}
+              {headingLabel(b.text)}
             </h3>
           )}
 

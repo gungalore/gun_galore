@@ -1,8 +1,10 @@
 'use client';
 
 import { useTheme } from '@/lib/use-theme';
+import { useTranslations } from 'next-intl';
 
 export function ThemeToggle() {
+  const t = useTranslations('ThemeToggle');
   const { theme, toggleTheme } = useTheme();
 
   const isDark = theme === 'dark';
@@ -28,7 +30,7 @@ export function ThemeToggle() {
         e.currentTarget.style.color = 'var(--text-secondary)';
         e.currentTarget.style.background = 'transparent';
       }}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={isDark ? t('switchToLight') : t('switchToDark')}
     >
       {isDark ? (
         <svg

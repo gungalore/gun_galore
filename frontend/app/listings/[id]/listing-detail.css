@@ -15,6 +15,14 @@
   --ld-radius-control: var(--fg-radius-control);
 }
 
+/* The shared page-title scale is for full-width editorial headings. In the
+   narrow buy column it made the listing name nearly as tall as its photo.
+   Redline: shrink this page title by 30% at every breakpoint, keeping the
+   shared clamp's fluid scaling (70% of 2.15rem / 4.2vw / 3.9rem). */
+.gg-twopane-side > h1.fg-page-title {
+  font-size: clamp(1.505rem, 2.94vw, 2.73rem) !important;
+}
+
 /* ── Cards and type ─────────────────────────────────────────────────────── */
 
 .ld-card {

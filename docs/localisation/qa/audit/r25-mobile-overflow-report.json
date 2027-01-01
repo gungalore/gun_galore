@@ -1,0 +1,116 @@
+{
+  "generatedAt": "2026-12-29T10:36:35.076Z",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "results": [
+    {
+      "name": "licence-centre",
+      "route": "/af/licence-centre",
+      "url": "http://localhost:3000/af/licence-centre",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "h1": "Dokumentesentrum",
+      "overflow": 0
+    },
+    {
+      "name": "profile",
+      "route": "/af/licence-centre/profile",
+      "url": "http://localhost:3000/af/licence-centre/profile",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "h1": "Jou lisensieprofiel",
+      "overflow": 0
+    },
+    {
+      "name": "review",
+      "route": "/af/licence-centre/cmw4jckma00062smxocxmzwrk",
+      "url": "http://localhost:3000/af/licence-centre/cmw4jckma00062smxocxmzwrk",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "h1": "Kontroleer jou antwoorde",
+      "overflow": 0
+    },
+    {
+      "name": "pack",
+      "route": "/af/licence-centre/cmw4jckma00062smxocxmzwrk/pack",
+      "url": "http://localhost:3000/af/licence-centre/cmw4jckma00062smxocxmzwrk/pack",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "h1": "Jou pakket",
+      "overflow": 0
+    },
+    {
+      "name": "interview",
+      "route": "/af/licence-centre/cmw4jckma00062smxocxmzwrk/interview",
+      "url": "http://localhost:3000/af/licence-centre/cmw4jckma00062smxocxmzwrk/interview",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "h1": "Kom ons bou jou motivering",
+      "overflow": 0
+    },
+    {
+      "name": "applications",
+      "route": "/af/licence-centre/applications",
+      "url": "http://localhost:3000/af/licence-centre/applications",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "h1": "Lisensie-aansoeke",
+      "overflow": 0
+    },
+    {
+      "name": "tracking",
+      "route": "/af/licence-centre/tracking",
+      "url": "http://localhost:3000/af/licence-centre/tracking",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "h1": "Aansoekvolger",
+      "overflow": 0
+    },
+    {
+      "name": "tracking-detail",
+      "route": "/af/licence-centre/tracking/cmuhk8pqd000dmwmx3jx7e4pf",
+      "url": "http://localhost:3000/af/licence-centre/tracking/cmuhk8pqd000dmwmx3jx7e4pf",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "h1": "AR",
+      "overflow": 0
+    }
+  ],
+  "consoleErrors": [
+    {
+      "page": "http://localhost:3000/af/licence-centre/tracking",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "page": "http://localhost:3000/af/licence-centre/tracking",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "page": "http://localhost:3000/af/licence-centre/tracking",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "page": "http://localhost:3000/af/licence-centre/tracking/cmuhk8pqd000dmwmx3jx7e4pf",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "page": "http://localhost:3000/af/licence-centre/tracking/cmuhk8pqd000dmwmx3jx7e4pf",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "page": "http://localhost:3000/af/licence-centre/tracking/cmuhk8pqd000dmwmx3jx7e4pf",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    }
+  ],
+  "missing": []
+}

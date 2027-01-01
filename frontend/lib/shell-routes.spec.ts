@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { isPwaMenuRoute, isTabRoute } from './shell-routes';
+import {
+  activeTabForPath,
+  homeSearchHref,
+  isPwaMenuRoute,
+  isTabRoute,
+} from './shell-routes';
 
-// Single-button Menu navigation (Phase 1 installed PWA + Phase 2 browser
-// mobile <768px). The launcher is an allowlist: normal browsing destinations
-// show it, focused flows and unknown paths do not. These tests pin both
-// directions so a future refactor cannot quietly turn it into a blanket
-// "everything with a shell" check.
-describe('isPwaMenuRoute — single-button Menu launcher eligibility', () => {
+// Mobile dock + Menu sheet eligibility (browser mobile <768px and the
+// installed standalone app). The allowlist is shared by the restored five-tab
+// bar (components/bottom-tab-bar.tsx) and the Menu sheet
+// (components/pwa/pwa-menu-nav.tsx): normal browsing destinations get the dock,
+// focused flows and unknown paths do not. These tests pin both directions so a
+// future refactor cannot quietly turn it into a blanket "everything with a
+// shell" check.
+describe('isPwaMenuRoute — mobile dock / Menu sheet eligibility', () => {
   it('shows on the normal destinations the PWA menu points at', () => {
     for (const path of [
       '/',
@@ -107,9 +114,7 @@ describe('isPwaMenuRoute — single-button Menu launcher eligibility', () => {
     expect(isTabRoute('/some-unknown-page')).toBe(false);
   });
 
-  it('covers every tab route, so retiring the five-tab bar never strands a route', () => {
-    // Phase 2: the five-tab bar is CSS-hidden on browser mobile; every route
-    // that used to show it must now show the single-button Menu instead.
+  it('covers every legacy tab route, so the restored dock never strands a route', () => {
     for (const path of [
       '/',
       '/wishlist',
@@ -123,5 +128,122 @@ describe('isPwaMenuRoute — single-button Menu launcher eligibility', () => {
       expect(isTabRoute(path), path).toBe(true);
       expect(isPwaMenuRoute(path), path).toBe(true);
     }
+  });
+
+  it('accepts locale-prefixed paths for the same allowlist', () => {
+    for (const path of [
+      '/af',
+      '/af/',
+      '/af/account',
+      '/af/my/orders',
+      '/af/listings/listing-1',
+    ]) {
+      expect(isPwaMenuRoute(path), path).toBe(true);
+    }
+    for (const path of [
+      '/af/listings/new',
+      '/af/checkout/listing-1',
+      '/af/consent/token-1',
+    ]) {
+      expect(isPwaMenuRoute(path), path).toBe(false);
+    }
+  });
+});
+
+describe('activeTabForPath — the five-tab dock active state', () => {
+  it('lights Home on the browse surfaces and listing detail', () => {
+    for (const path of [
+      '/',
+      '/category/camping',
+      '/category/camping/gear',
+      '/brand/sako',
+      '/sellers/seller-1',
+      '/listings/cmueowvcc0003jkmxosjpctzr',
+      '/community',
+      '/community/p/post-1',
+      '/cart',
+      '/brands',
+    ]) {
+      expect(activeTabForPath(path), path).toBe('home');
+    }
+  });
+
+  it('keeps focused listing edit/result routes out of Home', () => {
+    expect(activeTabForPath('/listings/listing-1/edit')).toBeNull();
+    expect(activeTabForPath('/listings/listing-1/result')).toBeNull();
+  });
+
+  it('lights Messages on the inbox subtree', () => {
+    expect(activeTabForPath('/messages')).toBe('messages');
+    expect(activeTabForPath('/messages/thread-1')).toBe('messages');
+  });
+
+  it('maps the sell wizard to Sell (the dock itself is hidden there)', () => {
+    expect(activeTabForPath('/listings/new')).toBe('sell');
+    expect(activeTabForPath('/listings/new/photos')).toBe('sell');
+    expect(isPwaMenuRoute('/listings/new')).toBe(false);
+  });
+
+  it('lights Orders on both order lists and order detail', () => {
+    for (const path of ['/my/orders', '/my/orders/order-1', '/orders/order-123']) {
+      expect(activeTabForPath(path), path).toBe('orders');
+    }
+  });
+
+  it('lights Account on account-owned routes', () => {
+    for (const path of [
+      '/account',
+      '/notifications',
+      '/settings',
+      '/profile',
+      '/wishlist',
+      '/saved-searches',
+      '/my/listings',
+      '/my/listings/archive',
+      '/my/sales',
+      '/my/offers',
+      '/my/bids',
+      '/my/earnings',
+      '/offers/received',
+      '/dashboard',
+      '/documents',
+      '/bench',
+      '/motivations',
+      '/licence-centre',
+      '/licence-centre/tracking',
+      '/support',
+      '/faq',
+      '/shipping',
+      '/value',
+    ]) {
+      expect(activeTabForPath(path), path).toBe('account');
+    }
+  });
+
+  it('strips a locale prefix before mapping the active tab', () => {
+    expect(activeTabForPath('/af')).toBe('home');
+    expect(activeTabForPath('/af/')).toBe('home');
+    expect(activeTabForPath('/af/account')).toBe('account');
+    expect(activeTabForPath('/af/my/orders')).toBe('orders');
+    expect(activeTabForPath('/af/messages')).toBe('messages');
+    expect(activeTabForPath('/af/listings/listing-1')).toBe('home');
+  });
+
+  it('returns null for unknown and empty paths', () => {
+    for (const path of ['', null, '/some-unknown-page', '/checkout/listing-1']) {
+      expect(activeTabForPath(path), String(path)).toBeNull();
+    }
+  });
+});
+
+describe('homeSearchHref — the search action destination', () => {
+  it('targets the canonical home search field', () => {
+    expect(homeSearchHref('/settings')).toBe('/?focus=search');
+    expect(homeSearchHref(null)).toBe('/?focus=search');
+  });
+
+  it('keeps an Afrikaans visitor under /af', () => {
+    expect(homeSearchHref('/af/settings')).toBe('/af?focus=search');
+    expect(homeSearchHref('/af')).toBe('/af?focus=search');
   });
 });

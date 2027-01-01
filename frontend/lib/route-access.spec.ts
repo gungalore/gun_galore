@@ -33,6 +33,10 @@ describe('routeAccess — public content vs member-only', () => {
       '/admin/money',
       '/sign-in',
       '/sign-up',
+      // Public: the cart lives in localStorage and a signed-out visitor may
+      // review it. Only the checkout step needs an account.
+      '/cart',
+      '/cart/',
       '/verify-email',
       '/forgot-password',
       '/reset-password',
@@ -77,7 +81,6 @@ describe('routeAccess — public content vs member-only', () => {
       '/orders/abc',
       '/transactions/abc',
       '/offers',
-      '/cart',
       '/checkout/listing1',
       '/dashboard',
       '/shipping',

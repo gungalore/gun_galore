@@ -1,0 +1,25 @@
+[
+  {
+    "name": "Afrikaans sign-up form, links, password toggle and live rule",
+    "state": {
+      "lang": "af-ZA",
+      "title": "Skep jou rekening — ALL Outdoor",
+      "submitText": "Skep rekening"
+    },
+    "ok": true
+  },
+  {
+    "name": "Afrikaans sign-up journey through email and phone verification steps",
+    "emailText": "Kategorieë Markplek Veiling Meld aan Adverteer GRATIS Jou rekening 2 Verifieer e-pos 3 Verifieer selfoon Kyk jou e-pos Ons het ’n 6-syferkode gestuur na qa@example.test. Vul dit hieronder in om jou rekening te voltooi. Verkeerde e-pos? Begin oor Verifikasiekod",
+    "phoneText": "Kategorieë Markplek Veiling Meld aan Adverteer GRATIS Jou rekening Verifieer e-pos 3 Verifieer selfoon Verifieer jou selfoonnommer Ons gebruik hierdie nommer vir aflewering- en geskil-SMS. Verifieer dit nou sodat niks oor ’n toekomstige verkoop gemis word nie. Kode gestuur (ontwikkelaar-stub — kyk die bedienerlog). Ver",
+    "ok": true
+  },
+  {
+    "name": "English sign-up remains English",
+    "state": {
+      "lang": "en-ZA",
+      "title": "Create your account — ALL Outdoor"
+    },
+    "ok": true
+  }
+]

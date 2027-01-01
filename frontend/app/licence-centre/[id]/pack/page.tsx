@@ -4,6 +4,7 @@ import { useAuth } from '../../../../lib/auth';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import {
   motivationsApi,
   MotivationApiError,
@@ -20,6 +21,7 @@ import PrintDelivery, {
   type PrintSelection,
 } from '@/components/licence-centre/print-delivery';
 import { formatPrice } from '@/lib/utils';
+import { localizeSheet, motivationErrorMessage } from '@/lib/licence-copy';
 
 // ────────────────────────────────────────────────────────────────────
 // YOUR PACK — after the motivation is written.
@@ -130,6 +132,9 @@ function saveBlob(url: string, filename: string) {
 }
 
 export default function PackPage() {
+  const t = useTranslations('LicencePack');
+  const tCopy = useTranslations('LicenceCopy');
+  const tProse = useTranslations('IntakeProse');
   const { getToken } = useAuth();
   const params = useParams<{ id: string }>();
   const id = params?.id ?? '';
@@ -216,7 +221,7 @@ export default function PackPage() {
         // "it is ready". See the type's note on `hasDocument`.
         setStatus(s.application.status);
       } catch (err) {
-        if (live) setError((err as Error).message);
+        if (live) setError(motivationErrorMessage(err, tCopy));
       }
     })();
     // The support timeline: the pack page was opened.
@@ -226,7 +231,7 @@ export default function PackPage() {
     return () => {
       live = false;
     };
-  }, [getToken, id]);
+  }, [getToken, id, tCopy]);
 
   useEffect(() => {
     if (!id) return;
@@ -312,7 +317,7 @@ export default function PackPage() {
         return;
       }
       if (!res.redirectUrl) {
-        throw new Error('The payment page did not load. Nothing has been charged.');
+        throw new Error(t('packPaymentPageNotLoaded'));
       }
       // The last thing recorded before the browser leaves for the bank.
       void motivationsApi
@@ -325,11 +330,11 @@ export default function PackPage() {
       // ?payment=return, which is what runs the verify below.
       window.location.assign(res.redirectUrl);
       } catch (err) {
-        setPaymentError((err as Error).message);
+        setPaymentError(motivationErrorMessage(err, tCopy));
         setPaying(false);
       }
     },
-    [getToken, id],
+    [getToken, id, t, tCopy],
   );
 
   /**
@@ -391,14 +396,14 @@ export default function PackPage() {
       // thing: nothing was taken, cancelling is a normal outcome, and paying
       // again is safe because a second checkout is a fresh attempt.
       setPaymentError(
-        'We have not seen a payment for this application. If you cancelled the payment, nothing was charged and you can try again. If you did pay, give it a minute and check again rather than paying twice.',
+        t('packPaymentNotSeen'),
       );
     })();
     return () => {
       live = false;
       clearTimeout(slowTimer);
     };
-  }, [getToken, id]);
+  }, [getToken, id, t, tCopy]);
 
   /**
    * Once the money is confirmed, write the document — ONCE.
@@ -417,10 +422,10 @@ export default function PackPage() {
         await motivationsApi.generate(getToken, id);
         setStatus('GENERATING');
       } catch (err) {
-        setPaymentError((err as Error).message);
+        setPaymentError(motivationErrorMessage(err, tCopy));
       }
     })();
-  }, [paidNow, sheet, status, ready, working, getToken, id]);
+  }, [paidNow, sheet, status, ready, working, getToken, id, tCopy]);
 
   /** The manual re-check after an unconfirmed return. */
   const recheckPayment = useCallback(async () => {
@@ -436,20 +441,20 @@ export default function PackPage() {
         setPaidNow(true);
       } else {
         setPaymentError(
-          'Still not showing. If you cancelled, nothing was charged — you can try again. If you did pay, give it a minute and check again.',
+          t('packPaymentStillNotShowing'),
         );
       }
     } catch (err) {
       const timedOut = (err as Error).message === 'verify-timeout';
       setPaymentError(
         timedOut
-          ? 'The payment service is taking too long to answer. Nothing is lost — check again in a minute.'
-          : (err as Error).message,
+          ? t('packPaymentServiceSlow')
+          : motivationErrorMessage(err, tCopy),
       );
     } finally {
       setConfirming(false);
     }
-  }, [getToken, id]);
+  }, [getToken, id, t, tCopy]);
   useEffect(() => {
     if (!working) setTakingLonger(false);
   }, [working]);
@@ -518,13 +523,13 @@ export default function PackPage() {
         }
         setPdfUrl(url);
       } catch (err) {
-        if (live) setError((err as Error).message);
+        if (live) setError(motivationErrorMessage(err, tCopy));
       }
     })();
     return () => {
       live = false;
     };
-  }, [id, ready, pdfUrl, getToken]);
+  }, [id, ready, pdfUrl, getToken, tCopy]);
 
   // ⚠️ THE BLOB IS RELEASED WHEN THE PAGE GOES. Ten megabytes per visit, held
   // by the document until something revokes it.
@@ -562,11 +567,11 @@ export default function PackPage() {
         window.setTimeout(() => URL.revokeObjectURL(motivation), 60_000);
       }
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       setDownloading(false);
     }
-  }, [getToken, id, pdfUrl, sheet]);
+  }, [getToken, id, pdfUrl, sheet, tCopy]);
 
   /**
    * View, by opening the document itself in a new tab.
@@ -605,7 +610,7 @@ export default function PackPage() {
           if (fulfilmentMode === 'DELIVER') {
             if (!printSelection?.address || !printSelection.quote) {
               setPaymentError(
-                'Add your delivery address and wait for the courier price before paying.',
+                t('packAddDeliveryAddress'),
               );
               return;
             }
@@ -629,13 +634,13 @@ export default function PackPage() {
             .then(setSheet)
             .catch(() => undefined);
         } else {
-          setError((err as Error).message);
+          setError(motivationErrorMessage(err, tCopy));
         }
       } finally {
         setWriting(false);
       }
     },
-    [fulfilmentMode, getToken, id, printSelection, startCheckout, unpaid],
+    [fulfilmentMode, getToken, id, printSelection, startCheckout, t, tCopy, unpaid],
   );
 
   /**
@@ -651,10 +656,10 @@ export default function PackPage() {
         setFulfilmentMode(mode);
         if (mode === 'DIGITAL') setPrintSelection(null);
       } catch (err) {
-        setPaymentError((err as Error).message);
+        setPaymentError(motivationErrorMessage(err, tCopy));
       }
     },
-    [getToken, id],
+    [getToken, id, tCopy],
   );
 
   if (error && !sheet) {
@@ -667,7 +672,7 @@ export default function PackPage() {
   if (!sheet || status === null) {
     return (
       <main className="fg-armory fg-armory--pack px-4 py-10 text-[14px] text-[var(--text-tertiary)]">
-        Loading your pack…
+        {t('packLoading')}
       </main>
     );
   }
@@ -676,6 +681,7 @@ export default function PackPage() {
     (need) => need.tier === 'required' && !need.have,
   ).length;
   const missingCount = sheet.missing.length + missingDocuments;
+  const displaySheet = localizeSheet(sheet, tCopy, tProse);
 
   return (
     <main className="fg-armory fg-armory--pack mx-auto w-full max-w-[760px] px-4 pb-10 pt-5">
@@ -690,14 +696,14 @@ export default function PackPage() {
         href="/licence-centre/applications"
         className="mb-3 inline-flex min-h-[36px] items-center gap-1.5 text-[13px] font-medium text-[var(--text-secondary)] no-underline"
       >
-        <span aria-hidden="true">&#8592;</span> Back to your applications
+        <span aria-hidden="true">&#8592;</span> {t('packBackToApplications')}
       </Link>
 
       <h1 className="m-0 font-[family-name:var(--font-head)] text-[24px] font-medium leading-[1.15] tracking-[-0.01em] text-[var(--text-primary)]">
-        Your pack
+        {t('packTitle')}
       </h1>
       <p className="m-0 mt-1 font-mono text-[12px] text-[var(--text-tertiary)]">
-        {sheet.application.title ?? sheet.application.licenceTypeLabel} ·{' '}
+        {displaySheet.application.title ?? displaySheet.application.licenceTypeLabel} ·{' '}
         {sheet.application.referenceNumber}
       </p>
 
@@ -706,8 +712,7 @@ export default function PackPage() {
           <PreparingMotivation />
           {takingLonger ? (
             <p className="mt-3 text-[13px] leading-[1.5] text-[var(--gold-strong)]">
-              This is taking longer than usual. Nothing is lost — you can leave
-              this page, and we will email you the moment it is ready.
+              {t('packTakingLonger')}
             </p>
           ) : null}
         </section>
@@ -720,7 +725,7 @@ export default function PackPage() {
               disabled={downloading}
               className="min-h-[44px] flex-1 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg-card)] px-4 text-[14px] font-medium text-[var(--text-primary)] disabled:opacity-50"
             >
-              {downloading ? 'Preparing…' : 'Download'}
+              {downloading ? t('packPreparing') : t('packDownload')}
             </button>
             <button
               type="button"
@@ -728,7 +733,7 @@ export default function PackPage() {
               disabled={!pdfUrl}
               className="min-h-[44px] flex-1 rounded-[var(--r-sm)] border border-[var(--border)] bg-[var(--bg-card)] px-4 text-[14px] font-medium text-[var(--text-primary)] disabled:opacity-50"
             >
-              View
+              {t('packView')}
             </button>
           </div>
           {/*
@@ -740,18 +745,17 @@ export default function PackPage() {
             comes with that viewer.
           */}
           <p className="m-0 mt-2 text-[12.5px] leading-[1.5] text-[var(--text-tertiary)]">
-            View opens the PDF in a new tab. Download saves the same file — the
-            one you take to the station.
+            {t('packViewDownloadHint')}
           </p>
           {printState?.order ? (
             <p className="m-0 mt-2 text-[12.5px] leading-5 text-[var(--gold-strong)]">
               {printState.order.status === 'BOOKED'
-                ? `Printed copy on its way${printState.order.bobgoTrackingReference ? ` · ${printState.order.bobgoTrackingReference}` : ''}`
+                ? `${t('packPrintedOnWay')}${printState.order.bobgoTrackingReference ? ` · ${printState.order.bobgoTrackingReference}` : ''}`
                 : printState.order.status === 'DELIVERED'
-                  ? 'Printed copy delivered.'
+                  ? t('packPrintedDelivered')
                   : printState.order.pdfEmailedAt
-                    ? 'Printed copy paid — we are printing it.'
-                    : 'Printed copy paid — preparing your file for the printer.'}
+                    ? t('packPrintedPaidPrinting')
+                    : t('packPrintedPaidPreparing')}
             </p>
           ) : null}
           {error ? (
@@ -761,11 +765,10 @@ export default function PackPage() {
       ) : (
         <section className="mt-5">
           <h2 className="m-0 font-[family-name:var(--font-head)] text-[20px] font-medium leading-[1.2] text-[var(--text-primary)]">
-            Ready to write your motivation
+            {t('packReadyToWrite')}
           </h2>
           <p className="m-0 mt-2 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
-            Everything the interview needs is saved. Confirm the declaration and
-            we will write the document.
+            {t('packReadyToWriteBody')}
           </p>
 
           {/*
@@ -782,7 +785,7 @@ export default function PackPage() {
             className="mt-2 inline-flex min-h-[36px] items-center text-[13px] font-medium"
             style={{ color: 'var(--red)' }}
           >
-            Check or change your answers
+            {t('packCheckOrChangeAnswers')}
           </Link>
 
           {/*
@@ -795,8 +798,7 @@ export default function PackPage() {
               className="m-0 mt-2 text-[13px] leading-[1.55]"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              {formatPrice(priceCents)}, once, for this application. If anything
-              needs redoing, we redo it at no extra cost.
+              {t('packPriceOnce', { price: formatPrice(priceCents) })}
             </p>
           ) : null}
 
@@ -810,7 +812,7 @@ export default function PackPage() {
                 color: 'var(--text-secondary)',
               }}
             >
-              <p className="m-0">Checking your payment…</p>
+              <p className="m-0">{t('packCheckingPayment')}</p>
               {/* ⚠️ "CONFIRMING YOUR PAYMENT" WAS A CLAIM WE COULD NOT MAKE.
                   A CANCELLED checkout returns to this same page, so a member
                   who had just pressed Cancel was told their payment was being
@@ -818,8 +820,7 @@ export default function PackPage() {
                   seconds the reassurance matters more than the spin. */}
               {paymentSlow ? (
                 <p className="m-0 mt-1 text-[12.5px] text-[var(--text-tertiary)]">
-                  This can take up to a minute. If you cancelled, nothing has
-                  been charged.
+                  {t('packCheckingPaymentSlow')}
                 </p>
               ) : null}
             </div>
@@ -834,17 +835,17 @@ export default function PackPage() {
               }}
             >
               <p className="m-0 text-[13.5px] font-medium text-[var(--text-primary)]">
-                {missingCount} thing{missingCount === 1 ? '' : 's'} still needed
+                {t('packMissingThings', { count: missingCount })}
               </p>
               <p className="m-0 mt-1 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-                Finish the outstanding answers or documents before writing.
+                {t('packFinishOutstanding')}
               </p>
               <Link
                 href={`/licence-centre/${id}`}
                 className="mt-3 inline-flex rounded-lg px-3 py-2 text-[13px] font-medium text-white"
                 style={{ background: 'var(--action-primary-bg)' }}
               >
-                Fix missing details
+                {t('packFixMissingDetails')}
               </Link>
             </div>
           ) : (
@@ -875,12 +876,10 @@ export default function PackPage() {
                   void motivationsApi
                     .engineInterest(getToken, 'GENERATE', id)
                     .then(() =>
-                      setError('We will email you as soon as it is back.'),
+                      setError(t('packEmailWhenBack')),
                     )
                     .catch(() =>
-                      setError(
-                        'We could not save that request. Please try again.',
-                      ),
+                      setError(t('packRequestNotSaved')),
                     );
                 }}
               />
@@ -898,7 +897,7 @@ export default function PackPage() {
                       onClick={() => void recheckPayment()}
                       className="mt-1 text-[12.5px] font-medium text-[var(--red)] underline"
                     >
-                      Check again
+                      {t('packCheckAgain')}
                     </button>
                   ) : null}
                 </div>
@@ -910,11 +909,11 @@ export default function PackPage() {
 
       <section className="mt-6">
         <h2 className="m-0 mb-2 font-[family-name:var(--font-head)] text-[18px] font-medium leading-[1.2] text-[var(--text-primary)]">
-          What SAPS needs
+          {t('packWhatSapsNeeds')}
         </h2>
         <PackSummary
           licenceType={sheet.application.licenceType}
-          needs={sheet.needs.needs}
+          needs={displaySheet.needs.needs}
         />
       </section>
     </main>

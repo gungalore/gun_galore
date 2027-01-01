@@ -1,12 +1,37 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type {
   SaleDeadlineItem,
   SaleDeadlineKind,
   SaleDeadlinesPayload,
 } from '@/lib/sale-deadlines';
 import { SaleDeadlines } from './sale-deadlines';
+
+const intlState = vi.hoisted(() => ({ locale: 'en' as 'en' | 'af' }));
+
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const en = (await import('@/messages/en.json')).default as unknown as import('use-intl/core').AbstractIntlMessages;
+  const af = (await import('@/messages/af.json')).default as unknown as import('use-intl/core').AbstractIntlMessages;
+  const cache = new Map<string, ReturnType<typeof createTranslator>>();
+  return {
+    useTranslations: (namespace: string) => {
+      const locale = intlState.locale;
+      const key = `${locale}:${namespace}`;
+      let translator = cache.get(key);
+      if (!translator) {
+        translator = createTranslator({
+          locale,
+          messages: locale === 'af' ? af : en,
+          namespace,
+        });
+        cache.set(key, translator);
+      }
+      return translator;
+    },
+  };
+});
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -94,6 +119,8 @@ async function flushPromises() {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(NOW));
+  intlState.locale = 'en';
+  window.sessionStorage.clear();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   auth.isLoaded = true;
@@ -255,7 +282,7 @@ describe('SaleDeadlines — content and contract', () => {
 
     const toneFor = (countdown: string) =>
       screen.getByText(countdown).closest('li')?.getAttribute('data-tone');
-    expect(toneFor('Overdue — finalising…')).toBe('red');
+    expect(toneFor('Overdue — finalising the outcome')).toBe('red');
     expect(toneFor('4h 0m')).toBe('red');
     expect(toneFor('18h 0m')).toBe('amber');
     expect(toneFor('20h 0m')).toBe('amber');
@@ -326,7 +353,7 @@ describe('SaleDeadlines — live countdown', () => {
     expect(screen.getByText('4h 15m')).toBeInTheDocument();
     expect(screen.getByText('05:30')).toBeInTheDocument();
     expect(screen.getByText('00:45')).toBeInTheDocument();
-    expect(screen.getByText('Overdue — finalising…')).toBeInTheDocument();
+    expect(screen.getByText('Overdue — finalising the outcome')).toBeInTheDocument();
     expect(screen.getAllByText('Deadline 25 Dec 2026, 16:15 SAST')).toHaveLength(1);
 
     const time = screen.getByText('4h 15m').closest('time')!;
@@ -346,6 +373,35 @@ describe('SaleDeadlines — live countdown', () => {
     });
     expect(screen.getByText('05:29')).toBeInTheDocument();
     expect(screen.getByText('00:44')).toBeInTheDocument();
+  });
+
+  it('shows the full overdue wording and localized deadline label in Afrikaans', () => {
+    intlState.locale = 'af';
+    const overdue = item({
+      id: 'af-overdue',
+      kind: 'accepted_offer_payment',
+      label: 'Accepted-offer payment window',
+      viewerRole: 'SELLER',
+      deadlineAt: new Date(NOW_MS - 1_000).toISOString(),
+      action: { label: 'View sale', href: '/af/sellers' },
+      consequence:
+        'If the winner does not pay before the window closes, the accepted offer lapses and the unpaid auction win records a non-payment strike.',
+    });
+
+    render(<SaleDeadlines initialData={payload([overdue])} />);
+
+    expect(
+      screen.getByText('Agterstallig — die uitkoms word gefinaliseer'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Sperdatum 25 Dec 2026, 11:59 SAST'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Aanvaarde aanbod se betaalvenster'),
+    ).toBeInTheDocument();
+    expect(document.querySelector('time')?.getAttribute('aria-label')).toBe(
+      'Aanvaarde aanbod se betaalvenster: agterstallig, die uitkoms word gefinaliseer. Sperdatum was 25 Dec 2026, 11:59 SAST.',
+    );
   });
 
   it('flips a row to overdue when its countdown crosses zero without waiting for a refresh', () => {
@@ -368,11 +424,11 @@ describe('SaleDeadlines — live countdown', () => {
     act(() => {
       vi.advanceTimersByTime(1_000);
     });
-    expect(screen.getByText('Overdue — finalising…')).toBeInTheDocument();
+    expect(screen.getByText('Overdue — finalising the outcome')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'About to expire' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Act now/ })).toHaveAttribute('href', '/now');
     expect(document.querySelector('time')?.getAttribute('aria-label')).toContain(
-      'overdue, finalising',
+      'overdue, finalising the outcome',
     );
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -391,7 +447,7 @@ describe('SaleDeadlines — live countdown', () => {
 
     render(<SaleDeadlines initialData={payload([skewed], NOW)} />);
     expect(screen.getByText('01:30')).toBeInTheDocument();
-    expect(screen.queryByText('Overdue — finalising…')).toBeNull();
+    expect(screen.queryByText('Overdue — finalising the outcome')).toBeNull();
 
     act(() => {
       vi.advanceTimersByTime(1_000);
@@ -518,6 +574,43 @@ describe('SaleDeadlines — states and refresh behaviour', () => {
     });
     expect(screen.getByText('Polled listing')).toBeInTheDocument();
     expect(screen.queryByText('First listing')).toBeNull();
+  });
+
+  it('can be hidden and restored, remembering the choice for this browser session', () => {
+    const first = render(
+      <SaleDeadlines initialData={payload([item()])} />,
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Sale deadlines' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Hide sale deadlines' }),
+    );
+
+    expect(
+      screen.queryByRole('heading', { name: 'Sale deadlines' }),
+    ).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Show sale deadlines' }),
+    ).toBeInTheDocument();
+    expect(window.sessionStorage.getItem('gg-sale-deadlines-hidden')).toBe('1');
+
+    first.unmount();
+    render(<SaleDeadlines initialData={payload([item()])} />);
+    expect(
+      screen.getByRole('button', { name: 'Show sale deadlines' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Show sale deadlines' }),
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Sale deadlines' }),
+    ).toBeInTheDocument();
+    expect(
+      window.sessionStorage.getItem('gg-sale-deadlines-hidden'),
+    ).toBeNull();
   });
 
   it('stops timers while hidden and refreshes immediately when the tab becomes visible', async () => {

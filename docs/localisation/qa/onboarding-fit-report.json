@@ -1,0 +1,5874 @@
+[
+  {
+    "label": "onboarding en light 320px",
+    "viewport": {
+      "w": 320,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 16,
+      "right": 304,
+      "top": 43.16,
+      "bottom": 716.84,
+      "w": 288,
+      "h": 673.69,
+      "scrollW": 286,
+      "clientW": 286,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 320,
+      "clientW": 320,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      },
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      },
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 111,
+        "h": 44,
+        "left": 46,
+        "right": 157,
+        "top": 225.84,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 111,
+        "h": 44,
+        "left": 163,
+        "right": 274,
+        "top": 225.84,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 111,
+        "h": 44,
+        "left": 46,
+        "right": 157,
+        "top": 325.34,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 111,
+        "h": 44,
+        "left": 163,
+        "right": 274,
+        "top": 325.34,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 228,
+        "h": 44,
+        "left": 46,
+        "right": 274,
+        "top": 375.34,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 111,
+        "h": 44,
+        "left": 46,
+        "right": 157,
+        "top": 474.84,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 111,
+        "h": 44,
+        "left": 163,
+        "right": 274,
+        "top": 474.84,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 228,
+        "h": 44,
+        "left": 46,
+        "right": 274,
+        "top": 524.84,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 238,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 238,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-light-320.png"
+  },
+  {
+    "label": "onboarding en light 360px",
+    "viewport": {
+      "w": 360,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 16,
+      "right": 344,
+      "top": 67.45,
+      "bottom": 692.55,
+      "w": 328,
+      "h": 625.09,
+      "scrollW": 326,
+      "clientW": 326,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 360,
+      "clientW": 360,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 276,
+        "clientW": 276,
+        "overflowX": false,
+        "right": 319
+      },
+      {
+        "scrollW": 276,
+        "clientW": 276,
+        "overflowX": false,
+        "right": 319
+      },
+      {
+        "scrollW": 276,
+        "clientW": 276,
+        "overflowX": false,
+        "right": 319
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 131,
+        "h": 44,
+        "left": 46,
+        "right": 177,
+        "top": 201.55,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 131,
+        "h": 44,
+        "left": 183,
+        "right": 314,
+        "top": 201.55,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 131,
+        "h": 44,
+        "left": 46,
+        "right": 177,
+        "top": 301.05,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 131,
+        "h": 44,
+        "left": 183,
+        "right": 314,
+        "top": 301.05,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 268,
+        "h": 44,
+        "left": 46,
+        "right": 314,
+        "top": 351.05,
+        "scrollW": 266,
+        "clientW": 266,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 131,
+        "h": 44,
+        "left": 46,
+        "right": 177,
+        "top": 450.55,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 131,
+        "h": 44,
+        "left": 183,
+        "right": 314,
+        "top": 450.55,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 268,
+        "h": 44,
+        "left": 46,
+        "right": 314,
+        "top": 500.55,
+        "scrollW": 266,
+        "clientW": 266,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 278,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 278,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-light-360.png"
+  },
+  {
+    "label": "onboarding en light 390px",
+    "viewport": {
+      "w": 390,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 16,
+      "right": 374,
+      "top": 67.45,
+      "bottom": 692.55,
+      "w": 358,
+      "h": 625.09,
+      "scrollW": 356,
+      "clientW": 356,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      },
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      },
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 146,
+        "h": 44,
+        "left": 46,
+        "right": 192,
+        "top": 201.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 146,
+        "h": 44,
+        "left": 198,
+        "right": 344,
+        "top": 201.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 146,
+        "h": 44,
+        "left": 46,
+        "right": 192,
+        "top": 301.05,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 146,
+        "h": 44,
+        "left": 198,
+        "right": 344,
+        "top": 301.05,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 298,
+        "h": 44,
+        "left": 46,
+        "right": 344,
+        "top": 351.05,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 146,
+        "h": 44,
+        "left": 46,
+        "right": 192,
+        "top": 450.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 146,
+        "h": 44,
+        "left": 198,
+        "right": 344,
+        "top": 450.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 298,
+        "h": 44,
+        "left": 46,
+        "right": 344,
+        "top": 500.55,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 308,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 308,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-light-390.png"
+  },
+  {
+    "label": "onboarding en light 430px",
+    "viewport": {
+      "w": 430,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 16,
+      "right": 414,
+      "top": 143.45,
+      "bottom": 616.55,
+      "w": 398,
+      "h": 473.09,
+      "scrollW": 396,
+      "clientW": 396,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 430,
+      "clientW": 430,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 346,
+        "clientW": 346,
+        "overflowX": false,
+        "right": 389
+      },
+      {
+        "scrollW": 346,
+        "clientW": 346,
+        "overflowX": false,
+        "right": 389
+      },
+      {
+        "scrollW": 346,
+        "clientW": 346,
+        "overflowX": false,
+        "right": 389
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 166,
+        "h": 44,
+        "left": 46,
+        "right": 212,
+        "top": 277.55,
+        "scrollW": 164,
+        "clientW": 164,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 166,
+        "h": 44,
+        "left": 218,
+        "right": 384,
+        "top": 277.55,
+        "scrollW": 164,
+        "clientW": 164,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 108.66,
+        "h": 44,
+        "left": 46,
+        "right": 154.66,
+        "top": 377.05,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 108.67,
+        "h": 44,
+        "left": 160.66,
+        "right": 269.33,
+        "top": 377.05,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 108.67,
+        "h": 44,
+        "left": 275.33,
+        "right": 384,
+        "top": 377.05,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 108.66,
+        "h": 44,
+        "left": 46,
+        "right": 154.66,
+        "top": 476.55,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 108.67,
+        "h": 44,
+        "left": 160.66,
+        "right": 269.33,
+        "top": 476.55,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 108.67,
+        "h": 44,
+        "left": 275.33,
+        "right": 384,
+        "top": 476.55,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 170,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 170,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-light-430.png"
+  },
+  {
+    "label": "onboarding en light 1280px",
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 410,
+      "right": 870,
+      "top": 213.45,
+      "bottom": 686.55,
+      "w": 460,
+      "h": 473.09,
+      "scrollW": 458,
+      "clientW": 458,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 1280,
+      "clientW": 1280,
+      "overflowX": false,
+      "scrollH": 900,
+      "clientH": 900
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 408,
+        "clientW": 408,
+        "overflowX": false,
+        "right": 845
+      },
+      {
+        "scrollW": 408,
+        "clientW": 408,
+        "overflowX": false,
+        "right": 845
+      },
+      {
+        "scrollW": 408,
+        "clientW": 408,
+        "overflowX": false,
+        "right": 845
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 197,
+        "h": 44,
+        "left": 440,
+        "right": 637,
+        "top": 347.55,
+        "scrollW": 195,
+        "clientW": 195,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 197,
+        "h": 44,
+        "left": 643,
+        "right": 840,
+        "top": 347.55,
+        "scrollW": 195,
+        "clientW": 195,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 129.33,
+        "h": 44,
+        "left": 440,
+        "right": 569.33,
+        "top": 447.05,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 129.34,
+        "h": 44,
+        "left": 575.33,
+        "right": 704.67,
+        "top": 447.05,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 129.33,
+        "h": 44,
+        "left": 710.67,
+        "right": 840,
+        "top": 447.05,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 129.33,
+        "h": 44,
+        "left": 440,
+        "right": 569.33,
+        "top": 546.55,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 129.34,
+        "h": 44,
+        "left": 575.33,
+        "right": 704.67,
+        "top": 546.55,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 129.33,
+        "h": 44,
+        "left": 710.67,
+        "right": 840,
+        "top": 546.55,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 201,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 201,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-light-1280.png"
+  },
+  {
+    "label": "onboarding en dark 320px",
+    "viewport": {
+      "w": 320,
+      "h": 760
+    },
+    "theme": "dark",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 16,
+      "right": 304,
+      "top": 43.16,
+      "bottom": 716.84,
+      "w": 288,
+      "h": 673.69,
+      "scrollW": 286,
+      "clientW": 286,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 320,
+      "clientW": 320,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      },
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      },
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 111,
+        "h": 44,
+        "left": 46,
+        "right": 157,
+        "top": 225.84,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 111,
+        "h": 44,
+        "left": 163,
+        "right": 274,
+        "top": 225.84,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 111,
+        "h": 44,
+        "left": 46,
+        "right": 157,
+        "top": 325.34,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 111,
+        "h": 44,
+        "left": 163,
+        "right": 274,
+        "top": 325.34,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 228,
+        "h": 44,
+        "left": 46,
+        "right": 274,
+        "top": 375.34,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 111,
+        "h": 44,
+        "left": 46,
+        "right": 157,
+        "top": 474.84,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 111,
+        "h": 44,
+        "left": 163,
+        "right": 274,
+        "top": 474.84,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 228,
+        "h": 44,
+        "left": 46,
+        "right": 274,
+        "top": 524.84,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 238,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 238,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-dark-320.png"
+  },
+  {
+    "label": "onboarding en dark 360px",
+    "viewport": {
+      "w": 360,
+      "h": 760
+    },
+    "theme": "dark",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 16,
+      "right": 344,
+      "top": 67.45,
+      "bottom": 692.55,
+      "w": 328,
+      "h": 625.09,
+      "scrollW": 326,
+      "clientW": 326,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 360,
+      "clientW": 360,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 276,
+        "clientW": 276,
+        "overflowX": false,
+        "right": 319
+      },
+      {
+        "scrollW": 276,
+        "clientW": 276,
+        "overflowX": false,
+        "right": 319
+      },
+      {
+        "scrollW": 276,
+        "clientW": 276,
+        "overflowX": false,
+        "right": 319
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 131,
+        "h": 44,
+        "left": 46,
+        "right": 177,
+        "top": 201.55,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 131,
+        "h": 44,
+        "left": 183,
+        "right": 314,
+        "top": 201.55,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 131,
+        "h": 44,
+        "left": 46,
+        "right": 177,
+        "top": 301.05,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 131,
+        "h": 44,
+        "left": 183,
+        "right": 314,
+        "top": 301.05,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 268,
+        "h": 44,
+        "left": 46,
+        "right": 314,
+        "top": 351.05,
+        "scrollW": 266,
+        "clientW": 266,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 131,
+        "h": 44,
+        "left": 46,
+        "right": 177,
+        "top": 450.55,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 131,
+        "h": 44,
+        "left": 183,
+        "right": 314,
+        "top": 450.55,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 268,
+        "h": 44,
+        "left": 46,
+        "right": 314,
+        "top": 500.55,
+        "scrollW": 266,
+        "clientW": 266,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 278,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 278,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-dark-360.png"
+  },
+  {
+    "label": "onboarding en dark 390px",
+    "viewport": {
+      "w": 390,
+      "h": 760
+    },
+    "theme": "dark",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 16,
+      "right": 374,
+      "top": 67.45,
+      "bottom": 692.55,
+      "w": 358,
+      "h": 625.09,
+      "scrollW": 356,
+      "clientW": 356,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      },
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      },
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 146,
+        "h": 44,
+        "left": 46,
+        "right": 192,
+        "top": 201.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 146,
+        "h": 44,
+        "left": 198,
+        "right": 344,
+        "top": 201.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 146,
+        "h": 44,
+        "left": 46,
+        "right": 192,
+        "top": 301.05,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 146,
+        "h": 44,
+        "left": 198,
+        "right": 344,
+        "top": 301.05,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 298,
+        "h": 44,
+        "left": 46,
+        "right": 344,
+        "top": 351.05,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 146,
+        "h": 44,
+        "left": 46,
+        "right": 192,
+        "top": 450.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 146,
+        "h": 44,
+        "left": 198,
+        "right": 344,
+        "top": 450.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 298,
+        "h": 44,
+        "left": 46,
+        "right": 344,
+        "top": 500.55,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 308,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 308,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-dark-390.png"
+  },
+  {
+    "label": "onboarding en dark 430px",
+    "viewport": {
+      "w": 430,
+      "h": 760
+    },
+    "theme": "dark",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 16,
+      "right": 414,
+      "top": 143.45,
+      "bottom": 616.55,
+      "w": 398,
+      "h": 473.09,
+      "scrollW": 396,
+      "clientW": 396,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 430,
+      "clientW": 430,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 346,
+        "clientW": 346,
+        "overflowX": false,
+        "right": 389
+      },
+      {
+        "scrollW": 346,
+        "clientW": 346,
+        "overflowX": false,
+        "right": 389
+      },
+      {
+        "scrollW": 346,
+        "clientW": 346,
+        "overflowX": false,
+        "right": 389
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 166,
+        "h": 44,
+        "left": 46,
+        "right": 212,
+        "top": 277.55,
+        "scrollW": 164,
+        "clientW": 164,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 166,
+        "h": 44,
+        "left": 218,
+        "right": 384,
+        "top": 277.55,
+        "scrollW": 164,
+        "clientW": 164,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 108.66,
+        "h": 44,
+        "left": 46,
+        "right": 154.66,
+        "top": 377.05,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 108.67,
+        "h": 44,
+        "left": 160.66,
+        "right": 269.33,
+        "top": 377.05,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 108.67,
+        "h": 44,
+        "left": 275.33,
+        "right": 384,
+        "top": 377.05,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 108.66,
+        "h": 44,
+        "left": 46,
+        "right": 154.66,
+        "top": 476.55,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 108.67,
+        "h": 44,
+        "left": 160.66,
+        "right": 269.33,
+        "top": 476.55,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 108.67,
+        "h": 44,
+        "left": 275.33,
+        "right": 384,
+        "top": 476.55,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 170,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 170,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-dark-430.png"
+  },
+  {
+    "label": "onboarding en dark 1280px",
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "theme": "dark",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 410,
+      "right": 870,
+      "top": 213.45,
+      "bottom": 686.55,
+      "w": 460,
+      "h": 473.09,
+      "scrollW": 458,
+      "clientW": 458,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 1280,
+      "clientW": 1280,
+      "overflowX": false,
+      "scrollH": 900,
+      "clientH": 900
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 408,
+        "clientW": 408,
+        "overflowX": false,
+        "right": 845
+      },
+      {
+        "scrollW": 408,
+        "clientW": 408,
+        "overflowX": false,
+        "right": 845
+      },
+      {
+        "scrollW": 408,
+        "clientW": 408,
+        "overflowX": false,
+        "right": 845
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 197,
+        "h": 44,
+        "left": 440,
+        "right": 637,
+        "top": 347.55,
+        "scrollW": 195,
+        "clientW": 195,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 197,
+        "h": 44,
+        "left": 643,
+        "right": 840,
+        "top": 347.55,
+        "scrollW": 195,
+        "clientW": 195,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 129.33,
+        "h": 44,
+        "left": 440,
+        "right": 569.33,
+        "top": 447.05,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 129.34,
+        "h": 44,
+        "left": 575.33,
+        "right": 704.67,
+        "top": 447.05,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 129.33,
+        "h": 44,
+        "left": 710.67,
+        "right": 840,
+        "top": 447.05,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 129.33,
+        "h": 44,
+        "left": 440,
+        "right": 569.33,
+        "top": 546.55,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 129.34,
+        "h": 44,
+        "left": 575.33,
+        "right": 704.67,
+        "top": 546.55,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 129.33,
+        "h": 44,
+        "left": 710.67,
+        "right": 840,
+        "top": 546.55,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 201,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 201,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-dark-1280.png"
+  },
+  {
+    "label": "onboarding af light 320px",
+    "viewport": {
+      "w": 320,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 16,
+      "right": 304,
+      "top": 56.95,
+      "bottom": 703.05,
+      "w": 288,
+      "h": 646.09,
+      "scrollW": 286,
+      "clientW": 286,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 320,
+      "clientW": 320,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      },
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      },
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 111,
+        "h": 44,
+        "left": 46,
+        "right": 157,
+        "top": 212.05,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 111,
+        "h": 44,
+        "left": 163,
+        "right": 274,
+        "top": 212.05,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 111,
+        "h": 44,
+        "left": 46,
+        "right": 157,
+        "top": 311.55,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 111,
+        "h": 44,
+        "left": 163,
+        "right": 274,
+        "top": 311.55,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 228,
+        "h": 44,
+        "left": 46,
+        "right": 274,
+        "top": 361.55,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 111,
+        "h": 44,
+        "left": 46,
+        "right": 157,
+        "top": 461.05,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 111,
+        "h": 44,
+        "left": 163,
+        "right": 274,
+        "top": 461.05,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 228,
+        "h": 44,
+        "left": 46,
+        "right": 274,
+        "top": 511.05,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 238,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 238,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-light-320.png"
+  },
+  {
+    "label": "onboarding af light 360px",
+    "viewport": {
+      "w": 360,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 16,
+      "right": 344,
+      "top": 56.95,
+      "bottom": 703.05,
+      "w": 328,
+      "h": 646.09,
+      "scrollW": 326,
+      "clientW": 326,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 360,
+      "clientW": 360,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 276,
+        "clientW": 276,
+        "overflowX": false,
+        "right": 319
+      },
+      {
+        "scrollW": 276,
+        "clientW": 276,
+        "overflowX": false,
+        "right": 319
+      },
+      {
+        "scrollW": 276,
+        "clientW": 276,
+        "overflowX": false,
+        "right": 319
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 131,
+        "h": 44,
+        "left": 46,
+        "right": 177,
+        "top": 212.05,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 131,
+        "h": 44,
+        "left": 183,
+        "right": 314,
+        "top": 212.05,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 131,
+        "h": 44,
+        "left": 46,
+        "right": 177,
+        "top": 311.55,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 131,
+        "h": 44,
+        "left": 183,
+        "right": 314,
+        "top": 311.55,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 268,
+        "h": 44,
+        "left": 46,
+        "right": 314,
+        "top": 361.55,
+        "scrollW": 266,
+        "clientW": 266,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 131,
+        "h": 44,
+        "left": 46,
+        "right": 177,
+        "top": 461.05,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 131,
+        "h": 44,
+        "left": 183,
+        "right": 314,
+        "top": 461.05,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 268,
+        "h": 44,
+        "left": 46,
+        "right": 314,
+        "top": 511.05,
+        "scrollW": 266,
+        "clientW": 266,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 278,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 278,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-light-360.png"
+  },
+  {
+    "label": "onboarding af light 390px",
+    "viewport": {
+      "w": 390,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 16,
+      "right": 374,
+      "top": 67.45,
+      "bottom": 692.55,
+      "w": 358,
+      "h": 625.09,
+      "scrollW": 356,
+      "clientW": 356,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      },
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      },
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 146,
+        "h": 44,
+        "left": 46,
+        "right": 192,
+        "top": 201.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 146,
+        "h": 44,
+        "left": 198,
+        "right": 344,
+        "top": 201.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 146,
+        "h": 44,
+        "left": 46,
+        "right": 192,
+        "top": 301.05,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 146,
+        "h": 44,
+        "left": 198,
+        "right": 344,
+        "top": 301.05,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 298,
+        "h": 44,
+        "left": 46,
+        "right": 344,
+        "top": 351.05,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 146,
+        "h": 44,
+        "left": 46,
+        "right": 192,
+        "top": 450.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 146,
+        "h": 44,
+        "left": 198,
+        "right": 344,
+        "top": 450.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 298,
+        "h": 44,
+        "left": 46,
+        "right": 344,
+        "top": 500.55,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 308,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 308,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-light-390.png"
+  },
+  {
+    "label": "onboarding af light 430px",
+    "viewport": {
+      "w": 430,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 16,
+      "right": 414,
+      "top": 118.45,
+      "bottom": 641.55,
+      "w": 398,
+      "h": 523.09,
+      "scrollW": 396,
+      "clientW": 396,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 430,
+      "clientW": 430,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 346,
+        "clientW": 346,
+        "overflowX": false,
+        "right": 389
+      },
+      {
+        "scrollW": 346,
+        "clientW": 346,
+        "overflowX": false,
+        "right": 389
+      },
+      {
+        "scrollW": 346,
+        "clientW": 346,
+        "overflowX": false,
+        "right": 389
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 166,
+        "h": 44,
+        "left": 46,
+        "right": 212,
+        "top": 252.55,
+        "scrollW": 164,
+        "clientW": 164,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 166,
+        "h": 44,
+        "left": 218,
+        "right": 384,
+        "top": 252.55,
+        "scrollW": 164,
+        "clientW": 164,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 108.66,
+        "h": 44,
+        "left": 46,
+        "right": 154.66,
+        "top": 352.05,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 108.67,
+        "h": 44,
+        "left": 160.66,
+        "right": 269.33,
+        "top": 352.05,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 108.67,
+        "h": 44,
+        "left": 275.33,
+        "right": 384,
+        "top": 352.05,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 166,
+        "h": 44,
+        "left": 46,
+        "right": 212,
+        "top": 451.55,
+        "scrollW": 164,
+        "clientW": 164,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 166,
+        "h": 44,
+        "left": 218,
+        "right": 384,
+        "top": 451.55,
+        "scrollW": 164,
+        "clientW": 164,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 338,
+        "h": 44,
+        "left": 46,
+        "right": 384,
+        "top": 501.55,
+        "scrollW": 336,
+        "clientW": 336,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 170,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 170,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-light-430.png"
+  },
+  {
+    "label": "onboarding af light 1280px",
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 410,
+      "right": 870,
+      "top": 213.45,
+      "bottom": 686.55,
+      "w": 460,
+      "h": 473.09,
+      "scrollW": 458,
+      "clientW": 458,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 1280,
+      "clientW": 1280,
+      "overflowX": false,
+      "scrollH": 900,
+      "clientH": 900
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 408,
+        "clientW": 408,
+        "overflowX": false,
+        "right": 845
+      },
+      {
+        "scrollW": 408,
+        "clientW": 408,
+        "overflowX": false,
+        "right": 845
+      },
+      {
+        "scrollW": 408,
+        "clientW": 408,
+        "overflowX": false,
+        "right": 845
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 197,
+        "h": 44,
+        "left": 440,
+        "right": 637,
+        "top": 347.55,
+        "scrollW": 195,
+        "clientW": 195,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 197,
+        "h": 44,
+        "left": 643,
+        "right": 840,
+        "top": 347.55,
+        "scrollW": 195,
+        "clientW": 195,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 129.33,
+        "h": 44,
+        "left": 440,
+        "right": 569.33,
+        "top": 447.05,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 129.34,
+        "h": 44,
+        "left": 575.33,
+        "right": 704.67,
+        "top": 447.05,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 129.33,
+        "h": 44,
+        "left": 710.67,
+        "right": 840,
+        "top": 447.05,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 129.33,
+        "h": 44,
+        "left": 440,
+        "right": 569.33,
+        "top": 546.55,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 129.34,
+        "h": 44,
+        "left": 575.33,
+        "right": 704.67,
+        "top": 546.55,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 129.33,
+        "h": 44,
+        "left": 710.67,
+        "right": 840,
+        "top": 546.55,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 201,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 201,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-light-1280.png"
+  },
+  {
+    "label": "onboarding af dark 320px",
+    "viewport": {
+      "w": 320,
+      "h": 760
+    },
+    "theme": "dark",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 16,
+      "right": 304,
+      "top": 56.95,
+      "bottom": 703.05,
+      "w": 288,
+      "h": 646.09,
+      "scrollW": 286,
+      "clientW": 286,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 320,
+      "clientW": 320,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      },
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      },
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 111,
+        "h": 44,
+        "left": 46,
+        "right": 157,
+        "top": 212.05,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 111,
+        "h": 44,
+        "left": 163,
+        "right": 274,
+        "top": 212.05,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 111,
+        "h": 44,
+        "left": 46,
+        "right": 157,
+        "top": 311.55,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 111,
+        "h": 44,
+        "left": 163,
+        "right": 274,
+        "top": 311.55,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 228,
+        "h": 44,
+        "left": 46,
+        "right": 274,
+        "top": 361.55,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 111,
+        "h": 44,
+        "left": 46,
+        "right": 157,
+        "top": 461.05,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 111,
+        "h": 44,
+        "left": 163,
+        "right": 274,
+        "top": 461.05,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 228,
+        "h": 44,
+        "left": 46,
+        "right": 274,
+        "top": 511.05,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 238,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 238,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-dark-320.png"
+  },
+  {
+    "label": "onboarding af dark 360px",
+    "viewport": {
+      "w": 360,
+      "h": 760
+    },
+    "theme": "dark",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 16,
+      "right": 344,
+      "top": 56.95,
+      "bottom": 703.05,
+      "w": 328,
+      "h": 646.09,
+      "scrollW": 326,
+      "clientW": 326,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 360,
+      "clientW": 360,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 276,
+        "clientW": 276,
+        "overflowX": false,
+        "right": 319
+      },
+      {
+        "scrollW": 276,
+        "clientW": 276,
+        "overflowX": false,
+        "right": 319
+      },
+      {
+        "scrollW": 276,
+        "clientW": 276,
+        "overflowX": false,
+        "right": 319
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 131,
+        "h": 44,
+        "left": 46,
+        "right": 177,
+        "top": 212.05,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 131,
+        "h": 44,
+        "left": 183,
+        "right": 314,
+        "top": 212.05,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 131,
+        "h": 44,
+        "left": 46,
+        "right": 177,
+        "top": 311.55,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 131,
+        "h": 44,
+        "left": 183,
+        "right": 314,
+        "top": 311.55,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 268,
+        "h": 44,
+        "left": 46,
+        "right": 314,
+        "top": 361.55,
+        "scrollW": 266,
+        "clientW": 266,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 131,
+        "h": 44,
+        "left": 46,
+        "right": 177,
+        "top": 461.05,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 131,
+        "h": 44,
+        "left": 183,
+        "right": 314,
+        "top": 461.05,
+        "scrollW": 129,
+        "clientW": 129,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 268,
+        "h": 44,
+        "left": 46,
+        "right": 314,
+        "top": 511.05,
+        "scrollW": 266,
+        "clientW": 266,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 278,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 278,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-dark-360.png"
+  },
+  {
+    "label": "onboarding af dark 390px",
+    "viewport": {
+      "w": 390,
+      "h": 760
+    },
+    "theme": "dark",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 16,
+      "right": 374,
+      "top": 67.45,
+      "bottom": 692.55,
+      "w": 358,
+      "h": 625.09,
+      "scrollW": 356,
+      "clientW": 356,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      },
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      },
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 146,
+        "h": 44,
+        "left": 46,
+        "right": 192,
+        "top": 201.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 146,
+        "h": 44,
+        "left": 198,
+        "right": 344,
+        "top": 201.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 146,
+        "h": 44,
+        "left": 46,
+        "right": 192,
+        "top": 301.05,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 146,
+        "h": 44,
+        "left": 198,
+        "right": 344,
+        "top": 301.05,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 298,
+        "h": 44,
+        "left": 46,
+        "right": 344,
+        "top": 351.05,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 146,
+        "h": 44,
+        "left": 46,
+        "right": 192,
+        "top": 450.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 146,
+        "h": 44,
+        "left": 198,
+        "right": 344,
+        "top": 450.55,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 298,
+        "h": 44,
+        "left": 46,
+        "right": 344,
+        "top": 500.55,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 308,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 308,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-dark-390.png"
+  },
+  {
+    "label": "onboarding af dark 430px",
+    "viewport": {
+      "w": 430,
+      "h": 760
+    },
+    "theme": "dark",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 16,
+      "right": 414,
+      "top": 118.45,
+      "bottom": 641.55,
+      "w": 398,
+      "h": 523.09,
+      "scrollW": 396,
+      "clientW": 396,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 430,
+      "clientW": 430,
+      "overflowX": false,
+      "scrollH": 760,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 346,
+        "clientW": 346,
+        "overflowX": false,
+        "right": 389
+      },
+      {
+        "scrollW": 346,
+        "clientW": 346,
+        "overflowX": false,
+        "right": 389
+      },
+      {
+        "scrollW": 346,
+        "clientW": 346,
+        "overflowX": false,
+        "right": 389
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 166,
+        "h": 44,
+        "left": 46,
+        "right": 212,
+        "top": 252.55,
+        "scrollW": 164,
+        "clientW": 164,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 166,
+        "h": 44,
+        "left": 218,
+        "right": 384,
+        "top": 252.55,
+        "scrollW": 164,
+        "clientW": 164,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 108.66,
+        "h": 44,
+        "left": 46,
+        "right": 154.66,
+        "top": 352.05,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 108.67,
+        "h": 44,
+        "left": 160.66,
+        "right": 269.33,
+        "top": 352.05,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 108.67,
+        "h": 44,
+        "left": 275.33,
+        "right": 384,
+        "top": 352.05,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 166,
+        "h": 44,
+        "left": 46,
+        "right": 212,
+        "top": 451.55,
+        "scrollW": 164,
+        "clientW": 164,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 166,
+        "h": 44,
+        "left": 218,
+        "right": 384,
+        "top": 451.55,
+        "scrollW": 164,
+        "clientW": 164,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 338,
+        "h": 44,
+        "left": 46,
+        "right": 384,
+        "top": 501.55,
+        "scrollW": 336,
+        "clientW": 336,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 170,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 170,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-dark-430.png"
+  },
+  {
+    "label": "onboarding af dark 1280px",
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    },
+    "theme": "dark",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 410,
+      "right": 870,
+      "top": 213.45,
+      "bottom": 686.55,
+      "w": 460,
+      "h": 473.09,
+      "scrollW": 458,
+      "clientW": 458,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 1280,
+      "clientW": 1280,
+      "overflowX": false,
+      "scrollH": 900,
+      "clientH": 900
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 408,
+        "clientW": 408,
+        "overflowX": false,
+        "right": 845
+      },
+      {
+        "scrollW": 408,
+        "clientW": 408,
+        "overflowX": false,
+        "right": 845
+      },
+      {
+        "scrollW": 408,
+        "clientW": 408,
+        "overflowX": false,
+        "right": 845
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 197,
+        "h": 44,
+        "left": 440,
+        "right": 637,
+        "top": 347.55,
+        "scrollW": 195,
+        "clientW": 195,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 197,
+        "h": 44,
+        "left": 643,
+        "right": 840,
+        "top": 347.55,
+        "scrollW": 195,
+        "clientW": 195,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 129.33,
+        "h": 44,
+        "left": 440,
+        "right": 569.33,
+        "top": 447.05,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 129.34,
+        "h": 44,
+        "left": 575.33,
+        "right": 704.67,
+        "top": 447.05,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 129.33,
+        "h": 44,
+        "left": 710.67,
+        "right": 840,
+        "top": 447.05,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 129.33,
+        "h": 44,
+        "left": 440,
+        "right": 569.33,
+        "top": 546.55,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 129.34,
+        "h": 44,
+        "left": 575.33,
+        "right": 704.67,
+        "top": 546.55,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 129.33,
+        "h": 44,
+        "left": 710.67,
+        "right": 840,
+        "top": 546.55,
+        "scrollW": 127,
+        "clientW": 127,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 201,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 201,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "errors": [],
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "labelsOk": true,
+    "titleOk": true,
+    "minRadioH": 44,
+    "minActionH": 44,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "inViewport": true,
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-dark-1280.png"
+  },
+  {
+    "label": "onboarding en pagezoom200 320px",
+    "viewport": {
+      "w": 160,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 8,
+      "right": 152,
+      "top": 16,
+      "bottom": 827.5,
+      "w": 144,
+      "h": 811.5,
+      "scrollW": 142,
+      "clientW": 142,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 160,
+      "clientW": 160,
+      "overflowX": false,
+      "scrollH": 844,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 116,
+        "clientW": 116,
+        "overflowX": false,
+        "right": 139
+      },
+      {
+        "scrollW": 116,
+        "clientW": 116,
+        "overflowX": false,
+        "right": 139
+      },
+      {
+        "scrollW": 116,
+        "clientW": 116,
+        "overflowX": false,
+        "right": 139
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 198.5,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 248.5,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 348,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 398,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 448,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 547.5,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 597.5,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 647.5,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 118,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 118,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "titleOk": true,
+    "labelsOk": true,
+    "inViewport": true,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "radiosClipped": [],
+    "actionsClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-pagezoom200-320.png"
+  },
+  {
+    "label": "onboarding en text200 320px",
+    "viewport": {
+      "w": 320,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 16,
+      "right": 304,
+      "top": 16,
+      "bottom": 1156.06,
+      "w": 288,
+      "h": 1140.06,
+      "scrollW": 286,
+      "clientW": 286,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 320,
+      "clientW": 320,
+      "overflowX": false,
+      "scrollH": 1172,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      },
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      },
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 228,
+        "h": 54.5,
+        "left": 46,
+        "right": 274,
+        "top": 412.56,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 228,
+        "h": 54.5,
+        "left": 46,
+        "right": 274,
+        "top": 473.06,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 228,
+        "h": 54.5,
+        "left": 46,
+        "right": 274,
+        "top": 602.56,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 111,
+        "h": 54.5,
+        "left": 46,
+        "right": 157,
+        "top": 663.06,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 111,
+        "h": 54.5,
+        "left": 163,
+        "right": 274,
+        "top": 663.06,
+        "scrollW": 109,
+        "clientW": 109,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 228,
+        "h": 54.5,
+        "left": 46,
+        "right": 274,
+        "top": 792.56,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 228,
+        "h": 54.5,
+        "left": 46,
+        "right": 274,
+        "top": 853.06,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 228,
+        "h": 54.5,
+        "left": 46,
+        "right": 274,
+        "top": 913.56,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 238,
+        "h": 64,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 238,
+        "h": 64,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "titleOk": true,
+    "labelsOk": true,
+    "inViewport": true,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "radiosClipped": [],
+    "actionsClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-text200-320.png"
+  },
+  {
+    "label": "onboarding en pagezoom200 390px",
+    "viewport": {
+      "w": 195,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 8,
+      "right": 187,
+      "top": 16,
+      "bottom": 806.5,
+      "w": 179,
+      "h": 790.5,
+      "scrollW": 177,
+      "clientW": 177,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 195,
+      "clientW": 195,
+      "overflowX": false,
+      "scrollH": 823,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 151,
+        "clientW": 151,
+        "overflowX": false,
+        "right": 174
+      },
+      {
+        "scrollW": 151,
+        "clientW": 151,
+        "overflowX": false,
+        "right": 174
+      },
+      {
+        "scrollW": 151,
+        "clientW": 151,
+        "overflowX": false,
+        "right": 174
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 177.5,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 227.5,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 327,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 377,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 427,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 526.5,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 576.5,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 626.5,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 153,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 153,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "titleOk": true,
+    "labelsOk": true,
+    "inViewport": true,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "radiosClipped": [],
+    "actionsClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-pagezoom200-390.png"
+  },
+  {
+    "label": "onboarding en text200 390px",
+    "viewport": {
+      "w": 390,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "en-ZA",
+    "title": "Choose your preferences",
+    "dialog": {
+      "left": 16,
+      "right": 374,
+      "top": 16,
+      "bottom": 998.38,
+      "w": 358,
+      "h": 982.38,
+      "scrollW": 356,
+      "clientW": 356,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowX": false,
+      "scrollH": 1014,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      },
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      },
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "English",
+        "w": 141.05,
+        "h": 54.5,
+        "left": 46,
+        "right": 187.05,
+        "top": 315.38,
+        "scrollW": 139,
+        "clientW": 139,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 150.95,
+        "h": 54.5,
+        "left": 193.05,
+        "right": 344,
+        "top": 315.38,
+        "scrollW": 149,
+        "clientW": 149,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "System",
+        "w": 146,
+        "h": 54.5,
+        "left": 46,
+        "right": 192,
+        "top": 444.88,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Light",
+        "w": 146,
+        "h": 54.5,
+        "left": 198,
+        "right": 344,
+        "top": 444.88,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Dark",
+        "w": 298,
+        "h": 54.5,
+        "left": 46,
+        "right": 344,
+        "top": 505.38,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Marketplace",
+        "w": 298,
+        "h": 54.5,
+        "left": 46,
+        "right": 344,
+        "top": 634.88,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Auction",
+        "w": 298,
+        "h": 54.5,
+        "left": 46,
+        "right": 344,
+        "top": 695.38,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Community",
+        "w": 298,
+        "h": 54.5,
+        "left": 46,
+        "right": 344,
+        "top": 755.88,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Continue",
+        "w": 308,
+        "h": 64,
+        "clipped": false
+      },
+      {
+        "text": "Skip for now",
+        "w": 308,
+        "h": 64,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "expected": {
+      "title": "Choose your preferences",
+      "labels": [
+        "English",
+        "Afrikaans",
+        "System",
+        "Light",
+        "Dark",
+        "Marketplace",
+        "Auction",
+        "Community"
+      ]
+    },
+    "titleOk": true,
+    "labelsOk": true,
+    "inViewport": true,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "radiosClipped": [],
+    "actionsClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-en-text200-390.png"
+  },
+  {
+    "label": "onboarding af pagezoom200 320px",
+    "viewport": {
+      "w": 160,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 8,
+      "right": 152,
+      "top": 16,
+      "bottom": 847.5,
+      "w": 144,
+      "h": 831.5,
+      "scrollW": 142,
+      "clientW": 142,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 160,
+      "clientW": 160,
+      "overflowX": false,
+      "scrollH": 864,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 116,
+        "clientW": 116,
+        "overflowX": false,
+        "right": 139
+      },
+      {
+        "scrollW": 116,
+        "clientW": 116,
+        "overflowX": false,
+        "right": 139
+      },
+      {
+        "scrollW": 116,
+        "clientW": 116,
+        "overflowX": false,
+        "right": 139
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 198.5,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 248.5,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 348,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 398,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 448,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 547.5,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 597.5,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 108,
+        "h": 44,
+        "left": 26,
+        "right": 134,
+        "top": 647.5,
+        "scrollW": 106,
+        "clientW": 106,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 118,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 118,
+        "h": 64,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "titleOk": true,
+    "labelsOk": true,
+    "inViewport": true,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "radiosClipped": [],
+    "actionsClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-pagezoom200-320.png"
+  },
+  {
+    "label": "onboarding af text200 320px",
+    "viewport": {
+      "w": 320,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 16,
+      "right": 304,
+      "top": 16,
+      "bottom": 1142.88,
+      "w": 288,
+      "h": 1126.88,
+      "scrollW": 286,
+      "clientW": 286,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 320,
+      "clientW": 320,
+      "overflowX": false,
+      "scrollH": 1159,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      },
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      },
+      {
+        "scrollW": 236,
+        "clientW": 236,
+        "overflowX": false,
+        "right": 279
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 228,
+        "h": 54.5,
+        "left": 46,
+        "right": 274,
+        "top": 357.38,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 228,
+        "h": 54.5,
+        "left": 46,
+        "right": 274,
+        "top": 417.88,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 112.56,
+        "h": 54.5,
+        "left": 46,
+        "right": 158.56,
+        "top": 547.38,
+        "scrollW": 111,
+        "clientW": 111,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 109.44,
+        "h": 54.5,
+        "left": 164.56,
+        "right": 274,
+        "top": 547.38,
+        "scrollW": 107,
+        "clientW": 107,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 228,
+        "h": 54.5,
+        "left": 46,
+        "right": 274,
+        "top": 607.88,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 228,
+        "h": 54.5,
+        "left": 46,
+        "right": 274,
+        "top": 737.38,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 228,
+        "h": 54.5,
+        "left": 46,
+        "right": 274,
+        "top": 797.88,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 228,
+        "h": 54.5,
+        "left": 46,
+        "right": 274,
+        "top": 858.38,
+        "scrollW": 226,
+        "clientW": 226,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 238,
+        "h": 64,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 238,
+        "h": 106,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "titleOk": true,
+    "labelsOk": true,
+    "inViewport": true,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "radiosClipped": [],
+    "actionsClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-text200-320.png"
+  },
+  {
+    "label": "onboarding af pagezoom200 390px",
+    "viewport": {
+      "w": 195,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 8,
+      "right": 187,
+      "top": 16,
+      "bottom": 783.5,
+      "w": 179,
+      "h": 767.5,
+      "scrollW": 177,
+      "clientW": 177,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 195,
+      "clientW": 195,
+      "overflowX": false,
+      "scrollH": 800,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 151,
+        "clientW": 151,
+        "overflowX": false,
+        "right": 174
+      },
+      {
+        "scrollW": 151,
+        "clientW": 151,
+        "overflowX": false,
+        "right": 174
+      },
+      {
+        "scrollW": 151,
+        "clientW": 151,
+        "overflowX": false,
+        "right": 174
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 154.5,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 204.5,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 304,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 354,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 404,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 503.5,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 553.5,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 143,
+        "h": 44,
+        "left": 26,
+        "right": 169,
+        "top": 603.5,
+        "scrollW": 141,
+        "clientW": 141,
+        "scrollH": 42,
+        "clientH": 42,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 153,
+        "h": 44,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 153,
+        "h": 44,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "titleOk": true,
+    "labelsOk": true,
+    "inViewport": true,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "radiosClipped": [],
+    "actionsClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-pagezoom200-390.png"
+  },
+  {
+    "label": "onboarding af text200 390px",
+    "viewport": {
+      "w": 390,
+      "h": 760
+    },
+    "theme": "light",
+    "htmlLang": "af-ZA",
+    "title": "Kies jou voorkeure",
+    "dialog": {
+      "left": 16,
+      "right": 374,
+      "top": 16,
+      "bottom": 937.88,
+      "w": 358,
+      "h": 921.88,
+      "scrollW": 356,
+      "clientW": 356,
+      "overflowX": false
+    },
+    "overlay": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflowX": false,
+      "scrollH": 954,
+      "clientH": 760
+    },
+    "documentOverflowX": false,
+    "groups": [
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      },
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      },
+      {
+        "scrollW": 306,
+        "clientW": 306,
+        "overflowX": false,
+        "right": 349
+      }
+    ],
+    "titleOverflow": false,
+    "radios": [
+      {
+        "text": "Engels",
+        "w": 141.05,
+        "h": 54.5,
+        "left": 46,
+        "right": 187.05,
+        "top": 315.38,
+        "scrollW": 139,
+        "clientW": 139,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Afrikaans",
+        "w": 150.95,
+        "h": 54.5,
+        "left": 193.05,
+        "right": 344,
+        "top": 315.38,
+        "scrollW": 149,
+        "clientW": 149,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Stelsel",
+        "w": 146,
+        "h": 54.5,
+        "left": 46,
+        "right": 192,
+        "top": 444.88,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Lig",
+        "w": 146,
+        "h": 54.5,
+        "left": 198,
+        "right": 344,
+        "top": 444.88,
+        "scrollW": 144,
+        "clientW": 144,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Donker",
+        "w": 298,
+        "h": 54.5,
+        "left": 46,
+        "right": 344,
+        "top": 505.38,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Markplek",
+        "w": 150.53,
+        "h": 54.5,
+        "left": 46,
+        "right": 196.53,
+        "top": 634.88,
+        "scrollW": 149,
+        "clientW": 149,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Veiling",
+        "w": 141.47,
+        "h": 54.5,
+        "left": 202.53,
+        "right": 344,
+        "top": 634.88,
+        "scrollW": 139,
+        "clientW": 139,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      },
+      {
+        "text": "Gemeenskap",
+        "w": 298,
+        "h": 54.5,
+        "left": 46,
+        "right": 344,
+        "top": 695.38,
+        "scrollW": 296,
+        "clientW": 296,
+        "scrollH": 53,
+        "clientH": 53,
+        "whiteSpace": "normal",
+        "overflow": "visible",
+        "clipped": false
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Gaan voort",
+        "w": 308,
+        "h": 64,
+        "clipped": false
+      },
+      {
+        "text": "Slaan vir eers oor",
+        "w": 308,
+        "h": 64,
+        "clipped": false
+      }
+    ],
+    "overlaps": [],
+    "visible": true,
+    "expected": {
+      "title": "Kies jou voorkeure",
+      "labels": [
+        "Engels",
+        "Afrikaans",
+        "Stelsel",
+        "Lig",
+        "Donker",
+        "Markplek",
+        "Veiling",
+        "Gemeenskap"
+      ]
+    },
+    "titleOk": true,
+    "labelsOk": true,
+    "inViewport": true,
+    "allRadiosTouch": true,
+    "allActionsTouch": true,
+    "radiosClipped": [],
+    "actionsClipped": [],
+    "screenshot": "C:\\dev\\gun-galore-deploy\\docs\\localisation\\qa\\onboarding-af-text200-390.png"
+  }
+]

@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { stripLocalePrefix } from '@/i18n/config';
 import { av } from '@/lib/asset-version';
 import { SignInButton, useUser, useClerk } from '../lib/auth';
 import { useRouter, usePathname } from 'next/navigation';
@@ -31,10 +33,13 @@ const MOBILE_SEARCH_PANEL_ID = 'nav-mobile-search-panel';
 // this reorder follows only models the desktop cluster.
 function WishlistNavButton() {
   const { count } = useWishlist();
+  const t = useTranslations('Nav');
   return (
     <Link
       href="/wishlist"
-      aria-label={count > 0 ? `Wishlist, ${count} saved` : 'Wishlist'}
+      aria-label={
+        count > 0 ? t('wishlistSaved', { count }) : t('wishlist')
+      }
       className="relative hidden md:inline-flex items-center justify-center"
       style={{ width: 44, height: 44 }}
     >
@@ -80,10 +85,12 @@ function WishlistNavButton() {
 }
 
 export function Nav() {
+  const t = useTranslations('Nav');
   const { isSignedIn, isLoaded, user } = useUser();
   const { signOut } = useClerk();
   const router = useRouter();
   const pathname = usePathname();
+  const path = stripLocalePrefix(pathname);
   const [mobileOpen, setMobileOpen] = useState(false);
   // Mobile-web search: no permanent search chrome on phones any more. The
   // icon beside Sell opens a panel under the top row, and a closed panel
@@ -180,10 +187,13 @@ export function Nav() {
   // Cut to two on 2026-08-26. Take a Shot moved INTO the listing page as an
   // offer on a Marketplace item, so it is no longer a browse surface; Swop, Daily
   // Deals and the Prize Draw were removed as modules.
-  const SHOP_LINKS = [
-    { href: '/?listingType=BUY_NOW', label: 'Marketplace' },
-    { href: '/?listingType=AUCTION', label: 'Auctions' },
-    { href: '/value', label: 'Value' },
+  const SHOP_LINKS: {
+    href: string;
+    labelKey: 'marketplace' | 'auctions' | 'value';
+  }[] = [
+    { href: '/?listingType=BUY_NOW', labelKey: 'marketplace' },
+    { href: '/?listingType=AUCTION', labelKey: 'auctions' },
+    { href: '/value', labelKey: 'value' },
   ];
 
   // Account menu items now live in lib/account-menu.tsx (ACCOUNT_GROUPS) so the
@@ -255,7 +265,7 @@ export function Nav() {
                 height: 44,
                 flexShrink: 0,
               }}
-              aria-label={searchOpen ? 'Close search' : 'Search'}
+              aria-label={t(searchOpen ? 'closeSearch' : 'search')}
               aria-expanded={searchOpen}
               // Only advertised while the panel is mounted — an
               // aria-controls pointing at a missing id is an audit failure
@@ -341,7 +351,7 @@ export function Nav() {
                     <button
                       className="fg-nav-signin text-sm px-3 py-1.5"
                     >
-                      Sign in
+                      {t('signIn')}
                     </button>
                   </SignInButton>
                 )}
@@ -370,7 +380,7 @@ export function Nav() {
                   minHeight: 44,
                 }}
               >
-                Sell
+                {t('sell')}
               </Link>
               <Link
                 href="/listings/new"
@@ -383,7 +393,7 @@ export function Nav() {
                   padding: '0 14px',
                 }}
               >
-                List For FREE
+                {t('listForFree')}
               </Link>
 
               {/* Mobile hamburger — opens the drawer below. md:hidden so it
@@ -400,7 +410,7 @@ export function Nav() {
                   minWidth: 44,
                   minHeight: 44,
                 }}
-                aria-label="Open menu"
+                aria-label={t('openMenu')}
               >
                 {/* 3-bar hamburger icon as inline SVG so we don't add an
                     icon-library dependency just for one glyph. */}
@@ -479,7 +489,7 @@ export function Nav() {
             onClick={() => setMobileOpen(false)}
             className="md:hidden fixed inset-0 z-[60]"
             style={{ background: 'rgba(0,0,0,0.55)', cursor: 'default' }}
-            aria-label="Close menu"
+            aria-label={t('closeMenu')}
           />
 
           {/* Slide-in panel */}
@@ -490,7 +500,7 @@ export function Nav() {
             }}
             role="dialog"
             aria-modal="true"
-            aria-label="Site menu"
+            aria-label={t('siteMenu')}
           >
             {/* Drawer header — logo on left, close button on right */}
             <div
@@ -501,7 +511,7 @@ export function Nav() {
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 className="fg-icon-btn p-2 inline-flex items-center justify-center"
-                aria-label="Close menu"
+                aria-label={t('closeMenu')}
               >
                 <svg
                   width="20"
@@ -536,7 +546,7 @@ export function Nav() {
 
             {/* Shop section */}
             <div className="px-4 py-4">
-              <p className="fg-drawer-eyebrow">Shop</p>
+              <p className="fg-drawer-eyebrow">{t('shop')}</p>
               <nav className="flex flex-col gap-1">
                 {SHOP_LINKS.map((link) => (
                   <Link
@@ -548,7 +558,7 @@ export function Nav() {
                     onClick={() => setMobileOpen(false)}
                     className="fg-drawer-link px-3 py-3 text-base"
                   >
-                    {link.label}
+                    {t(link.labelKey)}
                   </Link>
                 ))}
               </nav>
@@ -563,7 +573,7 @@ export function Nav() {
               <div
                 className="fg-drawer-section px-4 py-4"
               >
-                <p className="fg-drawer-eyebrow">Get the app</p>
+                <p className="fg-drawer-eyebrow">{t('getTheApp')}</p>
                 <button
                   type="button"
                   onClick={handleInstall}
@@ -584,14 +594,13 @@ export function Nav() {
                     <polyline points="7 10 12 15 17 10" />
                     <line x1="12" y1="15" x2="12" y2="3" />
                   </svg>
-                  Install ALL Outdoor
+                  {t('installTitle')}
                 </button>
                 <p
                   className="text-xs mt-2"
                   style={{ color: 'var(--text-secondary)', lineHeight: 1.4 }}
                 >
-                  Home-screen icon, faster launches, and a reconnect screen when
-                  you&apos;re offline.
+                  {t('installDescription')}
                 </p>
               </div>
             )}
@@ -630,10 +639,10 @@ export function Nav() {
                     </div>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: 'var(--text-primary)' }}>
-                        {displayName || 'Your account'}
+                        {displayName || t('yourAccount')}
                       </p>
                       <p style={{ margin: 0, fontSize: 12, color: 'var(--text-tertiary)' }}>
-                        Account overview
+                        {t('accountOverview')}
                       </p>
                     </div>
                   </Link>
@@ -641,7 +650,7 @@ export function Nav() {
                       (the container has px-4); rows carry their own 16px pad. */}
                   <div style={{ marginLeft: -16, marginRight: -16 }}>
                     <AccountMenuList
-                      pathname={pathname}
+                      pathname={path}
                       onNavigate={() => setMobileOpen(false)}
                     />
                     <button
@@ -669,7 +678,7 @@ export function Nav() {
                       <span style={{ display: 'inline-flex' }}>
                         <LogoutIcon />
                       </span>
-                      Sign out
+                      {t('signOut')}
                     </button>
                   </div>
                 </>
@@ -680,7 +689,7 @@ export function Nav() {
                     onClick={() => setMobileOpen(false)}
                     className="fg-drawer-action text-base"
                   >
-                    Sign in
+                    {t('signIn')}
                   </button>
                 </SignInButton>
               )}

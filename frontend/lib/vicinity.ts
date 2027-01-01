@@ -1,6 +1,18 @@
 import { PROVINCE_LABELS } from '@/lib/utils';
 import type { Province } from '@/lib/types';
 
+const PROVINCE_KEYS: Record<Province, string> = {
+  EASTERN_CAPE: 'provinceEasternCape',
+  FREE_STATE: 'provinceFreeState',
+  GAUTENG: 'provinceGauteng',
+  KWAZULU_NATAL: 'provinceKwazuluNatal',
+  LIMPOPO: 'provinceLimpopo',
+  MPUMALANGA: 'provinceMpumalanga',
+  NORTH_WEST: 'provinceNorthWest',
+  NORTHERN_CAPE: 'provinceNorthernCape',
+  WESTERN_CAPE: 'provinceWesternCape',
+};
+
 /**
  * The vicinity a buyer is shown before paying: town + province.
  *
@@ -26,12 +38,15 @@ import type { Province } from '@/lib/types';
  * snapshotted onto Transaction.buyerLocationShown as evidence of what the
  * buyer was told. The two must agree — change one, change the other.
  */
-export function vicinityLabel(listing: {
-  isFirearm?: boolean;
-  plannedDealerLocation?: string | null;
-  publicLocality?: string | null;
-  province?: Province;
-}): string {
+export function vicinityLabel(
+  listing: {
+    isFirearm?: boolean;
+    plannedDealerLocation?: string | null;
+    publicLocality?: string | null;
+    province?: Province;
+  },
+  t?: (key: string) => string,
+): string {
   // A firearm never moves from the seller's address — it goes to a licensed
   // dealer — so the meaningful location is the planned dealer.
   if (listing.isFirearm && listing.plannedDealerLocation) {
@@ -39,9 +54,17 @@ export function vicinityLabel(listing: {
   }
   // A payload that did not select province must never render "undefined" at a
   // buyer who is about to agree they were told where the item is.
-  const province = listing.province ? PROVINCE_LABELS[listing.province] : null;
+  const province = listing.province
+    ? t
+      ? t(PROVINCE_KEYS[listing.province])
+      : PROVINCE_LABELS[listing.province]
+    : null;
   if (listing.publicLocality && province) {
     return `${listing.publicLocality}, ${province}`;
   }
-  return listing.publicLocality ?? province ?? 'the seller’s area';
+  return (
+    listing.publicLocality ??
+    province ??
+    (t ? t('provinceUnknown') : 'the seller’s area')
+  );
 }

@@ -1,6 +1,8 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
 import { serverAuth as auth } from '../../lib/auth-server';
 import { ListingCard } from '@/components/listing-card';
 import { DistanceProvider } from '@/lib/distance-context';
@@ -31,13 +33,13 @@ const TERMINAL_STATUSES = new Set<string>([
   'AUCTION_ENDED_NO_BIDS',
 ]);
 
-const TERMINAL_LABEL: Record<string, string> = {
-  SOLD: 'Sold',
-  CANCELLED: 'No longer available',
-  EXPIRED: 'Expired',
-  REMOVED: 'Removed',
-  AUCTION_ENDED_NO_RESERVE: 'Reserve not met',
-  AUCTION_ENDED_NO_BIDS: 'No bids',
+const TERMINAL_LABEL_KEY: Record<string, string> = {
+  SOLD: 'terminal.sold',
+  CANCELLED: 'terminal.cancelled',
+  EXPIRED: 'terminal.expired',
+  REMOVED: 'terminal.removed',
+  AUCTION_ENDED_NO_RESERVE: 'terminal.reserveNotMet',
+  AUCTION_ENDED_NO_BIDS: 'terminal.noBids',
 };
 
 interface WishlistRow {
@@ -45,14 +47,16 @@ interface WishlistRow {
   listing: Listing;
 }
 
-export const metadata = {
-  title: 'Wishlist — ALL Outdoor',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('WishlistPage');
+  return { title: t('metaTitle') };
+}
 
 export default async function WishlistPage() {
   const { userId, getToken } = await auth();
   if (!userId) redirect('/sign-in?redirect_url=/wishlist');
 
+  const t = await getTranslations('WishlistPage');
   const token = await getToken();
   const res = await fetch(`${API_URL}/wishlist`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -72,12 +76,12 @@ export default async function WishlistPage() {
           className="fg-page-title fg-page-title--compact text-xl font-medium mb-1"
           style={{ color: 'var(--text-primary)' }}
         >
-          Wishlist
+          {t('title')}
         </h1>
         <p className="fg-m-sub text-sm" style={{ color: 'var(--text-tertiary)' }}>
           {rows.length === 0
-            ? 'Nothing saved yet.'
-            : `${rows.length} listing${rows.length === 1 ? '' : 's'} saved`}
+            ? t('emptySummary')
+            : t('count', { count: rows.length })}
         </p>
       </header>
 
@@ -96,14 +100,13 @@ export default async function WishlistPage() {
             className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
-            Nothing saved yet
+            {t('emptyTitle')}
           </p>
           <p
             className="fg-m-state-body text-sm mb-5 max-w-md mx-auto"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Tap the heart on any listing to save it for later. Saves
-            are private — only you can see your wishlist.
+            {t('emptyBody')}
           </p>
           <div className="flex gap-2 justify-center flex-wrap">
             <Link
@@ -116,7 +119,7 @@ export default async function WishlistPage() {
                 textDecoration: 'none',
               }}
             >
-              Browse the marketplace →
+              {t('browseMarketplace')}
             </Link>
             <Link
               href="/?listingType=AUCTION"
@@ -128,7 +131,7 @@ export default async function WishlistPage() {
                 textDecoration: 'none',
               }}
             >
-              View auctions
+              {t('viewAuctions')}
             </Link>
           </div>
         </div>
@@ -155,15 +158,17 @@ export default async function WishlistPage() {
                 className="fg-m-card-title text-xs uppercase tracking-wider mb-3"
                 style={{ color: 'var(--text-tertiary)' }}
               >
-                No longer available ({tombstones.length})
+                {t('noLongerAvailableCount', { count: tombstones.length })}
               </p>
               <div className="space-y-2">
                 {tombstones.map((r) => {
                   const img =
                     r.listing.images.find((i) => i.isPrimary) ??
                     r.listing.images[0];
-                  const label =
-                    TERMINAL_LABEL[r.listing.status] ?? 'Unavailable';
+                  const label = t(
+                    TERMINAL_LABEL_KEY[r.listing.status] ??
+                      'terminal.unavailable',
+                  );
                   return (
                     <div
                       key={r.listing.id}
@@ -221,7 +226,7 @@ export default async function WishlistPage() {
                 textDecoration: 'none',
               }}
             >
-              Browse more listings →
+              {t('browseMore')}
             </Link>
           </div>
         </>

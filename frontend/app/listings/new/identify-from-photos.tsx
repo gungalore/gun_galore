@@ -20,10 +20,20 @@
 // listings page mount.
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+
+// Shared Filters namespace condition labels; the raw enum stays untouched.
+const CONDITION_LABEL_KEYS: Record<string, string> = {
+  NEW: 'conditionNew',
+  LIKE_NEW: 'conditionLikeNew',
+  GOOD: 'conditionGood',
+  FAIR: 'conditionFair',
+  POOR: 'conditionPoor',
+};
 
 interface Category {
   id: string;
@@ -70,6 +80,7 @@ export default function IdentifyFromPhotos({
   onApply,
   onAdvance,
 }: Props) {
+  const t = useTranslations('SellListing');
   const { getToken } = useAuth();
   const [identifying, setIdentifying] = useState(false);
   const [proposal, setProposal] = useState<IdentifyProposal | null>(null);
@@ -85,7 +96,7 @@ export default function IdentifyFromPhotos({
     setQuotaExhausted(false);
 
     if (files.length === 0) {
-      setError('Add at least one photo first.');
+      setError(t('identify.addPhotoFirst'));
       return;
     }
 
@@ -93,7 +104,7 @@ export default function IdentifyFromPhotos({
     try {
       const token = await getToken();
       if (!token) {
-        setError('Sign in first.');
+        setError(t('identify.signInFirst'));
         return;
       }
 
@@ -128,15 +139,13 @@ export default function IdentifyFromPhotos({
         if (inner.code === 'free-photo-quota-exhausted') {
           setQuotaExhausted(true);
         } else {
-          setError(inner.message ?? 'Access denied.');
+          setError(inner.message ?? t('identify.accessDenied'));
         }
         return;
       }
 
       if (r.status === 429) {
-        setError(
-          "You're hitting the fair-use rate cap. Wait a minute and try again.",
-        );
+        setError(t('identify.rateCap'));
         return;
       }
 
@@ -144,7 +153,9 @@ export default function IdentifyFromPhotos({
         const body = (await r.json().catch(() => null)) as {
           message?: string;
         } | null;
-        setError(body?.message ?? `Identification failed (${r.status}).`);
+        setError(
+          body?.message ?? t('identify.failed', { status: r.status }),
+        );
         return;
       }
 
@@ -152,14 +163,14 @@ export default function IdentifyFromPhotos({
         proposal: IdentifyProposal | null;
       };
       if (!data.proposal) {
-        setError(
-          "I couldn't read those photos as a firearm or related item. Try clearer shots, or fill in the form manually.",
-        );
+        setError(t('identify.unreadable'));
         return;
       }
       setProposal(data.proposal);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error.');
+      setError(
+        err instanceof Error ? err.message : t('identify.networkError'),
+      );
     } finally {
       setIdentifying(false);
     }
@@ -206,8 +217,7 @@ export default function IdentifyFromPhotos({
           lineHeight: 1.4,
         }}
       >
-        You&rsquo;ve used your 5 free photo identifications this month.
-        Upgrade to Member or Pro for unlimited photo IDs.
+        {t('identify.quotaExhausted')}
         <br />
         <span
           style={{
@@ -221,7 +231,7 @@ export default function IdentifyFromPhotos({
             fontSize: 12,
           }}
         >
-          Subscription launching soon
+          {t('identify.subscriptionSoon')}
         </span>
       </div>
     );
@@ -259,12 +269,12 @@ export default function IdentifyFromPhotos({
               cursor: identifying ? 'wait' : 'pointer',
               fontFamily: 'inherit',
             }}
-            title="Identifies the item from your photos"
+            title={t('identify.tooltip')}
           >
             <SparklesIcon />
             {identifying
-              ? 'Reading your photos…'
-              : 'Help me describe this from the photos'}
+              ? t('identify.reading')
+              : t('identify.button')}
           </button>
           <p
             style={{
@@ -274,9 +284,7 @@ export default function IdentifyFromPhotos({
               lineHeight: 1.4,
             }}
           >
-            We read your photos and propose a title, description,
-            condition and category. Nothing is filled in until you press
-            &ldquo;Fill form&rdquo; on the proposal.
+            {t('identify.helper')}
           </p>
         </>
       )}
@@ -343,6 +351,8 @@ function ProposalCard({
   onApply: () => void;
   onContinue: () => void;
 }) {
+  const t = useTranslations('SellListing');
+  const tFilters = useTranslations('Filters');
   const confidenceColour =
     proposal.confidence === 'high'
       ? '#7eb45c'
@@ -379,7 +389,7 @@ function ProposalCard({
             color: 'var(--text-primary)',
           }}
         >
-          Suggested details
+          {t('identify.suggestedDetails')}
         </h3>
         <span
           style={{
@@ -390,14 +400,20 @@ function ProposalCard({
             fontWeight: 600,
           }}
         >
-          {proposal.confidence} confidence
+          {t(
+            proposal.confidence === 'high'
+              ? 'identify.confidenceHigh'
+              : proposal.confidence === 'medium'
+                ? 'identify.confidenceMedium'
+                : 'identify.confidenceLow',
+          )}
         </span>
       </div>
 
-      <Row label="Title" value={proposal.title || '—'} />
+      <Row label={t('identify.title')} value={proposal.title || '—'} />
       {(proposal.manufacturer || proposal.model || proposal.calibre) && (
         <Row
-          label="Identified"
+          label={t('identify.identified')}
           value={
             [proposal.manufacturer, proposal.model, proposal.calibre]
               .filter(Boolean)
@@ -405,12 +421,29 @@ function ProposalCard({
           }
         />
       )}
-      {categoryLabel && <Row label="Category" value={categoryLabel} />}
-      {proposal.condition && <Row label="Condition" value={proposal.condition} />}
-      {proposal.description && (
-        <Row label="Description" value={proposal.description} multiline />
+      {categoryLabel && (
+        <Row label={t('identify.category')} value={categoryLabel} />
       )}
-      {proposal.notes && <Row label="Notes" value={proposal.notes} multiline />}
+      {proposal.condition && (
+        <Row
+          label={t('identify.condition')}
+          value={
+            CONDITION_LABEL_KEYS[proposal.condition]
+              ? tFilters(CONDITION_LABEL_KEYS[proposal.condition])
+              : proposal.condition
+          }
+        />
+      )}
+      {proposal.description && (
+        <Row
+          label={t('identify.description')}
+          value={proposal.description}
+          multiline
+        />
+      )}
+      {proposal.notes && (
+        <Row label={t('identify.notes')} value={proposal.notes} multiline />
+      )}
 
       <div
         style={{
@@ -435,7 +468,7 @@ function ProposalCard({
             fontFamily: 'inherit',
           }}
         >
-          Fill form
+          {t('identify.fillForm')}
         </button>
         <button
           type="button"
@@ -451,7 +484,7 @@ function ProposalCard({
             fontFamily: 'inherit',
           }}
         >
-          Continue
+          {t('identify.continue')}
         </button>
       </div>
     </div>

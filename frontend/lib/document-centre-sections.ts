@@ -11,7 +11,10 @@ import {
   CredentialUsage,
   FirearmCategory,
   KIND_LABELS,
+  type LcHelpersTranslator,
   formatDate,
+  kindLabel,
+  lcMessage,
 } from './licence-centre-api';
 
 // ────────────────────────────────────────────────────────────────────
@@ -53,6 +56,14 @@ export const CATEGORY_LABEL: Record<FirearmCategory, string> = {
   'muzzle-loader': 'Muzzle loader',
 };
 
+/** The `LcHelpers` keys for the category labels above. */
+export const CATEGORY_MESSAGE_KEYS: Record<FirearmCategory, string> = {
+  handgun: 'sectionsCategoryHandgun',
+  'rifle-carbine': 'sectionsCategoryRifleCarbine',
+  shotgun: 'sectionsCategoryShotgun',
+  'muzzle-loader': 'sectionsCategoryMuzzleLoader',
+};
+
 /**
  * The two group keys that are not a firearm category.
  *
@@ -68,8 +79,26 @@ const GROUP_LABEL: Record<string, string> = {
   unknown: 'Category not read',
 };
 
+/** The `LcHelpers` keys for the group labels above. */
+export const GROUP_MESSAGE_KEYS: Record<string, string> = {
+  ...CATEGORY_MESSAGE_KEYS,
+  act: 'sectionsGroupAct',
+  unknown: 'sectionsGroupUnknown',
+};
+
 /** Group order: the four categories, then the Act, then whatever we could not read. */
 const GROUP_ORDER = [...CATEGORY_ORDER, 'act', 'unknown'];
+
+/**
+ * What a group heading says, in the member's language when a translator is
+ * supplied. A group key the catalogue has never met is shown as-is.
+ */
+export function groupLabel(
+  group: string,
+  _translate?: LcHelpersTranslator,
+): string {
+  return GROUP_LABEL[group] ?? group;
+}
 
 // ── pages of one document ───────────────────────────────────────────
 //
@@ -83,8 +112,14 @@ export function pageSide(r: CredentialRow): 'front' | 'back' | null {
   return s === 'front' || s === 'back' ? s : null;
 }
 
-/** What the member calls the page: the statement of results, or the certificate. */
-export function pageLabel(r: CredentialRow): string {
+/**
+ * What the member calls the page: the statement of results, or the certificate.
+ * Localised when a translator is supplied; the English default otherwise.
+ */
+export function pageLabel(
+  r: CredentialRow,
+  _translate?: LcHelpersTranslator,
+): string {
   const s = pageSide(r);
   return s === 'back'
     ? 'Statement of results'
@@ -117,7 +152,10 @@ export function leadsPair(r: CredentialRow, other: CredentialRow): boolean {
  * renamed one to "Dad's .303" must not have that overwritten by a make we
  * read off the card.
  */
-export function firearmName(row: CredentialRow): string {
+export function firearmName(
+  row: CredentialRow,
+  translate?: LcHelpersTranslator,
+): string {
   const own = row.title?.trim();
   if (own) return own;
   const made = [row.details.make, row.details.model]
@@ -126,7 +164,7 @@ export function firearmName(row: CredentialRow): string {
     .join(' ');
   const calibre = row.details.calibre?.trim();
   if (made && calibre) return `${made} · ${calibre}`;
-  return made || calibre || KIND_LABELS[row.kind] || row.kind;
+  return made || calibre || kindLabel(row.kind, translate) || row.kind;
 }
 
 /**
@@ -135,10 +173,13 @@ export function firearmName(row: CredentialRow): string {
  * "119649 · Handle and use a handgun" is what is printed on the paper and what
  * a DFO asks for by number. The title is the fallback, not the lead.
  */
-export function trainingName(row: CredentialRow): string {
+export function trainingName(
+  row: CredentialRow,
+  translate?: LcHelpersTranslator,
+): string {
   const us = row.unitStandards ?? [];
   if (us.length === 0) {
-    return row.title?.trim() || KIND_LABELS[row.kind] || row.kind;
+    return row.title?.trim() || kindLabel(row.kind, translate) || row.kind;
   }
   /**
    * ⚠️ THE FIREARM UNITS LEAD; THE MANDATORY KNOWLEDGE UNIT GOES LAST.
@@ -163,10 +204,14 @@ function rankUnit(code: string): number {
 }
 
 /** Whatever this row should be called in its section. */
-export function rowName(row: CredentialRow, section: DocSectionId): string {
-  if (section === 'firearms') return firearmName(row);
-  if (section === 'training') return trainingName(row);
-  return row.title?.trim() || KIND_LABELS[row.kind] || row.kind;
+export function rowName(
+  row: CredentialRow,
+  section: DocSectionId,
+  translate?: LcHelpersTranslator,
+): string {
+  if (section === 'firearms') return firearmName(row, translate);
+  if (section === 'training') return trainingName(row, translate);
+  return row.title?.trim() || kindLabel(row.kind, translate) || row.kind;
 }
 
 // ── the sub-lines ───────────────────────────────────────────────────
@@ -188,15 +233,54 @@ export function renewByIso(expiresOn: string | null): string | null {
   return d.toISOString().slice(0, 10);
 }
 
-/** The pieces under a firearm's name, in order. Joined with ' · ' by the row. */
-export function firearmSubline(row: CredentialRow): string[] {
+/** The `LcHelpers` keys for the purposes a licence card prints, by section number. */
+const SECTION_PURPOSE_MESSAGE_KEYS: Record<string, string> = {
+  '13': 'sectionsPurpose13',
+  '14': 'sectionsPurpose14',
+  '15': 'sectionsPurpose15',
+  '24': 'sectionsPurpose24',
+};
+
+/**
+ * The card's "Section 13 · self-defence" caption, localised when a translator
+ * is supplied. The same caption licence-labels builds, without needing the
+ * LicenceTrackerPack namespace as well as this one.
+ */
+function localizeSectionCaption(
+  raw: string | null | undefined,
+  _translate?: LcHelpersTranslator,
+): string | null {
+  return sectionCaption(raw);
+}
+
+/**
+ * The pieces under a firearm's name, in order. Joined with ' · ' by the row.
+ * Pass a translator (and the active locale) for localised copy and dates.
+ */
+export function firearmSubline(
+  row: CredentialRow,
+  translate?: LcHelpersTranslator,
+  locale: string = 'en-ZA',
+): string[] {
   const out: string[] = [];
-  const cap = sectionCaption(row.details.section);
+  const cap = localizeSectionCaption(row.details.section, translate);
   if (cap) out.push(cap);
-  if (row.selfLoading) out.push('self-loading');
+  if (row.selfLoading) {
+    out.push('self-loading');
+  }
   if (row.renewalDue) {
     const by = renewByIso(row.expiresOn);
-    if (by) out.push(`renew by ${formatDate(by)}, lodge SAPS 517(g) with it`);
+    if (by) {
+      const date = formatDate(by, locale);
+      out.push(
+        lcMessage(
+          translate,
+          'sectionsSubRenewBy',
+          `renew by ${date}, lodge SAPS 517(g) with it`,
+          { date },
+        ),
+      );
+    }
   }
   return out;
 }
@@ -209,16 +293,38 @@ export function firearmSubline(row: CredentialRow): string[] {
  * printing it under both headings would show one page as two documents, and a
  * member counting their certificates would count wrong.
  */
-export function competencySubline(row: CredentialRow): string[] {
+export function competencySubline(
+  row: CredentialRow,
+  translate?: LcHelpersTranslator,
+): string[] {
   const out: string[] = [];
-  if (row.follows) out.push(`Follows your ${row.follows.title} licence`);
-  const extra = (row.covers ?? []).slice(1);
-  if (extra.length > 0) {
+  if (row.follows) {
     out.push(
-      `also ${extra.map((c) => CATEGORY_LABEL[c].toLowerCase()).join(' and ')}`,
+      lcMessage(
+        translate,
+        'sectionsSubFollowsLicence',
+        `Follows your ${row.follows.title} licence`,
+        { title: row.follows.title },
+      ),
     );
   }
-  if (row.dateSource === 'derived') out.push('worked out for you');
+  const extra = (row.covers ?? []).slice(1);
+  if (extra.length > 0) {
+    const and = lcMessage(translate, 'sectionsListAnd', ' and ');
+    const categories = extra
+      .map((c) => (CATEGORY_LABEL[c] ?? c).toLowerCase())
+      .join(and);
+    out.push(
+      lcMessage(translate, 'sectionsSubAlso', `also ${categories}`, {
+        categories,
+      }),
+    );
+  }
+  if (row.dateSource === 'derived') {
+    out.push(
+      lcMessage(translate, 'sectionsSubWorkedOut', 'worked out for you'),
+    );
+  }
   return out;
 }
 
@@ -353,12 +459,17 @@ export function rowMatchesChips(
  * number, and neither is in the title or the type. The values never leave the
  * browser — they are already on the row this list is rendering.
  */
-export function matchesQuery(row: CredentialRow, query: string): boolean {
+export function matchesQuery(
+  row: CredentialRow,
+  query: string,
+  translate?: LcHelpersTranslator,
+): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   const hay = [
     row.title,
     KIND_LABELS[row.kind] ?? row.kind,
+    kindLabel(row.kind, translate),
     ...Object.values(row.details ?? {}),
     ...(row.unitStandards ?? []).flatMap((u) => [u.code, u.title]),
   ];
@@ -404,6 +515,12 @@ export interface SectionView {
    * not change as the member taps chips.
    */
   attention: number;
+  /**
+   * True when this view was built with a translator, so `summary` and the
+   * group labels are already in the member's language. DocumentSection uses
+   * this to avoid re-localising an already-localised summary.
+   */
+  localized?: boolean;
 }
 
 /** Which section a row belongs to. Falls through, never drops. */
@@ -493,19 +610,72 @@ function plural(n: number, noun: [string, string]): string {
   return `${n} ${n === 1 ? noun[0] : noun[1]}`;
 }
 
+/** The `LcHelpers` keys for a section's count noun and empty-state line. */
+export const SECTION_SUMMARY_MESSAGE_KEYS: Record<
+  DocSectionId,
+  { count: string; empty: string }
+> = {
+  firearms: { count: 'sectionsUnitLicence', empty: 'sectionsEmptyFirearms' },
+  competency: {
+    count: 'sectionsUnitCertificate',
+    empty: 'sectionsEmptyCompetency',
+  },
+  training: {
+    count: 'sectionsUnitCertificate',
+    empty: 'sectionsEmptyTraining',
+  },
+  'about-you': {
+    count: 'sectionsUnitDocument',
+    empty: 'sectionsEmptyAboutYou',
+  },
+  associations: {
+    count: 'sectionsUnitDocument',
+    empty: 'sectionsEmptyAssociations',
+  },
+  safe: { count: 'sectionsUnitItem', empty: 'sectionsEmptySafe' },
+  evidence: { count: 'sectionsUnitItem', empty: 'sectionsEmptyEvidence' },
+  other: { count: 'sectionsUnitDocument', empty: 'sectionsEmptyOther' },
+};
+
 function summaryFor(
   section: DocSection,
   docs: readonly Document[],
   emptied: boolean,
+  translate?: LcHelpersTranslator,
 ): string {
-  if (emptied) return 'None of these here';
-  if (docs.length === 0) return section.emptyLine;
-  const parts = [plural(docs.length, section.noun)];
+  if (emptied) {
+    return lcMessage(translate, 'sectionsSummaryNone', 'None of these here');
+  }
+  const keys = SECTION_SUMMARY_MESSAGE_KEYS[section.id];
+  if (docs.length === 0) {
+    return lcMessage(translate, keys.empty, section.emptyLine);
+  }
+  const parts = [
+    lcMessage(translate, keys.count, plural(docs.length, section.noun), {
+      count: docs.length,
+    }),
+  ];
   const due = docs.filter((d) => docNeeds(d, isRenewal)).length;
-  if (due > 0) parts.push(due === 1 ? '1 renewal due' : `${due} renewals due`);
+  if (due > 0) {
+    parts.push(
+      lcMessage(
+        translate,
+        'sectionsSummaryRenewalDue',
+        due === 1 ? '1 renewal due' : `${due} renewals due`,
+        { count: due },
+      ),
+    );
+  }
   const dates = docs.filter((d) => docNeeds(d, needsDateCheck)).length;
   if (dates > 0) {
-    parts.push(dates === 1 ? '1 date to check' : `${dates} dates to check`);
+    parts.push(
+      lcMessage(
+        translate,
+        'sectionsSummaryDates',
+        dates === 1 ? '1 date to check' : `${dates} dates to check`,
+        { count: dates },
+      ),
+    );
   }
   return parts.join(' · ');
 }
@@ -515,6 +685,12 @@ export interface BuildOptions {
   usage?: UsageMap;
   chips?: readonly ChipId[];
   query?: string;
+  /**
+   * When supplied, group labels and the section summary are in the member's
+   * language, and search also matches the localised kind labels. Omit it and
+   * the view is the English one existing callers and specs expect.
+   */
+  translate?: LcHelpersTranslator;
 }
 
 /**
@@ -529,6 +705,7 @@ export function buildSections({
   usage = {},
   chips = [],
   query = '',
+  translate,
 }: BuildOptions): SectionView[] {
   const all = rows ?? [];
 
@@ -551,12 +728,12 @@ export function buildSections({
      * copy's sake, which is the row the copy actually renders beneath.
      */
     const parents = chips.includes('duplicates')
-      ? copyParents(held.filter((r) => matchesQuery(r, query)))
+      ? copyParents(held.filter((r) => matchesQuery(r, query, translate)))
       : null;
     const kept = held.filter(
       (r) =>
         (rowMatchesChips(r, chips, usage) || !!parents?.has(r.id)) &&
-        matchesQuery(r, query),
+        matchesQuery(r, query, translate),
     );
 
     // ── one document, not two pages ──────────────────────────────
@@ -623,7 +800,7 @@ export function buildSections({
         const list = (buckets.get(k) ?? []).sort((a, b) =>
           byExpiry(a.row, b.row),
         );
-        groups.push({ key: k, label: GROUP_LABEL[k] ?? k, rows: list });
+        groups.push({ key: k, label: groupLabel(k, translate), rows: list });
       }
     }
 
@@ -637,7 +814,8 @@ export function buildSections({
       count,
       total: heldDocs.length,
       emptied,
-      summary: summaryFor(section, docs, emptied),
+      summary: summaryFor(section, docs, emptied, translate),
+      localized: !!translate,
       // ⚠️ 'duplicates' IS IN THE LIST. A copy folds under its original, so a
       // section holding nothing but a stray extra file would otherwise open
       // for nobody, and the one screen that offers to clear it would stay shut

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { SavedAnswer, ServedQuestion } from '../../lib/valuation-api';
 
 /**
@@ -16,6 +17,7 @@ export function QuestionWizard({
   questions: ServedQuestion[];
   onComplete: (answers: SavedAnswer[]) => void;
 }) {
+  const t = useTranslations('ValuationUi');
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, SavedAnswer>>(() => {
     const initial: Record<string, SavedAnswer> = {};
@@ -81,7 +83,7 @@ export function QuestionWizard({
       <div>
         <div className="flex items-center justify-between mb-2">
           <p className="text-xs uppercase" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.08em' }}>
-            Question {index + 1} of {total}
+            {t('questionProgress', { current: index + 1, total })}
           </p>
         </div>
         <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--bg-inset)' }}>
@@ -137,7 +139,7 @@ export function QuestionWizard({
           <input
             value={other}
             onChange={(e) => setOther(e.target.value)}
-            placeholder="Other (type your own)"
+            placeholder={t('otherPlaceholder')}
             className="flex-1 rounded-[8px] px-3 py-2 text-sm"
             style={{
               background: 'var(--field-bg)',
@@ -161,7 +163,7 @@ export function QuestionWizard({
           className="text-left text-sm px-3 py-2 rounded-[8px]"
           style={{ background: 'transparent', border: '0.5px dashed var(--border)', color: 'var(--text-tertiary)', cursor: 'pointer' }}
         >
-          Not sure
+          {t('notSure')}
         </button>
       </div>
 
@@ -178,7 +180,7 @@ export function QuestionWizard({
             cursor: index === 0 ? 'not-allowed' : 'pointer',
           }}
         >
-          Back
+          {t('back')}
         </button>
         <button
           type="button"
@@ -186,7 +188,7 @@ export function QuestionWizard({
           className="text-sm font-semibold px-5 py-2 rounded-[8px]"
           style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', cursor: 'pointer' }}
         >
-          {index + 1 >= total ? 'Finish' : 'Next'}
+          {index + 1 >= total ? t('finish') : t('next')}
         </button>
       </div>
     </div>

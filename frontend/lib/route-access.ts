@@ -13,6 +13,11 @@
 /**
  * Paths that require a signed-in account. A new route defaults to public, so
  * any new private surface must be added here deliberately.
+ *
+ * `/cart` is deliberately NOT here: a signed-out visitor may review the cart
+ * held in their browser's localStorage. Only checkout (`/checkout/*`) and the
+ * member's own private surfaces need the account. Do not add `/cart` back —
+ * the sign-in redirect for checkout lives in the cart page.
  */
 const MEMBER_ONLY = [
   '/documents',
@@ -29,7 +34,6 @@ const MEMBER_ONLY = [
   '/orders',
   '/transactions',
   '/offers',
-  '/cart',
   '/checkout',
   '/dashboard',
   '/shipping',

@@ -8,9 +8,11 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useWishlist } from '@/lib/use-wishlist';
 
 export function WishlistRemoveButton({ listingId }: { listingId: string }) {
+  const t = useTranslations('WishlistPage');
   const { toggle, isSaved } = useWishlist();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -50,7 +52,7 @@ export function WishlistRemoveButton({ listingId }: { listingId: string }) {
         cursor: busy ? 'wait' : 'pointer',
       }}
     >
-      {busy ? 'Removing…' : 'Remove'}
+      {busy ? t('removing') : t('remove')}
     </button>
   );
 }

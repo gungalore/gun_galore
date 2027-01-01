@@ -1,21 +1,21 @@
 'use client';
 
-// Single-button bottom navigation — Phase 1 (installed PWA) + Phase 2
-// (browser-site audit: browser mobile <768px uses the same Menu).
+// Menu sheet navigation — the five-tab bottom dock in
+// components/bottom-tab-bar.tsx is the persistent mobile/standalone
+// navigation; this component owns the single, shared Menu bottom sheet.
 //
-// The five-tab bar is replaced by ONE centred "Menu" pill that opens a bottom
-// sheet with the primary destinations, compact shortcuts, the account row, an
-// install action and the feedback entry points.
+// The sheet is opened by the header "More" button
+// (components/pwa/pwa-menu-trigger.tsx) through the gg:open-pwa-menu window
+// event. There is deliberately NO launcher rendered here any more: the dock
+// itself is the bottom chrome, so a second pill floating above it would be a
+// competing navigation surface. Keeping one sheet means everything else the
+// sheet carries — the account row, destinations, shortcuts, install action,
+// feedback utilities, focus trap, Escape/backdrop dismissal and the throwaway
+// same-URL history entry that lets Android Back close it — stays in one place.
 //
-// ⚠️ Standalone at ANY width gets the in-flow flex dock (Phase 1, unchanged).
-// Browser MOBILE (<768px) gets the same pill as a fixed bottom dock with body
-// reservation (app/pwa-shell.css). Browser desktop keeps its public nav — the
-// dock stays `display:none` there. No display-mode JS branch renders different
-// markup, so the server HTML stays mode-independent; the dock is always in the
-// DOM on eligible routes and CSS decides whether it is shown.
-//
-// ⚠️ Route eligibility is an ALLOWLIST (isPwaMenuRoute in lib/shell-routes):
-// normal destinations get the launcher, focused flows (checkout, sell/edit,
+// ⚠️ Route eligibility is the shared ALLOWLIST (isPwaMenuRoute in
+// lib/shell-routes), the same check the bottom dock and header trigger use:
+// normal destinations get the sheet, focused flows (checkout, sell/edit,
 // verification/token tasks, chromeless routes) and unknown paths do not.
 //
 // The sheet reuses BottomTabBar's history pattern: opening pushes a
@@ -26,7 +26,8 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   useCallback,
   useEffect,
@@ -36,16 +37,21 @@ import {
   type ReactNode,
 } from 'react';
 import { SignInButton, useUser } from '@/lib/auth';
-import { isPwaMenuRoute } from '@/lib/shell-routes';
+import { homeSearchHref, isPwaMenuRoute } from '@/lib/shell-routes';
 import { useAlertsBadge } from '@/components/shell/alerts-badge';
 import { useCart } from '@/lib/cart-store';
 import { useWishlist } from '@/lib/use-wishlist';
 import { useBugReport } from '@/components/bug-report/bug-report-context';
 import { useScrollToTop } from '@/components/shell/shell-scroll';
 import { InstallMenuAction } from '@/components/install-discovery';
-
-/** Fixed id: the app is a singleton and aria-controls needs a stable target. */
-const SHEET_ID = 'pwa-menu-sheet';
+import { stripLocalePrefix } from '@/i18n/config';
+import {
+  PWA_MENU_OPEN_EVENT,
+  PWA_MENU_SHEET_ID as SHEET_ID,
+  PWA_MENU_STATE_EVENT,
+  requestSearchFocus,
+  type PwaMenuStateDetail,
+} from './pwa-menu-events';
 
 /* ── Glyphs ─────────────────────────────────────────────────────────────── */
 
@@ -68,18 +74,19 @@ function Glyph({ children }: { children: ReactNode }) {
   );
 }
 
-function MenuGlyph() {
-  return (
-    <Glyph>
-      <path d="M4 7h16M4 12h16M4 17h16" />
-    </Glyph>
-  );
-}
-
 function CloseGlyph() {
   return (
     <Glyph>
       <path d="M6 6l12 12M18 6L6 18" />
+    </Glyph>
+  );
+}
+
+function SearchGlyph() {
+  return (
+    <Glyph>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.5 15.5 20 20" />
     </Glyph>
   );
 }
@@ -161,16 +168,19 @@ function IconOrders() {
   );
 }
 
-/* ── Launcher + sheet (rendered once from AppShell) ─────────────────────── */
+/* ── Sheet owner (rendered once from AppShell) ──────────────────────────── */
 
 export function PwaMenuNav() {
-  const pathname = usePathname() ?? '/';
+  const rawPathname = usePathname() ?? '/';
+  const pathname = stripLocalePrefix(rawPathname);
   const [open, setOpen] = useState(false);
-  const launcherRef = useRef<HTMLButtonElement>(null);
+  // The header More button that opened the sheet; focus returns to it on a
+  // non-navigation dismissal. Filled from the open event's detail.
+  const triggerRef = useRef<HTMLElement | null>(null);
   // Whether our throwaway same-url history entry is still ours to consume.
   const sheetHistoryRef = useRef(false);
   // Set when the close is part of a navigation (or a route change): the
-  // launcher should NOT steal focus back from the destination page.
+  // trigger should NOT steal focus back from the destination page.
   const skipRestoreRef = useRef(false);
   const wasOpenRef = useRef(false);
   const prevPathRef = useRef(pathname);
@@ -197,6 +207,33 @@ export function PwaMenuNav() {
     }
     setOpen(true);
   }, []);
+
+  // The header More button is a sibling and asks for the sheet with a window
+  // event. Only an eligible route has a sheet to open; refusing otherwise
+  // keeps the allowlist authoritative even if a stale trigger fires after a
+  // navigation.
+  useEffect(() => {
+    if (!eligible) return;
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<{ trigger?: HTMLElement | null }>)
+        .detail;
+      triggerRef.current = detail?.trigger ?? null;
+      openMenu();
+    };
+    window.addEventListener(PWA_MENU_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(PWA_MENU_OPEN_EVENT, onOpen);
+  }, [eligible, openMenu]);
+
+  // Tell the header trigger whether the dialog it controls is open, so its
+  // aria-expanded / aria-controls stay truthful without lifting the sheet
+  // state out of this component.
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent<PwaMenuStateDetail>(PWA_MENU_STATE_EVENT, {
+        detail: { open: eligible && open },
+      }),
+    );
+  }, [eligible, open]);
 
   // Dismiss (backdrop tap, Escape, handle tap): consume our history entry.
   const dismissSheet = useCallback(() => {
@@ -246,7 +283,7 @@ export function PwaMenuNav() {
     };
   }, [open, dismissSheet]);
 
-  // Restore focus to the launcher after a non-navigation dismissal.
+  // Restore focus to the header trigger after a non-navigation dismissal.
   useEffect(() => {
     if (open) {
       wasOpenRef.current = true;
@@ -254,54 +291,48 @@ export function PwaMenuNav() {
     }
     if (wasOpenRef.current) {
       wasOpenRef.current = false;
-      if (!skipRestoreRef.current) launcherRef.current?.focus();
+      if (!skipRestoreRef.current) {
+        const target =
+          triggerRef.current ??
+          document.querySelector<HTMLElement>('[data-pwa-menu-trigger]');
+        target?.focus();
+      }
       skipRestoreRef.current = false;
     }
   }, [open]);
 
   if (!eligible) return null;
 
-  return (
-    <>
-      <div className="pwa-menu-dock" data-pwa-menu-dock>
-        <button
-          ref={launcherRef}
-          type="button"
-          className="pwa-menu-launcher gg-press app-chrome"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-controls={open ? SHEET_ID : undefined}
-          onClick={openMenu}
-        >
-          <MenuGlyph />
-          <span>Menu</span>
-        </button>
-      </div>
-      {open && (
-        <PwaMenuSheet
-          sheetId={SHEET_ID}
-          onDismiss={dismissSheet}
-          onNavigate={closeForNavigation}
-        />
-      )}
-    </>
-  );
+  return open ? (
+    <PwaMenuSheet
+      sheetId={SHEET_ID}
+      searchHref={homeSearchHref(rawPathname)}
+      onDismiss={dismissSheet}
+      onNavigate={closeForNavigation}
+    />
+  ) : null;
 }
 
 /* ── The bottom sheet ───────────────────────────────────────────────────── */
 
 function PwaMenuSheet({
   sheetId,
+  searchHref,
   onDismiss,
   onNavigate,
 }: {
   sheetId: string;
+  /** Locale-aware home search destination (/?focus=search, or /af?focus=search). */
+  searchHref: string;
   /** Close via backdrop / handle / Escape — consumes the history entry. */
   onDismiss: () => void;
   /** Close because a link is navigating — leaves history alone. */
   onNavigate: () => void;
 }) {
-  const pathname = usePathname() ?? '/';
+  const t = useTranslations('PwaMenu');
+  const rawPathname = usePathname() ?? '/';
+  const pathname = stripLocalePrefix(rawPathname);
+  const router = useRouter();
   const panelRef = useRef<HTMLDivElement>(null);
   const { isSignedIn, user } = useUser();
   const alertsCount = useAlertsBadge();
@@ -407,6 +438,20 @@ function PwaMenuSheet({
     onNavigate();
   };
 
+  // Search: close the sheet, then focus the home search field. Already on the
+  // home route there is a mounted LiveSearch and we ask it to take focus; from
+  // anywhere else we navigate to home with ?focus=search, which the mounted
+  // LiveSearch consumes once on mount. The destination is locale-aware so an
+  // Afrikaans visitor stays under /af.
+  const search = () => {
+    onNavigate();
+    if (pathname === '/') {
+      requestSearchFocus();
+      return;
+    }
+    router.push(searchHref);
+  };
+
   const marketActive = pathname === '/' && listingType !== 'AUCTION';
   const auctionActive = pathname === '/' && listingType === 'AUCTION';
 
@@ -420,37 +465,37 @@ function PwaMenuSheet({
   }> = [
     {
       href: '/?listingType=BUY_NOW',
-      label: 'Browse marketplace',
+      label: t('browseMarketplace'),
       icon: <IconMarketplace />,
       active: marketActive,
     },
     {
       href: '/?listingType=AUCTION',
-      label: 'Auctions',
+      label: t('auctions'),
       icon: <IconAuctions />,
       active: auctionActive,
     },
     {
       href: '/community',
-      label: 'Community',
+      label: t('community'),
       icon: <IconCommunity />,
       active: pathname.startsWith('/community'),
     },
     {
       href: '/listings/new',
-      label: 'Sell',
+      label: t('sell'),
       icon: <IconSell />,
       active: pathname.startsWith('/listings/new'),
     },
     {
       href: '/messages',
-      label: 'Messages',
+      label: t('messages'),
       icon: <IconMessages />,
       active: pathname.startsWith('/messages'),
     },
     {
       href: '/my/orders',
-      label: 'Orders',
+      label: t('orders'),
       icon: <IconOrders />,
       active:
         pathname.startsWith('/my/orders') || pathname.startsWith('/orders/'),
@@ -464,32 +509,32 @@ function PwaMenuSheet({
     badge?: number;
     badgeLabel?: string;
   }> = [
-    { href: '/', label: 'Home', active: pathname === '/' },
-    { href: '/account', label: 'Account', active: pathname.startsWith('/account') },
+    { href: '/', label: t('home'), active: pathname === '/' },
+    { href: '/account', label: t('account'), active: pathname.startsWith('/account') },
     {
       href: '/wishlist',
-      label: 'Saved',
+      label: t('saved'),
       active: pathname.startsWith('/wishlist'),
       badge: savedCount > 0 ? savedCount : undefined,
-      badgeLabel: `${savedCount} saved`,
+      badgeLabel: t('savedCount', { savedCount }),
     },
     {
       href: '/cart',
-      label: 'Cart',
+      label: t('cart'),
       active: pathname.startsWith('/cart'),
       badge: cartCount > 0 ? cartCount : undefined,
-      badgeLabel: `${cartCount} item${cartCount === 1 ? '' : 's'}`,
+      badgeLabel: t('cartItems', { count: cartCount }),
     },
     {
       href: '/notifications',
-      label: 'Notifications',
+      label: t('notifications'),
       active: pathname.startsWith('/notifications'),
       badge: alertsCount > 0 ? alertsCount : undefined,
-      badgeLabel: `${alertsCount} unresolved`,
+      badgeLabel: t('unresolved', { alertsCount }),
     },
     {
       href: '/offline',
-      label: 'Offline saves',
+      label: t('offlineSaves'),
       active: pathname.startsWith('/offline'),
     },
   ];
@@ -505,7 +550,7 @@ function PwaMenuSheet({
         id={sheetId}
         role="dialog"
         aria-modal="true"
-        aria-label="Menu"
+        aria-label={t('menu')}
         tabIndex={-1}
         className="pwa-menu-sheet app-chrome"
         onClick={(e) => e.stopPropagation()}
@@ -514,18 +559,18 @@ function PwaMenuSheet({
           type="button"
           className="pwa-menu-handle"
           onClick={onDismiss}
-          aria-label="Close menu"
+          aria-label={t('closeMenu')}
         >
           <span aria-hidden />
         </button>
 
         <div className="pwa-menu-head">
-          <h2 className="pwa-menu-title">Menu</h2>
+          <h2 className="pwa-menu-title">{t('menu')}</h2>
           <button
             type="button"
             className="pwa-menu-close"
             onClick={onDismiss}
-            aria-label="Close menu"
+            aria-label={t('closeMenu')}
           >
             <CloseGlyph />
           </button>
@@ -550,9 +595,9 @@ function PwaMenuSheet({
             )}
             <span className="pwa-menu-account-copy">
               <span className="pwa-menu-account-name">
-                {displayName || 'Your account'}
+                {displayName || t('yourAccount')}
               </span>
-              <span className="pwa-menu-account-sub">Account overview</span>
+              <span className="pwa-menu-account-sub">{t('accountOverview')}</span>
             </span>
             <span className="pwa-menu-account-chevron" aria-hidden>
               <ChevronGlyph />
@@ -566,9 +611,9 @@ function PwaMenuSheet({
               onClick={onNavigate}
             >
               <span className="pwa-menu-account-copy">
-                <span className="pwa-menu-account-name">Sign in or sign up</span>
+                <span className="pwa-menu-account-name">{t('signInOrSignUp')}</span>
                 <span className="pwa-menu-account-sub">
-                  Track offers, orders and saved gear
+                  {t('trackCopy')}
                 </span>
               </span>
               <span className="pwa-menu-account-chevron" aria-hidden>
@@ -578,7 +623,18 @@ function PwaMenuSheet({
           </SignInButton>
         )}
 
-        <p className="pwa-menu-section-label">Browse</p>
+        <button
+          type="button"
+          className="pwa-menu-search gg-press"
+          onClick={search}
+        >
+          <span className="pwa-menu-search-icon" aria-hidden>
+            <SearchGlyph />
+          </span>
+          <span className="pwa-menu-search-label">{t('search')}</span>
+        </button>
+
+        <p className="pwa-menu-section-label">{t('browse')}</p>
         <div className="pwa-menu-grid">
           {destinations.map((item) => {
             const badgeText = item.badge
@@ -613,7 +669,7 @@ function PwaMenuSheet({
           })}
         </div>
 
-        <p className="pwa-menu-section-label">Shortcuts</p>
+        <p className="pwa-menu-section-label">{t('shortcuts')}</p>
         <div className="pwa-menu-shortcuts">
           {shortcuts.map((item) => {
             const badgeText = item.badge
@@ -652,13 +708,13 @@ function PwaMenuSheet({
 
         <div className="pwa-menu-utilities">
           <button type="button" className="pwa-menu-utility" onClick={feedback}>
-            Report a bug
+            {t('reportBug')}
           </button>
           <span aria-hidden className="pwa-menu-utility-dot">
             ·
           </span>
           <button type="button" className="pwa-menu-utility" onClick={feedback}>
-            Suggest a feature
+            {t('suggestFeature')}
           </button>
         </div>
       </div>

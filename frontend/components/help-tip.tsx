@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 // On-demand explainer that pops a short paragraph when the user
 // hovers or taps a small ⓘ icon. Use this for jargon labels and
@@ -40,6 +41,7 @@ export function HelpTip({
   // Used beside field labels where a plain icon is too easy to miss.
   label?: string;
 }) {
+  const t = useTranslations('SharedForms');
   const [open, setOpen] = useState(false);
   const [locked, setLocked] = useState(false);
   const wrapRef = useRef<HTMLSpanElement>(null);
@@ -167,7 +169,11 @@ export function HelpTip({
       <button
         type="button"
         onClick={handleClick}
-        aria-label={title ? `${title} — more info` : 'More info'}
+        aria-label={
+          title
+            ? t('helpTip.moreInfoWithTitle', { title })
+            : t('helpTip.moreInfo')
+        }
         aria-expanded={open}
         style={{
           background: label ? 'var(--bg-inset)' : 'transparent',

@@ -19,6 +19,7 @@
 // API only ever returns entries that are already public.
 
 import { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 
 export interface ListingFaqEntry {
   id: string;
@@ -62,6 +63,8 @@ function ReplyBadge({
 }: {
   sellerReply: ListingFaqSellerReply | null;
 }) {
+  const t = useTranslations('ListingWidgets');
+
   return (
     <div data-listing-faq-reply="true" className="ld-inset px-3 py-2">
       {sellerReply ? (
@@ -77,13 +80,13 @@ function ReplyBadge({
               className="text-[11px] mt-0.5"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Based on this seller&apos;s recent replies.
+              {t('faq.basedOnRecentReplies')}
             </p>
           )}
         </>
       ) : (
         <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-          New seller — reply time not yet known
+          {t('faq.newSeller')}
         </p>
       )}
     </div>
@@ -94,6 +97,7 @@ export function ListingFaq({
   entries,
   sellerReply,
 }: ListingFaqProps) {
+  const t = useTranslations('ListingWidgets');
   const detailsRef = useRef<HTMLDetailsElement | null>(null);
 
   useEffect(() => {
@@ -123,8 +127,8 @@ export function ListingFaq({
 
   const answeredLabel =
     entries.length === 0
-      ? 'No questions answered yet'
-      : `${entries.length} answered question${entries.length === 1 ? '' : 's'}`;
+      ? t('faq.noAnswered')
+      : t('faq.answeredCount', { count: entries.length });
 
   return (
     <section
@@ -136,10 +140,10 @@ export function ListingFaq({
         <summary className="ld-summary">
           <span className="min-w-0">
             <h2 id="item-faq-heading" className="ld-disclosure-title">
-              FAQ about item
+              {t('faq.heading')}
             </h2>
             <span className="ld-disclosure-caption">
-              {answeredLabel} — answers this seller has given to other buyers.
+              {answeredLabel} {t('faq.answersCaption')}
             </span>
           </span>
           <svg
@@ -170,7 +174,7 @@ export function ListingFaq({
               className="text-xs mt-3 mb-0"
               style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
             >
-              No answered questions yet — ask the Seller above.
+              {t('faq.empty')}
             </p>
           ) : (
             <div className="flex flex-col mt-2">

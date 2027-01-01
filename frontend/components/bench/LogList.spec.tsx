@@ -11,6 +11,74 @@ vi.mock('../../lib/auth', () => {
   const getToken = async () => 'test-token';
   return { useAuth: () => ({ getToken, isLoaded: true, isSignedIn: true }) };
 });
+/*
+ * The list now takes its copy from next-intl. These are the English Bench
+ * picker messages used by the component, kept inline so the spec exercises the
+ * real ICU messages without importing the messages fragment the app catalogue
+ * is assembled from. Any other namespace still uses the shared catalogue.
+ */
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const { useEnglishTranslations } = await import('@/lib/test-next-intl');
+  const translator = createTranslator({
+    locale: 'en',
+    namespace: 'BenchPickers',
+    messages: {
+      BenchPickers: {
+        logListTitle: 'Load log',
+        logListClose: 'Close',
+        logListExporting: 'Exporting…',
+        logListExportCsv: 'Export CSV',
+        logListEmptyPrefix: 'Nothing logged yet. Open a load and tap',
+        logListEmptyAction: 'Log this load',
+        logListDeleteError: 'That entry could not be deleted.',
+        logListSaveError: 'Those results could not be saved.',
+        logListExportFailedStatus: 'Export failed ({status})',
+        logListExportFailed: 'Export failed',
+        logListFlagCoalOverMax: 'COAL OVER MAX',
+        logListFlagCoalNearMax: 'COAL NEAR MAX',
+        logListFlagCoalRange: 'COAL RANGE',
+        logListFlagAboveMax: 'ABOVE MAX',
+        logListFlagBelowStart: 'BELOW START',
+        logListGroup: '{group} mm group',
+        logListVelocityFps: 'Velocity, fps',
+        logListVelocityMps: 'Velocity, m/s',
+        logListGroupMm: 'Group, mm',
+        logListSaveResults: 'Save results',
+        logListCancel: 'Cancel',
+        logListDeletePrompt: 'Delete?',
+        logListDeleteAria: 'Delete {cartridge} · {powder} {charge}',
+        logListYesDeleteAria: 'Yes, delete {cartridge} · {powder} {charge}',
+        logListYesDelete: 'Yes, delete',
+        logListNoPrimerNoted: 'no primer noted',
+        logListCoalInline: '· COAL {coal}',
+        logListAddResults: 'Add results',
+        logListEditResults: 'Edit results',
+      },
+    },
+  });
+  const tail = createTranslator({
+    locale: 'en',
+    namespace: 'BenchTail',
+    messages: {
+      BenchTail: {
+        benchApiErrorSignIn: 'Sign in again to see your bench.',
+        benchApiErrorGone: 'That is no longer here.',
+        benchApiErrorTooBig: 'That is more than one link can carry.',
+        benchApiErrorLoad: 'The bench could not load. Try again.',
+      },
+    },
+  });
+  return {
+    useTranslations: (namespace: string) =>
+      namespace === 'BenchPickers'
+        ? translator
+        : namespace === 'BenchTail'
+          ? tail
+          : useEnglishTranslations(namespace),
+    useLocale: () => 'en',
+  };
+});
 
 import LogList from './LogList';
 import { benchApi, type LogEntry } from '@/lib/bench/api';

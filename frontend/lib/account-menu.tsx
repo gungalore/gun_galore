@@ -1,9 +1,11 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from './auth';
 import { useBugReport } from '@/components/bug-report/bug-report-context';
+import { stripLocalePrefix } from '@/i18n/config';
 import {
   ACCOUNT_GROUPS,
   LogoutIcon,
@@ -38,8 +40,9 @@ export {
 
 function isActive(pathname: string | null, href: string): boolean {
   if (!pathname) return false;
-  if (pathname === href) return true;
-  return pathname.startsWith(href + '/');
+  const path = stripLocalePrefix(pathname);
+  if (path === href) return true;
+  return path.startsWith(href + '/');
 }
 
 // Per-module unresolved-notification count badge — an iOS-app-icon-style
@@ -81,6 +84,7 @@ export function AccountMenuList({
   showChevron?: boolean;
   compact?: boolean;
 }) {
+  const t = useTranslations('AccountMenu');
   const rowPad = compact ? '8px 12px' : '11px 16px';
   const headPad = compact ? '10px 12px 4px' : '14px 16px 6px';
   const fontSize = compact ? 13 : 15;
@@ -117,7 +121,7 @@ export function AccountMenuList({
   return (
     <>
       {ACCOUNT_GROUPS.map((group, gi) => (
-        <div key={group.title}>
+        <div key={group.titleKey}>
           <p
             style={{
               margin: 0,
@@ -130,7 +134,7 @@ export function AccountMenuList({
               borderTop: gi === 0 ? undefined : '0.5px solid var(--border)',
             }}
           >
-            {group.title}
+            {t(group.titleKey)}
           </p>
           {group.items.map((item) => {
             const active = isActive(pathname, item.href);
@@ -171,7 +175,9 @@ export function AccountMenuList({
                 >
                   <item.Icon />
                 </span>
-                <span style={{ flex: 1, minWidth: 0 }}>{item.label}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  {t(item.labelKey)}
+                </span>
                 <CountBadge count={counts[item.href] ?? 0} />
                 {showChevron && (
                   <svg

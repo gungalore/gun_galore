@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 import { serverAuth as auth } from '../../lib/auth-server';
 import { PageReveal } from '@/components/page-reveal';
 import { SellerQuestionsCard } from '../dashboard/seller-questions-card';
 
-export const metadata: Metadata = { title: 'Messages' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Inbox');
+  return { title: t('messages.metaTitle') };
+}
 
 /**
  * The member's listing-message inbox, as buyer or seller.
@@ -37,6 +41,8 @@ export default async function MessagesPage({
     redirect(`/sign-in?redirect_url=${encodeURIComponent(target)}`);
   }
 
+  const t = await getTranslations('Inbox');
+
   return (
     <main className="fg-messages-page max-w-[760px] mx-auto px-4 py-6">
       <PageReveal variant="slide-up">
@@ -45,11 +51,10 @@ export default async function MessagesPage({
             className="fg-page-title fg-page-title--compact"
             style={{ color: 'var(--text-primary)' }}
           >
-            Messages
+            {t('messages.title')}
           </h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-tertiary)' }}>
-            Buyer and seller conversations about listings. Replies stay on ALL
-            Outdoor.
+            {t('messages.intro')}
           </p>
         </div>
 

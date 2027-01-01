@@ -134,9 +134,10 @@ export class NotificationsFeedController {
   }
 
   // POST /notifications/me/dismiss   body: { ids: string[] }
-  // ONLY clears rows where `dismissible = true`. Action-required rows
-  // can only be resolved by acting on the linked entity (server-side
-  // resolveByEntity). The where-clause does the safety filter.
+  // Per-row Clear is available on every active notification. Clearing a row
+  // stamps it dismissed and removes it from the inbox, but never resolves the
+  // linked task. Acting on the linked entity still resolves via
+  // resolveByEntity and is the only path that uses `resolvedBy: user_action`.
   @Post('dismiss')
   async dismiss(
     @CurrentUser() userId: string,
@@ -152,7 +153,6 @@ export class NotificationsFeedController {
       where: {
         id: { in: dto.ids },
         userId: user.id,
-        dismissible: true,
         resolvedAt: null,
       },
       data: {

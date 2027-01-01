@@ -29,13 +29,15 @@
  */
 
 import { useId } from 'react';
+import { useTranslations } from 'next-intl';
 import type { BenchSheetProps } from './contract';
-import { BENCH_HINT, BenchSections, GUEST_BENCH_HINT, SavedBadge } from './BenchRail';
+import { BenchSections, SavedBadge } from './BenchRail';
 import GuestPrompt from './GuestPrompt';
 import { Btn, IconX, OverlayShell } from './primitives';
 
 export default function BenchSheet({ open, onClose, signedIn = true, ...bench }: BenchSheetProps) {
   const uid = useId();
+  const t = useTranslations('BenchCore');
   const titleId = `${uid}-title`;
 
   // Mounting IS opening for OverlayShell, so the `open` flag contract.ts gives
@@ -57,7 +59,7 @@ export default function BenchSheet({ open, onClose, signedIn = true, ...bench }:
             to receive it, so the reader hears what opened rather than the
             first chip inside it. */}
         <h2 id={titleId} className="head" style={{ flex: 1, margin: 0, fontSize: 18 }}>
-          My bench
+          {t('sheetMyBench')}
         </h2>
         {/* See BenchRail: the badge is a member's "saved on every change"; a
             guest's shelf is this sitting's only, so it says so instead. */}
@@ -66,7 +68,7 @@ export default function BenchSheet({ open, onClose, signedIn = true, ...bench }:
         ) : (
           <GuestPrompt compact style={{ marginRight: 8 }} />
         )}
-        <IconX onClick={onClose} label="Close" size="mobile" />
+        <IconX onClick={onClose} label={t('sheetClose')} size="mobile" />
       </div>
 
       {/* min-height:0 is load-bearing: without it the flex child refuses to
@@ -74,7 +76,7 @@ export default function BenchSheet({ open, onClose, signedIn = true, ...bench }:
           max-height instead of scrolling. */}
       <div className="scroll" style={{ flex: '1 1 auto', minHeight: 0, padding: '0 16px 28px' }}>
         <p style={{ margin: '0 0 12px', fontSize: 12, color: 'var(--text-tertiary)' }}>
-          {signedIn ? BENCH_HINT : GUEST_BENCH_HINT}
+          {signedIn ? t('railHint') : t('railGuestHint')}
         </p>
 
         {/* SPEC §9 tap targets: the phone's 40px chip, from the same primitive
@@ -84,7 +86,7 @@ export default function BenchSheet({ open, onClose, signedIn = true, ...bench }:
         <BenchSections {...bench} size="mobile" />
 
         <Btn red size="mobile" style={{ width: '100%', marginTop: 16 }} onClick={onClose}>
-          Show loads
+          {t('sheetShowLoads')}
         </Btn>
       </div>
     </OverlayShell>

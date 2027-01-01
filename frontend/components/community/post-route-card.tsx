@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import type { FeedRouteSummary } from '../../lib/community-api';
 import { MISSING_VALUE, formatDistance, projectRoute } from '../../lib/feed-route';
 
@@ -40,24 +41,28 @@ export function PostRouteCard({
   location,
   className,
 }: PostRouteCardProps) {
+  const t = useTranslations('CommunityRoutes');
   if (!route) return null;
 
   const projected = route.preview?.length
     ? projectRoute([route.preview], { width: 132, height: 84, padding: 9 })
     : null;
-  const locationText = location?.trim() || 'Location not set';
+  const locationText = location?.trim() || t('locationNotSet');
 
   const stats = [
-    { label: 'Distance', value: formatDistance(route.distanceM) },
-    { label: 'Location', value: locationText, title: locationText },
-    { label: 'Elevation', value: elevationText(route) },
+    { label: t('distance'), value: formatDistance(route.distanceM) },
+    { label: t('location'), value: locationText, title: locationText },
+    { label: t('elevation'), value: elevationText(route) },
   ];
 
   return (
     <Link
       href={`/community/p/${encodeURIComponent(postId)}/route`}
       className={className}
-      aria-label={`View the GPX route: ${formatDistance(route.distanceM)} at ${locationText}`}
+      aria-label={t('viewRouteAria', {
+        distance: formatDistance(route.distanceM),
+        location: locationText,
+      })}
       style={{
         display: 'block',
         background: 'var(--bg-inset)',
@@ -73,10 +78,10 @@ export function PostRouteCard({
           className="text-[11px] font-medium uppercase tracking-[0.04em]"
           style={{ color: 'var(--text-tertiary)' }}
         >
-          GPX route
+          {t('gpxRoute')}
         </span>
         <span className="text-[12px] font-medium" style={{ color: 'var(--red)' }}>
-          View route &amp; elevation →
+          {t('viewRouteElevation')}
         </span>
       </div>
 
@@ -101,7 +106,7 @@ export function PostRouteCard({
               viewBox={`0 0 ${projected.width} ${projected.height}`}
               preserveAspectRatio="xMidYMid meet"
               role="img"
-              aria-label="Route shape"
+              aria-label={t('routeShape')}
               style={{ display: 'block', width: '100%', height: '100%' }}
             >
               {projected.segments.map((segment) => (
@@ -165,8 +170,8 @@ export function PostRouteCard({
 
       <p className="mt-2 text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
         {route.gpxShared
-          ? 'GPX download available to members.'
-          : 'GPX download is only available to the author.'}
+          ? t('gpxDownloadMembers')
+          : t('gpxDownloadAuthorOnly')}
       </p>
     </Link>
   );

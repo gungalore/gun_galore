@@ -1,5 +1,7 @@
 ﻿'use client';
 
+import { useTranslations } from 'next-intl';
+
 // ────────────────────────────────────────────────────────────────────
 // THE STEP RAIL, as the operator's Natshoot reference sets it: a numbered
 // circle per step across the top, a tick once a step is behind you, the
@@ -38,10 +40,11 @@ export default function WitnessStepper({
   /** 0-based index of the step being shown. */
   current: number;
 }) {
+  const t = useTranslations('SmallShared');
   return (
     <ol
       className="flex w-full items-center justify-between gap-1 gg-row px-1 py-4"
-      aria-label="Progress"
+      aria-label={t('witnessProgress')}
     >
       {steps.map((s, i) => {
         const done = i < current;

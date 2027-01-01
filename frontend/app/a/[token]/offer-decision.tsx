@@ -20,6 +20,17 @@
  */
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import {
+  canCounterOffer,
+  counterAmountError,
+  counterInputFromCents,
+  initialCounterCents,
+  normalizeCounterAskingPrice,
+  parseCounterAmount,
+  stepCounterCents,
+} from '@/lib/offer-counter';
+import { formatPrice } from '@/lib/utils';
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -33,6 +44,7 @@ export interface OfferDecisionPayload {
   listing: {
     id: string;
     title: string;
+    listingType?: string | null;
     listPrice: number | null;
     reference: string | null;
     primaryImageUrl: string | null;
@@ -49,7 +61,7 @@ export interface OfferDecisionPayload {
 
 type ViewState =
   | { kind: 'choice' }
-  | { kind: 'countering'; amountCents: number }
+  | { kind: 'countering'; amountText: string }
   // Seller declining an offer — reason ticklist required (drives the
   // seller-standing policy; mirrors /offers/received).
   | { kind: 'rejecting'; reason: string | null; note: string }
@@ -59,14 +71,23 @@ type ViewState =
 
 // Mirrors OFFER_REJECT_REASONS (backend/src/common/seller-reject-policy.ts).
 const DECLINE_REASONS = [
-  { value: 'ITEM_NO_LONGER_AVAILABLE', label: 'Item is no longer available' },
-  { value: 'ITEM_DAMAGED', label: 'Item is damaged or faulty' },
-  { value: 'OFFER_TOO_LOW', label: 'Offer is too low' },
-  { value: 'BUYER_SUSPICIOUS', label: 'Concerns about the buyer' },
-  { value: 'LISTING_ERROR', label: 'Listing had an error (price/details)' },
-  { value: 'CHANGED_MIND', label: 'No longer selling' },
-  { value: 'OTHER', label: 'Other (write a reason)' },
-];
+  { value: 'ITEM_NO_LONGER_AVAILABLE', labelKey: 'declineReasonUnavailable' },
+  { value: 'ITEM_DAMAGED', labelKey: 'declineReasonDamaged' },
+  { value: 'OFFER_TOO_LOW', labelKey: 'declineReasonTooLow' },
+  { value: 'BUYER_SUSPICIOUS', labelKey: 'declineReasonBuyerConcerns' },
+  { value: 'LISTING_ERROR', labelKey: 'declineReasonListingError' },
+  { value: 'CHANGED_MIND', labelKey: 'declineReasonNoLongerSelling' },
+  { value: 'OTHER', labelKey: 'declineReasonOther' },
+] as const;
+
+const CLOSED_LABEL_KEYS = {
+  ACCEPTED: 'statusAccepted',
+  REJECTED: 'statusDeclined',
+  COUNTERED: 'statusCountered',
+  WITHDRAWN: 'statusWithdrawn',
+  EXPIRED: 'statusExpired',
+  CONVERTED: 'statusPaid',
+} as const;
 
 export function OfferDecisionPage({
   token,
@@ -75,6 +96,8 @@ export function OfferDecisionPage({
   token: string;
   payload: OfferDecisionPayload;
 }) {
+  const t = useTranslations('ActionOffer');
+
   // Which amount is the "decision amount" — what the user is being
   // asked to accept or reject. For OFFER_DECISION it's the buyer's
   // offer; for COUNTER_DECISION it's the seller's counter.
@@ -83,17 +106,17 @@ export function OfferDecisionPage({
       ? payload.offer.amount
       : (payload.offer.counterAmount ?? payload.offer.amount);
 
-  // Sensible starting amount for the counter input. Anchored
-  // halfway between the current "decision amount" and the listing
-  // price, snapped up to the nearest R100. That makes the +/- a
-  // natural starting point regardless of which direction the user
-  // wants to push.
-  const initialCounter = roundToStep(
-    Math.round(
-      (decisionAmount + (payload.listing.listPrice ?? decisionAmount)) / 2,
-    ),
-    10_000, // R100 in cents
+  // Auction "price" is the opening bid, not an asking price. Only a
+  // fixed-price listing gets a counter ceiling.
+  const askingPrice =
+    payload.listing.listingType === 'AUCTION'
+      ? null
+      : normalizeCounterAskingPrice(payload.listing.listPrice);
+  const initialCounter = initialCounterCents(
+    payload.offer.amount,
+    askingPrice,
   );
+  const canCounter = canCounterOffer(payload.offer.amount, askingPrice);
 
   const [view, setView] = useState<ViewState>({ kind: 'choice' });
 
@@ -106,15 +129,10 @@ export function OfferDecisionPage({
       ? payload.offerStatus === 'PENDING'
       : payload.offerStatus === 'COUNTERED';
   if (!actionable) {
-    const closedLabel: Record<string, string> = {
-      ACCEPTED: 'accepted',
-      REJECTED: 'declined',
-      COUNTERED: 'countered',
-      WITHDRAWN: 'withdrawn',
-      EXPIRED: 'expired',
-      CONVERTED: 'paid',
-    };
-    const label = closedLabel[payload.offerStatus] ?? 'closed';
+    const statusKey =
+      CLOSED_LABEL_KEYS[payload.offerStatus as keyof typeof CLOSED_LABEL_KEYS] ??
+      'statusClosed';
+    const label = t(statusKey);
     return (
       <div
         style={{
@@ -132,7 +150,7 @@ export function OfferDecisionPage({
             color: 'var(--text-primary)',
           }}
         >
-          This offer was already {label}
+          {t('alreadyClosed', { status: label })}
         </p>
         <p
           style={{
@@ -142,8 +160,7 @@ export function OfferDecisionPage({
             color: 'var(--text-secondary)',
           }}
         >
-          Nothing more is needed on this link. Open your offers to see the
-          current status and the next step.
+          {t('closedBody')}
         </p>
         <a
           href={
@@ -160,7 +177,7 @@ export function OfferDecisionPage({
             textDecoration: 'none',
           }}
         >
-          View offers
+          {t('viewOffers')}
         </a>
       </div>
     );
@@ -183,7 +200,7 @@ export function OfferDecisionPage({
         };
         const message = Array.isArray(body.message)
           ? body.message.join(', ')
-          : (body.message ?? `Error ${res.status}`);
+          : (body.message ?? t('errorStatus', { status: res.status }));
         setView({ kind: 'error', message });
         return;
       }
@@ -207,7 +224,7 @@ export function OfferDecisionPage({
         message:
           err instanceof Error
             ? err.message
-            : "Couldn't reach ALL Outdoor — try again in a moment.",
+            : t('couldntReach'),
       });
     }
   }
@@ -258,7 +275,7 @@ export function OfferDecisionPage({
             marginBottom: 4,
           }}
         >
-          Hi {payload.greeting},
+          {t('greeting', { greeting: payload.greeting })}
         </p>
         <p
           style={{
@@ -268,8 +285,8 @@ export function OfferDecisionPage({
           }}
         >
           {payload.kind === 'OFFER_DECISION'
-            ? `You have a new offer from @${payload.offer.buyerUsername}`
-            : `The seller has countered your offer`}
+            ? t('newOfferHeading', { username: payload.offer.buyerUsername })
+            : t('counterReceivedHeading')}
         </p>
       </div>
 
@@ -351,7 +368,7 @@ export function OfferDecisionPage({
       >
         {payload.listing.listPrice ? (
           <AmountRow
-            label="Your listing price"
+            label={t('listingPrice')}
             amountCents={payload.listing.listPrice}
             muted
           />
@@ -359,19 +376,19 @@ export function OfferDecisionPage({
 
         {payload.kind === 'OFFER_DECISION' ? (
           <AmountRow
-            label="Offer amount"
+            label={t('offerAmount')}
             amountCents={payload.offer.amount}
             primary
           />
         ) : (
           <>
             <AmountRow
-              label="Your offer was"
+              label={t('yourOfferWas')}
               amountCents={payload.offer.amount}
               muted
             />
             <AmountRow
-              label="Seller's counter"
+              label={t('sellersCounter')}
               amountCents={payload.offer.counterAmount ?? payload.offer.amount}
               primary
             />
@@ -380,13 +397,15 @@ export function OfferDecisionPage({
 
         {payload.offer.buyerNote && (
           <NoteBlock
-            label={`Note from @${payload.offer.buyerUsername}`}
+            label={t('buyerNoteLabel', {
+              username: payload.offer.buyerUsername,
+            })}
             text={payload.offer.buyerNote}
           />
         )}
         {payload.offer.sellerNote && (
           <NoteBlock
-            label="Note from the seller"
+            label={t('sellerNoteLabel')}
             text={payload.offer.sellerNote}
           />
         )}
@@ -406,8 +425,10 @@ export function OfferDecisionPage({
           }}
         >
           {isSubmitting && view.kind === 'submitting'
-            ? 'Working…'
-            : `Accept ${formatRand(decisionAmount)}`}
+            ? t('working')
+            : t('acceptWithAmount', {
+                amount: formatRand(decisionAmount),
+              })}
         </ActionButton>
 
         {/* FLOW-F5 — the counter button only exists for the SELLER's
@@ -417,7 +438,7 @@ export function OfferDecisionPage({
             COUNTER_DECISION view routed to counter-offer, which requires an
             OFFER_DECISION token → 403 + a burned attempt each tap. The buyer's
             choices on a counter are Accept or Reject. */}
-        {payload.kind === 'OFFER_DECISION' && (
+        {payload.kind === 'OFFER_DECISION' && canCounter && (
           <ActionButton
             variant="secondary"
             disabled={isSubmitting}
@@ -425,12 +446,27 @@ export function OfferDecisionPage({
               if (isCountering) {
                 setView({ kind: 'choice' });
               } else {
-                setView({ kind: 'countering', amountCents: initialCounter });
+                setView({
+                  kind: 'countering',
+                  amountText: counterInputFromCents(initialCounter),
+                });
               }
             }}
           >
-            {isCountering ? '← Cancel counter' : 'Counter offer'}
+            {isCountering ? t('cancelCounter') : t('counterOffer')}
           </ActionButton>
+        )}
+        {payload.kind === 'OFFER_DECISION' && !canCounter && (
+          <p
+            style={{
+              margin: 0,
+              fontSize: 13,
+              color: 'var(--text-secondary)',
+              textAlign: 'center',
+            }}
+          >
+            {t('alreadyAtAsking')}
+          </p>
         )}
 
         <ActionButton
@@ -446,7 +482,7 @@ export function OfferDecisionPage({
             }
           }}
         >
-          Reject
+          {t('reject')}
         </ActionButton>
       </div>
 
@@ -462,7 +498,7 @@ export function OfferDecisionPage({
           }}
         >
           <p style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
-            Why are you declining?
+            {t('declineHeading')}
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {DECLINE_REASONS.map((r) => (
@@ -477,7 +513,7 @@ export function OfferDecisionPage({
                   onChange={() => setView({ kind: 'rejecting', reason: r.value, note: view.note })}
                   style={{ marginTop: 3 }}
                 />
-                <span>{r.label}</span>
+                <span>{t(r.labelKey)}</span>
               </label>
             ))}
           </div>
@@ -487,7 +523,7 @@ export function OfferDecisionPage({
               onChange={(e) => setView({ kind: 'rejecting', reason: view.reason, note: e.target.value })}
               maxLength={300}
               rows={2}
-              placeholder="Briefly describe your reason (min 10 characters)"
+              placeholder={t('declinePlaceholder')}
               style={{
                 width: '100%',
                 marginTop: 10,
@@ -502,14 +538,11 @@ export function OfferDecisionPage({
             />
           )}
           <p style={{ margin: '10px 0 12px', fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-            The buyer sees this reason. Every decline records a strike
-            against your seller standing (buyer concerns go to admin review
-            instead — no strike). Three strikes suspends selling on your
-            account; buying is unaffected. Countering is always penalty-free.
+            {t('declinePolicyNote')}
           </p>
           <div style={{ display: 'flex', gap: 8 }}>
             <ActionButton variant="ghost" onClick={() => setView({ kind: 'choice' })}>
-              ← Back
+              {t('backWithArrow')}
             </ActionButton>
             <ActionButton
               variant="danger"
@@ -524,7 +557,7 @@ export function OfferDecisionPage({
                 });
               }}
             >
-              Confirm decline
+              {t('confirmDecline')}
             </ActionButton>
           </div>
         </div>
@@ -533,12 +566,14 @@ export function OfferDecisionPage({
       {/* Counter form — slides into view when "Counter" tapped */}
       {isCountering && (
         <CounterForm
-          amountCents={view.amountCents}
-          minCents={1_000} // R10 floor
-          listingPriceCents={payload.listing.listPrice}
-          onAmountChange={(v) => setView({ kind: 'countering', amountCents: v })}
-          onSubmit={() => {
-            void callAction('counter-offer', { amount: view.amountCents });
+          amountText={view.amountText}
+          offerAmountCents={payload.offer.amount}
+          askingPriceCents={askingPrice}
+          onAmountChange={(amountText) =>
+            setView({ kind: 'countering', amountText })
+          }
+          onSubmit={(amountCents) => {
+            void callAction('counter-offer', { amount: amountCents });
           }}
           submitting={false}
         />
@@ -553,8 +588,9 @@ export function OfferDecisionPage({
             textAlign: 'center',
           }}
         >
-          This offer expires{' '}
-          {formatRelativeExpiry(payload.offerExpiresAt)}
+          {t('offerExpires', {
+            expiry: formatRelativeExpiry(payload.offerExpiresAt, t),
+          })}
         </p>
       )}
     </div>
@@ -700,27 +736,64 @@ function NoteBlock({ label, text }: { label: string; text: string }) {
 }
 
 function CounterForm({
-  amountCents,
-  minCents,
-  listingPriceCents,
+  amountText,
+  offerAmountCents,
+  askingPriceCents,
   onAmountChange,
   onSubmit,
   submitting,
 }: {
-  amountCents: number;
-  minCents: number;
-  listingPriceCents: number | null;
-  onAmountChange: (v: number) => void;
-  onSubmit: () => void;
+  amountText: string;
+  offerAmountCents: number;
+  askingPriceCents: number | null;
+  onAmountChange: (text: string) => void;
+  onSubmit: (amountCents: number) => void;
   submitting: boolean;
 }) {
-  const step = 10_000; // R100 increments — sensible counter granularity
-  const canDecrement = amountCents - step >= minCents;
-  // No upper cap — sellers can counter ABOVE listing price if they
-  // want (e.g. small bundle discount they're not willing to honour).
-  // Just show a hint when they cross the listing price.
-  const aboveListing =
-    listingPriceCents != null && amountCents > listingPriceCents;
+  const t = useTranslations('ActionOffer');
+  const counterCents = parseCounterAmount(amountText);
+  const rawCounterError =
+    counterCents === null
+      ? null
+      : counterAmountError(
+          counterCents,
+          offerAmountCents,
+          askingPriceCents,
+        );
+  const counterError =
+    counterCents === null || !rawCounterError
+      ? null
+      : askingPriceCents !== null && offerAmountCents >= askingPriceCents
+        ? t('counterErrorAlreadyAtAsking', {
+            amount: formatPrice(askingPriceCents),
+          })
+        : counterCents <= offerAmountCents
+          ? t('counterErrorTooLow', {
+              amount: formatPrice(offerAmountCents),
+            })
+          : askingPriceCents !== null && counterCents > askingPriceCents
+            ? t('counterErrorAboveAsking', {
+                amount: formatPrice(askingPriceCents),
+              })
+            : rawCounterError;
+  const baseCents =
+    counterCents ??
+    initialCounterCents(offerAmountCents, askingPriceCents);
+  const decrementTo = stepCounterCents(
+    baseCents,
+    -1,
+    offerAmountCents,
+    askingPriceCents,
+  );
+  const incrementTo = stepCounterCents(
+    baseCents,
+    1,
+    offerAmountCents,
+    askingPriceCents,
+  );
+  const canDecrement = counterCents !== null && decrementTo < counterCents;
+  const canIncrement = counterCents !== null && incrementTo > counterCents;
+  const submitBlocked = counterCents === null || counterError !== null;
 
   return (
     <div
@@ -744,7 +817,7 @@ function CounterForm({
             marginBottom: 6,
           }}
         >
-          Your counter offer
+          {t('yourCounterOffer')}
         </p>
         <div
           style={{
@@ -755,23 +828,63 @@ function CounterForm({
           }}
         >
           <StepperButton
-            onClick={() => onAmountChange(amountCents - step)}
+            onClick={() => onAmountChange(counterInputFromCents(decrementTo))}
             disabled={!canDecrement}
             label="−"
           />
           <div
             style={{
-              fontSize: 28,
-              fontWeight: 600,
-              color: 'var(--red)',
-              minWidth: 140,
-              textAlign: 'center',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 4,
+              width: 140,
+              padding: '8px 8px',
+              borderRadius: 8,
+              background: 'var(--field-bg)',
+              border: `0.5px solid ${
+                counterError ? 'var(--red)' : 'var(--border-visible)'
+              }`,
             }}
           >
-            {formatRand(amountCents)}
+            <span
+              style={{
+                fontSize: 20,
+                color: 'var(--text-tertiary)',
+              }}
+            >
+              R
+            </span>
+            <input
+              type="number"
+              inputMode="decimal"
+              min={(offerAmountCents + 1) / 100}
+              max={
+                askingPriceCents !== null
+                  ? askingPriceCents / 100
+                  : undefined
+              }
+              step="0.01"
+              value={amountText}
+              onChange={(e) => onAmountChange(e.target.value)}
+              aria-label={t('counterAmountAria')}
+              aria-invalid={!!counterError}
+              style={{
+                width: '100%',
+                minWidth: 0,
+                padding: 0,
+                border: 'none',
+                outline: 'none',
+                background: 'transparent',
+                color: 'var(--text-primary)',
+                fontSize: 24,
+                fontWeight: 600,
+                textAlign: 'right',
+              }}
+            />
           </div>
           <StepperButton
-            onClick={() => onAmountChange(amountCents + step)}
+            onClick={() => onAmountChange(counterInputFromCents(incrementTo))}
+            disabled={!canIncrement}
             label="+"
           />
         </div>
@@ -782,33 +895,59 @@ function CounterForm({
             marginTop: 8,
           }}
         >
-          R100 steps
+          {t('counterStepsHint')}
         </p>
       </div>
 
-      {aboveListing && (
+      <p
+        style={{
+          fontSize: 12,
+          color: 'var(--text-secondary)',
+          textAlign: 'center',
+          lineHeight: 1.5,
+          margin: 0,
+        }}
+      >
+        {askingPriceCents !== null
+          ? t('counterInstructionWithAsking', {
+              offerAmount: formatRand(offerAmountCents),
+              askingPrice: formatRand(askingPriceCents),
+            })
+          : t('counterInstructionWithoutAsking', {
+              offerAmount: formatRand(offerAmountCents),
+            })}
+      </p>
+
+      {counterError && (
         <p
           style={{
             fontSize: 12,
-            color: 'var(--warning)',
+            color: 'var(--red)',
             textAlign: 'center',
-            background: 'var(--warning-wash)',
-            border: '0.5px solid var(--warning-wash)',
-            borderRadius: 6,
-            padding: '8px 10px',
+            lineHeight: 1.5,
+            margin: 0,
           }}
         >
-          This counter is above your listing price. Buyers usually
-          expect counters to come down, not up.
+          {counterError}
         </p>
       )}
 
       <ActionButton
         variant="primary"
-        disabled={submitting || amountCents < minCents}
-        onClick={onSubmit}
+        disabled={submitting || submitBlocked}
+        onClick={() => {
+          if (counterCents !== null && counterError === null) {
+            onSubmit(counterCents);
+          }
+        }}
       >
-        {submitting ? 'Sending…' : `Send counter — ${formatRand(amountCents)}`}
+        {submitting
+          ? t('sending')
+          : counterCents !== null && counterError === null
+            ? t('sendCounterWithAmount', {
+                amount: formatRand(counterCents),
+              })
+            : t('sendCounter')}
       </ActionButton>
     </div>
   );
@@ -823,12 +962,13 @@ function StepperButton({
   disabled?: boolean;
   label: string;
 }) {
+  const t = useTranslations('ActionOffer');
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={label === '+' ? 'Increase' : 'Decrease'}
+      aria-label={label === '+' ? t('increase') : t('decrease')}
       style={{
         width: 56,
         height: 56,
@@ -861,32 +1001,44 @@ function DoneScreen({
   listingTitle: string;
   isSeller: boolean;
 }) {
+  const t = useTranslations('ActionOffer');
   const copy = (() => {
     if (outcome === 'accepted') {
       return {
-        title: isSeller ? 'Offer accepted' : 'Counter accepted',
+        title: isSeller
+          ? t('offerAcceptedTitle')
+          : t('counterAcceptedTitle'),
         body: isSeller
-          ? `You've accepted ${formatRand(amount ?? 0)} for "${listingTitle}". The buyer has 24 hours to pay — we'll text you when they do.`
-          : `You've accepted the seller's counter at ${formatRand(amount ?? 0)} for "${listingTitle}". Check your phone for the payment link.`,
+          ? t('offerAcceptedBody', {
+              amount: formatRand(amount ?? 0),
+              listingTitle,
+            })
+          : t('counterAcceptedBody', {
+              amount: formatRand(amount ?? 0),
+              listingTitle,
+            }),
         emoji: '✓',
         color: 'var(--success)',
       };
     }
     if (outcome === 'rejected') {
       return {
-        title: 'Rejected',
+        title: t('rejectedTitle'),
         body: isSeller
-          ? `You've rejected the offer on "${listingTitle}".`
-          : `You've rejected the seller's counter on "${listingTitle}".`,
+          ? t('offerRejectedBody', { listingTitle })
+          : t('counterRejectedBody', { listingTitle }),
         emoji: '✕',
         color: 'var(--text-tertiary)',
       };
     }
     return {
-      title: 'Counter sent',
+      title: t('counterSentTitle'),
       body: isSeller
-        ? `You've countered at ${formatRand(amount ?? 0)} for "${listingTitle}". The buyer has 24 hours to respond.`
-        : `Your counter-back has been sent to the seller. They have 24 hours to respond.`,
+        ? t('offerCounteredBody', {
+            amount: formatRand(amount ?? 0),
+            listingTitle,
+          })
+        : t('counterBackSentBody'),
       emoji: '↔',
       color: 'var(--red)',
     };
@@ -948,6 +1100,7 @@ function ErrorPanel({
   message: string;
   onRetry: () => void;
 }) {
+  const t = useTranslations('ActionOffer');
   return (
     <div
       style={{
@@ -966,7 +1119,7 @@ function ErrorPanel({
           marginBottom: 8,
         }}
       >
-        Couldn&apos;t complete that action
+        {t('couldntCompleteAction')}
       </p>
       <p
         style={{
@@ -979,7 +1132,7 @@ function ErrorPanel({
         {message}
       </p>
       <ActionButton variant="secondary" onClick={onRetry}>
-        Try again
+        {t('tryAgain')}
       </ActionButton>
     </div>
   );
@@ -995,22 +1148,29 @@ function formatRand(cents: number): string {
   })}`;
 }
 
-function roundToStep(value: number, step: number): number {
-  return Math.round(value / step) * step;
-}
+type ExpiryKey =
+  | 'expirySoon'
+  | 'expiryDaysHours'
+  | 'expiryHoursMinutes'
+  | 'expiryMinutes';
 
-function formatRelativeExpiry(iso: string): string {
+type ExpiryTranslator = (
+  key: ExpiryKey,
+  values?: { days?: number; hours?: number; mins?: number },
+) => string;
+
+function formatRelativeExpiry(iso: string, t: ExpiryTranslator): string {
   const ms = new Date(iso).getTime() - Date.now();
-  if (ms <= 0) return 'soon';
+  if (ms <= 0) return t('expirySoon');
   const hours = Math.floor(ms / 3_600_000);
   if (hours >= 24) {
     const days = Math.floor(hours / 24);
-    return `in ${days}d ${hours % 24}h`;
+    return t('expiryDaysHours', { days, hours: hours % 24 });
   }
   if (hours >= 1) {
     const mins = Math.floor((ms - hours * 3_600_000) / 60_000);
-    return `in ${hours}h ${mins}m`;
+    return t('expiryHoursMinutes', { hours, mins });
   }
   const mins = Math.floor(ms / 60_000);
-  return `in ${mins}m`;
+  return t('expiryMinutes', { mins });
 }

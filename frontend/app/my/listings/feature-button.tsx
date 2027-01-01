@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/auth';
 import {
   featureListing,
@@ -17,6 +18,7 @@ import {
  * chrome.
  */
 export default function FeatureButton({ listingId }: { listingId: string }) {
+  const t = useTranslations('MyListings');
   const { getToken } = useAuth();
   const [state, setState] = useState<'loading' | 'hidden' | 'off' | 'on'>(
     'loading',
@@ -74,8 +76,8 @@ export default function FeatureButton({ listingId }: { listingId: string }) {
       disabled={busy}
       title={
         on
-          ? 'Remove from the community feed'
-          : 'Promote this listing in the community feed'
+          ? t('featureRemoveTitle')
+          : t('featureAddTitle')
       }
       className={
         on
@@ -90,7 +92,7 @@ export default function FeatureButton({ listingId }: { listingId: string }) {
         cursor: 'pointer',
       }}
     >
-      {busy ? '…' : on ? 'Featured ✓' : 'Feature in feed'}
+      {busy ? t('busyEllipsis') : on ? t('featured') : t('featureInFeed')}
     </button>
   );
 }

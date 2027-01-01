@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 import {
   type FeedPost,
@@ -18,23 +19,19 @@ import { ChipRail, type Chip } from '../ui/ChipRail';
 
 type Tab = 'all' | 'live' | 'processing' | 'blocked';
 
-const POST_TABS: Chip[] = [
-  { value: 'all', label: 'All' },
-  { value: 'live', label: 'Live' },
-  { value: 'processing', label: 'Processing' },
-  { value: 'blocked', label: 'Blocked' },
-];
-
-function timeAgo(iso: string): string {
+function timeAgo(
+  iso: string,
+  t: (key: string, values?: Record<string, number>) => string,
+): string {
   const then = new Date(iso).getTime();
   const secs = Math.max(1, Math.floor((Date.now() - then) / 1000));
-  if (secs < 60) return 'just now';
+  if (secs < 60) return t('timeJustNow');
   const mins = Math.floor(secs / 60);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return t('minutesAgo', { mins });
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return t('hoursAgo', { hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
+  if (days < 7) return t('daysAgo', { days });
   return new Date(iso).toLocaleDateString('en-ZA');
 }
 
@@ -57,6 +54,8 @@ function inTab(post: FeedPost, tab: Tab): boolean {
  * "Processing" while it is re-checked.
  */
 export function MyPostsClient() {
+  const t = useTranslations('CommunityManage');
+  const tFeed = useTranslations('CommunityFeed');
   const { getToken } = useAuth();
   const searchParams = useSearchParams();
   // Pull the primitive out so the load effect depends on a string, not on the
@@ -79,6 +78,13 @@ export function MyPostsClient() {
   const [editTags, setEditTags] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  const postTabs: Chip[] = [
+    { value: 'all', label: t('tabAll') },
+    { value: 'live', label: t('tabLive') },
+    { value: 'processing', label: t('tabProcessing') },
+    { value: 'blocked', label: t('tabBlocked') },
+  ];
 
   const loadFirst = useCallback(
     async () => {
@@ -103,7 +109,7 @@ export function MyPostsClient() {
           }
         }
       } catch {
-        setError('Could not load your posts. Please try again.');
+        setError(t('loadPostsError'));
       } finally {
         setLoading(false);
       }
@@ -174,8 +180,8 @@ export function MyPostsClient() {
     } catch (e) {
       setSaveError(
         e instanceof Error && e.message
-          ? 'Could not save — check your wording and try again.'
-          : 'Could not save. Please try again.',
+          ? t('saveErrorWording')
+          : t('saveErrorRetry'),
       );
     } finally {
       setSaving(false);
@@ -183,7 +189,7 @@ export function MyPostsClient() {
   }
 
   async function onDelete(post: FeedPost) {
-    if (!window.confirm('Delete this post? This cannot be undone.')) return;
+    if (!window.confirm(t('deletePostConfirm'))) return;
     const token = await getToken();
     if (!token) return;
     setBusyId(post.id);
@@ -192,7 +198,7 @@ export function MyPostsClient() {
       setPosts((prev) => prev.filter((p) => p.id !== post.id));
       void fetchMySummary(token).then(setSummary).catch(() => undefined);
     } catch {
-      window.alert('Could not delete the post. Please try again.');
+      window.alert(t('deletePostFailed'));
     } finally {
       setBusyId(null);
     }
@@ -211,10 +217,10 @@ export function MyPostsClient() {
           }}
         >
           {[
-            ['Posts', summary.postCount],
-            ['Comments', summary.commentCount],
-            ['Followers', summary.followerCount],
-            ['Following', summary.followingCount],
+            [t('posts'), summary.postCount],
+            [t('comments'), summary.commentCount],
+            [t('followers'), summary.followerCount],
+            [t('following'), summary.followingCount],
           ].map(([label, value]) => (
             <div key={label as string} className="flex flex-col">
               <span
@@ -232,16 +238,16 @@ export function MyPostsClient() {
       )}
 
       <ChipRail
-        items={POST_TABS}
+        items={postTabs}
         value={tab}
         onChange={(v) => setTab(v as Tab)}
-        label="Post status"
+        label={t('postStatus')}
         size="sm"
       />
 
       {loading && (
         <p className="text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
-          Loading…
+          {t('loading')}
         </p>
       )}
       {error && (
@@ -255,14 +261,14 @@ export function MyPostsClient() {
           style={{ color: 'var(--text-tertiary)' }}
         >
           {tab === 'all'
-            ? "You haven't posted yet."
-            : 'Nothing in this tab.'}
+            ? t('youHaventPosted')
+            : t('nothingInTab')}
         </p>
       )}
 
       <ul className="flex flex-col gap-3">
         {shown.map((post) => {
-          const status = postStatusMeta(post);
+          const status = postStatusMeta(post, t);
           const thumb = thumbOf(post);
           return (
             <li
@@ -277,7 +283,7 @@ export function MyPostsClient() {
                 href={`/community/p/${post.id}`}
                 className="w-16 h-16 rounded-[6px] shrink-0 overflow-hidden"
                 style={{ background: 'var(--bg-inset)' }}
-                aria-label={post.title ?? postTypeLabel(post.type)}
+                aria-label={post.title ?? postTypeLabel(post.type, tFeed)}
               >
                 {thumb ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -297,10 +303,10 @@ export function MyPostsClient() {
                     className="text-[11px]"
                     style={{ color: 'var(--text-tertiary)' }}
                   >
-                    {postTypeLabel(post.type)}
-                    {post.topic ? ` · ${postTypeLabel(post.topic)}` : ''} ·{' '}
-                    {timeAgo(post.createdAt)}
-                    {post.editedAt ? ' · edited' : ''}
+                    {postTypeLabel(post.type, tFeed)}
+                    {post.topic ? ` · ${postTypeLabel(post.topic, tFeed)}` : ''} ·{' '}
+                    {timeAgo(post.createdAt, t)}
+                    {post.editedAt ? ` · ${t('edited')}` : ''}
                   </span>
                 </div>
                 <div
@@ -326,7 +332,10 @@ export function MyPostsClient() {
                   className="text-[11px] mt-1"
                   style={{ color: 'var(--text-tertiary)' }}
                 >
-                  {post.likeCount} likes · {post.commentCount} comments
+                  {t('likesComments', {
+                    likes: post.likeCount,
+                    comments: post.commentCount,
+                  })}
                 </div>
               </div>
 
@@ -337,7 +346,7 @@ export function MyPostsClient() {
                   className="gg-press text-[12px]"
                   style={{ color: 'var(--text-secondary)' }}
                 >
-                  Edit
+                  {t('edit')}
                 </button>
                 <button
                   type="button"
@@ -346,14 +355,14 @@ export function MyPostsClient() {
                   className="gg-press text-[12px]"
                   style={{ color: 'var(--red)' }}
                 >
-                  {busyId === post.id ? '…' : 'Delete'}
+                  {busyId === post.id ? '…' : t('delete')}
                 </button>
                 <Link
                   href={`/community/p/${post.id}`}
                   className="gg-press text-[12px]"
                   style={{ color: 'var(--text-tertiary)' }}
                 >
-                  View
+                  {t('view')}
                 </Link>
               </div>
             </li>
@@ -373,7 +382,7 @@ export function MyPostsClient() {
             color: 'var(--text-secondary)',
           }}
         >
-          {loadingMore ? 'Loading…' : 'Load more'}
+          {loadingMore ? t('loading') : t('loadMore')}
         </button>
       )}
 
@@ -381,7 +390,7 @@ export function MyPostsClient() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Edit post"
+          aria-label={t('editPost')}
           onClick={() => !saving && setEditing(null)}
           className="fixed inset-0 z-[1000] flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.55)' }}
@@ -398,12 +407,12 @@ export function MyPostsClient() {
               className="text-[15px] font-medium"
               style={{ color: 'var(--text-primary)' }}
             >
-              Edit post
+              {t('editPost')}
             </h2>
             <input
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
-              placeholder="Title (optional)"
+              placeholder={t('titleOptional')}
               className="w-full px-3 py-2 rounded-[6px] text-[13px]"
               style={{
                 background: 'var(--field-bg)',
@@ -425,7 +434,7 @@ export function MyPostsClient() {
             <input
               value={editTags}
               onChange={(e) => setEditTags(e.target.value)}
-              placeholder="Tags, comma separated"
+              placeholder={t('tagsCommaSeparated')}
               className="w-full px-3 py-2 rounded-[6px] text-[13px]"
               style={{
                 background: 'var(--field-bg)',
@@ -434,7 +443,7 @@ export function MyPostsClient() {
               }}
             />
             <p className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>
-              Edited posts are re-checked before they go live again.
+              {t('editedRecheckHelp')}
             </p>
             {saveError && (
               <p className="text-[12px]" style={{ color: 'var(--red)' }}>
@@ -452,7 +461,7 @@ export function MyPostsClient() {
                   color: 'var(--text-secondary)',
                 }}
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 type="button"
@@ -464,7 +473,7 @@ export function MyPostsClient() {
                 className="gg-press px-4 py-2 rounded-[6px] text-[13px] font-medium"
                 style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
               >
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? t('saving') : t('save')}
               </button>
             </div>
           </div>

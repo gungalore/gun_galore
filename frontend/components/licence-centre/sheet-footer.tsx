@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { formatPrice } from '@/lib/utils';
 
 // ────────────────────────────────────────────────────────────────────
@@ -76,6 +77,7 @@ export default function SheetFooter({
   paid = false,
   paying = false,
 }: SheetFooterProps) {
+  const t = useTranslations('LicencePack');
   const [agreed, setAgreed] = useState(declared);
   const [testimonial, setTestimonial] = useState(false);
   // ⚠️ THE SERVER CAN SETTLE THE DECLARATION AFTER THIS MOUNTED (a reload, or
@@ -104,11 +106,7 @@ export default function SheetFooter({
             className="mt-[3px] h-[16px] w-[16px] flex-shrink-0 accent-[var(--red)]"
           />
           <span className="text-[12.5px] leading-[1.45] text-[var(--text-secondary)]">
-            The answers above are true and complete as far as I know, and I
-            understand this motivation is written from them. I will read it
-            before I sign it, and giving false information on a firearm
-            application is an offence under section 120(9)(f) of the Firearms
-            Control Act.
+            {t('footerDeclaration')}
           </span>
         </label>
       ) : null}
@@ -126,8 +124,7 @@ export default function SheetFooter({
             asking of them, on a screen where they are asking something of us.
           */}
           <span className="text-[12.5px] leading-[1.45] text-[var(--text-tertiary)]">
-            Optional: you may use my application anonymously as an example, with
-            my name, ID number, address and serial numbers removed.
+            {t('footerTestimonial')}
           </span>
         </label>
       ) : null}
@@ -141,14 +138,14 @@ export default function SheetFooter({
         }`}
       >
         {maintenance
-          ? 'Preparation paused'
+          ? t('footerPreparationPaused')
           : paying
-            ? 'Taking you to your bank…'
+            ? t('footerTakingToBank')
             : busy
-              ? 'Writing your motivation…'
+              ? t('footerWriting')
               : paid || priceCents === undefined
-                ? 'Write my motivation'
-                : `Pay ${formatPrice(priceCents)} and write my motivation`}
+                ? t('footerWriteMyMotivation')
+                : t('footerPayAndWrite', { price: formatPrice(priceCents) })}
       </button>
       {/*
         ⚠️ SAID ONCE, WHERE THE MONEY IS. "One payment" is the promise that
@@ -157,15 +154,13 @@ export default function SheetFooter({
       */}
       {!paid && priceCents !== undefined && !maintenance ? (
         <div className="mt-2 text-center text-[12px] leading-5 text-[var(--text-tertiary)]">
-          One payment for this application — if writing fails, trying again is
-          free.
+          {t('footerOnePayment')}
         </div>
       ) : null}
       {maintenance ? (
         <div className="mt-2 text-center text-[12px] leading-5 text-[var(--text-secondary)]">
           <p className="m-0">
-            {maintenanceMessage ??
-              'Document preparation is paused while the document engine is under maintenance.'}
+            {maintenanceMessage ?? t('footerMaintenanceDefault')}
           </p>
           {onNotify ? (
             <button
@@ -173,7 +168,7 @@ export default function SheetFooter({
               onClick={onNotify}
               className="mt-1 text-[12px] font-medium text-[var(--red)] underline"
             >
-              Email me when it is available
+              {t('footerEmailWhenAvailable')}
             </button>
           ) : null}
         </div>
@@ -191,11 +186,11 @@ export default function SheetFooter({
       */}
       {missingCount > 0 ? (
         <div className="mt-2 text-center text-[12px] text-[var(--text-tertiary)]">
-          {missingCount} thing{missingCount === 1 ? '' : 's'} still needed above
+          {t('footerMissingThings', { count: missingCount })}
         </div>
       ) : !agreed ? (
         <div className="mt-2 text-center text-[12px] text-[var(--text-tertiary)]">
-          Tick the declaration above and we will write it
+          {t('footerTickDeclaration')}
         </div>
       ) : null}
     </div>

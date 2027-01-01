@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useTranslations } from 'next-intl';
 import type { Point, Quad } from '@/lib/scan-upload/pipeline/geometry';
 import { orderQuad } from '@/lib/scan-upload/pipeline/geometry';
 import { Icon } from '../icons';
@@ -61,6 +62,7 @@ function bounds(q: Quad): { x0: number; y0: number; x1: number; y1: number } {
  * the pixels under the finger. Coordinates live in source pixels.
  */
 export function FixCornersScreen({ source, quad, onDone, onCancel }: FixCornersScreenProps): ReactElement {
+  const t = useTranslations('ScanUi');
   const stageRef = useRef<HTMLDivElement>(null);
   const photoRef = useRef<HTMLCanvasElement>(null);
   const loupeRef = useRef<HTMLCanvasElement>(null);
@@ -343,7 +345,15 @@ export function FixCornersScreen({ source, quad, onDone, onCancel }: FixCornersS
 
   return (
     <>
-      <TopBar left={{ icon: 'close', label: 'Cancel', onClick: onCancel, aria: 'Cancel' }} title="Fix the corners" />
+      <TopBar
+        left={{
+          icon: 'close',
+          label: t('uploadFixCornersCancel'),
+          onClick: onCancel,
+          aria: t('uploadFixCornersCancel'),
+        }}
+        title={t('uploadFixCornersTitle')}
+      />
       <div className="aos-fix-stage" ref={stageRef}>
         <canvas ref={photoRef} className="aos-fix-photo" style={{ width: stageSize.w, height: stageSize.h }} />
         <svg
@@ -370,21 +380,23 @@ export function FixCornersScreen({ source, quad, onDone, onCancel }: FixCornersS
             <canvas ref={loupeRef} />
           </div>
         ) : null}
-        <button type="button" className="aos-fix-zoom" onClick={toggleZoom} aria-label={zoomed ? 'Show the whole photo' : 'Zoom in on the outline'}>
+        <button type="button" className="aos-fix-zoom" onClick={toggleZoom} aria-label={zoomed ? t('uploadFixCornersShowWhole') : t('uploadFixCornersZoomOutline')}>
           <Icon name={zoomed ? 'zoomOut' : 'zoomIn'} size={22} />
-          <span>{zoomed ? 'Whole photo' : 'Zoom in'}</span>
+          <span>{zoomed ? t('uploadFixCornersWholePhoto') : t('uploadFixCornersZoomIn')}</span>
         </button>
         <div className="aos-stage-ui">
           <div className={`aos-hint ${valid ? '' : 'aos-warn'}`} role="status">
             <Icon name={valid ? 'move' : 'alert'} size={22} />
-            <span>{valid ? 'Drag the corners onto the edges' : 'Corners must not cross'}</span>
+            <span>
+              {valid ? t('uploadFixCornersDragHint') : t('uploadFixCornersCrossError')}
+            </span>
           </div>
         </div>
       </div>
       <div className="aos-actions">
         <button type="button" className="aos-btn aos-primary" disabled={!valid} onClick={() => onDone(orderQuad(pts.map((p) => ({ ...p }))))}>
           <Icon name="check" size={22} />
-          <span>Done</span>
+          <span>{t('uploadFixCornersDone')}</span>
         </button>
         <button
           type="button"
@@ -395,7 +407,7 @@ export function FixCornersScreen({ source, quad, onDone, onCancel }: FixCornersS
             if (zoomed) setView(clampView(outlineView(q)));
           }}
         >
-          Reset
+          {t('uploadFixCornersReset')}
         </button>
       </div>
     </>

@@ -5,6 +5,34 @@ import userEvent from '@testing-library/user-event';
 import SectionChooser from './section-chooser';
 import { LICENCE_TYPES, type LicenceTypeOption } from '@/lib/licence-labels';
 
+vi.mock('next-intl', () => {
+  const messages: Record<string, string> = {
+    licenceLabelsSectionWord: 'Section',
+    licenceLabelsTypeS13Label: 'Self-defence',
+    licenceLabelsTypeS13Blurb:
+      'One firearm — a handgun, or a shotgun that is neither fully nor semi-automatic.',
+    licenceLabelsTypeS14Label: 'Self-defence, restricted firearm',
+    licenceLabelsTypeS14Blurb:
+      'A semi-automatic rifle or shotgun for self-defence. You must show that a section 13 firearm would not provide sufficient protection. One at a time, and it runs for two years.',
+    licenceLabelsTypeS15Label: 'Occasional hunting or sport-shooting',
+    licenceLabelsTypeS15Blurb:
+      'For someone who hunts or shoots, without dedicated status.',
+    licenceLabelsTypeS16Label: 'Dedicated hunting or sport-shooting',
+    licenceLabelsTypeS16Blurb:
+      'Endorsed by an accredited hunting or sport-shooting association.',
+    licenceLabelsTypeS24Label: 'Renewing an existing licence',
+    licenceLabelsTypeS24Blurb:
+      'The purpose has not changed — you are renewing what you hold.',
+    sectionChooserClosed:
+      'New applications are not open right now. You can still finish one you have already started.',
+    sectionChooserStarting: 'Starting…',
+    sectionChooserFootnote:
+      'Each section asks different questions and needs different documents, so this is fixed once the application starts. Applying under two sections means two applications.',
+  };
+  const t = (key: string) => messages[key] ?? key;
+  return { useTranslations: () => t };
+});
+
 // ────────────────────────────────────────────────────────────────────
 // THE ONE DOOR INTO AN APPLICATION.
 //

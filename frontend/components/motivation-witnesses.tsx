@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useAuth } from '../lib/auth';
 import { motivationsApi, type WitnessSummary } from '@/lib/motivations-api';
 
@@ -30,6 +31,9 @@ export default function MotivationWitnesses({
 }: {
   motivationId: string;
 }) {
+  const t = useTranslations('MotivationUi');
+  const locale = useLocale();
+  const dateLocale = locale === 'af' ? 'af-ZA' : 'en-ZA';
   const { getToken } = useAuth();
   const [rows, setRows] = useState<WitnessSummary[] | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
@@ -120,7 +124,7 @@ export default function MotivationWitnesses({
   const invite = async (slot: number) => {
     const d = draft[slot];
     if (!d?.name?.trim() || !d?.phone?.trim()) {
-      setError('Please give a name and a cell number.');
+      setError(t('witnessesNameAndCellRequired'));
       return;
     }
     setBusy(slot);
@@ -134,7 +138,7 @@ export default function MotivationWitnesses({
       setDraft((x) => ({ ...x, [slot]: { name: '', phone: '' } }));
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send the link.');
+      setError(e instanceof Error ? e.message : t('witnessesSendLinkFailed'));
     } finally {
       setBusy(null);
     }
@@ -148,7 +152,7 @@ export default function MotivationWitnesses({
       setOpen(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not remove that.');
+      setError(e instanceof Error ? e.message : t('witnessesRemoveFailed'));
     } finally {
       setBusy(null);
     }
@@ -171,7 +175,7 @@ export default function MotivationWitnesses({
     return (
       <div role="alert" className="mt-4 rounded border border-[var(--border)] p-3">
         <p className="text-sm">
-          We could not load your witnesses just now.
+          {t('witnessesLoadFailed')}
         </p>
         <button
           type="button"
@@ -181,7 +185,7 @@ export default function MotivationWitnesses({
           }}
           className="mt-2 min-h-[44px] rounded border border-[var(--border)] px-3 py-2 text-sm hover:bg-[var(--bg-card-hover)]"
         >
-          Try again
+          {t('witnessesTryAgain')}
         </button>
       </div>
     );
@@ -206,7 +210,9 @@ export default function MotivationWitnesses({
                 key={slot}
                 className="rounded border border-[var(--border)] p-3"
               >
-                <p className="text-sm font-medium">Witness {slot}</p>
+                <p className="text-sm font-medium">
+                  {t('witnessesSlotTitle', { slot })}
+                </p>
                 {/* ⚠️ REAL LABELS, NOT PLACEHOLDERS. A placeholder is not a
                     label: it is announced inconsistently, it disappears the
                     moment a character is typed, and it fails contrast almost
@@ -214,7 +220,9 @@ export default function MotivationWitnesses({
                     boxes has no way to tell which one wanted the number. */}
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   <label className="block text-sm">
-                    <span className="block font-medium">Their full name</span>
+                    <span className="block font-medium">
+                      {t('witnessesFullName')}
+                    </span>
                     <input
                       value={draft[slot]?.name ?? ''}
                       onChange={(e) =>
@@ -224,12 +232,14 @@ export default function MotivationWitnesses({
                         }))
                       }
                       autoComplete="name"
-                      placeholder="As it appears on their ID"
+                      placeholder={t('witnessesFullNamePlaceholder')}
                       className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--field-bg)] text-[var(--text-primary)] px-3 py-2 text-sm"
                     />
                   </label>
                   <label className="block text-sm">
-                    <span className="block font-medium">Their cell number</span>
+                    <span className="block font-medium">
+                      {t('witnessesCellNumber')}
+                    </span>
                     <input
                       value={draft[slot]?.phone ?? ''}
                       onChange={(e) =>
@@ -247,8 +257,7 @@ export default function MotivationWitnesses({
                 </div>
                 {/* ⚠️ THE WARNING GOES HERE, NEXT TO THE BUTTON. */}
                 <p className="mt-2 text-xs text-[var(--text-secondary)]">
-                  The link works for one hour. Phone them first and tell them it
-                  is coming — otherwise it will expire before they see it.
+                  {t('witnessesLinkOneHour')}
                 </p>
                 <button
                   type="button"
@@ -256,7 +265,9 @@ export default function MotivationWitnesses({
                   onClick={() => invite(slot)}
                   className="mt-2 rounded bg-[var(--action-primary-bg)] px-3 py-1.5 text-sm text-white disabled:opacity-50"
                 >
-                  {busy === slot ? 'Sending…' : 'Send the link'}
+                  {busy === slot
+                    ? t('witnessesSending')
+                    : t('witnessesSendLink')}
                 </button>
               </div>
             );
@@ -269,19 +280,25 @@ export default function MotivationWitnesses({
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-sm font-medium">
-                  Witness {slot} — {w.invitedName}
+                  {t('witnessesSlotNamed', { slot, name: w.invitedName })}
                 </p>
                 <StatusPill status={w.status} />
               </div>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 {w.invitedPhone}
                 {w.status === 'COMPLETED' && w.signedAt
-                  ? ` · signed ${new Date(w.signedAt).toLocaleDateString('en-ZA')}`
+                  ? ` ${t('witnessesSignedOn', {
+                      date: new Date(w.signedAt).toLocaleDateString(dateLocale),
+                    })}`
                   : w.status === 'DECLINED' && w.declinedAt
-                    ? ` · declined ${new Date(w.declinedAt).toLocaleDateString('en-ZA')}`
+                    ? ` ${t('witnessesDeclinedOn', {
+                        date: new Date(w.declinedAt).toLocaleDateString(
+                          dateLocale,
+                        ),
+                      })}`
                     : w.openedAt
-                      ? ' · they have opened the link'
-                      : ' · link sent, not opened yet'}
+                      ? ` ${t('witnessesLinkOpened')}`
+                      : ` ${t('witnessesLinkNotOpened')}`}
               </p>
 
               {/* ⚠️ A DECLINE IS NOT A FAULT, and the wording has to carry
@@ -290,15 +307,13 @@ export default function MotivationWitnesses({
                   else — not to be told their witness let them down. */}
               {w.status === 'DECLINED' && (
                 <p className="mt-2 text-xs text-[var(--text-secondary)]">
-                  They chose not to take this up. Nothing was recorded about
-                  them. Remove them below to free the slot and ask somebody
-                  else.
+                  {t('witnessesDeclinedNote')}
                 </p>
               )}
 
               {w.status !== 'COMPLETED' && w.status !== 'DECLINED' && (
                 <p className="mt-2 text-xs text-[var(--text-secondary)]">
-                  Links last one hour. If theirs has expired, send another.
+                  {t('witnessesExpiredNote')}
                 </p>
               )}
 
@@ -312,7 +327,9 @@ export default function MotivationWitnesses({
                     }}
                     className="rounded border border-[var(--border)] px-3 py-1.5 text-sm"
                   >
-                    {open === w.id ? 'Hide statement' : 'View statement'}
+                    {open === w.id
+                      ? t('witnessesHideStatement')
+                      : t('witnessesViewStatement')}
                   </button>
                 )}
                 {w.status !== 'COMPLETED' && w.status !== 'DECLINED' && (
@@ -322,25 +339,33 @@ export default function MotivationWitnesses({
                     onClick={() => invite(slot)}
                     className="rounded border border-[var(--border)] px-3 py-1.5 text-sm disabled:opacity-50"
                   >
-                    Send a new link
+                    {t('witnessesSendNewLink')}
                   </button>
                 )}
                 <button
                   type="button"
                   disabled={busy === slot}
                   onClick={() => {
-                    const ok = window.confirm(
+                    const message =
                       w.status === 'COMPLETED'
-                        ? `Delete ${w.invitedName}'s signed statement? It will not be filed with your application, and it cannot be recovered — they would have to complete a new one.`
+                        ? t('witnessesDeleteConfirmSigned', {
+                            name: w.invitedName,
+                          })
                         : w.status === 'DECLINED'
-                          ? `Remove ${w.invitedName} and free this slot for somebody else?`
-                          : `Remove ${w.invitedName}? Their link will stop working.`,
-                    );
+                          ? t('witnessesDeleteConfirmDeclined', {
+                              name: w.invitedName,
+                            })
+                          : t('witnessesDeleteConfirmPending', {
+                              name: w.invitedName,
+                            });
+                    const ok = window.confirm(message);
                     if (ok) void remove(w);
                   }}
                   className="rounded px-3 py-1.5 text-sm text-[var(--red)] underline disabled:opacity-50"
                 >
-                  {w.status === 'DECLINED' ? 'Remove' : 'Delete'}
+                  {w.status === 'DECLINED'
+                    ? t('witnessesRemove')
+                    : t('witnessesDelete')}
                 </button>
               </div>
 
@@ -361,14 +386,15 @@ export default function MotivationWitnesses({
 }
 
 function StatusPill({ status }: { status: string }) {
+  const t = useTranslations('MotivationUi');
   const label =
     status === 'COMPLETED'
-      ? 'Signed'
+      ? t('witnessesStatusSigned')
       : status === 'DECLINED'
-        ? 'Declined'
+        ? t('witnessesStatusDeclined')
         : status === 'VERIFIED'
-          ? 'In progress'
-          : 'Link sent';
+          ? t('witnessesStatusInProgress')
+          : t('witnessesStatusLinkSent');
   return (
     <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--text-secondary)]">
       {label}
@@ -376,10 +402,10 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
-const QUESTION_LABELS: Record<string, string> = {
-  fit_and_proper: 'A fit and proper person',
-  stable_and_not_violent: 'Stable, and not inclined to violence',
-  not_dependent: 'Free of dependence on any intoxicating substance',
+const QUESTION_LABEL_KEYS: Record<string, string> = {
+  fit_and_proper: 'witnessesQuestionFitAndProper',
+  stable_and_not_violent: 'witnessesQuestionStable',
+  not_dependent: 'witnessesQuestionNotDependent',
 };
 
 function Statement({
@@ -393,6 +419,9 @@ function Statement({
   signedAt: string | null;
   signatureUrl?: string;
 }) {
+  const t = useTranslations('MotivationUi');
+  const locale = useLocale();
+  const dateLocale = locale === 'af' ? 'af-ZA' : 'en-ZA';
   const row = (k: string, v?: string) =>
     v ? (
       <div className="flex gap-2 py-0.5">
@@ -403,22 +432,25 @@ function Statement({
 
   return (
     <div className="mt-3 rounded bg-[var(--bg-inset)] p-3 text-sm">
-      {row('Name', [answers.first_names, answers.surname].filter(Boolean).join(' '))}
-      {row('Identity number', answers.id_number)}
-      {row('Daytime number', answers.daytime_phone)}
       {row(
-        'Relationship',
+        t('witnessesName'),
+        [answers.first_names, answers.surname].filter(Boolean).join(' '),
+      )}
+      {row(t('witnessesIdentityNumber'), answers.id_number)}
+      {row(t('witnessesDaytimeNumber'), answers.daytime_phone)}
+      {row(
+        t('witnessesRelationship'),
         answers.relationship === 'Other'
           ? answers.relationship_other
           : answers.relationship,
       )}
-      {row('Known each other', answers.known_for)}
+      {row(t('witnessesKnownEachOther'), answers.known_for)}
 
       <div className="mt-2 border-t border-[var(--border)] pt-2">
-        {Object.entries(QUESTION_LABELS).map(([k, label]) => (
+        {Object.entries(QUESTION_LABEL_KEYS).map(([k, labelKey]) => (
           <div key={k} className="flex gap-2 py-0.5">
             <span className="w-40 shrink-0 text-[var(--text-secondary)]">
-              {label}
+              {t(labelKey)}
             </span>
             <span
               className={
@@ -433,13 +465,17 @@ function Statement({
 
       {answers.explain && (
         <p className="mt-2 whitespace-pre-wrap border-t border-[var(--border)] pt-2">
-          <span className="text-[var(--text-secondary)]">Explanation: </span>
+          <span className="text-[var(--text-secondary)]">
+            {t('witnessesExplanation')}{' '}
+          </span>
           {answers.explain}
         </p>
       )}
       {answers.comment && (
         <p className="mt-2 whitespace-pre-wrap">
-          <span className="text-[var(--text-secondary)]">Their comment: </span>
+          <span className="text-[var(--text-secondary)]">
+            {t('witnessesTheirComment')}{' '}
+          </span>
           {answers.comment}
         </p>
       )}
@@ -449,20 +485,24 @@ function Statement({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={signatureUrl}
-            alt="Their signature"
+            alt={t('witnessesTheirSignature')}
             className="h-20 w-auto max-w-full rounded border border-[var(--border)] bg-white"
           />
         ) : (
-          <p className="text-xs text-[var(--text-secondary)]">Signature stored.</p>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {t('witnessesSignatureStored')}
+          </p>
         )}
         <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          {place ? `Signed at ${place}` : 'Signed'}
+          {place ? t('witnessesSignedAt', { place }) : t('witnessesSigned')}
           {signedAt
-            ? ` on ${new Date(signedAt).toLocaleDateString('en-ZA', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}`
+            ? t('witnessesOnDate', {
+                date: new Date(signedAt).toLocaleDateString(dateLocale, {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                }),
+              })
             : ''}
         </p>
       </div>

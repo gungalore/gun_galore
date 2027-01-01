@@ -1,7 +1,23 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { SocialProofPill } from './social-proof-pill';
+
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const messages = {
+    SmallShared: {
+      socialProofSaved:
+        '{count, plural, one {Saved by # person} other {Saved by # people}}',
+    },
+  };
+  const translator = createTranslator({
+    locale: 'en',
+    namespace: 'SmallShared',
+    messages,
+  });
+  return { useTranslations: () => translator };
+});
 
 // The saved count is a real number, so the floor matters: the operator asked
 // for it from the first save, but "0 saved" must never render on a cold

@@ -5,6 +5,8 @@ import PackSummary from './pack-summary';
 import CompetencyLines from './competency-lines';
 import { filled, needsYou } from './__fixtures__/sheet.fixture';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // ConsentCard wraps MotivationSellerConsent, which calls useAuth(). Same mock
 // the Bench specs use — see components/bench/BulletPicker.spec.tsx.
 vi.mock('../../lib/auth', () => {

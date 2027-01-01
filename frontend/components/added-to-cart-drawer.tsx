@@ -17,12 +17,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useCart, type CartItem } from '@/lib/cart-store';
 import { formatPrice } from '@/lib/utils';
 import { CrossSellRow } from '@/components/cross-sell-row';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 
 export function AddedToCartDrawer() {
+  const t = useTranslations('SharedWidgets');
   const [item, setItem] = useState<CartItem | null>(null);
   const [entered, setEntered] = useState(false);
   const pathname = usePathname();
@@ -89,7 +91,7 @@ export function AddedToCartDrawer() {
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="Added to cart"
+        aria-label={t('addedToCartDrawerAddedToCart')}
         className={[
           'fixed z-[71] bg-[var(--bg-card)] flex flex-col',
           'left-0 right-0 bottom-0 max-h-[85vh] rounded-t-[16px]',
@@ -107,12 +109,12 @@ export function AddedToCartDrawer() {
           style={{ borderBottom: '0.5px solid var(--border)' }}
         >
           <span className="text-sm" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-            Added to cart&nbsp;✓
+            {t('addedToCartDrawerAddedToCart')}&nbsp;✓
           </span>
           <button
             type="button"
             onClick={close}
-            aria-label="Close"
+            aria-label={t('addedToCartDrawerClose')}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-tertiary)', fontSize: 20, lineHeight: 1, padding: 4 }}
           >
             ×
@@ -157,7 +159,7 @@ export function AddedToCartDrawer() {
             style={{ borderBottom: '0.5px solid var(--border)' }}
           >
             <span style={{ color: 'var(--text-tertiary)' }}>
-              Cart subtotal ({count} item{count === 1 ? '' : 's'})
+              {t('addedToCartDrawerSubtotal', { count })}
             </span>
             <span style={{ color: 'var(--text-primary)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
               {formatPrice(subtotal)}
@@ -170,7 +172,7 @@ export function AddedToCartDrawer() {
             className="block w-full py-3 rounded-[6px] text-sm text-center mb-2"
             style={{ background: 'var(--action-primary-bg)', color: '#fff', fontWeight: 500, textDecoration: 'none' }}
           >
-            Go to Cart
+            {t('addedToCartDrawerGoToCart')}
           </Link>
           <button
             type="button"
@@ -183,7 +185,7 @@ export function AddedToCartDrawer() {
               cursor: 'pointer',
             }}
           >
-            Continue shopping
+            {t('addedToCartDrawerContinueShopping')}
           </button>
 
           {/* Cross-sell — highest-intent moment. Self-hides when empty. */}
@@ -191,7 +193,7 @@ export function AddedToCartDrawer() {
             <CrossSellRow
               listingId={item.listingId}
               excludeIds={excludeIds}
-              title="You might also need…"
+              title={t('addedToCartDrawerCrossSellTitle')}
             />
           </div>
         </div>

@@ -27,11 +27,38 @@
 import type { CartridgeHead, LoadGroup, LoadRow, LoadsWhy } from '@/lib/bench/api';
 import type { Dims, Units } from '@/lib/bench/geometry';
 import { DIM_KEYS, coalCheck, fmtVelocity, MM_PER_INCH } from '@/lib/bench/geometry';
+import { useTranslations } from 'next-intl';
 
 import { CartridgeThumb } from './CartridgeThumb';
-import { BENCH_AXES, SAFETY_LINE, VELOCITY_NOTE, bulletLabel } from './contract';
+import { BENCH_AXES, bulletLabel } from './contract';
 import type { BenchAxis, ResultsListProps, ShelfNames } from './contract';
 import { Btn, Tag, usePhone } from './primitives';
+
+type BenchTranslator = (key: string, values?: Record<string, string | number>) => string;
+
+const AXIS_PLURAL_KEY: Record<BenchAxis, string> = {
+  powder: 'resultsAxisPowders',
+  bullet: 'resultsAxisBullets',
+  cartridge: 'resultsAxisCartridges',
+};
+
+const AXIS_SINGULAR_KEY: Record<BenchAxis, string> = {
+  powder: 'resultsAxisPowder',
+  bullet: 'resultsAxisBullet',
+  cartridge: 'resultsAxisCartridge',
+};
+
+const AXIS_A_KEY: Record<BenchAxis, string> = {
+  powder: 'resultsAxisAPowder',
+  bullet: 'resultsAxisABullet',
+  cartridge: 'resultsAxisACartridge',
+};
+
+const AXIS_PREP_KEY: Record<BenchAxis, string> = {
+  powder: 'resultsPrepPowder',
+  bullet: 'resultsPrepBullet',
+  cartridge: 'resultsPrepCartridge',
+};
 
 /* ── Formatting ─────────────────────────────────────────────────────── */
 
@@ -57,10 +84,10 @@ function grouped(n: number): string {
  * sentence a member reads once, and three items is the all-missing case, which
  * has its own sentence.
  */
-function axisList(axes: readonly string[]): string {
-  const a = axes.map((x) => `a ${x}`);
+function axisListLocalized(axes: readonly BenchAxis[], t: BenchTranslator): string {
+  const a = axes.map((x) => t(AXIS_A_KEY[x]));
   if (a.length <= 1) return a[0] ?? '';
-  return `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+  return `${a.slice(0, -1).join(', ')} ${t('resultsAnd')} ${a[a.length - 1]}`;
 }
 
 /* ── Why a full bench came back empty ───────────────────────────────── */
@@ -112,6 +139,14 @@ function axisNames(shelf: ShelfNames, axis: BenchAxis): string {
   return `your ${list.length} ${plural}`;
 }
 
+function axisNamesLocalized(shelf: ShelfNames, axis: BenchAxis, t: BenchTranslator): string {
+  const list = shelfOf(shelf, axis);
+  const plural = t(AXIS_PLURAL_KEY[axis]);
+  if (list.length === 0) return t('resultsYourPlural', { plural });
+  if (list.length === 1) return list[0];
+  return t('resultsYourCount', { count: list.length, plural });
+}
+
 function upperFirst(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -129,6 +164,22 @@ function pairSentence(axis: BenchAxis, n: number, shelf: ShelfNames): string {
   const head = `${axisNames(shelf, a)} and ${axisNames(shelf, b)}`;
   const loads = `${grouped(n)} load${n === 1 ? '' : 's'}`;
   return `${upperFirst(head)} have ${loads} together — but none ${AXIS_PREP[axis]} on your bench.`;
+}
+
+function pairSentenceLocalized(
+  axis: BenchAxis,
+  n: number,
+  shelf: ShelfNames,
+  t: BenchTranslator,
+): string {
+  const [a, b] = PAIR_ORDER.filter((x) => x !== axis);
+  const head = `${axisNamesLocalized(shelf, a, t)} ${t('resultsAnd')} ${axisNamesLocalized(shelf, b, t)}`;
+  const loads = `${grouped(n)} ${t(n === 1 ? 'resultsLoadSingular' : 'resultsLoadPlural')}`;
+  return t('resultsEmptyPair', {
+    head: upperFirst(head),
+    loads,
+    prep: t(AXIS_PREP_KEY[axis]),
+  });
 }
 
 /** What the panel says, and which Add buttons it offers under it. */
@@ -157,7 +208,11 @@ export interface EmptyExplanation {
  * if every relaxed set is empty then adding one more of any single thing
  * provably changes nothing, and pointing at a picker would be a lie.
  */
-export function explainEmpty(why: LoadsWhy, shelf: ShelfNames): EmptyExplanation {
+export function explainEmpty(
+  why: LoadsWhy,
+  shelf: ShelfNames,
+  t?: BenchTranslator,
+): EmptyExplanation {
   const counts: Record<BenchAxis, number> = {
     powder: why.ignoringPowders,
     bullet: why.ignoringBullets,
@@ -175,11 +230,13 @@ export function explainEmpty(why: LoadsWhy, shelf: ShelfNames): EmptyExplanation
 
   if (starving.length === 0) {
     return {
-      title: 'Nothing joins these three',
-      lines: [
-        'No load uses one of your powders with one of your bullets in one of your cartridges.',
-        'Adding one more of any single thing will not change that — turn a chip back on, widen the weight band or the ± gr window, or swap out what is on the bench.',
-      ],
+      title: t ? t('resultsEmptyNoJoinTitle') : 'Nothing joins these three',
+      lines: t
+        ? [t('resultsEmptyNoJoinLine1'), t('resultsEmptyNoJoinLine2')]
+        : [
+            'No load uses one of your powders with one of your bullets in one of your cartridges.',
+            'Adding one more of any single thing will not change that — turn a chip back on, widen the weight band or the ± gr window, or swap out what is on the bench.',
+          ],
       offer: [],
     };
   }
@@ -188,21 +245,36 @@ export function explainEmpty(why: LoadsWhy, shelf: ShelfNames): EmptyExplanation
     const axis = starving[0];
     const n = counts[axis];
     return {
-      title: `${grouped(n)} load${n === 1 ? '' : 's'} — but not for your ${AXIS_PLURAL[axis]}`,
-      lines: [
-        pairSentence(axis, n, shelf),
-        `Add a ${axis} that suits them and those loads appear here.`,
-      ],
+      title: t
+        ? t('resultsEmptySingleTitle', {
+            count: grouped(n),
+            load: t(n === 1 ? 'resultsLoadSingular' : 'resultsLoadPlural'),
+            plural: t(AXIS_PLURAL_KEY[axis]),
+          })
+        : `${grouped(n)} load${n === 1 ? '' : 's'} — but not for your ${AXIS_PLURAL[axis]}`,
+      lines: t
+        ? [pairSentenceLocalized(axis, n, shelf, t), t('resultsEmptySingleLine', { axis: t(AXIS_SINGULAR_KEY[axis]) })]
+        : [
+            pairSentence(axis, n, shelf),
+            `Add a ${axis} that suits them and those loads appear here.`,
+          ],
       offer: [axis],
     };
   }
 
   return {
-    title: `${starving.length === 3 ? 'Three' : 'Two'} ways to open this up`,
-    lines: [
-      ...starving.map((a) => pairSentence(a, counts[a], shelf)),
-      'Widen whichever is easiest — each one opens loads the others still block.',
-    ],
+    title: t
+      ? t(starving.length === 3 ? 'resultsEmptyThreeWays' : 'resultsEmptyTwoWays')
+      : `${starving.length === 3 ? 'Three' : 'Two'} ways to open this up`,
+    lines: t
+      ? [
+          ...starving.map((a) => pairSentenceLocalized(a, counts[a], shelf, t)),
+          t('resultsEmptyManyLine'),
+        ]
+      : [
+          ...starving.map((a) => pairSentence(a, counts[a], shelf)),
+          'Widen whichever is easiest — each one opens loads the others still block.',
+        ],
     offer: starving,
   };
 }
@@ -244,11 +316,29 @@ function fmtPmax(bar: number | null, psi: number | null, units: Units): string |
  * not own, each under its own weight heading. They matched the shelf; they are
  * not all buildable from it.
  */
-function groupMeta(head: CartridgeHead, loadCount: number, units: Units): string {
-  const parts: string[] = [`${loadCount} load${loadCount === 1 ? '' : 's'} matching your bench`];
+function groupMeta(
+  head: CartridgeHead,
+  loadCount: number,
+  units: Units,
+  t?: BenchTranslator,
+): string {
+  const parts: string[] = [
+    t
+      ? t('resultsGroupMatchCount', {
+          count: loadCount,
+          load: t(loadCount === 1 ? 'resultsLoadSingular' : 'resultsLoadPlural'),
+        })
+      : `${loadCount} load${loadCount === 1 ? '' : 's'} matching your bench`,
+  ];
   const pmax = fmtPmax(head.pmaxBar, head.pmaxPsi, units);
   if (pmax) parts.push(pmax);
-  if (head.maxLengthMm !== null) parts.push(`max COAL ${fmtLen(head.maxLengthMm, units)}`);
+  if (head.maxLengthMm !== null) {
+    parts.push(
+      t
+        ? t('resultsMaxCoal', { length: fmtLen(head.maxLengthMm, units) })
+        : `max COAL ${fmtLen(head.maxLengthMm, units)}`,
+    );
+  }
   return parts.join(' · ');
 }
 
@@ -282,21 +372,41 @@ export interface FlagTag {
  * inside the label. Re-deriving the set here would let the list disagree with
  * the load card and the log over a rounding step.
  */
-export function tagsFor(row: LoadRow, maxLengthMm: number | null): FlagTag[] {
+export function tagsFor(
+  row: LoadRow,
+  maxLengthMm: number | null,
+  t?: BenchTranslator,
+): FlagTag[] {
   const out: FlagTag[] = [];
   const over = row.flags.includes('COAL_OVER_MAX');
   const near = row.flags.includes('COAL_NEAR_MAX');
 
   if (over || near) {
-    const fallback = over ? 'COAL OVER MAX' : 'COAL NEAR MAX';
+    const fallback = over
+      ? t
+        ? t('resultsCoalOverMax')
+        : 'COAL OVER MAX'
+      : t
+        ? t('resultsCoalNearMax')
+        : 'COAL NEAR MAX';
     // The prototype measures the top of the range: a load printed 71.12–71.63
     // is judged on 71.63, the longest round it tells you to build.
     const coal = row.coalHiMm ?? row.coalMm;
-    const text =
-      coal !== null && maxLengthMm !== null ? coalCheck(coal, maxLengthMm).t : '';
+    const check = coal !== null && maxLengthMm !== null ? coalCheck(coal, maxLengthMm) : null;
+    const text = check
+      ? t
+        ? check.bad
+          ? check.over
+            ? t('resultsCoalOverMax')
+            : t('resultsCoalNearValue', { value: check.diff.toFixed(2) })
+          : ''
+        : check.t
+      : '';
     out.push({ t: text || fallback, warn: true });
   }
-  if (row.flags.includes('COAL_RANGE')) out.push({ t: 'COAL RANGE', warn: false });
+  if (row.flags.includes('COAL_RANGE')) {
+    out.push({ t: t ? t('resultsCoalRange') : 'COAL RANGE', warn: false });
+  }
   return out;
 }
 
@@ -488,6 +598,7 @@ export function ResultsList({
   onAddCartridge,
   onReset,
 }: ResultsListProps) {
+  const t = useTranslations('BenchCore');
   const groups = result?.groups ?? [];
   const isEmpty = !loading && !error && groups.length === 0;
   /**
@@ -530,7 +641,7 @@ export function ResultsList({
   const shelfIsWhole =
     shelf.powders.length > 0 && shelf.bullets.length > 0 && shelf.cartridges.length > 0;
   const explained =
-    isEmpty && missing.length === 0 && why && shelfIsWhole ? explainEmpty(why, shelf) : null;
+    isEmpty && missing.length === 0 && why && shelfIsWhole ? explainEmpty(why, shelf, t) : null;
 
   /*
    * One button per axis the sentence just named, and NOT ONE MORE.
@@ -573,20 +684,26 @@ export function ResultsList({
             not an arithmetic.
           */}
           {result && result.count === 0 ? (
-            <span>No loads match your bench</span>
+            <span>{t('resultsNoLoads')}</span>
           ) : result ? (
             <>
               <span className="num" style={{ fontWeight: 600 }}>
                 {result.count}
               </span>
-              <span className="md:hidden"> load{result.count === 1 ? '' : 's'} match your bench</span>
+              <span className="md:hidden">
+                {' '}
+                {t(result.count === 1 ? 'resultsLoadSingular' : 'resultsLoadPlural')}{' '}
+                {t('resultsMatchSuffix')}
+              </span>
               <span className="hidden md:inline">
                 {' '}
-                load{result.count === 1 ? '' : 's'} match your bench{' '}
+                {t(result.count === 1 ? 'resultsLoadSingular' : 'resultsLoadPlural')}{' '}
+                {t('resultsMatchSuffix')}{' '}
               </span>
               {groups.length > 0 ? (
                 <span className="hidden md:inline" style={{ color: 'var(--text-tertiary)' }}>
-                  · {groups.length} cartridge{groups.length === 1 ? '' : 's'}
+                  · {groups.length}{' '}
+                  {t(groups.length === 1 ? 'resultsCartridgeSingular' : 'resultsCartridgePlural')}
                 </span>
               ) : null}
             </>
@@ -596,7 +713,7 @@ export function ResultsList({
           className="ml-auto text-[11.5px] md:text-[12px]"
           style={{ color: 'var(--text-tertiary)' }}
         >
-          {VELOCITY_NOTE}
+          {t('contractVelocityNote')}
         </div>
       </div>
 
@@ -613,7 +730,7 @@ export function ResultsList({
           className="px-3 pb-1 text-[11.5px] md:px-0 md:pb-0 md:text-[12px]"
           style={{ color: 'var(--text-tertiary)' }}
         >
-          Showing the first {result.count} loads — narrow the cartridge or weight to see the rest.
+          {t('resultsTruncated', { count: result.count })}
         </div>
       ) : null}
 
@@ -629,21 +746,21 @@ export function ResultsList({
         {loading ? (
           <>
             <span className="sr-only" role="status">
-              Loading loads
+              {t('resultsLoading')}
             </span>
             <SkeletonRows />
           </>
         ) : error ? (
           <div role="alert">
             <Centred>
-              <Title>The bench could not load.</Title>
+              <Title>{t('resultsErrorTitle')}</Title>
               {/* The raw message stays out of the DOM on purpose — see the file header. */}
-              <div>Check your connection, then try again.</div>
+              <div>{t('resultsErrorBody')}</div>
               {/* size="mobile" at every width: this is the only control in an
                   otherwise empty panel, and §9's 44px tap target cannot be set
                   responsively — `.bench .btn`'s height outranks a utility. */}
               <Btn size="mobile" onClick={onRetry}>
-                Try again
+                {t('resultsTryAgain')}
               </Btn>
             </Centred>
           </div>
@@ -662,19 +779,13 @@ export function ResultsList({
             */}
             {missing.length === 3 ? (
               <>
-                <Title>Nothing on the bench yet</Title>
-                <div>
-                  A load needs all three: a powder, a bullet and a cartridge. Add one of each and
-                  what your shelf can build appears here.
-                </div>
+                <Title>{t('resultsEmptyTitle')}</Title>
+                <div>{t('resultsEmptyBody')}</div>
               </>
             ) : missing.length > 0 ? (
               <>
-                <Title>Your bench is missing {axisList(missing)}</Title>
-                <div>
-                  A load needs all three: a powder, a bullet and a cartridge. Add {axisList(missing)}{' '}
-                  and what your shelf can build appears here.
-                </div>
+                <Title>{t('resultsMissingTitle', { missing: axisListLocalized(missing, t) })}</Title>
+                <div>{t('resultsMissingBody', { missing: axisListLocalized(missing, t) })}</div>
               </>
             ) : explained ? (
               <>
@@ -712,11 +823,8 @@ export function ResultsList({
                   max, and nothing here may suggest one weight's charge
                   carries to another.
                 */}
-                <Title>Nothing on the shelf builds this</Title>
-                <div>
-                  Turn a chip back on, widen the weight band or the ± gr window, or add another
-                  component.
-                </div>
+                <Title>{t('resultsFilterTitle')}</Title>
+                <div>{t('resultsFilterBody')}</div>
               </>
             )}
             {/* Opens the picker for each axis the sentence just named. Nothing
@@ -726,7 +834,7 @@ export function ResultsList({
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {offer.map((axis) => (
                   <Btn key={axis} size="mobile" onClick={opener[axis]}>
-                    Add a {axis}
+                    {t('resultsAddA')} {t(AXIS_SINGULAR_KEY[axis])}
                   </Btn>
                 ))}
                 {/*
@@ -744,7 +852,7 @@ export function ResultsList({
                 */}
                 {onReset ? (
                   <Btn size="mobile" onClick={onReset}>
-                    Reset filters
+                    {t('resultsResetFilters')}
                   </Btn>
                 ) : null}
               </div>
@@ -768,7 +876,7 @@ export function ResultsList({
         className="px-3 pb-2.5 pt-2 text-[11px] leading-[1.4] md:p-0 md:text-[11.5px]"
         style={{ color: 'var(--text-tertiary)' }}
       >
-        {SAFETY_LINE}
+        {t('contractSafetyLine')}
       </div>
     </section>
   );
@@ -789,10 +897,11 @@ function Group({
   onOpenLoad: ResultsListProps['onOpenLoad'];
   onOpenSpec: ResultsListProps['onOpenSpec'];
 }) {
+  const t = useTranslations('BenchCore');
   const head = group.cartridge;
   const dims = dimsOf(head.thumb);
   const loadCount = group.weights.reduce((n, w) => n + w.rows.length, 0);
-  const meta = groupMeta(head, loadCount, units);
+  const meta = groupMeta(head, loadCount, units, t);
 
   // The rise stagger counts rows across the whole group, restarting at each
   // cartridge — the prototype's `idx`, which is declared per group.
@@ -815,7 +924,7 @@ function Group({
               {meta}
             </span>
           </span>
-          <span className="sr-only">Spec card</span>
+          <span className="sr-only">{t('resultsSpecCard')}</span>
           <Chev color="var(--text-faint)" />
         </span>
 
@@ -835,7 +944,7 @@ function Group({
             className="go ml-auto inline-flex items-center gap-1"
             style={{ fontSize: '12.5px', fontWeight: 500, color: 'var(--link)' }}
           >
-            Spec card
+            {t('resultsSpecCard')}
             <Chev size={14} />
           </span>
         </span>
@@ -844,12 +953,12 @@ function Group({
       {/* The seven column headings; the mobile card labels its own tiles. */}
       <div className="hidden md:block">
         <div className="cols">
-          <div>Bullet</div>
-          <div>Powder</div>
-          <div>Start charge</div>
-          <div>Max charge</div>
+          <div>{t('resultsColBullet')}</div>
+          <div>{t('resultsColPowder')}</div>
+          <div>{t('resultsStartCharge')}</div>
+          <div>{t('resultsMaxCharge')}</div>
           <div>COAL</div>
-          <div>Flags</div>
+          <div>{t('resultsColFlags')}</div>
           <div />
         </div>
       </div>
@@ -918,6 +1027,7 @@ function Row({
   delayMs: number;
   onOpenLoad: ResultsListProps['onOpenLoad'];
 }) {
+  const t = useTranslations('BenchCore');
   /**
    * `Sierra 150 gr HP` — the load's own bullet, in full.
    *
@@ -931,11 +1041,11 @@ function Row({
    * `weightGr` is the group's — that is, this load's own weight, never the
    * bench bullet's. See the note above the weight groups.
    */
-  const bullet = bulletLabel(row, weightGr);
+  const bullet = bulletLabel(row, weightGr, t('contractBulletFallback'));
   const startV = chargeVelocity(row.startFps, units);
   const maxV = chargeVelocity(row.maxFps, units);
   const coal = coalText(row, units);
-  const tags = tagsFor(row, group.cartridge.maxLengthMm);
+  const tags = tagsFor(row, group.cartridge.maxLengthMm, t);
   // The group's weight travels with the row — see ResultsListProps.onOpenLoad.
   // It is what the card and the log sheet print beside this charge, so it is
   // handed over rather than searched for at the other end.
@@ -965,8 +1075,8 @@ function Row({
         >
           <div>{bullet}</div>
           <div style={{ fontWeight: 500 }}>{row.powder}</div>
-          <Charge gr={row.startGr} velocity={startV} weight={500} label="Start charge" />
-          <Charge gr={row.maxGr} velocity={maxV} weight={600} label="Max charge" />
+          <Charge gr={row.startGr} velocity={startV} weight={500} label={t('resultsStartCharge')} />
+          <Charge gr={row.maxGr} velocity={maxV} weight={600} label={t('resultsMaxCharge')} />
           <div className="num" style={{ fontSize: '12.5px' }}>
             {coal}
           </div>
@@ -1002,7 +1112,7 @@ function Row({
 
           <div className="mt-2 grid grid-cols-2 gap-[6px]">
             <div style={tile}>
-              <div style={tileLabel}>Start</div>
+              <div style={tileLabel}>{t('resultsStart')}</div>
               <div className="num mt-px" style={{ fontSize: '15px', fontWeight: 500 }}>
                 {row.startGr.toFixed(1)}{' '}
                 <span
@@ -1013,7 +1123,7 @@ function Row({
               </div>
             </div>
             <div style={tile}>
-              <div style={tileLabel}>Max</div>
+              <div style={tileLabel}>{t('resultsMax')}</div>
               <div className="num mt-px" style={{ fontSize: '15px', fontWeight: 600 }}>
                 {row.maxGr.toFixed(1)}{' '}
                 <span

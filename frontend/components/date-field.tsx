@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import DatePickerSheet from './date-picker-sheet';
 import {
@@ -9,6 +10,7 @@ import {
   parseIso,
   parseLoose,
   toIso,
+  type Ymd,
 } from '@/lib/date-picker-model';
 
 // ────────────────────────────────────────────────────────────────────
@@ -36,6 +38,30 @@ import {
 // next load any non-empty answer gets locked behind the edit pen. A control
 // that emitted "2026-08-" would bury corruption one tap deep.
 // ────────────────────────────────────────────────────────────────────
+
+/** Calendar-order month names resolved from the DatePicker catalogue. */
+const MONTH_MESSAGE_KEYS = [
+  'datePickerModelMonthJanuary',
+  'datePickerModelMonthFebruary',
+  'datePickerModelMonthMarch',
+  'datePickerModelMonthApril',
+  'datePickerModelMonthMay',
+  'datePickerModelMonthJune',
+  'datePickerModelMonthJuly',
+  'datePickerModelMonthAugust',
+  'datePickerModelMonthSeptember',
+  'datePickerModelMonthOctober',
+  'datePickerModelMonthNovember',
+  'datePickerModelMonthDecember',
+] as const;
+
+/**
+ * What is wrong with what they typed, kept as a descriptor rather than a
+ * finished sentence so the message is translated in the current locale.
+ */
+type TypedDateError =
+  | { kind: 'unreadable' }
+  | { kind: 'notAccepted'; date: Ymd };
 
 export interface DateFieldProps {
   /** Strict yyyy-mm-dd, or ''. An unparseable legacy value is shown verbatim. */
@@ -87,6 +113,8 @@ export default function DateField({
   className,
   style,
 }: DateFieldProps) {
+  const t = useTranslations('DatePicker');
+  const monthLabels = MONTH_MESSAGE_KEYS.map((key) => t(key));
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
   /**
@@ -99,7 +127,7 @@ export default function DateField({
    * Silence there is the bug; this message is the fix. Set on blur, never
    * mid-keystroke.
    */
-  const [typedError, setTypedError] = useState<string | null>(null);
+  const [typedError, setTypedError] = useState<TypedDateError | null>(null);
   const [said, setSaid] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -160,6 +188,13 @@ export default function DateField({
   // A value the strict parser cannot read is legacy data, not nothing. Show it
   // verbatim rather than blanking somebody's answer behind a pretty format.
   const unreadable = value.trim() !== '' && !parsed;
+  const typedErrorText = typedError
+    ? typedError.kind === 'unreadable'
+      ? t('dateFieldCannotReadTyped')
+      : t('dateFieldNotAccepted', {
+          date: formatLong(typedError.date, monthLabels),
+        })
+    : null;
 
   return (
     <>
@@ -233,15 +268,11 @@ export default function DateField({
             }
             const p = parseLoose(text);
             if (!p) {
-              setTypedError(
-                'We cannot read that as a date. Use the calendar, or type it as yyyy-mm-dd.',
-              );
+              setTypedError({ kind: 'unreadable' });
               return;
             }
             if (dayDisabled(p, limitsFrom(min, max))) {
-              setTypedError(
-                `${formatLong(p)} is not one this field will take. Use the calendar to see what is available.`,
-              );
+              setTypedError({ kind: 'notAccepted', date: p });
               return;
             }
             // NORMALISE ON BLUR, never mid-keystroke. en-ZA writes 19/08/2026
@@ -261,8 +292,11 @@ export default function DateField({
           aria-expanded={open}
           aria-label={
             parsed
-              ? `${label}: ${formatLong(parsed)}. Open the calendar.`
-              : `${label}. Open the calendar.`
+              ? t('dateFieldOpenCalendarWithDate', {
+                  label,
+                  date: formatLong(parsed, monthLabels),
+                })
+              : t('dateFieldOpenCalendar', { label })
           }
           className="gg-datecell"
           style={{
@@ -285,8 +319,7 @@ export default function DateField({
 
       {(typedError || unreadable) && (
         <p style={{ marginTop: 4, fontSize: 12, color: 'var(--warning)' }}>
-          {typedError ??
-            'We cannot read the saved value as a date. Use the calendar, or type it as yyyy-mm-dd.'}
+          {typedErrorText ?? t('dateFieldCannotReadSaved')}
         </p>
       )}
 

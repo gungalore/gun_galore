@@ -4,6 +4,7 @@
 // the dark theme too. Static server component: no links, no client JS.
 
 import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
 import { BRAND_NAME } from '@/lib/brand';
 
 const PARTNERS = [
@@ -13,7 +14,8 @@ const PARTNERS = [
   { name: 'Bob Go', src: '/partners/bobgo.png' },
 ] as const;
 
-export function HomePartners() {
+export async function HomePartners() {
+  const t = await getTranslations('HomePartners');
   return (
     <section className="mt-20 sm:mt-24" aria-labelledby="home-partners-heading">
       <div className="pt-12" style={{ borderTop: '1px solid var(--hairline)' }}>
@@ -26,21 +28,20 @@ export function HomePartners() {
               fontWeight: 600,
             }}
           >
-            Our partners
+            {t('eyebrow')}
           </p>
           <h2
             id="home-partners-heading"
             className="text-2xl sm:text-3xl m-0"
             style={{ color: 'var(--text-primary)' }}
           >
-            The companies behind {BRAND_NAME}
+            {t('heading', { brand: BRAND_NAME })}
           </h2>
           <p
             className="text-sm mt-3 max-w-[420px]"
             style={{ color: 'var(--text-tertiary)', lineHeight: 1.6 }}
           >
-            We work with established South African providers for banking,
-            payments and delivery.
+            {t('description')}
           </p>
         </div>
 

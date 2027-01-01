@@ -5,6 +5,12 @@
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
+/** Optional translator bound to the `SharedHelperLabels` namespace. */
+export type BugReportTranslate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
 export interface BugReportInput {
   /** Bug report or suggestion. Defaults to a bug report server-side. */
   kind?: 'BUG' | 'SUGGESTION';
@@ -28,6 +34,7 @@ export interface BugReportResult {
 export async function submitBugReport(
   input: BugReportInput,
   token: string | null,
+  translate?: BugReportTranslate,
 ): Promise<BugReportResult> {
   const form = new FormData();
   if (input.kind) form.append('kind', input.kind);
@@ -58,11 +65,15 @@ export async function submitBugReport(
   } catch (err) {
     if (controller.signal.aborted) {
       throw new Error(
-        'The report took too long to send. Your text is still here — check your connection and try again.',
+        translate
+          ? translate('bugReportTimeout')
+          : 'The report took too long to send. Your text is still here — check your connection and try again.',
       );
     }
     throw new Error(
-      'Could not reach our server. Check your connection and try again — your text is still here.',
+      translate
+        ? translate('bugReportUnreachable')
+        : 'Could not reach our server. Check your connection and try again — your text is still here.',
     );
   } finally {
     clearTimeout(timer);
@@ -72,7 +83,12 @@ export async function submitBugReport(
     message?: string;
   };
   if (!res.ok) {
-    throw new Error(data?.message ?? `Could not send your report (${res.status}).`);
+    throw new Error(
+      data?.message ??
+        (translate
+          ? translate('bugReportSendFailed', { status: res.status })
+          : `Could not send your report (${res.status}).`),
+    );
   }
   return data as BugReportResult;
 }

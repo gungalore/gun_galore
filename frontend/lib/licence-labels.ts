@@ -115,14 +115,109 @@ export const LICENCE_SECTION: Record<string, string> = Object.fromEntries(
 );
 
 /**
+ * Translator compatible with next-intl's `getTranslations` / `useTranslations`.
+ * The keys below live in the `LicenceTrackerPack` message namespace.
+ */
+export type LicenceLabelsTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+/** Message keys for one licence type, relative to `LicenceTrackerPack`. */
+export interface LicenceTypeMessageKeys {
+  label: string;
+  blurb: string;
+}
+
+/**
+ * The `LicenceTrackerPack` keys for the labels and blurbs above. The English
+ * tables stay untouched for callers and specs without a translator; localised
+ * surfaces pass a translator to `localizedLicenceTypes`, `licenceLabel` or
+ * `sectionCaption`.
+ */
+export const LICENCE_TYPE_MESSAGE_KEYS: Record<string, LicenceTypeMessageKeys> = {
+  S13_SELF_DEFENCE: {
+    label: 'licenceLabelsTypeS13Label',
+    blurb: 'licenceLabelsTypeS13Blurb',
+  },
+  S14_RESTRICTED_SELF_DEFENCE: {
+    label: 'licenceLabelsTypeS14Label',
+    blurb: 'licenceLabelsTypeS14Blurb',
+  },
+  S15_OCCASIONAL_HUNTER: {
+    label: 'licenceLabelsTypeS15Label',
+    blurb: 'licenceLabelsTypeS15Blurb',
+  },
+  S16_DEDICATED_HUNTER: {
+    label: 'licenceLabelsTypeS16Label',
+    blurb: 'licenceLabelsTypeS16Blurb',
+  },
+  // The retired sport-only entry point still needs words on a stored draft.
+  S16_DEDICATED_SPORT: {
+    label: 'licenceLabelsTypeS16Label',
+    blurb: 'licenceLabelsTypeS16Blurb',
+  },
+  S24_RENEWAL: {
+    label: 'licenceLabelsTypeS24Label',
+    blurb: 'licenceLabelsTypeS24Blurb',
+  },
+};
+
+/** The word "Section" in the message catalogue. */
+export const LICENCE_SECTION_WORD_KEY = 'licenceLabelsSectionWord';
+
+/**
  * A licence type in words, falling back to the raw value.
  *
  * ⚠️ FALLS BACK TO THE VALUE, NEVER TO A GUESS OR A BLANK. A type we do not
  * recognise is a type somebody added to the backend enum and not to this file;
  * printing the enum name is ugly and truthful, and a blank heading is neither.
  */
-export function licenceLabel(type: string): string {
+export function licenceLabel(
+  type: string,
+  _translate?: LicenceLabelsTranslator,
+): string {
   return LICENCE_LABEL[type] ?? LEGACY_LABELS[type] ?? type;
+}
+
+/** The one-line blurb for a licence type, localised when a translator is given. */
+export function licenceTypeBlurb(
+  type: string,
+  translate?: LicenceLabelsTranslator,
+): string {
+  const keys = LICENCE_TYPE_MESSAGE_KEYS[type];
+  if (translate && keys) return translate(keys.blurb);
+  const option = LICENCE_TYPES.find((t) => t.value === type);
+  if (option) return option.blurb;
+  if (type === 'S16_DEDICATED_SPORT') {
+    const s16 = LICENCE_TYPES.find((t) => t.value === 'S16_DEDICATED_HUNTER');
+    if (s16) return s16.blurb;
+  }
+  return '';
+}
+
+/** A "Section N" caption in the catalogue's own words, or the raw caption. */
+export function licenceSectionLabel(
+  section: string,
+  _translate?: LicenceLabelsTranslator,
+): string {
+  return section;
+}
+
+/**
+ * The five chooser options, with label, section and blurb in the member's
+ * language when a translator is supplied. The underlying enum values never move.
+ */
+export function localizedLicenceTypes(
+  translate?: LicenceLabelsTranslator,
+): LicenceTypeOption[] {
+  if (!translate) return [...LICENCE_TYPES];
+  return LICENCE_TYPES.map((option) => ({
+    ...option,
+    label: option.label,
+    section: option.section,
+    blurb: licenceTypeBlurb(option.value, translate) || option.blurb,
+  }));
 }
 
 /**
@@ -143,7 +238,10 @@ export function licenceLabel(type: string): string {
  * Returns null when there is no readable number, so a caller can leave the
  * sub-line off entirely rather than print "Section".
  */
-export function sectionCaption(raw: string | null | undefined): string | null {
+export function sectionCaption(
+  raw: string | null | undefined,
+  _translate?: LicenceLabelsTranslator,
+): string | null {
   const t = (raw ?? '').trim().toUpperCase();
   if (!t || t.length > 40) return null;
   const m = t.match(/(?:S(?:EC(?:TION)?)?\.?\s*)?(\d{1,2})/);
@@ -155,7 +253,9 @@ export function sectionCaption(raw: string | null | undefined): string | null {
    * caption must not pick the combined label either — "Section 16" is the
    * honest caption. The same rule returns the label for every other section.
    */
-  if (section === 'Section 16') return section;
-  const named = LICENCE_TYPES.filter((x) => x.section === section);
-  return named.length === 1 ? `${section} · ${named[0].label.toLowerCase()}` : section;
+  if (m[1] === '16') return section;
+  const named = LICENCE_TYPES.filter((x) => x.section === `Section ${m[1]}`);
+  return named.length === 1
+    ? `${section} · ${licenceLabel(named[0].value).toLowerCase()}`
+    : section;
 }

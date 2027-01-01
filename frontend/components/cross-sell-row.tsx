@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // CrossSellRow — "You might also need…". A SECONDARY suggestion row that
 // renders below the user's primary results (or on a listing detail page).
@@ -15,6 +15,7 @@
 // ACTIVE listings), so this never surfaces powder / primers / live ammo.
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useViewerFetch } from '@/lib/use-viewer-fetch';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -41,8 +42,10 @@ export function CrossSellRow({
   listingId,
   q,
   excludeIds,
-  title = 'You might also need…',
+  title,
 }: Props) {
+  const t = useTranslations('CrossSell');
+  const heading = title ?? t('defaultTitle');
   const { viewerFetch } = useViewerFetch();
   const [listings, setListings] = useState<Listing[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -110,7 +113,7 @@ export function CrossSellRow({
             letterSpacing: '-0.01em',
           }}
         >
-          {title}
+          {heading}
         </h2>
         <p
           style={{
@@ -119,7 +122,7 @@ export function CrossSellRow({
             margin: '2px 0 0',
           }}
         >
-          Related items from across ALL Outdoor
+          {t('subtitle')}
         </p>
       </header>
       <div
@@ -189,7 +192,7 @@ export function CrossSellRow({
                   {l.price
                     ? formatPrice(l.price)
                     : l.listingType === 'TAKE_A_SHOT'
-                      ? 'Make offer'
+                      ? t('makeOffer')
                       : '—'}
                 </p>
               </div>

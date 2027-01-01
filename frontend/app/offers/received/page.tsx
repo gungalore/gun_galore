@@ -1,6 +1,7 @@
 import { serverAuth as auth } from '../../../lib/auth-server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { Offer } from '@/lib/types';
 import { OfferPriceLine } from '@/components/offer-price-line';
 import ReceivedOfferActions from './received-offer-actions';
@@ -8,7 +9,10 @@ import { PageReveal } from '@/components/page-reveal';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
+type OfferT = (key: string, values?: Record<string, string | number>) => string;
+
 export default async function ReceivedOffersPage() {
+  const t = await getTranslations('OfferReceived');
   const { userId, getToken } = await auth();
   if (!userId) redirect('/sign-in?redirect_url=/offers/received');
 
@@ -36,7 +40,7 @@ export default async function ReceivedOffersPage() {
     <main className="fg-member max-w-[760px] mx-auto px-4 py-8">
       <PageReveal variant="slide-up">
       <h1 data-reveal className="fg-page-title fg-page-title--compact mb-6" style={{ color: 'var(--text-primary)' }}>
-        Received Offers
+        {t('title')}
       </h1>
 
       {offers.length === 0 && (
@@ -56,7 +60,7 @@ export default async function ReceivedOffersPage() {
             className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
-            No offers yet
+            {t('emptyTitle')}
           </p>
           <p className="fg-m-state-body text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
             {/* ⚠️ THERE IS NO "Take a Shot pricing" TO PICK ANY MORE. This
@@ -64,9 +68,7 @@ export default async function ReceivedOffersPage() {
                 2026-08-27 — Take a Shot is now a switch on every Marketplace and
                 Auction listing, on by default. Found on the live site
                 2026-08-28. */}
-            Offers arrive when buyers Take a Shot at your listings. Every Buy
-            Now and Auction listing invites them unless you switch offers off.
-            You can accept, counter once, or decline each one.
+            {t('emptyBody')}
           </p>
           <div className="flex gap-2 justify-center flex-wrap">
             <Link
@@ -79,7 +81,7 @@ export default async function ReceivedOffersPage() {
                 textDecoration: 'none',
               }}
             >
-              List an item →
+              {t('listItem')}
             </Link>
             <Link
               href="/my/listings"
@@ -91,7 +93,7 @@ export default async function ReceivedOffersPage() {
                 textDecoration: 'none',
               }}
             >
-              View my listings
+              {t('viewMyListings')}
             </Link>
           </div>
         </div>
@@ -100,10 +102,10 @@ export default async function ReceivedOffersPage() {
       {pending.length > 0 && (
         <section data-reveal className="mb-8">
           <h2 className="fg-m-card-title text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
-            Awaiting your response
+            {t('awaitingResponse')}
           </h2>
           <div className="space-y-3">
-            {pending.map((offer) => <ReceivedOfferCard key={offer.id} offer={offer} />)}
+            {pending.map((offer) => <ReceivedOfferCard key={offer.id} offer={offer} t={t} />)}
           </div>
         </section>
       )}
@@ -111,10 +113,10 @@ export default async function ReceivedOffersPage() {
       {other.length > 0 && (
         <section data-reveal>
           <h2 className="fg-m-card-title text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
-            History
+            {t('history')}
           </h2>
           <div className="space-y-3">
-            {other.map((offer) => <ReceivedOfferCard key={offer.id} offer={offer} />)}
+            {other.map((offer) => <ReceivedOfferCard key={offer.id} offer={offer} t={t} />)}
           </div>
         </section>
       )}
@@ -125,7 +127,7 @@ export default async function ReceivedOffersPage() {
 
 // Server-rendered deadline chip (page is no-store, so it's fresh on every
 // load). Same urgency tiers as the buyer-side ExpiryCountdown on /my/offers.
-function ResponseDeadline({ expiresAt }: { expiresAt: string }) {
+function ResponseDeadline({ expiresAt, t }: { expiresAt: string; t: OfferT }) {
   const ms = new Date(expiresAt).getTime() - Date.now();
   if (ms <= 0) {
     return (
@@ -137,7 +139,7 @@ function ResponseDeadline({ expiresAt }: { expiresAt: string }) {
           color: 'var(--red)',
         }}
       >
-        Expiring — respond now or this offer lapses.
+        {t('expiringNow')}
       </p>
     );
   }
@@ -150,7 +152,9 @@ function ResponseDeadline({ expiresAt }: { expiresAt: string }) {
     : isWarning
       ? { bg: 'var(--warning-wash)', border: 'var(--warning-wash)', label: 'var(--warning)' }
       : { bg: 'var(--bg-inset)', border: 'var(--border)', label: 'var(--text-secondary)' };
-  const left = hours >= 1 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  const left = hours >= 1
+    ? t('hoursMinutes', { hours, minutes })
+    : t('minutes', { minutes });
   return (
     <p
       className="fg-m-chip text-xs mb-3 px-2 py-1 rounded inline-block"
@@ -160,26 +164,26 @@ function ResponseDeadline({ expiresAt }: { expiresAt: string }) {
         color: tone.label,
       }}
     >
-      ⏱ {left} left to respond — unanswered offers expire automatically.
+      ⏱ {left} {t('leftToRespond')}
     </p>
   );
 }
 
-const STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  PENDING:   { label: 'Pending', color: 'var(--warning)' },
-  COUNTERED: { label: 'Countered', color: 'var(--info)' },
-  ACCEPTED:  { label: 'Accepted', color: 'var(--success)' },
-  REJECTED:  { label: 'Rejected', color: 'var(--text-tertiary)' },
-  WITHDRAWN: { label: 'Withdrawn', color: 'var(--text-tertiary)' },
-  EXPIRED:   { label: 'Expired', color: 'var(--text-tertiary)' },
-  CONVERTED: { label: 'Sold', color: 'var(--success)' },
+const STATUS_META: Record<string, { labelKey: string; color: string }> = {
+  PENDING:   { labelKey: 'statusPending', color: 'var(--warning)' },
+  COUNTERED: { labelKey: 'statusCountered', color: 'var(--info)' },
+  ACCEPTED:  { labelKey: 'statusAccepted', color: 'var(--success)' },
+  REJECTED:  { labelKey: 'statusRejected', color: 'var(--text-tertiary)' },
+  WITHDRAWN: { labelKey: 'statusWithdrawn', color: 'var(--text-tertiary)' },
+  EXPIRED:   { labelKey: 'statusExpired', color: 'var(--text-tertiary)' },
+  CONVERTED: { labelKey: 'statusSold', color: 'var(--success)' },
 };
 
-function ReceivedOfferCard({ offer }: { offer: Offer }) {
-  const st = STATUS_LABEL[offer.status] ?? { label: offer.status, color: 'var(--text-tertiary)' };
+function ReceivedOfferCard({ offer, t }: { offer: Offer; t: OfferT }) {
+  const st = STATUS_META[offer.status] ?? { labelKey: '', color: 'var(--text-tertiary)' };
   // Username-only attribution per platform policy — real names exist
   // only inside post-payment transaction details.
-  const buyerName = offer.buyer?.username ?? 'Anonymous buyer';
+  const buyerName = offer.buyer?.username ?? t('anonymousBuyer');
 
   return (
     <div
@@ -201,22 +205,24 @@ function ReceivedOfferCard({ offer }: { offer: Offer }) {
             {offer.listing.title}
           </Link>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
-            from {buyerName} · {offer.buyer?.totalSales ?? 0} sale{(offer.buyer?.totalSales ?? 0) !== 1 ? 's' : ''}
+            {t('from')} {buyerName} · {t('salesCount', { count: offer.buyer?.totalSales ?? 0 })}
           </p>
         </div>
-        <span className="fg-m-pill shrink-0" style={{ color: st.color }}>{st.label}</span>
+        <span className="fg-m-pill shrink-0" style={{ color: st.color }}>
+          {st.labelKey ? t(st.labelKey) : offer.status}
+        </span>
       </div>
 
       <div className="flex gap-4 text-sm mb-3">
         <div>
-          <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Offer</p>
+          <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>{t('offer')}</p>
           <p className="fg-m-amount" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
             <OfferPriceLine unitAmount={offer.offerAmount} quantity={offer.quantity} />
           </p>
         </div>
         {offer.counterAmount && (
           <div>
-            <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Your counter</p>
+            <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>{t('yourCounter')}</p>
             <p style={{ color: 'var(--info)', fontWeight: 500 }}>
               <OfferPriceLine unitAmount={offer.counterAmount} quantity={offer.quantity} />
             </p>
@@ -233,7 +239,7 @@ function ReceivedOfferCard({ offer }: { offer: Offer }) {
       {/* Response deadline — pending offers auto-expire; without this chip
           sellers had no idea a clock was running. Red <2h, amber <6h. */}
       {offer.status === 'PENDING' && offer.expiresAt && (
-        <ResponseDeadline expiresAt={offer.expiresAt} />
+        <ResponseDeadline expiresAt={offer.expiresAt} t={t} />
       )}
 
       {offer.status === 'PENDING' && (
@@ -242,6 +248,11 @@ function ReceivedOfferCard({ offer }: { offer: Offer }) {
             offerId={offer.id}
             offerAmount={offer.offerAmount}
             quantity={offer.quantity}
+            askingPrice={
+              offer.listing.listingType !== 'AUCTION'
+                ? (offer.listing.price ?? null)
+                : null
+            }
           />
         </div>
       )}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import type { LibraryItem } from '@/lib/motivations-api';
 
 // ────────────────────────────────────────────────────────────────────
@@ -59,6 +60,7 @@ export default function LibraryPicker({
   /** Open the consent window. Only used when `keeping` is false. */
   onTurnOn?: () => void;
 }) {
+  const t = useTranslations('SharedWidgets');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   /** The chosen safe photograph, held until the place tick is answered. */
@@ -94,7 +96,7 @@ export default function LibraryPicker({
             color: 'var(--text-secondary)',
           }}
         >
-          Turn on saved documents
+          {t('libraryPickerTurnOnSavedDocuments')}
         </button>
       </Labelled>
     );
@@ -114,11 +116,11 @@ export default function LibraryPicker({
           value=""
           aria-label={
             label
-              ? `Reuse ${label} — nothing saved yet`
-              : 'Use a document you already have — nothing saved yet'
+              ? t('libraryPickerReuseNothingSaved', { label })
+              : t('libraryPickerUseExistingNothingSaved')
           }
         >
-          <option value="">Nothing saved to reuse yet</option>
+          <option value="">{t('libraryPickerNothingSaved')}</option>
         </select>
       </Labelled>
     );
@@ -137,7 +139,9 @@ export default function LibraryPicker({
           disabled={busy}
           value=""
           aria-label={
-            label ? `Reuse ${label}` : 'Use a document you already have'
+            label
+              ? t('libraryPickerReuse', { label })
+              : t('libraryPickerUseExisting')
           }
           onChange={async (e) => {
             const chosen = usable.find(
@@ -158,21 +162,24 @@ export default function LibraryPicker({
             try {
               await onPick(chosen, false);
             } catch {
-              setErr('We could not attach that one.');
+              setErr(t('libraryPickerAttachError'));
             } finally {
               setBusy(false);
             }
           }}
         >
           <option value="">
-            {busy ? 'Attaching…' : 'Use one I already have…'}
+            {busy
+              ? t('libraryPickerAttaching')
+              : t('libraryPickerUseOneAlreadyHave')}
           </option>
           {usable.map((i) => (
             <option key={`${i.source}:${i.sourceId}`} value={`${i.source}:${i.sourceId}`}>
               {i.title}
               {/* When it was added is how somebody tells this year's competency
                   certificate from the one it replaced. */}
-              {` — added ${i.addedOn}`}
+              {' '}
+              {t('libraryPickerAddedOn', { date: i.addedOn })}
             </option>
           ))}
         </select>
@@ -195,14 +202,14 @@ export default function LibraryPicker({
                   try {
                     await onPick(chosen, true);
                   } catch {
-                    setErr('We could not attach that one.');
+                    setErr(t('libraryPickerAttachError'));
                   } finally {
                     setBusy(false);
                   }
                 }}
               />
               <span>
-                These are the safe at the address on this application.
+                {t('libraryPickerSafeAtAddress')}
               </span>
             </label>
             <button
@@ -210,7 +217,7 @@ export default function LibraryPicker({
               className="mt-2 underline text-[var(--text-tertiary)]"
               onClick={() => setPending(null)}
             >
-              Cancel
+              {t('libraryPickerCancel')}
             </button>
           </span>
         )}
@@ -260,6 +267,7 @@ function Labelled({
   label?: string;
   children: ReactNode;
 }) {
+  const t = useTranslations('SharedWidgets');
   if (!label) return <>{children}</>;
   return (
     <span className="inline-flex flex-col gap-1">
@@ -267,7 +275,9 @@ function Labelled({
         aria-hidden="true"
         className="text-[12px] text-[var(--text-tertiary)]"
       >
-        Reuse {label.charAt(0).toLowerCase() + label.slice(1)}
+        {t('libraryPickerReuse', {
+          label: label.charAt(0).toLowerCase() + label.slice(1),
+        })}
       </span>
       {children}
     </span>

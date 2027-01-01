@@ -50,6 +50,15 @@ describe('a row in My Orders', () => {
     expect(orderListReference(row)).toBe('AO-1042');
   });
 
+  it('localises the status label and tooltip hint when given a translator', () => {
+    const translate = (key: string) => `translated:${key}`;
+    expect(orderListStatus(item(), translate)).toEqual({
+      label: 'translated:orderAwaitingPaymentLabel',
+      tone: 'pending',
+      hint: 'translated:orderAwaitingPaymentHint',
+    });
+  });
+
   it('flags an order that still needs the buyer to pay', () => {
     expect(orderListNeedsPayment(item())).toBe(true);
     expect(orderListNeedsPayment(item({ status: 'PAID' }))).toBe(false);

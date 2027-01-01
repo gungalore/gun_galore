@@ -27,6 +27,11 @@
 //     "Next.js" in the Set-by column while section 4 flatly said there are no
 //     third-party cookies — a reader could not tell which half to believe,
 //     and the answer was neither: the row should not have existed.
+//   * 2026-12-27: `NEXT_LOCALE` and `gg_surface` ARE set again. Language and
+//     default-landing-page choices are written by document.cookie in
+//     frontend/lib/preferences-client.ts and frontend/lib/start-surface.ts
+//     (one year / 180 days) and both are listed in 2.2, along with the
+//     `gg-theme` and `gg-language-hint-dismissed-v1` localStorage preferences.
 //
 // The values are not guesses and must not become guesses. Every item named in
 // 2.1, 2.2 and 2.3 is anchored to the code that writes it, and so is every
@@ -41,8 +46,9 @@
 //                             ADMIN_REFRESH_TTL_MS (30d) in
 //                             backend/src/admin/admin-session.service.ts
 //   gg_did                    DEVICE_KEY in frontend/lib/activity-beacon.ts
-//   gg-*-draft                draftKey in frontend/app/listings/new/page.tsx and
-//                             components/profile-completion-modal.tsx
+//   gg-*-draft                draftKey in components/profile-completion-modal.tsx.
+//                             (The Sell form is a server-side draft now, not a
+//                             browser storage key; see section 2.2.)
 //   gg-preview                frontend/app/preview/route.ts (NextResponse
 //                             .cookies.set), read at frontend/middleware.ts
 //                             as COMING_SOON_COOKIE
@@ -98,7 +104,7 @@ export default function CookiesPage() {
         wording was accurate on this date, which is the opposite of what
         happened.
       */}
-      <LegalDocHeader title="Cookie Policy" lastUpdated="Effective 11 September 2026" />
+      <LegalDocHeader title="Cookie Policy" lastUpdated="Effective 27 December 2026" />
 
       <h2>1. What cookies are</h2>
       <p>
@@ -151,8 +157,8 @@ export default function CookiesPage() {
       <h3>2.2 Functional</h3>
       <p>
         These cookies remember non-essential choices that improve your
-        experience — for example, dismissing a one-time onboarding
-        banner, or remembering that you closed the profile-completion
+        experience — for example, dismissing the home-page Afrikaans
+        language hint, or remembering that you closed the profile-completion
         prompt. They are not used for tracking or for any purpose
         other than honouring your earlier interaction.
       </p>
@@ -167,7 +173,11 @@ export default function CookiesPage() {
         <tbody>
           {[
             ['gg-profile-completion-draft-*', 'Persists your in-progress profile completion form so refreshing the page or losing connection doesn\'t lose your typing', 'Until you submit or clear the draft'],
-            ['gg-listing-new-draft', 'Persists your in-progress Sell form for the same reason', 'Until you publish or clear the draft'],
+            ['gg:cart', 'Keeps the items in your cart on this device so you can pick up where you left off. Stored in localStorage.', 'Until you remove the items, check out or clear site data'],
+            ['NEXT_LOCALE', 'Remembers your language choice (English or Afrikaans) so pages open in the language you selected. Stored as a cookie.', 'Up to 1 year'],
+            ['gg_surface', 'Remembers which page opens when you visit ALL Outdoor (Marketplace, Auction or Community). Stored as a cookie.', 'Up to 180 days'],
+            ['gg-theme', 'Remembers your theme choice (light, dark or follow your device). Stored in localStorage.', 'Until you clear site data'],
+            ['gg-language-hint-dismissed-v1', 'Remembers that you dismissed the home-page suggestion to switch to Afrikaans so it does not show again. Stored in localStorage.', 'Until you clear site data'],
           ].map(([cookie, purpose, retention], i) => (
             <tr key={i} style={{ borderBottom: '0.5px solid var(--border)' }}>
               <td style={{ padding: '6px 8px 6px 0', fontFamily: 'monospace' }}>{cookie}</td>
@@ -183,10 +193,26 @@ export default function CookiesPage() {
           color: 'var(--text-tertiary)',
         }}
       >
-        Technical note: the items in this table are stored in your
-        browser's <code>localStorage</code> rather than as HTTP
-        cookies, but POPIA treats both the same way for consent
-        purposes, so we list them here for transparency.
+        Technical note: <code>NEXT_LOCALE</code> and <code>gg_surface</code> are
+        first-party browser cookies; the remaining items in this table are
+        stored in your browser&apos;s <code>localStorage</code> rather than as HTTP
+        cookies. POPIA treats both the same way for consent purposes, so we list
+        them here for transparency.
+      </p>
+      <p
+        style={{
+          fontSize: 12,
+          color: 'var(--text-tertiary)',
+        }}
+      >
+        Separately from this table, an in-progress Sell draft (including the
+        pictures you have added, such as listing photos and, for firearm
+        listings, serial and licence proof photos) is stored on our servers
+        while you are signed in. It is deleted automatically five days after
+        your last edit, or sooner if you discard it; the pictures are also
+        deleted then. When you publish, those pictures become part of the
+        listing and are kept with it instead. The draft is never stored in
+        your browser&apos;s localStorage.
       </p>
 
       <h3>2.3 Analytics</h3>
@@ -249,7 +275,7 @@ export default function CookiesPage() {
       <p>You can manage cookies in two ways:</p>
       <ul>
         <li><strong>Browser settings</strong> — every modern browser lets you block all cookies, block third-party cookies, or delete cookies on exit. Check your browser's "Privacy" or "Site Settings" page for details. Blocking strictly necessary cookies will prevent you from signing in.</li>
-        <li><strong>Clear site data</strong> — to fully reset ALL Outdoor in your browser, open DevTools → Application → Storage → Clear site data. You'll be signed out, your drafts will be lost and you'll have to opt back in to any preferences.</li>
+        <li><strong>Clear site data</strong> — to reset ALL Outdoor in your browser, open DevTools → Application → Storage → Clear site data. You'll be signed out, your cart and browser preferences will be cleared, and you'll have to opt back in to any preferences. An unpublished Sell draft lives on our servers, so it stays available after you sign in again until it auto-deletes five days after your last edit.</li>
       </ul>
 
       <h2>4. Third-party cookies</h2>

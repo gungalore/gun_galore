@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '@/lib/auth';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import { useCallback, useEffect, useState } from 'react';
 import AddTrackerForm from '@/components/licence-tracker/AddTrackerForm';
 import TrackerCard from '@/components/licence-tracker/TrackerCard';
@@ -32,6 +33,7 @@ import {
 // ────────────────────────────────────────────────────────────────────
 
 export default function TrackingPage() {
+  const t = useTrackerT();
   const { getToken, isLoaded, isSignedIn } = useAuth();
 
   /** null = we have not asked yet, so nothing that looks like a state is
@@ -69,7 +71,7 @@ export default function TrackingPage() {
    */
   const load = useCallback(async () => {
     try {
-      const status = await licenceTrackerApi.status(getToken);
+      const status = await licenceTrackerApi.status(getToken, t);
       setEnabled(status.enabled);
       if (!status.enabled) return;
       // A declared but signed-out visitor gets the one-off guest check; the
@@ -78,11 +80,11 @@ export default function TrackingPage() {
         setTrackers([]);
         return;
       }
-      setTrackers(await licenceTrackerApi.list(getToken));
+      setTrackers(await licenceTrackerApi.list(getToken, t));
     } catch (err) {
       setLoadError((err as Error).message);
     }
-  }, [getToken, isSignedIn]);
+  }, [getToken, isSignedIn, t]);
 
   useEffect(() => {
     // Wait for the session answer: firing before `isLoaded` would call the
@@ -100,7 +102,7 @@ export default function TrackingPage() {
         return next;
       });
       try {
-        const updated = await licenceTrackerApi.check(getToken, id);
+        const updated = await licenceTrackerApi.check(getToken, id, t);
         setTrackers((ts) => (ts ?? []).map((t) => (t.id === id ? updated : t)));
       } catch (err) {
         // ⚠️ A COOLDOWN IS AN ANSWER, NOT A FAILURE, and it carries the exact
@@ -108,14 +110,14 @@ export default function TrackingPage() {
         // purpose is the wait is the least useful sentence available.
         const message =
           err instanceof TrackerCooldownError
-            ? retryMessage(err.retryAfter)
+            ? retryMessage(err.retryAfter, t)
             : (err as Error).message;
         setNotices((n) => ({ ...n, [id]: message }));
       } finally {
         setCheckingId(null);
       }
     },
-    [getToken],
+    [getToken, t],
   );
 
   /**
@@ -139,7 +141,7 @@ export default function TrackingPage() {
       setFormError(null);
       let created: TrackerView;
       try {
-        created = await licenceTrackerApi.create(getToken, body);
+        created = await licenceTrackerApi.create(getToken, body, t);
       } catch (err) {
         setFormError((err as Error).message);
         return false;
@@ -154,14 +156,14 @@ export default function TrackingPage() {
       void check(created.id);
       return true;
     },
-    [getToken, check],
+    [getToken, check, t],
   );
 
   const stop = useCallback(
     async (id: string) => {
       setStoppingId(id);
       try {
-        await licenceTrackerApi.remove(getToken, id);
+        await licenceTrackerApi.remove(getToken, id, t);
         // The service deactivates rather than deletes, and the list only
         // returns active rows — so it leaves this screen while its history
         // stays behind, which is what the confirm text promises.
@@ -172,7 +174,7 @@ export default function TrackingPage() {
         setStoppingId(null);
       }
     },
-    [getToken],
+    [getToken, t],
   );
 
   /**
@@ -186,7 +188,7 @@ export default function TrackingPage() {
     async (id: string) => {
       setHistory({ id, detail: null, error: null });
       try {
-        const detail = await licenceTrackerApi.get(getToken, id);
+        const detail = await licenceTrackerApi.get(getToken, id, t);
         // Guarded against a second tap on a different card: without it, the
         // slower of two fetches would overwrite the window the member is
         // actually looking at.
@@ -196,7 +198,7 @@ export default function TrackingPage() {
         setHistory((h) => (h?.id === id ? { id, detail: null, error: message } : h));
       }
     },
-    [getToken],
+    [getToken, t],
   );
 
   /** The summary from the list, upgraded to the full detail once it lands. */
@@ -211,27 +213,22 @@ export default function TrackingPage() {
   return (
     <main className="fg-armory fg-armory--tracking mx-auto w-full max-w-[760px] px-4 pb-10 pt-5">
       <h1 className="m-0 font-[family-name:var(--font-head)] text-[24px] font-medium leading-[1.15] tracking-[-0.01em] text-[var(--text-primary)]">
-        Application Tracker
+        {t('trackingPageTitle')}
       </h1>
 
       {enabled === false ? (
         <div className="gg-tile mt-4 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg-card)] p-4">
           <p className="m-0 text-[14px] font-medium text-[var(--text-primary)]">
-            The tracker is not switched on.
+            {t('trackingPageDisabledTitle')}
           </p>
           <p className="m-0 mt-1 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
-            We are not reading application statuses at the moment. Your
-            applications and documents in the rest of the Licence Centre are
-            unaffected.
+            {t('trackingPageDisabledBody')}
           </p>
         </div>
       ) : (
         <>
           <p className="m-0 mt-2 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
-            Save your application reference and we will ask SAPS&rsquo;s public
-            status enquiry about it, keep a record of what it says, and let you
-            know when the answer changes. You can still follow up with your DFO
-            at any time — they know more than the enquiry does.
+            {t('trackingPageIntro')}
           </p>
 
           {loadError ? (
@@ -242,7 +239,7 @@ export default function TrackingPage() {
 
           {enabled === null ? (
             <p className="mt-4 text-[13.5px] text-[var(--text-tertiary)]">
-              Loading…
+              {t('trackingPageLoading')}
             </p>
           ) : (
             <>
@@ -250,7 +247,7 @@ export default function TrackingPage() {
                 <GuestCheckPanel />
               ) : trackers === null ? (
                 <p className="mt-4 text-[13.5px] text-[var(--text-tertiary)]">
-                  Loading…
+                  {t('trackingPageLoading')}
                 </p>
               ) : trackers.length ? (
                 <ul className="m-0 mt-4 list-none p-0">
@@ -269,8 +266,7 @@ export default function TrackingPage() {
                 </ul>
               ) : (
                 <p className="m-0 mt-4 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
-                  You are not tracking anything yet. Add an application below
-                  and we will start watching it.
+                  {t('trackingPageEmpty')}
                 </p>
               )}
 
@@ -285,17 +281,19 @@ export default function TrackingPage() {
       )}
 
       <p className="m-0 mt-5 text-[11.5px] leading-[1.5] text-[var(--text-tertiary)]">
-        All Outdoor is not affiliated with the South African Police Service. We
-        read the status enquiry SAPS publishes and record what it answers; we
-        cannot change an application, and nothing on this page is a decision.
+        {t('trackingPageDisclaimer')}
       </p>
 
       {shown && (
         <TrackerHistorySheet
-          title={shown.row ? trackerLabel(shown.row) : 'Your application'}
+          title={
+            shown.row
+              ? trackerLabel(shown.row, t)
+              : t('trackingPageYourApplication')
+          }
           subtitle={
             shown.row
-              ? `${shown.row.reference} · ${kindLabel(shown.row.kind)}`
+              ? `${shown.row.reference} · ${kindLabel(shown.row.kind, t)}`
               : null
           }
           onClose={() => setHistory(null)}
@@ -311,7 +309,7 @@ export default function TrackingPage() {
             />
           ) : (
             <p className="m-0 mt-2 text-[13.5px] text-[var(--text-tertiary)]">
-              Loading…
+              {t('trackingPageLoading')}
             </p>
           )}
         </TrackerHistorySheet>

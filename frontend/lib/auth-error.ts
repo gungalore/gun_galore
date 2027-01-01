@@ -35,30 +35,62 @@ function isFrameworkLeak(message: string): boolean {
  * minute" when it is 90 seconds sends them back to a second refusal, which
  * reads as the site being broken rather than as them being early.
  */
-function waitPhrase(retryAfter: string | null): string {
+export type AuthErrorKey =
+  | 'errorTooManyAttempts'
+  | 'errorInAFewMinutes'
+  | 'errorInAMinute'
+  | 'errorInAboutMinutes'
+  | 'errorInAnHour'
+  | 'errorInAboutHours'
+  | 'errorServer';
+
+export type AuthErrorTranslate = (
+  key: AuthErrorKey,
+  values?: Record<string, string | number>,
+) => string;
+
+function waitPhrase(
+  retryAfter: string | null,
+  t?: AuthErrorTranslate,
+): string {
   const seconds = Number(retryAfter);
-  if (!Number.isFinite(seconds) || seconds <= 0) return 'in a few minutes';
-  if (seconds <= 90) return 'in a minute';
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    return t ? t('errorInAFewMinutes') : 'in a few minutes';
+  }
+  if (seconds <= 90) return t ? t('errorInAMinute') : 'in a minute';
   const minutes = Math.ceil(seconds / 60);
-  if (minutes < 60) return `in about ${minutes} minutes`;
+  if (minutes < 60) {
+    return t
+      ? t('errorInAboutMinutes', { minutes })
+      : `in about ${minutes} minutes`;
+  }
   const hours = Math.ceil(minutes / 60);
-  return hours === 1 ? 'in about an hour' : `in about ${hours} hours`;
+  if (hours === 1) return t ? t('errorInAnHour') : 'in about an hour';
+  return t ? t('errorInAboutHours', { hours }) : `in about ${hours} hours`;
 }
 
 export function authErrorMessage(
   res: { status: number; headers?: { get(name: string): string | null } },
   body: unknown,
   fallback: string,
+  t?: AuthErrorTranslate,
 ): string {
   // Rate limiting first: the body carries the framework string, so reading
   // the body before the status is how the leak got out in the first place.
   if (res.status === 429) {
     const retryAfter = res.headers?.get('Retry-After') ?? null;
+    if (t) {
+      return t('errorTooManyAttempts', {
+        wait: waitPhrase(retryAfter, t),
+      });
+    }
     return `Too many attempts. Try again ${waitPhrase(retryAfter)}.`;
   }
 
   if (res.status >= 500) {
-    return 'Something went wrong on our end. Please try again shortly.';
+    return t
+      ? t('errorServer')
+      : 'Something went wrong on our end. Please try again shortly.';
   }
 
   const message = (body as { message?: string | string[] } | null)?.message;

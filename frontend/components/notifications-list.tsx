@@ -9,6 +9,7 @@
 // shell shows the empty state until the API lands.
 
 import { useEffect, useState, useCallback } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth, SignInButton } from '../lib/auth';
 import {
   fetchFeed,
@@ -18,6 +19,12 @@ import {
 } from '@/lib/notifications';
 import { NotificationItem } from '@/components/notification-item';
 
+const CATEGORY_LABEL_KEY: Record<NotificationCategory, string> = {
+  BUYER: 'notifications.tabs.buyer',
+  SELLER: 'notifications.tabs.seller',
+  ACCOUNT: 'notifications.tabs.account',
+};
+
 export function NotificationsList({
   category,
   showResolved,
@@ -25,6 +32,7 @@ export function NotificationsList({
   category: NotificationCategory;
   showResolved: boolean;
 }) {
+  const t = useTranslations('Inbox');
   const { getToken, isLoaded, isSignedIn } = useAuth();
   const [items, setItems] = useState<NItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -143,7 +151,7 @@ export function NotificationsList({
           fontSize: 13,
         }}
       >
-        Loading…
+        {t('notifications.list.loading')}
       </div>
     );
   }
@@ -163,7 +171,7 @@ export function NotificationsList({
           fontSize: 14,
         }}
       >
-        <p style={{ margin: 0 }}>Sign in to view your notifications.</p>
+        <p style={{ margin: 0 }}>{t('notifications.list.signInPrompt')}</p>
         <SignInButton mode="modal">
           <button
             type="button"
@@ -180,7 +188,7 @@ export function NotificationsList({
               cursor: 'pointer',
             }}
           >
-            Sign in
+            {t('notifications.list.signIn')}
           </button>
         </SignInButton>
       </div>
@@ -200,8 +208,10 @@ export function NotificationsList({
       >
         <p className="fg-m-state-body" style={{ margin: 0 }}>
           {showResolved
-            ? 'No resolved alerts.'
-            : `No active ${category.toLowerCase()} alerts. You're all caught up.`}
+            ? t('notifications.list.emptyResolved')
+            : t('notifications.list.emptyActive', {
+                category: t(CATEGORY_LABEL_KEY[category]).toLowerCase(),
+              })}
         </p>
       </div>
     );
@@ -235,7 +245,9 @@ export function NotificationsList({
               cursor: loadingMore ? 'wait' : 'pointer',
             }}
           >
-            {loadingMore ? 'Loading…' : 'Load more'}
+            {loadingMore
+              ? t('notifications.list.loadingMore')
+              : t('notifications.list.loadMore')}
           </button>
         </div>
       )}

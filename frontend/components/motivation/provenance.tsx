@@ -24,6 +24,7 @@
 // ────────────────────────────────────────────────────────────────────
 
 import type { AnswerProvenance } from '@/lib/motivations-api';
+import { useTranslations } from 'next-intl';
 
 export type Tone = 'read' | 'check' | 'none';
 
@@ -92,17 +93,20 @@ export function ProvenanceNote({
   provenance: AnswerProvenance | undefined;
   className?: string;
 }) {
+  const t = useTranslations('MotivationUi');
   if (!provenance) return null;
   const tone = toneFor(provenance, true);
   return (
     <p className={`mt-1 flex flex-wrap items-center gap-1.5 ${className}`}>
       <span className="text-xs text-[var(--text-tertiary-on-card)]">
-        from {provenance.from}
+        {t('provenanceFrom', { source: provenance.from })}
       </span>
       {/* ⚠️ THE MARKER IS WORDS, NOT A COLOUR. "check this" beside an inferred
           value is the whole instruction; an amber dot on its own is invisible
           to a colour-blind reader and silent to a screen reader. */}
-      {tone === 'check' && <Pill tone="check">check this</Pill>}
+      {tone === 'check' && (
+        <Pill tone="check">{t('provenanceCheckThis')}</Pill>
+      )}
     </p>
   );
 }

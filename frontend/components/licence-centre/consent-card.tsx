@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import MotivationSellerConsent from '@/components/motivation-seller-consent';
 
 // ────────────────────────────────────────────────────────────────────
@@ -43,10 +44,11 @@ export default function ConsentCard({
   onAdopt,
   onArrived,
 }: ConsentCardProps) {
+  const t = useTranslations('LicenceInterview');
   return (
     <div className="gg-tile my-[10px] rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg-card)] px-[14px] py-3">
       <div className="text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
-        The current owner
+        {t('consentCardOwnerLabel')}
       </div>
 
       <MotivationSellerConsent
@@ -70,8 +72,8 @@ export default function ConsentCard({
         }`}
       >
         {signed
-          ? 'Signed. Their signed page and consent go into your pack as an annexure.'
-          : 'When they sign, their signed page and consent go into your pack as an annexure.'}
+          ? t('consentCardSigned')
+          : t('consentCardPending')}
       </p>
     </div>
   );

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { CheckoutProgress } from './checkout-progress';
+
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
 
 // Phase B — the honest two-step checkout indicator. There is no local payment
 // step: the gateway hosts that page, so the rail goes straight from

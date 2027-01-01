@@ -20,6 +20,7 @@
 // ────────────────────────────────────────────────────────────────────
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 export default function PlaceConfirm({
   onConfirm,
@@ -27,6 +28,7 @@ export default function PlaceConfirm({
   /** Re-run the automatic attach, this time with the place confirmed. */
   onConfirm: () => Promise<void> | void;
 }) {
+  const t = useTranslations('MotivationUi');
   const [busy, setBusy] = useState(false);
 
   return (
@@ -38,15 +40,13 @@ export default function PlaceConfirm({
       }}
     >
       <p className="m-0 text-[14px] font-medium text-[var(--text-primary)]">
-        One more thing before we add your safe photographs
+        {t('placeConfirmHeading')}
       </p>
       {/* ⚠️ SAY WHY, NOT JUST WHAT. A tick with no reason reads as a formality
           and gets tapped without thought — and the whole point of the question
           is that somebody who has moved house should stop and think. */}
       <p className="m-0 mt-1 text-[12.5px] leading-[1.45] text-[var(--text-secondary)]">
-        Your Document Centre has photographs of a safe. We will only put them
-        on this application if they are the safe at this address — if you have
-        moved since, they show the wrong premises.
+        {t('placeConfirmBody')}
       </p>
       <label className="mt-2 flex items-start gap-2 text-[13px]">
         <input
@@ -68,8 +68,8 @@ export default function PlaceConfirm({
         />
         <span>
           {busy
-            ? 'Adding your safe photographs…'
-            : 'These are the safe at the address on this application.'}
+            ? t('placeConfirmBusy')
+            : t('placeConfirmLabel')}
         </span>
       </label>
     </div>

@@ -12,18 +12,19 @@
 // ?tab=buyer|seller|account.
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import type { ActiveCount, NotificationCategory } from '@/lib/notifications';
 
 interface Tab {
   key: NotificationCategory;
-  label: string;
+  labelKey: string;
   query: string; // ?tab= value
 }
 
 const TABS: Tab[] = [
-  { key: 'BUYER', label: 'Buyer', query: 'buyer' },
-  { key: 'SELLER', label: 'Seller', query: 'seller' },
-  { key: 'ACCOUNT', label: 'Account', query: 'account' },
+  { key: 'BUYER', labelKey: 'notifications.tabs.buyer', query: 'buyer' },
+  { key: 'SELLER', labelKey: 'notifications.tabs.seller', query: 'seller' },
+  { key: 'ACCOUNT', labelKey: 'notifications.tabs.account', query: 'account' },
 ];
 
 export function NotificationsTabs({
@@ -33,8 +34,9 @@ export function NotificationsTabs({
   current: NotificationCategory;
   activeCount: ActiveCount;
 }) {
+  const t = useTranslations('Inbox');
   return (
-    <nav aria-label="Notification categories" className="fg-m-tabbar">
+    <nav aria-label={t('notifications.tabs.aria')} className="fg-m-tabbar">
       {TABS.map((tab) => {
         const isActive = current === tab.key;
         const count =
@@ -55,10 +57,10 @@ export function NotificationsTabs({
             data-active={isActive ? 'true' : undefined}
             className="fg-chip"
           >
-            {tab.label}
+            {t(tab.labelKey)}
             {count > 0 && (
               <span
-                aria-label={`${count} unresolved`}
+                aria-label={t('notifications.tabs.unresolved', { count })}
                 className="fg-m-count"
               >
                 {count > 99 ? '99+' : count}

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../../lib/auth';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { BRAND_NAME } from '../../../lib/brand';
 
 const API_URL =
@@ -36,6 +37,7 @@ export default function PrivateArrangePanel({
   received: string | null;
   disputed: boolean;
 }) {
+  const t = useTranslations('TxPanels');
   const { getToken } = useAuth();
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -58,11 +60,11 @@ export default function PrivateArrangePanel({
       });
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
-        throw new Error(e.message ?? `Error ${res.status}`);
+        throw new Error(e.message ?? t('errorHttp', { status: res.status }));
       }
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed');
+      setError(err instanceof Error ? err.message : t('actionFailed'));
     } finally {
       setBusy(null);
     }
@@ -71,14 +73,14 @@ export default function PrivateArrangePanel({
   const askCopy =
     ask === 'received'
       ? {
-          title: 'Confirm you received it?',
-          body: `This releases the seller's payment and is final — ${BRAND_NAME} will not refund you for a change of mind or condition concern after this.`,
-          cta: 'Yes, release payment',
+          title: t('askReceivedTitle'),
+          body: t('askReceivedBody', { brandName: BRAND_NAME }),
+          cta: t('askReceivedCta'),
         }
       : {
-          title: 'Report that the handover did not happen?',
-          body: 'This freezes the payment while our team reviews it. Only use it if you did NOT get the item.',
-          cta: 'Report handover',
+          title: t('askDisputeTitle'),
+          body: t('askDisputeBody'),
+          cta: t('askDisputeCta'),
         };
 
   return (
@@ -88,17 +90,17 @@ export default function PrivateArrangePanel({
     >
       <p className="text-sm font-medium text-[var(--text-primary)] mb-1">
         {received
-          ? 'Handover complete'
+          ? t('handoverComplete')
           : disputed
-            ? 'Handover under review'
-            : 'Confirm the handover'}
+            ? t('handoverUnderReview')
+            : t('confirmHandover')}
       </p>
       <p className="text-xs text-[var(--text-tertiary)] mb-3">
         {received
-          ? 'Receipt confirmed — payment released to the seller.'
+          ? t('receiptConfirmed')
           : disputed
-            ? 'Payment is frozen while support reviews the report. If you did get the item, confirm receipt below and we will release it.'
-            : 'Payment is held until the buyer confirms receipt (or 5 days after the seller accepted).'}
+            ? t('paymentFrozen')
+            : t('paymentHeld')}
       </p>
 
       {error && <p className="text-xs text-[var(--red)] mb-2">{error}</p>}
@@ -112,7 +114,7 @@ export default function PrivateArrangePanel({
             className="text-sm px-3 py-1.5 rounded-md font-medium text-white disabled:opacity-50"
             style={{ background: 'var(--action-primary-bg)' }}
           >
-            {busy === 'delivered' ? 'Saving…' : 'Item delivered'}
+            {busy === 'delivered' ? t('saving') : t('itemDelivered')}
           </button>
         )}
         {isBuyer && !received && (
@@ -123,7 +125,7 @@ export default function PrivateArrangePanel({
             className="text-sm px-3 py-1.5 rounded-md font-medium text-white disabled:opacity-50"
             style={{ background: 'var(--success)' }}
           >
-            {busy === 'received' ? 'Releasing…' : 'I received it'}
+            {busy === 'received' ? t('releasing') : t('iReceivedIt')}
           </button>
         )}
         {(isBuyer || isSeller) && !received && !disputed && (
@@ -138,7 +140,9 @@ export default function PrivateArrangePanel({
               color: 'var(--danger-edge)',
             }}
           >
-            {busy === 'dispute' ? 'Reporting…' : 'Handover did not happen'}
+            {busy === 'dispute'
+              ? t('reporting')
+              : t('handoverDidNotHappen')}
           </button>
         )}
       </div>
@@ -190,7 +194,7 @@ export default function PrivateArrangePanel({
                   cursor: 'pointer',
                 }}
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 type="button"
@@ -203,7 +207,7 @@ export default function PrivateArrangePanel({
                   cursor: busy ? 'wait' : 'pointer',
                 }}
               >
-                {busy ? 'Working…' : askCopy.cta}
+                {busy ? t('working') : askCopy.cta}
               </button>
             </div>
           </div>

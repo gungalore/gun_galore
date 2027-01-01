@@ -63,6 +63,12 @@ export class MotivationApiError extends Error {
      * Why an upload could not be placed. Used by the unplaced-file dialog.
      */
     readonly reason?: string,
+    /**
+     * The LicenceCopy key for a message THIS CLIENT wrote (network, 413, the
+     * generic non-JSON fallback and the "could not open" rows). Absent when the
+     * message came from the server, which is shown exactly as sent.
+     */
+    readonly messageKey?: string,
   ) {
     super(message);
   }
@@ -103,6 +109,7 @@ async function request<T>(
       undefined,
       undefined,
       (err as Error).message,
+      'error_network',
     );
   }
 
@@ -110,6 +117,11 @@ async function request<T>(
     throw new MotivationApiError(
       'That file is too large. Please use one under 10 MB.',
       413,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'error_fileTooLarge',
     );
   }
 
@@ -121,10 +133,11 @@ async function request<T>(
       missing?: string[];
       missingDocuments?: string[];
     }>(res, {});
-    const message = Array.isArray(body.message)
+    const fromServer = Array.isArray(body.message)
       ? body.message.join(' ')
-      : (body.message ??
-        'Something went wrong. Please try again in a moment.');
+      : body.message;
+    const message =
+      fromServer ?? 'Something went wrong. Please try again in a moment.';
     throw new MotivationApiError(
       message,
       res.status,
@@ -132,6 +145,7 @@ async function request<T>(
       body.missing,
       body.missingDocuments,
       body.reason,
+      fromServer ? undefined : 'error_generic',
     );
   }
 
@@ -2322,7 +2336,15 @@ export const motivationsApi = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!r.ok) {
-      throw new MotivationApiError('We could not open that document.', r.status);
+      throw new MotivationApiError(
+        'We could not open that document.',
+        r.status,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        'error_openDocument',
+      );
     }
     return URL.createObjectURL(await r.blob());
   },
@@ -2345,7 +2367,15 @@ export const motivationsApi = {
       { headers: token ? { Authorization: `Bearer ${token}` } : {} },
     );
     if (!r.ok) {
-      throw new MotivationApiError('We could not open the letter.', r.status);
+      throw new MotivationApiError(
+        'We could not open the letter.',
+        r.status,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        'error_openLetter',
+      );
     }
     return URL.createObjectURL(await r.blob());
   },
@@ -2559,7 +2589,15 @@ export const motivationsApi = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!r.ok) {
-      throw new MotivationApiError('We could not open the document.', r.status);
+      throw new MotivationApiError(
+        'We could not open the document.',
+        r.status,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        'error_openDocumentLower',
+      );
     }
     return URL.createObjectURL(await r.blob());
   },
@@ -2593,7 +2631,15 @@ export const motivationsApi = {
       { headers: token ? { Authorization: `Bearer ${token}` } : {} },
     );
     if (!r.ok) {
-      throw new MotivationApiError('We could not draw that sample.', r.status);
+      throw new MotivationApiError(
+        'We could not draw that sample.',
+        r.status,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        'error_drawSample',
+      );
     }
     return r.arrayBuffer();
   },

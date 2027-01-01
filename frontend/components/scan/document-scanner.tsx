@@ -1,5 +1,6 @@
-﻿'use client';
+'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -42,9 +43,9 @@ import { QuadPresence, scaleAboutCentre } from '@/lib/scan/quad-presence';
 import { QuadTracker } from '@/lib/scan/quad-track';
 import {
   DocShape,
-  SHAPES,
   acrossMm,
   expectAspect as expectAspectFor,
+  shapeDocName,
 } from '@/lib/scan/shapes';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 import { aimAgreement, aimBox, minFillFor } from '@/lib/scan/aim';
@@ -313,6 +314,8 @@ export default function DocumentScanner({
   onClose,
   detect,
 }: DocumentScannerProps) {
+  const t = useTranslations('ScanUi');
+  const ts = useTranslations('ScanEngine');
   const videoRef = useRef<HTMLVideoElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -765,16 +768,19 @@ export default function DocumentScanner({
     const cur = shotRef.current;
     if (!cur) return;
     const dpi = shotDpi(cur, shape);
-    const g = gradeScan({
-      dpi,
-      glare: cur.report?.glare,
-      luma: cur.report?.meanLuma,
-      sharpness: cur.report?.sharpness,
-      source: cur.source,
-      clipped: cur.clipped,
-      measuredRatio: cur.measuredRatio,
-      expectedRatio: expectAspectFor(shape),
-    });
+    const g = gradeScan(
+      {
+        dpi,
+        glare: cur.report?.glare,
+        luma: cur.report?.meanLuma,
+        sharpness: cur.report?.sharpness,
+        source: cur.source,
+        clipped: cur.clipped,
+        measuredRatio: cur.measuredRatio,
+        expectedRatio: expectAspectFor(shape),
+      },
+      ts,
+    );
     const replacing = retakeIdRef.current;
     retakeIdRef.current = null;
     const raw = rawBlobRef.current;
@@ -797,7 +803,7 @@ export default function DocumentScanner({
       next[at] = page;
       return next;
     });
-  }, [shape, shotDpi]);
+  }, [shape, shotDpi, ts]);
 
   /**
    * Keep this page and hand everything over.
@@ -838,11 +844,11 @@ export default function DocumentScanner({
       setTurns(next);
       setShot((prev) => (prev ? { ...prev, ...out } : prev));
     } catch {
-      setErr('We could not turn that one.');
+      setErr(t('documentScannerRotateError'));
     } finally {
       setRecutting(false);
     }
-  }, [recutting, turns]);
+  }, [recutting, turns, t]);
 
   /**
    * Everything the scanner knows, right now.
@@ -895,9 +901,9 @@ export default function DocumentScanner({
         lenses: camerasRef.current.length
           ? camerasRef.current.map(
               (c) =>
-                `${c.label || 'unnamed'}${c.sample ? '' : '  (not measured — would not open in time)'}`,
+                `${c.label || t('documentScannerUnnamed')}${c.sample ? '' : t('documentScannerLensNotMeasured')}`,
             )
-          : ['(lens probe did not report — using whatever facingMode gave us)'],
+          : [t('documentScannerLensProbeMissing')],
       },
       live: {
         status: liveStatusRef.current.state,
@@ -964,16 +970,19 @@ export default function DocumentScanner({
             expectedRatio: expectAspectFor(shape),
             clipped: cur.clipped,
             filter: cur.filter,
-            grade: gradeScan({
-              dpi: shotDpi(cur, shape),
-              glare: cur.report?.glare,
-              luma: cur.report?.meanLuma,
-              sharpness: cur.report?.sharpness,
-              source: cur.source,
-              clipped: cur.clipped,
-              measuredRatio: cur.measuredRatio,
-              expectedRatio: expectAspectFor(shape),
-            }).label,
+            grade: gradeScan(
+              {
+                dpi: shotDpi(cur, shape),
+                glare: cur.report?.glare,
+                luma: cur.report?.meanLuma,
+                sharpness: cur.report?.sharpness,
+                source: cur.source,
+                clipped: cur.clipped,
+                measuredRatio: cur.measuredRatio,
+                expectedRatio: expectAspectFor(shape),
+              },
+              ts,
+            ).label,
           }
         : undefined,
       env: {
@@ -991,7 +1000,7 @@ export default function DocumentScanner({
       },
       errors: err ? [err] : undefined,
     };
-  }, [shape, phase, err, shotDpi]);
+  }, [shape, phase, err, shotDpi, t, ts]);
 
   /** The mode Auto picked for the current page, for the review chip. */
   const [autoMode, setAutoMode] = useState<FilterMode | null>(null);
@@ -1009,13 +1018,13 @@ export default function DocumentScanner({
             prev ? { ...prev, file, preview, filter: next } : prev,
           );
         } catch {
-          setErr('We could not change the filter on that one.');
+          setErr(t('documentScannerFilterError'));
         } finally {
           setRecutting(false);
         }
       })();
     },
-    [recutting],
+    [recutting, t],
   );
   /**
    * Asking before the exit that would eat what is already scanned.
@@ -1308,7 +1317,7 @@ export default function DocumentScanner({
           liveRef.current.start();
         }
         setPhase('live');
-        say('Camera ready. Line the document up inside the red corners.');
+        say(t('documentScannerCameraReady'));
       } catch (e) {
         const name = (e as DOMException)?.name;
         setPhase(name === 'NotAllowedError' ? 'denied' : 'nocamera');
@@ -1321,7 +1330,7 @@ export default function DocumentScanner({
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     };
-  }, [say, started]);
+  }, [say, started, t]);
 
   /**
    * Keep the element and the stream married, whatever else re-renders.
@@ -1360,12 +1369,12 @@ export default function DocumentScanner({
       if (document.visibilityState !== 'visible') return;
       const track = streamRef.current?.getVideoTracks()[0];
       if (track && track.readyState === 'ended') {
-        setErr('The camera stopped when you left. Close and open it again.');
+        setErr(t('documentScannerCameraStopped'));
       }
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, []);
+  }, [t]);
 
   // ── detect, smooth, draw ──────────────────────────────────────────
   useEffect(() => {
@@ -1621,7 +1630,9 @@ export default function DocumentScanner({
           if ('miss' in r) {
             // The picker saw candidates and refused them all: not a
             // plausible rectangle, or the wrong shape in the wrong place.
-            if (r.candidates.length) rejectedQuadRef.current = 'no candidate passed';
+            if (r.candidates.length) {
+              rejectedQuadRef.current = t('documentScannerNoCandidatePassed');
+            }
             applyDetection(null, false);
             return;
           }
@@ -2192,6 +2203,8 @@ export default function DocumentScanner({
               entering,
               guideRef.current,
               lockRef.current >= 3 ? TRACK : SEEKING,
+              t('documentScannerMoveCloser'),
+              t('documentScannerMoveFurther'),
             );
             g.restore();
           }
@@ -2209,7 +2222,7 @@ export default function DocumentScanner({
       window.clearTimeout(modelTimer);
       cancelAnimationFrame(raf);
     };
-  }, [phase, shape]);
+  }, [phase, shape, t]);
 
   // ── the shutter ───────────────────────────────────────────────────
   const capture = useCallback(async () => {
@@ -2221,7 +2234,7 @@ export default function DocumentScanner({
     // member has of why the last one failed.
     setErr(null);
     setPhase('working');
-    say('Photo taken. Straightening it up.');
+    say(t('documentScannerPhotoTaken'));
     try {
       // ⚠️ FEEDBACK BEFORE THE WORK, NOT AFTER IT. The still can take a
       // second on Android; a shutter that answers a second late reads as a
@@ -2230,7 +2243,7 @@ export default function DocumentScanner({
       setFlash(true);
       window.setTimeout(() => setFlash(false), 160);
       const grabbed = await grabVisible(video, streamRef.current?.getVideoTracks()[0]);
-      if (!grabbed) throw new Error('We could not take that photo.');
+      if (!grabbed) throw new Error(t('documentScannerPhotoError'));
       const blob = grabbed.blob;
       rawBlobRef.current = blob;
       stillRef.current = grabbed.still;
@@ -2324,7 +2337,9 @@ export default function DocumentScanner({
           : detected === null
             ? {
                 outcome: 'no-answer',
-                why: miss ? 'device: no plausible document' : (lastDetectFailure ?? 'unknown'),
+                why: miss
+                  ? t('documentScannerNoPlausibleDoc')
+                  : (lastDetectFailure ?? 'unknown'),
               }
             : {
                 outcome:
@@ -2359,16 +2374,19 @@ export default function DocumentScanner({
       // chip that a member in a hurry tapped straight past. Blur, clipping
       // and too few pixels are the defects nothing downstream recovers, and
       // the document is still in front of them right now.
-      const verdict = gradeScan({
-        dpi: shotDpi(res, shape),
-        glare: res.report?.glare,
-        luma: res.report?.meanLuma,
-        sharpness: res.report?.sharpness,
-        source: res.source,
-        clipped: res.clipped,
-        measuredRatio: res.measuredRatio,
-        expectedRatio: expectAspectFor(shape),
-      });
+      const verdict = gradeScan(
+        {
+          dpi: shotDpi(res, shape),
+          glare: res.report?.glare,
+          luma: res.report?.meanLuma,
+          sharpness: res.report?.sharpness,
+          source: res.source,
+          clipped: res.clipped,
+          measuredRatio: res.measuredRatio,
+          expectedRatio: expectAspectFor(shape),
+        },
+        ts,
+      );
       setGate(verdict.grade === 'poor' ? verdict.reasons[0] ?? verdict.detail : null);
       // ⚠️ STRAIGHT INTO THE CORNER EDITOR, not the enhanced preview. The
       // operator's chosen flow: shoot manually, then fix the corners. The
@@ -2386,14 +2404,16 @@ export default function DocumentScanner({
       //
       // Corners is a choice on the review screen. A good crop costs no taps; a
       // bad one costs the same two it always did.
-      say('Check it over.');
+      say(t('documentScannerCheckOver'));
     } catch (e) {
-      setErr((e instanceof Error && e.message) || 'That did not work. Try again.');
+      setErr(
+        (e instanceof Error && e.message) || t('documentScannerCaptureError'),
+      );
       setPhase('live');
     } finally {
       capturingRef.current = false;
     }
-  }, [say, shape]);
+  }, [say, shape, t, ts]);
 
   // The detect loop fires through this rather than closing over `capture`, so
   // it never has to re-subscribe when the callback is rebuilt — a teardown
@@ -2433,21 +2453,21 @@ export default function DocumentScanner({
           : next;
         setShot(turned);
         setEditing(false);
-        say('Corners updated.');
+        say(t('documentScannerCornersUpdated'));
       } catch (e) {
         // ⚠️ `instanceof`, NOT `(e as Error).message`. A rejection with null or
         // undefined makes that cast throw INSIDE the catch, which escapes the
         // callback and leaves the scanner wedged with nothing on screen.
         setErr(
           (e instanceof Error && e.message) ||
-            'We could not re-cut that. Your corners are still where you put them — try Apply again.',
+            t('documentScannerRecutError'),
         );
         // Stay in the editor. The corners are still on screen and still theirs.
       } finally {
         setRecutting(false);
       }
     },
-    [say, shape, turns],
+    [say, shape, turns, t],
   );
 
   /**
@@ -2501,13 +2521,16 @@ export default function DocumentScanner({
           const dpi = across
             ? dpiOf(Math.min(res.outputWidth, res.outputHeight), across)
             : null;
-          const g = gradeScan({
-            dpi,
-            glare: res.report?.glare,
-            luma: res.report?.meanLuma,
-            sharpness: res.report?.sharpness,
-            source: res.source,
-          });
+          const g = gradeScan(
+            {
+              dpi,
+              glare: res.report?.glare,
+              luma: res.report?.meanLuma,
+              sharpness: res.report?.sharpness,
+              source: res.source,
+            },
+            ts,
+          );
           added.push({
             id: `${Date.now()}-${added.length}`,
             file: res.file,
@@ -2522,7 +2545,7 @@ export default function DocumentScanner({
           });
         } catch {
           // One bad picture must not lose the rest of the batch.
-          setErr('One of those pictures could not be straightened.');
+          setErr(t('documentScannerStraightenError'));
         }
       }
       if (!added.length) {
@@ -2531,9 +2554,9 @@ export default function DocumentScanner({
       }
       setTray((t) => [...t, ...added]);
       setPhase('pages');
-      say(`${added.length} added.`);
+      say(t('documentScannerAddedCount', { count: added.length }));
     },
-    [say, shape],
+    [say, shape, t, ts],
   );
 
 
@@ -3070,13 +3093,13 @@ export default function DocumentScanner({
                   which are about a box that no longer exists. The gate hints
                   stay underneath for the case where nothing is found at all. */}
               {guide !== 'point'
-                ? guidanceText(guide, SHAPES[shape].label.toLowerCase())
+                ? guidanceText(guide, shapeDocName(shape, ts), ts)
                 : auto
-                ? autoHint(blocker, SHAPES[shape].label.toLowerCase())
+                ? autoHint(blocker, shapeDocName(shape, ts), ts)
                 : exposureProblem(glare, luma, torchOn)
-                  ? 'Fix the lighting above first.'
+                  ? t('documentScannerFixLighting')
                   : aimed
-                    ? 'Got it — take the photo.'
+                    ? t('documentScannerGotIt')
                     : /* ⚠️ DO NOT NAME THE COLOUR. This read "inside the red
                           corners", which was only ever true while the frame's
                           colour tracked the detector — it now tracks the gates,
@@ -3084,7 +3107,9 @@ export default function DocumentScanner({
                           corners may well be green. A caption that describes
                           the screen wrongly is worse than one that describes
                           less of it. */
-                      `Put the ${SHAPES[shape].label.toLowerCase()} inside the corners.`}
+                      t('documentScannerPutInside', {
+                        shape: shapeDocName(shape, ts),
+                      })}
             </span>
           </p>
         )}
@@ -3099,7 +3124,7 @@ export default function DocumentScanner({
             between "it is starting" and "it has broken". */}
         {phase === 'starting' && (
           <div style={overlayCentre}>
-            <p style={{ fontSize: 15 }}>Starting the camera…</p>
+            <p style={{ fontSize: 15 }}>{t('documentScannerStarting')}</p>
             <p
               style={{
                 fontSize: 13,
@@ -3108,7 +3133,7 @@ export default function DocumentScanner({
                 textAlign: 'center',
               }}
             >
-              If your phone asks, allow it to use the camera.
+              {t('documentScannerAllowCamera')}
             </p>
           </div>
         )}
@@ -3134,7 +3159,7 @@ export default function DocumentScanner({
               height={64}
               style={{ opacity: 0.95 }}
             />
-            <p style={{ fontSize: 15, margin: 0 }}>Processing…</p>
+            <p style={{ fontSize: 15, margin: 0 }}>{t('documentScannerProcessing')}</p>
             {/* An indeterminate bar, because we genuinely cannot say how far
                 along it is — rectifying is one synchronous step. A fake
                 percentage would be a lie the member could time. */}
@@ -3173,8 +3198,8 @@ export default function DocumentScanner({
                   are told. The old heading said the device had no camera, which
                   is both wrong and unactionable. */}
               {phase === 'denied'
-                ? 'The camera is blocked'
-                : 'We cannot reach the camera'}
+                ? t('documentScannerCameraBlocked')
+                : t('documentScannerCameraUnreachable')}
             </p>
             <p style={{ marginTop: 8, fontSize: 14, opacity: 0.85 }}>
               {/* ⚠️ "IN THE ADDRESS BAR" NAMES A CONTROL THE PHONE DOES NOT
@@ -3186,15 +3211,15 @@ export default function DocumentScanner({
                   and Chrome, and "your browser settings" covers the rest
                   without promising a specific button. */}
               {phase === 'denied'
-                ? 'Your browser is holding the camera back for this site. You can allow it from the padlock beside the web address, or from your browser settings — or close this and choose a file instead. Either works.'
-                : 'Another app may be using the camera, or this browser cannot reach one. Closing the other app and trying again usually does it — or close this and choose a file instead. Everything after that is the same.'}
+                ? t('documentScannerCameraBlockedBody')
+                : t('documentScannerCameraUnreachableBody')}
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button type="button" style={secondaryBtn} onClick={backToChooser}>
-                Back
+                {t('documentScannerBack')}
               </button>
               <button type="button" style={secondaryBtn} onClick={onClose}>
-                Choose a file instead
+                {t('documentScannerChooseFile')}
               </button>
               {/* ⚠️ A DEAD END MUST NOT EAT WHAT IS ALREADY SCANNED. The
                   camera can fail on page three — permission revoked from the
@@ -3206,7 +3231,7 @@ export default function DocumentScanner({
                   style={{ ...secondaryBtn, background: 'var(--red)', border: 'none' }}
                   onClick={() => finish(pages)}
                 >
-                  Use the {pages.length} I have
+                  {t('documentScannerUseCount', { count: pages.length })}
                 </button>
               )}
             </div>
@@ -3216,16 +3241,19 @@ export default function DocumentScanner({
         {phase === 'review' && shot && !editing && (
           <ReviewScreen
             preview={shot.preview}
-            quality={gradeScan({
-              dpi: shotDpi(shot, shape),
-              glare: shot.report?.glare,
-              luma: shot.report?.meanLuma,
-              sharpness: shot.report?.sharpness,
-              source: shot.source,
-              clipped: shot.clipped,
-              measuredRatio: shot.measuredRatio,
-              expectedRatio: expectAspectFor(shape),
-            })}
+            quality={gradeScan(
+              {
+                dpi: shotDpi(shot, shape),
+                glare: shot.report?.glare,
+                luma: shot.report?.meanLuma,
+                sharpness: shot.report?.sharpness,
+                source: shot.source,
+                clipped: shot.clipped,
+                measuredRatio: shot.measuredRatio,
+                expectedRatio: expectAspectFor(shape),
+              },
+              ts,
+            )}
             name={docName}
             onName={setDocName}
             filter={shot.filter ?? 'shadow'}
@@ -3247,7 +3275,7 @@ export default function DocumentScanner({
               setEditing(false);
               setErr(null);
               setPhase('live');
-              say('Saved. Ready for the next page.');
+              say(t('documentScannerSavedNext'));
             }}
             onCorners={() => setEditing(true)}
             onRotate={() => void rotatePage()}
@@ -3256,7 +3284,7 @@ export default function DocumentScanner({
               setEditing(false);
               setErr(null);
               setPhase('live');
-              say('Ready for another go.');
+              say(t('documentScannerReadyAgain'));
             }}
             onSaveToPhone={canSave ? saveToPhone : undefined}
           />
@@ -3272,7 +3300,7 @@ export default function DocumentScanner({
               setEditing(false);
               setErr(null);
               setPhase('live');
-              say('Ready for another go.');
+              say(t('documentScannerReadyAgain'));
             }}
           />
         )}
@@ -3302,13 +3330,11 @@ export default function DocumentScanner({
           <div
             role="alertdialog"
             aria-modal="true"
-            aria-label="You have photos that have not been used yet"
+            aria-label={t('documentScannerConfirmExitLabel')}
             style={{ ...overlayCentre, background: 'rgba(0,0,0,0.86)', padding: 24 }}
           >
             <p style={{ fontSize: 17, fontWeight: 600, margin: 0, textAlign: 'center' }}>
-              {heldCount === 1
-                ? 'You have 1 photo'
-                : `You have ${heldCount} photos`}
+              {t('documentScannerHavePhotos', { count: heldCount })}
             </p>
             <p
               style={{
@@ -3319,7 +3345,7 @@ export default function DocumentScanner({
                 maxWidth: 300,
               }}
             >
-              Closing now throws them away.
+              {t('documentScannerClosingThrowsAway')}
             </p>
             <div
               style={{
@@ -3340,7 +3366,7 @@ export default function DocumentScanner({
                   border: 'none',
                 }}
               >
-                Keep scanning
+                {t('documentScannerKeepScanning')}
               </button>
               <button
                 type="button"
@@ -3350,7 +3376,7 @@ export default function DocumentScanner({
                 }}
                 style={secondaryBtn}
               >
-                {heldCount === 1 ? 'Use the 1 I have' : `Use the ${heldCount} I have`}
+                {t('documentScannerUseCount', { count: heldCount })}
               </button>
               <button
                 type="button"
@@ -3365,7 +3391,7 @@ export default function DocumentScanner({
                   fontSize: 14,
                 }}
               >
-                Throw them away
+                {t('documentScannerThrowAway')}
               </button>
             </div>
           </div>
@@ -3407,7 +3433,7 @@ export default function DocumentScanner({
           <button
             type="button"
             onClick={() => setErr(null)}
-            aria-label="Dismiss this message"
+            aria-label={t('documentScannerDismissMessage')}
             style={{
               width: 44,
               height: 44,
@@ -3448,7 +3474,7 @@ export default function DocumentScanner({
               // the capability and refuse the first call but honour a later
               // one, so keeping the button is also the more useful behaviour.
               setTorchOn(false);
-              setErr('This phone would not let us turn the light on.');
+              setErr(t('documentScannerTorchError'));
             }
           }}
           // ⚠️ TAKE THE PHOTO. THAT IS ALL. It must NOT also switch auto off.
@@ -3476,7 +3502,7 @@ export default function DocumentScanner({
           report={collectReport()}
           onCopyLive={collectReport}
           onClose={() => setShowDiag(false)}
-          lenses={cameras.map((c) => c.label || 'unnamed')}
+          lenses={cameras.map((c) => c.label || t('documentScannerUnnamed'))}
           onCycleLens={cameras.length > 1 ? cycleCamera : undefined}
         />
       )}
@@ -3588,6 +3614,8 @@ function drawGuidance(
   q: Quad,
   guide: Guidance,
   ink: string,
+  closerLabel: string,
+  furtherLabel: string,
 ): void {
   const cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4;
   const cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4;
@@ -3624,7 +3652,7 @@ function drawGuidance(
   g.font = `700 ${size}px system-ui, -apple-system, sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(guide === 'closer' ? 'MOVE CLOSER' : 'MOVE FURTHER', cx, cy);
+  g.fillText(guide === 'closer' ? closerLabel : furtherLabel, cx, cy);
   g.restore();
 }
 
@@ -3736,6 +3764,7 @@ function Header({
   onBack?: () => void;
   pages: number;
 }) {
+  const t = useTranslations('ScanUi');
   return (
     <div
       style={{
@@ -3749,7 +3778,7 @@ function Header({
         <button
           type="button"
           onClick={onBack}
-          aria-label="Back to choosing what you are photographing"
+          aria-label={t('documentScannerHeaderBack')}
           style={{
             width: 44,
             height: 44,
@@ -3768,7 +3797,7 @@ function Header({
           {title}
           {pages > 0 && (
             <span style={{ marginLeft: 8, opacity: 0.7, fontWeight: 400 }}>
-              {pages} saved
+              {t('documentScannerSavedCount', { pages })}
             </span>
           )}
         </p>
@@ -3789,7 +3818,7 @@ function Header({
       <button
         type="button"
         onClick={onClose}
-        aria-label="Close the camera"
+        aria-label={t('documentScannerCloseCamera')}
         style={{
           width: 44,
           height: 44,
@@ -3825,7 +3854,8 @@ function ExposureAlert({
   luma: number;
   torchOn: boolean;
 }) {
-  const problem = exposureProblem(glare, luma, torchOn);
+  const ts = useTranslations('ScanEngine');
+  const problem = exposureProblem(glare, luma, torchOn, ts);
   if (!problem) return null;
   return (
     <div
@@ -3909,6 +3939,7 @@ function Controls({
   zoom?: number | null;
   onZoom?: () => void;
 }) {
+  const t = useTranslations('ScanUi');
   return (
     <div
       style={{
@@ -3964,7 +3995,7 @@ function Controls({
         <button
           type="button"
           onClick={onShutter}
-          aria-label="Take the photo"
+          aria-label={t('documentScannerTakePhoto')}
           style={{
             width: 72,
             height: 72,
@@ -4007,7 +4038,9 @@ function Controls({
           <button
             type="button"
             onClick={onZoom}
-            aria-label={zoom >= 2 ? 'Zoom back to 1x' : 'Zoom in to 2x'}
+            aria-label={
+              zoom >= 2 ? t('documentScannerZoomBack') : t('documentScannerZoomIn')
+            }
             style={{
               minHeight: 44,
               minWidth: 44,
@@ -4032,7 +4065,9 @@ function Controls({
             // ⚠️ "For dark rooms" is not decoration. A torch at close range on
             // a laminated licence card produces exactly the blown highlight
             // that cannot be recovered from.
-            aria-label={torchOn ? 'Turn the light off' : 'Light, for dark rooms'}
+            aria-label={
+              torchOn ? t('documentScannerLightOff') : t('documentScannerLightOn')
+            }
             style={{
               minHeight: 44,
               padding: '0 10px',
@@ -4047,7 +4082,7 @@ function Controls({
               textShadow: '0 1px 3px rgba(0,0,0,0.8)',
             }}
           >
-            <span>Light</span>
+            <span>{t('documentScannerLight')}</span>
             <span
               style={{
                 fontSize: 11,
@@ -4063,7 +4098,7 @@ function Controls({
                 fontWeight: 600,
               }}
             >
-              {torchOn ? 'ON' : 'OFF'}
+              {torchOn ? t('documentScannerOn') : t('documentScannerOff')}
             </span>
           </button>
         )}
@@ -4084,7 +4119,7 @@ function Controls({
             gold the torch uses, or two neighbouring controls read alike. */}
         <div
           role="radiogroup"
-          aria-label="When to take the photo"
+          aria-label={t('documentScannerWhenToShoot')}
           style={{
             display: 'inline-flex',
             minHeight: 44,
@@ -4116,7 +4151,7 @@ function Controls({
                   cursor: 'pointer',
                 }}
               >
-                {wantAuto ? 'Auto' : 'Manual'}
+                {wantAuto ? t('documentScannerAuto') : t('documentScannerManual')}
               </button>
             );
           })}
@@ -4135,7 +4170,7 @@ function Controls({
               fontSize: 14,
             }}
           >
-            Use {pages}
+            {t('documentScannerUsePages', { count: pages })}
           </button>
         )}
       </div>
@@ -4144,5 +4179,3 @@ function Controls({
 }
 
 // ── review ──────────────────────────────────────────────────────────
-
-

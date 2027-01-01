@@ -6,13 +6,15 @@ import Link from 'next/link';
 import { Logo } from '@/components/brand/Logo';
 import { useSession } from '../../../lib/auth';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { readCampaignAttrib, clearCampaignAttrib } from '@/lib/campaign-attrib';
+import { BRAND_NAME } from '@/lib/brand';
 import { StepRail, type StepRailStep } from '@/components/step-rail';
 import { HelpTip } from '@/components/help-tip';
 import { PasswordRulesTip } from '@/components/password-rules';
 import {
   PASSWORD_MIN,
-  PASSWORD_HINT,
+  passwordHint,
   passwordProblem,
 } from '@/lib/password-rule';
 import { authErrorMessage } from '@/lib/auth-error';
@@ -78,11 +80,18 @@ type UsernameStatus =
 // Desktop only: /sign-up is a NO_SHELL route (lib/shell-routes.ts) with no
 // mobile header at any width, so there is no shell surface for
 // useShellStep to publish a mobile-row counterpart to.
-function signupSteps(current: 1 | 2 | 3): StepRailStep[] {
+type SignupStepTranslate = (
+  key: 'stepAccount' | 'stepEmail' | 'stepPhone',
+) => string;
+
+function signupSteps(
+  current: 1 | 2 | 3,
+  t: SignupStepTranslate,
+): StepRailStep[] {
   return [
-    { label: 'Your account', complete: current > 1 },
-    { label: 'Verify email', complete: current > 2 },
-    { label: 'Verify phone' },
+    { label: t('stepAccount'), complete: current > 1 },
+    { label: t('stepEmail'), complete: current > 2 },
+    { label: t('stepPhone') },
   ];
 }
 
@@ -164,6 +173,9 @@ function Field({
 }
 
 export default function SignUpForm() {
+  const t = useTranslations('SignUp');
+  const tAuth = useTranslations('Auth');
+  const tp = useTranslations('Password');
   const { adopt } = useSession();
   // Nothing to wait for any more — the old hook reported when the identity
   // provider's client had booted. Kept as a constant so the render guard
@@ -198,7 +210,7 @@ export default function SignUpForm() {
   const [showPassword, setShowPassword] = useState(false);
   // Derived, not state: a second copy of "is the password acceptable" is a
   // second copy that can be stale by one keystroke.
-  const passwordIssue = passwordProblem(form.password);
+  const passwordIssue = passwordProblem(form.password, tp);
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [agreedAge, setAgreedAge] = useState(false);
   const [marketing, setMarketing] = useState(false);
@@ -248,7 +260,7 @@ export default function SignUpForm() {
     }
     setUsernameStatus({ kind: 'checking' });
     const ctrl = new AbortController();
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         const res = await fetch(
           `${API_URL}/users/username-check?u=${encodeURIComponent(u)}`,
@@ -261,7 +273,7 @@ export default function SignUpForm() {
         } else {
           setUsernameStatus({
             kind: 'taken',
-            reason: data.reason ?? 'Unavailable',
+            reason: data.reason ?? t('usernameUnavailable'),
           });
         }
       } catch (err) {
@@ -270,10 +282,10 @@ export default function SignUpForm() {
       }
     }, 400);
     return () => {
-      clearTimeout(t);
+      clearTimeout(timer);
       ctrl.abort();
     };
-  }, [form.username]);
+  }, [form.username, t]);
 
   const consentOk = agreedTerms && agreedAge;
 
@@ -308,7 +320,7 @@ export default function SignUpForm() {
       const data = (await res.json().catch(() => ({}))) as unknown;
       if (!res.ok) {
         setFormError(
-          authErrorMessage(res, data, 'Something went wrong. Please try again.'),
+          authErrorMessage(res, data, t('genericError'), tAuth),
         );
         return;
       }
@@ -319,7 +331,7 @@ export default function SignUpForm() {
       setStep('verify');
       setResendCooldown(30);
     } catch (err) {
-      setFormError(prettyAuthError(err));
+      setFormError(tAuth('serverUnreachable'));
     } finally {
       setSubmitting(false);
     }
@@ -348,7 +360,8 @@ export default function SignUpForm() {
           authErrorMessage(
             res,
             data,
-            "We couldn't finish verifying your account. Request a new code, or contact support if this keeps happening.",
+            t('verifyAccountError'),
+            tAuth,
           ),
         );
         return;
@@ -362,7 +375,7 @@ export default function SignUpForm() {
       // every sale/dispatch SMS from day one goes to a number they control.
       setStep('phone');
     } catch (err) {
-      setVerifyError(prettyAuthError(err));
+      setVerifyError(tAuth('serverUnreachable'));
     } finally {
       setVerifying(false);
     }
@@ -394,13 +407,13 @@ export default function SignUpForm() {
       const data = (await res.json().catch(() => ({}))) as unknown;
       if (!res.ok) {
         setVerifyError(
-          authErrorMessage(res, data, 'Could not send a new code.'),
+          authErrorMessage(res, data, t('couldNotSendNewCode'), tAuth),
         );
         return;
       }
-      setVerifyNotice(`A new code is on its way to ${form.email}.`);
+      setVerifyNotice(t('newCodeOnWay', { email: form.email.trim() }));
     } catch (err) {
-      setVerifyError(prettyAuthError(err));
+      setVerifyError(tAuth('serverUnreachable'));
     }
   }
 
@@ -426,7 +439,7 @@ export default function SignUpForm() {
   if (!isLoaded) {
     return (
       <div className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-        Loading…
+        {t('loading')}
       </div>
     );
   }
@@ -458,21 +471,20 @@ export default function SignUpForm() {
     <div className="fg-auth-shell">
       {/* Logo / brand — centred wordmark, 5:1 aspect locked. */}
       <div className="flex justify-center mb-6">
-        <Link href="/" aria-label="ALL Outdoor">
+        <Link href="/" aria-label={BRAND_NAME}>
           <Logo height={48} priority />
         </Link>
       </div>
 
-      <StepRail steps={signupSteps(1)} current={1} className="mb-6" />
+      <StepRail steps={signupSteps(1, t)} current={1} className="mb-6" />
 
       {/* Card */}
       <div className="fg-auth-card">
         <h1 className="fg-page-title fg-page-title--compact">
-          Create your account
+          {t('title')}
         </h1>
         <p className="fg-auth-lead">
-          Choose a username, then verify your email and cell number. No
-          banking or ID details needed to sign up.
+          {t('lead')}
         </p>
 
         {/* Top-level form error (announced + focus-managed) */}
@@ -498,7 +510,7 @@ export default function SignUpForm() {
                 className="block text-xs"
                 style={{ color: 'var(--text-secondary)', fontWeight: 500 }}
               >
-                Username
+                {t('username')}
                 <span style={{ color: 'var(--red)', marginLeft: 4 }} aria-hidden>
                   *
                 </span>
@@ -519,11 +531,10 @@ export default function SignUpForm() {
                     fontWeight: 400,
                   }}
                 >
-                  {usernameStatus.kind === 'checking' && 'Checking…'}
-                  {usernameStatus.kind === 'available' && '✓ Available'}
+                  {usernameStatus.kind === 'checking' && t('checking')}
+                  {usernameStatus.kind === 'available' && t('available')}
                   {usernameStatus.kind === 'taken' && '✕ ' + usernameStatus.reason}
-                  {usernameStatus.kind === 'error' &&
-                    "Couldn't check right now — we'll confirm on submit"}
+                  {usernameStatus.kind === 'error' && t('checkFailed')}
                 </span>
               )}
             </div>
@@ -554,12 +565,12 @@ export default function SignUpForm() {
               placeholder="johndoe"
             />
             <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
-              Shown publicly on your listings. Lowercase letters, numbers, and underscores.
+              {t('usernameHelp')}
             </p>
           </div>
 
           {/* Email */}
-          <Field label="Email address" required htmlFor={ids.email}>
+          <Field label={t('emailAddress')} required htmlFor={ids.email}>
             <input
               id={ids.email}
               type="email"
@@ -575,10 +586,10 @@ export default function SignUpForm() {
 
           {/* Cell number */}
           <Field
-            label="Cell number"
+            label={t('cellNumber')}
             required
             htmlFor={ids.phone}
-            hint="We use this for SMS-based delivery and dispute notifications."
+            hint={t('cellHint')}
           >
             <div className="flex gap-2">
               <span
@@ -597,7 +608,7 @@ export default function SignUpForm() {
                 type="tel"
                 required
                 aria-required
-                aria-label="Cell number (South African, without the country code)"
+                aria-label={t('cellAria')}
                 pattern="0?[0-9 ]{8,12}"
                 value={form.phone}
                 onChange={(e) => set('phone', e.target.value.replace(/[^\d ]/g, ''))}
@@ -612,10 +623,10 @@ export default function SignUpForm() {
               tooltip and the live check below all read it, so none of them
               can state a rule the API does not enforce. */}
           <Field
-            label="Password"
+            label={t('password')}
             required
             htmlFor={ids.password}
-            hint={PASSWORD_HINT}
+            hint={passwordHint(tp)}
             tip={<PasswordRulesTip password={form.password} />}
           >
             <div style={{ position: 'relative' }}>
@@ -637,7 +648,7 @@ export default function SignUpForm() {
                 type="button"
                 onClick={() => setShowPassword((s) => !s)}
                 className="text-xs"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t('hidePassword') : t('showPassword')}
                 style={{
                   position: 'absolute',
                   right: 10,
@@ -650,7 +661,7 @@ export default function SignUpForm() {
                   padding: '2px 6px',
                 }}
               >
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? t('hide') : t('show')}
               </button>
             </div>
             {/* Live, and only once they have typed something — see
@@ -680,13 +691,13 @@ export default function SignUpForm() {
                 style={{ marginTop: 2, accentColor: 'var(--red)', cursor: 'pointer' }}
               />
               <span>
-                I agree to the{' '}
+                {t('agreeToThe')}{' '}
                 <Link href="/terms" style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}>
-                  Terms of Service
+                  {t('termsOfService')}
                 </Link>{' '}
-                and{' '}
+                {t('and')}{' '}
                 <Link href="/privacy" style={{ color: 'var(--text-primary)', textDecoration: 'underline' }}>
-                  Privacy Policy
+                  {t('privacyPolicy')}
                 </Link>
                 .
               </span>
@@ -701,7 +712,7 @@ export default function SignUpForm() {
                 onChange={(e) => setAgreedAge(e.target.checked)}
                 style={{ marginTop: 2, accentColor: 'var(--red)', cursor: 'pointer' }}
               />
-              <span>I confirm I am 18 years of age or older.</span>
+              <span>{t('ageConfirm')}</span>
             </label>
             <label
               className="flex items-start gap-2 text-xs cursor-pointer"
@@ -714,7 +725,7 @@ export default function SignUpForm() {
                 style={{ marginTop: 2, accentColor: 'var(--red)', cursor: 'pointer' }}
               />
               <span>
-                Send me occasional deals and product news (optional — you can opt out anytime).
+                {t('marketingOptIn')}
               </span>
             </label>
           </div>
@@ -726,7 +737,7 @@ export default function SignUpForm() {
             const canSubmit =
               consentOk &&
               usernameStatus.kind !== 'taken' &&
-              !passwordProblem(form.password) &&
+              !passwordProblem(form.password, tp) &&
               !submitting;
             return (
               <button
@@ -734,16 +745,16 @@ export default function SignUpForm() {
                 disabled={!canSubmit}
                 className="fg-button w-full"
               >
-                {submitting ? 'Creating account…' : 'Create account'}
+                {submitting ? t('creatingAccount') : t('createAccount')}
               </button>
             );
           })()}
         </form>
 
         <p className="text-xs text-center mt-5" style={{ color: 'var(--text-tertiary)' }}>
-          Already have an account?{' '}
+          {t('alreadyHaveAccount')}{' '}
           <Link href={signInHref} style={{ color: 'var(--red)', textDecoration: 'none' }}>
-            Sign in
+            {t('signIn')}
           </Link>
         </p>
       </div>
@@ -760,6 +771,8 @@ function PhoneVerifyStep({
   initialPhone: string;
   onDone: () => void;
 }) {
+  const t = useTranslations('SignUp');
+  const tAuth = useTranslations('Auth');
   const { getToken } = useSession();
   const ids = { code: useId(), phone: useId() };
   const [phone, setPhone] = useState(initialPhone);
@@ -804,7 +817,8 @@ function PhoneVerifyStep({
           authErrorMessage(
             res,
             data,
-            'We could not send the code. Please try again.',
+            t('sendCodeError'),
+            tAuth,
           ),
         );
         return false;
@@ -812,13 +826,13 @@ function PhoneVerifyStep({
       setPhone(rawPhone);
       setNotice(
         data.stub
-          ? 'Code sent (dev stub — check the server log).'
-          : `A 6-digit code is on its way to ${phoneToE164(rawPhone)}.`,
+          ? t('codeSentDev')
+          : t('codeOnWay', { phone: phoneToE164(rawPhone) }),
       );
       return true;
     } catch (err) {
       setCooldown(0);
-      setError(prettyAuthError(err));
+      setError(tAuth('serverUnreachable'));
       return false;
     } finally {
       setBusy(false);
@@ -867,14 +881,15 @@ function PhoneVerifyStep({
           authErrorMessage(
             res,
             data,
-            'That code was not accepted. Try again, or resend a new one.',
+            t('codeNotAccepted'),
+            tAuth,
           ),
         );
         return;
       }
       onDone();
     } catch (err) {
-      setError(prettyAuthError(err));
+      setError(tAuth('serverUnreachable'));
     } finally {
       setBusy(false);
     }
@@ -883,20 +898,19 @@ function PhoneVerifyStep({
   return (
     <div className="fg-auth-shell">
       <div className="flex justify-center mb-6">
-        <Link href="/" aria-label="ALL Outdoor">
+        <Link href="/" aria-label={BRAND_NAME}>
           <Logo height={48} priority />
         </Link>
       </div>
 
-      <StepRail steps={signupSteps(3)} current={3} className="mb-6" />
+      <StepRail steps={signupSteps(3, t)} current={3} className="mb-6" />
 
       <div className="fg-auth-card">
         <h1 className="fg-page-title fg-page-title--compact">
-          Verify your cell number
+          {t('verifyCellTitle')}
         </h1>
         <p className="fg-auth-lead">
-          We use this number for delivery and dispute SMS. Verify it now so
-          nothing about a future sale is missed.
+          {t('verifyCellLead')}
         </p>
 
         {error && (
@@ -921,10 +935,10 @@ function PhoneVerifyStep({
         {changing ? (
           <form onSubmit={handleChangeNumber} className="fg-auth-form">
             <Field
-              label="Cell number"
+              label={t('cellNumber')}
               required
               htmlFor={ids.phone}
-              hint="South African mobile, without the country code."
+              hint={t('cellShortHint')}
             >
               <div className="flex gap-2">
                 <span
@@ -943,7 +957,7 @@ function PhoneVerifyStep({
                   type="tel"
                   required
                   aria-required
-                  aria-label="Cell number (South African, without the country code)"
+                  aria-label={t('cellAria')}
                   pattern="0?[0-9 ]{8,12}"
                   value={draft}
                   onChange={(e) =>
@@ -962,7 +976,7 @@ function PhoneVerifyStep({
                 disabled={busy || draft.trim().length === 0}
                 className="fg-button"
               >
-                {busy ? 'Sending…' : 'Send code'}
+                {busy ? t('sending') : t('sendCode')}
               </button>
               <button
                 type="button"
@@ -974,17 +988,17 @@ function PhoneVerifyStep({
                 }}
                 className="fg-button fg-button--quiet"
               >
-                Cancel
+                {t('cancel')}
               </button>
             </div>
           </form>
         ) : (
           <form onSubmit={handleVerify} className="fg-auth-form">
             <Field
-              label="Verification code"
+              label={t('verificationCode')}
               required
               htmlFor={ids.code}
-              hint={`Enter the 6-digit code we sent to ${phoneToE164(phone)}.`}
+              hint={t('phoneCodeHint', { phone: phoneToE164(phone) })}
             >
               <input
                 id={ids.code}
@@ -1014,7 +1028,7 @@ function PhoneVerifyStep({
               disabled={code.length !== 6 || busy}
               className="fg-button w-full"
             >
-              {busy ? 'Verifying…' : 'Verify and continue'}
+              {busy ? t('verifying') : t('verifyAndContinue')}
             </button>
 
             <div className="flex items-center justify-between gap-3">
@@ -1024,7 +1038,9 @@ function PhoneVerifyStep({
                 disabled={cooldown > 0 || busy}
                 className="fg-linkbtn text-xs"
               >
-                {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+                {cooldown > 0
+                  ? t('resendIn', { seconds: cooldown })
+                  : t('resendCode')}
               </button>
               <button
                 type="button"
@@ -1037,7 +1053,7 @@ function PhoneVerifyStep({
                 disabled={busy}
                 className="fg-linkbtn text-xs"
               >
-                Wrong number?
+                {t('wrongNumber')}
               </button>
             </div>
           </form>
@@ -1072,6 +1088,7 @@ function VerifyStep({
   notice: string;
   resendCooldown: number;
 }) {
+  const t = useTranslations('SignUp');
   const codeId = useId();
   return (
     <div className="fg-auth-shell">
@@ -1080,7 +1097,7 @@ function VerifyStep({
           every new user saw "Gun·Galore" at the moment they typed their
           verification code. */}
       <div className="flex justify-center mb-6">
-        <Link href="/" aria-label="ALL Outdoor">
+        <Link href="/" aria-label={BRAND_NAME}>
           <Logo height={48} priority />
         </Link>
       </div>
@@ -1088,7 +1105,7 @@ function VerifyStep({
       {/* Step 1 shows complete + reachable here so tapping it re-uses the same
           "start over" reset offered by the link below. */}
       <StepRail
-        steps={signupSteps(2)}
+        steps={signupSteps(2, t)}
         current={2}
         onJump={(n) => n === 1 && onStartOver()}
         className="mb-6"
@@ -1096,18 +1113,18 @@ function VerifyStep({
 
       <div className="fg-auth-card">
         <h1 className="fg-page-title fg-page-title--compact">
-          Check your email
+          {t('checkEmail')}
         </h1>
         <p className="fg-auth-lead">
-          We sent a 6-digit code to{' '}
-          <strong>{email}</strong>. Enter it below to finish
-          creating your account.{' '}
+          {t('sentEmailCodePrefix')}{' '}
+          <strong>{email}</strong>
+          {t('sentEmailCodeSuffix')}{' '}
           <button
             type="button"
             onClick={onStartOver}
             className="fg-linkbtn"
           >
-            Wrong email? Start over
+            {t('wrongEmailStartOver')}
           </button>
         </p>
 
@@ -1131,7 +1148,7 @@ function VerifyStep({
         )}
 
         <form onSubmit={onSubmit} className="fg-auth-form">
-          <Field label="Verification code" required htmlFor={codeId}>
+          <Field label={t('verificationCode')} required htmlFor={codeId}>
             <input
               id={codeId}
               type="text"
@@ -1160,30 +1177,24 @@ function VerifyStep({
             disabled={code.length !== 6 || verifying}
             className="fg-button w-full"
           >
-            {verifying ? 'Verifying…' : 'Verify and continue'}
+            {verifying ? t('verifying') : t('verifyAndContinue')}
           </button>
         </form>
 
         <p className="text-xs text-center mt-5" style={{ color: 'var(--text-tertiary)' }}>
-          Didn&apos;t get the code?{' '}
+          {t('didntGetCode')}{' '}
           <button
             type="button"
             onClick={onResend}
             disabled={resendCooldown > 0}
             className="fg-linkbtn"
           >
-            {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend'}
+            {resendCooldown > 0
+              ? t('resendIn', { seconds: resendCooldown })
+              : t('resend')}
           </button>
         </p>
       </div>
     </div>
   );
-}
-
-// For a THROWN error — a dropped connection, a DNS failure — not for an HTTP
-// response the server actually sent. Those go through authErrorMessage(),
-// which knows about rate limits and framework strings.
-function prettyAuthError(err: unknown): string {
-  if (err instanceof Error) return err.message;
-  return 'Something went wrong. Please try again.';
 }

@@ -5,6 +5,15 @@ import userEvent from '@testing-library/user-event';
 import type { VocabEntry } from '../../lib/post-vocab';
 import { VocabCombobox } from './vocab-combobox';
 
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const messages = (await import('@/messages/en.json')).default as unknown as import('use-intl/core').AbstractIntlMessages;
+  return {
+    useTranslations: (namespace: string) =>
+      createTranslator({ locale: 'en', messages, namespace }),
+  };
+});
+
 const ENTRIES: VocabEntry[] = [
   { value: 'greater-kudu', label: 'Greater kudu', aliases: ['kudu', 'koedoe'] },
   { value: 'springbok', label: 'Springbok' },

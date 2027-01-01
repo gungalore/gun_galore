@@ -1,7 +1,8 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useClerk } from '../lib/auth';
 import {
   ACCOUNT_CLOSURE_REASONS,
@@ -57,8 +58,18 @@ type Phase =
   | 'already-closed'
   | 'done';
 
+const REASON_KEYS: Record<string, string> = {
+  NOT_USING: 'reasons.notUsing',
+  DID_NOT_FIND: 'reasons.didNotFind',
+  BAD_EXPERIENCE: 'reasons.badExperience',
+  PRIVACY: 'reasons.privacy',
+  DIFFERENT_ACCOUNT: 'reasons.differentAccount',
+  OTHER: 'reasons.other',
+};
+
 /** The list of open items on the blocked screen, each linking to its page. */
 function BlockerList({ items }: { items: ClosureBlocker[] }) {
+  const t = useTranslations('CloseAccount');
   return (
     <ul className="mt-3 flex flex-col gap-2">
       {items.map((b, i) => (
@@ -84,7 +95,7 @@ function BlockerList({ items }: { items: ClosureBlocker[] }) {
                 href={b.href}
                 style={{ color: 'var(--red)', textDecoration: 'underline' }}
               >
-                Open
+                {t('open')}
               </Link>
             </>
           )}
@@ -130,6 +141,8 @@ function CloseAccountDialog({
   getToken: TokenGetter;
   onDismiss: () => void;
 }) {
+  const t = useTranslations('CloseAccount');
+  const confirmWord = t('confirmWord');
   const { signOut } = useClerk();
   const panel = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>('loading');
@@ -163,7 +176,7 @@ function CloseAccountDialog({
     setPhase('loading');
     setError(null);
     try {
-      const e = await fetchClosureEligibility(getToken);
+      const e = await fetchClosureEligibility(getToken, t('requestFailed'));
       setEligibility(e);
       setPhase(
         e.alreadyClosed
@@ -180,11 +193,11 @@ function CloseAccountDialog({
       setError(
         err instanceof UsersApiError
           ? err.message
-          : 'We could not check your account just now.',
+          : t('checkFailed'),
       );
       setPhase('error');
     }
-  }, [getToken]);
+  }, [getToken, t]);
 
   useEffect(() => {
     void load();
@@ -207,12 +220,12 @@ function CloseAccountDialog({
   }, []);
 
   async function submit() {
-    if (busy || !reason || !confirmAccepted(typed)) return;
+    if (busy || !reason || !confirmAccepted(typed, confirmWord)) return;
     setBusy(true);
     inFlight.current = true;
     setError(null);
     try {
-      await closeAccount(getToken, reason);
+      await closeAccount(getToken, reason, t('requestFailed'));
       setPhase('done');
       // ⚠️ THE SESSION IS ALREADY DEAD BY THE TIME WE GET HERE. The server
       // deletes the Clerk user as the last step of a successful closure, so
@@ -232,12 +245,12 @@ function CloseAccountDialog({
       setError(
         err instanceof UsersApiError
           ? err.message
-          : 'We could not close your account just now. Please try again.',
+          : t('closeFailed'),
       );
     }
   }
 
-  const canSubmit = !!reason && confirmAccepted(typed) && !busy;
+  const canSubmit = !!reason && confirmAccepted(typed, confirmWord) && !busy;
 
   return (
     <div
@@ -251,29 +264,29 @@ function CloseAccountDialog({
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-label="Close your account"
+        aria-label={t('title')}
         tabIndex={-1}
         className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[10px] p-5 outline-none sm:rounded-[10px]"
         style={{ background: 'var(--bg-card)' }}
       >
         {phase === 'loading' && (
           <p className="text-sm" style={{ color: 'var(--text-tertiary-on-card)' }}>
-            Checking your account…
+            {t('checking')}
           </p>
         )}
 
         {phase === 'error' && (
           <>
-            <Heading>We could not check your account</Heading>
+            <Heading>{t('errorHeading')}</Heading>
             <p
               className="mt-3 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              {error} Try again in a moment, or contact{' '}
+              {error} {t('errorRetryPrefix')}{' '}
               <Link href="/support" style={{ color: 'var(--red)' }}>
-                support
+                {t('support')}
               </Link>{' '}
-              and we will do it for you.
+              {t('errorRetrySuffix')}
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <button
@@ -282,7 +295,7 @@ function CloseAccountDialog({
                 className="rounded-[6px] px-4 py-2 text-sm"
                 style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', cursor: 'pointer' }}
               >
-                Try again
+                {t('tryAgain')}
               </button>
               <button
                 type="button"
@@ -295,7 +308,7 @@ function CloseAccountDialog({
                   cursor: 'pointer',
                 }}
               >
-                Cancel
+                {t('cancel')}
               </button>
             </div>
           </>
@@ -306,13 +319,12 @@ function CloseAccountDialog({
             support conversation, not on a screen anyone can screenshot. */}
         {phase === 'restricted' && (
           <>
-            <Heading>Contact support to close your account</Heading>
+            <Heading>{t('restrictedHeading')}</Heading>
             <p
               className="mt-3 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              There is a restriction on your account, so it cannot be closed
-              from here. Contact support and we will handle it.
+              {t('restrictedBody')}
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <Link
@@ -320,7 +332,7 @@ function CloseAccountDialog({
                 className="rounded-[6px] px-4 py-2 text-sm"
                 style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
               >
-                Contact support
+                {t('contactSupport')}
               </Link>
               <button
                 type="button"
@@ -333,7 +345,7 @@ function CloseAccountDialog({
                   cursor: 'pointer',
                 }}
               >
-                Cancel
+                {t('cancel')}
               </button>
             </div>
           </>
@@ -341,14 +353,14 @@ function CloseAccountDialog({
 
         {phase === 'already-closed' && (
           <>
-            <Heading>This account is already closed</Heading>
+            <Heading>{t('alreadyClosedHeading')}</Heading>
             <p
               className="mt-3 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Sign out to finish. If you can still sign in afterwards, contact{' '}
+              {t('alreadyClosedPrefix')}{' '}
               <Link href="/support" style={{ color: 'var(--red)' }}>
-                support
+                {t('support')}
               </Link>
               .
             </p>
@@ -358,7 +370,7 @@ function CloseAccountDialog({
               className="mt-5 rounded-[6px] px-4 py-2 text-sm"
               style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', cursor: 'pointer' }}
             >
-              Sign out
+              {t('signOut')}
             </button>
           </>
         )}
@@ -366,13 +378,12 @@ function CloseAccountDialog({
         {/* §5.3 */}
         {phase === 'blocked' && (
           <>
-            <Heading>We cannot close your account yet</Heading>
+            <Heading>{t('blockedHeading')}</Heading>
             <p
               className="mt-3 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Some things on your account are still open. Closing now would
-              leave another member, or you, without a way to finish them.
+              {t('blockedBody')}
             </p>
 
             {/* An empty list here is a bug, not a state: normaliseEligibility
@@ -386,8 +397,7 @@ function CloseAccountDialog({
                 className="mt-3 text-sm"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                We could not list what is still open. Contact support and we
-                will check it for you.
+                {t('blockedListFailed')}
               </p>
             )}
 
@@ -395,12 +405,11 @@ function CloseAccountDialog({
               className="mt-4 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Once these are finished, come back to Settings and close your
-              account then. If something here looks stuck,{' '}
+              {t('blockedComeBackPrefix')}{' '}
               <Link href="/support" style={{ color: 'var(--red)' }}>
-                contact support
+                {t('contactSupportLower')}
               </Link>{' '}
-              and we will sort it out.
+              {t('blockedComeBackSuffix')}
             </p>
 
             <button
@@ -414,7 +423,7 @@ function CloseAccountDialog({
                 cursor: 'pointer',
               }}
             >
-              Close
+              {t('close')}
             </button>
           </>
         )}
@@ -422,66 +431,54 @@ function CloseAccountDialog({
         {/* §5.2 */}
         {phase === 'confirm' && (
           <>
-            <Heading>Close your account?</Heading>
+            <Heading>{t('confirmHeading')}</Heading>
 
-            <SubHeading>What happens straight away</SubHeading>
+            <SubHeading>{t('immediateHeading')}</SubHeading>
             <ul
               className="mt-2 list-disc pl-5 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
               <li>
-                Your seller profile page stops working. Anyone with the link
-                gets a &ldquo;not found&rdquo; page.
+                {t('immediate1')}
               </li>
-              <li>Your listings are cancelled and removed from search.</li>
-              <li>Your username is released. Someone else may take it.</li>
+              <li>{t('immediate2')}</li>
+              <li>{t('immediate3')}</li>
               <li>
-                Your phone number and email address are released from your
-                account.
+                {t('immediate4')}
               </li>
-              <li>Your banking details are deleted.</li>
-              <li>Any pending links we sent you by SMS stop working.</li>
+              <li>{t('immediate5')}</li>
+              <li>{t('immediate6')}</li>
               <li>
-                You are signed out and cannot sign in again with this account.
+                {t('immediate7')}
               </li>
             </ul>
 
-            <SubHeading>What we keep, and why</SubHeading>
+            <SubHeading>{t('keepHeading')}</SubHeading>
             <p
               className="mt-2 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              We keep a record of what you did on ALL Outdoor: your sales and
-              purchases, the offers and bids you made, ratings written by you
-              and about you, any complaints you or another member lodged, and
-              any statutory firearm transfer paperwork we completed for you.
+              {t('keep1')}
             </p>
             <p
               className="mt-2 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              That record stays linked to your name, your ID number and your
-              contact details. It is not visible to other members — only to our
-              staff, and to the authorities where the law requires us to hand
-              it over.
+              {t('keep2')}
             </p>
             <p
               className="mt-2 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              We keep it because a marketplace where anybody can erase what
-              they did by closing an account is a marketplace where nobody can
-              be held to anything. Transaction records are also kept for five
-              years under FICA record-keeping rules, and firearm transfer
-              records for the period the firearms legislation requires.
+              {t('keep3')}
             </p>
             <p
               className="mt-2 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Our full retention periods are in the{' '}
+              {t('privacyPrefix')}{' '}
               <Link href="/privacy" style={{ color: 'var(--red)' }}>
-                Privacy Policy
+                {t('privacyPolicy')}
               </Link>
               .
             </p>
@@ -497,38 +494,34 @@ function CloseAccountDialog({
                 escape but a support ticket. Promising an outcome the code
                 refuses is worse than saying support has to do it.
                 ⚠️ WHEN PHASE 4 SHIPS, PUT §5.2 BACK. */}
-            <SubHeading>If you want to come back</SubHeading>
+            <SubHeading>{t('comeBackHeading')}</SubHeading>
             <p
               className="mt-2 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              You can register again with the same email address and the same
-              phone number — closing the account releases both.
+              {t('comeBack1')}
             </p>
             <p
               className="mt-2 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Your ID number stays on the closed record, so identity
-              verification on a new account will not go through on its own.{' '}
+              {t('comeBack2')}{' '}
               <Link href="/support" style={{ color: 'var(--red)' }}>
-                Contact support
+                {t('contactSupport')}
               </Link>{' '}
-              when you register again and we will reattach your previous
-              record, including anything still outstanding against it.
+              {t('comeBack3')}
             </p>
 
-            <SubHeading>If you want your data deleted</SubHeading>
+            <SubHeading>{t('deleteHeading')}</SubHeading>
             <p
               className="mt-2 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Closing your account is not a deletion request. If you want us to
-              delete what we are not legally required to keep,{' '}
+              {t('deletePrefix')}{' '}
               <Link href="/support" style={{ color: 'var(--red)' }}>
-                contact us
+                {t('contactUs')}
               </Link>{' '}
-              and we will deal with it as a request under section 24 of POPIA.
+              {t('deleteSuffix')}
             </p>
 
             {/* Warnings are told, not enforced — an active subscription ends,
@@ -548,7 +541,7 @@ function CloseAccountDialog({
                 className="text-sm"
                 style={{ color: 'var(--text-primary)' }}
               >
-                Why are you closing your account?
+                {t('reasonHeading')}
               </legend>
               <div className="mt-2 flex flex-col gap-1.5">
                 {ACCOUNT_CLOSURE_REASONS.map(([code, label]) => (
@@ -569,7 +562,7 @@ function CloseAccountDialog({
                       }
                       style={{ accentColor: 'var(--red)' }}
                     />
-                    {label}
+                    {REASON_KEYS[code] ? t(REASON_KEYS[code]) : label}
                   </label>
                 ))}
               </div>
@@ -579,7 +572,8 @@ function CloseAccountDialog({
               className="mt-5 block text-sm"
               style={{ color: 'var(--text-primary)' }}
             >
-              Type <strong>CLOSE</strong> to confirm.
+              {t('typePrefix')} <strong>{confirmWord}</strong>{' '}
+              {t('typeSuffix')}
               <input
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
@@ -592,7 +586,7 @@ function CloseAccountDialog({
                 autoCorrect="off"
                 autoComplete="off"
                 spellCheck={false}
-                aria-label="Type CLOSE to confirm"
+                aria-label={t('typedAria')}
                 className="mt-1"
                 style={{
                   background: 'var(--field-bg)',
@@ -626,7 +620,7 @@ function CloseAccountDialog({
                   cursor: canSubmit ? 'pointer' : 'default',
                 }}
               >
-                {busy ? 'Closing…' : 'Close my account'}
+                {busy ? t('closing') : t('submit')}
               </button>
               <button
                 type="button"
@@ -641,7 +635,7 @@ function CloseAccountDialog({
                   opacity: busy ? 0.6 : 1,
                 }}
               >
-                Cancel
+                {t('cancel')}
               </button>
             </div>
           </>
@@ -649,12 +643,12 @@ function CloseAccountDialog({
 
         {phase === 'done' && (
           <>
-            <Heading>Your account is closed</Heading>
+            <Heading>{t('doneHeading')}</Heading>
             <p
               className="mt-3 text-sm leading-relaxed"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Signing you out. Thank you for using ALL Outdoor.
+              {t('doneBody')}
             </p>
           </>
         )}
@@ -676,6 +670,7 @@ export default function CloseAccountSection({
 }: {
   getToken: TokenGetter;
 }) {
+  const t = useTranslations('CloseAccount');
   const [open, setOpen] = useState(false);
 
   return (
@@ -684,23 +679,19 @@ export default function CloseAccountSection({
         className="text-base mb-1"
         style={{ color: 'var(--text-primary)', fontWeight: 500 }}
       >
-        Close your account
+        {t('title')}
       </h2>
       <p
         className="text-sm leading-relaxed"
         style={{ color: 'var(--text-secondary)' }}
       >
-        Closing your account takes your profile and your listings off All
-        Outdoor and signs you out permanently. You will not be able to sign
-        back in to this account.
+        {t('sectionIntro1')}
       </p>
       <p
         className="mt-2 text-sm leading-relaxed"
         style={{ color: 'var(--text-secondary)' }}
       >
-        This is not the same as deleting everything we hold about you. We keep
-        a record of your dealings on the platform. Read what that means before
-        you decide.
+        {t('sectionIntro2')}
       </p>
       <button
         type="button"
@@ -717,7 +708,7 @@ export default function CloseAccountSection({
           cursor: 'pointer',
         }}
       >
-        Close my account
+        {t('submit')}
       </button>
 
       {open && (

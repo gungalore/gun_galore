@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { formatPrice } from '@/lib/utils';
+import { localizeClientMessage } from '@/lib/licence-copy';
 import {
   bookPrintByToken,
   getPrintBooking,
@@ -23,6 +25,8 @@ import {
  * retry button covers the rare case where the automatic call fails.
  */
 export default function PrintBookingPage() {
+  const t = useTranslations('LicenceMain');
+  const tCopy = useTranslations('LicenceCopy');
   const { token } = useParams<{ token: string }>();
   const [summary, setSummary] = useState<PrintBookingSummary | null>(null);
   const [phase, setPhase] = useState<'loading' | 'booking' | 'done' | 'error'>(
@@ -40,10 +44,10 @@ export default function PrintBookingPage() {
       setSummary(next);
       setPhase('done');
     } catch (err) {
-      setError((err as Error).message);
+      setError(localizeClientMessage((err as Error).message, tCopy));
       setPhase('error');
     }
-  }, [token]);
+  }, [token, tCopy]);
 
   useEffect(() => {
     if (!token || started.current) return;
@@ -63,38 +67,37 @@ export default function PrintBookingPage() {
         } else {
           setError(
             s.status === 'BOOKING'
-              ? 'The courier is still confirming this collection. Reload in a few minutes.'
-              : 'This order is not ready to book yet — the PDF may still be on its way to the print desk.',
+              ? t('printBookingCourierConfirming')
+              : t('printBookingNotReady'),
           );
           setPhase('error');
         }
       } catch (err) {
         if (!live) return;
-        setError((err as Error).message);
+        setError(localizeClientMessage((err as Error).message, tCopy));
         setPhase('error');
       }
     })();
     return () => {
       live = false;
     };
-  }, [book, token]);
+  }, [book, token, t]);
 
   return (
     <main className="mx-auto w-full max-w-[560px] px-4 pb-12 pt-8">
       <p className="m-0 text-[12px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-        ALL Outdoor · Print &amp; Deliver
+        {t('printBookingBrandLine')}
       </p>
 
       {phase === 'loading' || phase === 'booking' ? (
         <>
           <h1 className="mt-2 font-[family-name:var(--font-head)] text-[24px] font-medium text-[var(--text-primary)]">
             {phase === 'loading'
-              ? 'Checking this booking…'
-              : 'Booking the courier…'}
+              ? t('printBookingChecking')
+              : t('printBookingBooking')}
           </h1>
           <p className="mt-2 text-[13.5px] leading-6 text-[var(--text-secondary)]">
-            Please keep this page open. Bob Go is being asked to collect the
-            envelope from Sterappel.
+            {t('printBookingKeepOpen')}
           </p>
         </>
       ) : null}
@@ -102,30 +105,37 @@ export default function PrintBookingPage() {
       {phase === 'done' && summary ? (
         <>
           <h1 className="mt-2 font-[family-name:var(--font-head)] text-[24px] font-medium text-[var(--text-primary)]">
-            Courier booked
+            {t('printBookingBooked')}
           </h1>
           <p className="mt-2 text-[13.5px] leading-6 text-[var(--text-secondary)]">
-            Bob Go has the collection for{' '}
-            <strong>{summary.motivationReference ?? summary.reference}</strong>.
-            The buyer has been emailed the waybill.
+            {t('printBookingCollectionLead')}{' '}
+            <strong>{summary.motivationReference ?? summary.reference}</strong>{t('printBookingCollectionTail')}
           </p>
           <dl className="mt-4 rounded-xl border px-4 py-3 text-[13px] leading-6" style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}>
             <div className="flex justify-between gap-4">
-              <dt className="text-[var(--text-tertiary)]">Print reference</dt>
+              <dt className="text-[var(--text-tertiary)]">
+                {t('printBookingPrintReference')}
+              </dt>
               <dd className="m-0 font-mono">{summary.reference}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-[var(--text-tertiary)]">Waybill</dt>
+              <dt className="text-[var(--text-tertiary)]">
+                {t('printBookingWaybill')}
+              </dt>
               <dd className="m-0 font-mono">
-                {summary.trackingReference ?? 'Awaiting courier'}
+                {summary.trackingReference ?? t('printBookingAwaitingCourier')}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-[var(--text-tertiary)]">Add-on paid</dt>
+              <dt className="text-[var(--text-tertiary)]">
+                {t('printBookingAddOnPaid')}
+              </dt>
               <dd className="m-0">{formatPrice(summary.totalCents)}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-[var(--text-tertiary)]">Deliver to</dt>
+              <dt className="text-[var(--text-tertiary)]">
+                {t('printBookingDeliverTo')}
+              </dt>
               <dd className="m-0 text-right">
                 {summary.customerName}
                 <br />
@@ -146,7 +156,7 @@ export default function PrintBookingPage() {
       {phase === 'error' ? (
         <>
           <h1 className="mt-2 font-[family-name:var(--font-head)] text-[24px] font-medium text-[var(--text-primary)]">
-            Booking not completed
+            {t('printBookingNotCompleted')}
           </h1>
           <p className="mt-2 text-[13.5px] leading-6 text-[var(--text-secondary)]">
             {error}
@@ -157,18 +167,17 @@ export default function PrintBookingPage() {
             className="mt-4 min-h-[44px] rounded-lg px-4 text-[13.5px] font-medium text-white"
             style={{ background: 'var(--action-primary-bg)' }}
           >
-            Try again
+            {t('printBookingTryAgain')}
           </button>
           <p className="mt-3 text-[12px] leading-5 text-[var(--text-tertiary)]">
-            If it keeps failing, the order is still paid and visible in the Desk
-            under Operate → Motivations → Print &amp; delivery.
+            {t('printBookingKeepsFailing')}
           </p>
         </>
       ) : null}
 
       <p className="mt-8 text-[12px] text-[var(--text-tertiary)]">
         <Link href="/" className="text-[var(--text-tertiary)]">
-          ALL Outdoor
+          {t('printBookingAllOutdoor')}
         </Link>
       </p>
     </main>

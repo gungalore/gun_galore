@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import {
   kindLabel,
   KIND_LABELS,
@@ -50,6 +51,7 @@ export default function AddTrackerForm({
    *  this form cannot (a duplicate reference, a date it could not read). */
   error: string | null;
 }) {
+  const t = useTrackerT();
   const [kind, setKind] = useState<TrackerKind>('COMPETENCY');
   const [reference, setReference] = useState('');
   const [serial, setSerial] = useState('');
@@ -66,7 +68,7 @@ export default function AddTrackerForm({
       onSubmit={async (e) => {
         e.preventDefault();
         if (!reference.trim()) {
-          setLocalError('Enter the application reference.');
+          setLocalError(t('addTrackerReferenceRequired'));
           referenceRef.current?.focus();
           return;
         }
@@ -94,11 +96,11 @@ export default function AddTrackerForm({
       }}
     >
       <h2 className="m-0 text-[15px] font-medium text-[var(--text-primary)]">
-        Track an application
+        {t('addTrackerHeading')}
       </h2>
 
       <label className={`${LABEL} mt-3`} htmlFor="tracker-kind">
-        What are you tracking?
+        {t('addTrackerKindLabel')}
       </label>
       <select
         id="tracker-kind"
@@ -115,13 +117,13 @@ export default function AddTrackerForm({
       >
         {(Object.keys(KIND_LABELS) as TrackerKind[]).map((k) => (
           <option key={k} value={k}>
-            {kindLabel(k)}
+            {kindLabel(k, t)}
           </option>
         ))}
       </select>
 
       <label className={`${LABEL} mt-3`} htmlFor="tracker-reference">
-        Reference
+        {t('addTrackerReferenceLabel')}
       </label>
       <input
         id="tracker-reference"
@@ -133,15 +135,13 @@ export default function AddTrackerForm({
         className={INPUT}
       />
       <span className={HINT}>
-        The reference on your application receipt, or in the SMS from your DFO.
-        It is what the SAPS enquiry searches on, so your DFO can confirm it if
-        you are not sure.
+        {t('addTrackerReferenceHint')}
       </span>
 
       {!isCompetency && (
         <>
           <label className={`${LABEL} mt-3`} htmlFor="tracker-serial">
-            Firearm serial number
+            {t('addTrackerSerialLabel')}
           </label>
           <input
             id="tracker-serial"
@@ -152,43 +152,39 @@ export default function AddTrackerForm({
             className={INPUT}
           />
           <span className={HINT}>
-            As printed on the firearm or the licence card. Leave it blank if you
-            do not have it — the enquiry can still answer on the reference
-            alone.
+            {t('addTrackerSerialHint')}
           </span>
         </>
       )}
 
       <label className={`${LABEL} mt-3`} htmlFor="tracker-submitted">
-        Date you lodged it
+        {t('addTrackerSubmittedLabel')}
       </label>
       <DateField
         id="tracker-submitted"
         value={submittedOn}
         max={todayValue()}
         onChange={setSubmittedOn}
-        label="Date you lodged it"
+        label={t('addTrackerSubmittedLabel')}
         className={INPUT}
       />
       <span className={HINT}>
-        Optional. It is only used to lay out your history, and we never send it
-        to SAPS.
+        {t('addTrackerSubmittedHint')}
       </span>
 
       <label className={`${LABEL} mt-3`} htmlFor="tracker-label">
-        Name it
+        {t('addTrackerNameLabel')}
       </label>
       <input
         id="tracker-label"
         value={label}
         onChange={(e) => setLabel(e.target.value)}
         maxLength={80}
-        placeholder="My first .308"
+        placeholder={t('addTrackerNamePlaceholder')}
         className={INPUT}
       />
       <span className={HINT}>
-        Optional. A list of reference numbers is hard to read, so this is what
-        the card will be headed with.
+        {t('addTrackerNameHint')}
       </span>
 
       {(localError || error) && (
@@ -202,7 +198,7 @@ export default function AddTrackerForm({
         disabled={busy}
         className="mt-4 min-h-[44px] w-full rounded-[var(--r-sm)] border-0 bg-[var(--text-primary)] px-4 text-[14px] font-medium text-[var(--bg-card)] disabled:opacity-45 sm:w-auto"
       >
-        {busy ? 'Adding…' : 'Start tracking'}
+        {busy ? t('addTrackerAdding') : t('addTrackerSubmit')}
       </button>
     </form>
   );

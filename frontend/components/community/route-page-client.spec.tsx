@@ -5,6 +5,15 @@ import userEvent from '@testing-library/user-event';
 import type { FeedPost, FeedRoute } from '../../lib/community-api';
 import { CommunityApiError } from '../../lib/community-api';
 
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const messages = (await import('@/messages/en.json')).default as unknown as import('use-intl/core').AbstractIntlMessages;
+  return {
+    useTranslations: (namespace: string) =>
+      createTranslator({ locale: 'en', messages, namespace }),
+  };
+});
+
 const auth = vi.hoisted(() => ({
   getToken: async () => 'test-token',
   userId: 'viewer-2' as string | null,

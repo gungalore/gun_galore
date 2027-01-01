@@ -3,6 +3,7 @@ import {
   type FreshnessGraveyardRow,
 } from './freshness-graveyard';
 import { Injectable } from '@nestjs/common';
+import { NotificationCategory } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -22,6 +23,25 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export type AnalyticsPeriod = '7d' | '30d' | '90d' | '365d' | 'all';
 export type AnalyticsBucket = 'day' | 'week' | 'month';
+export type PushAnalyticsPeriod = '7d' | '30d';
+
+export interface PushPerformanceCategory {
+  category: NotificationCategory;
+  sent: number;
+  clicks: number;
+}
+
+export interface PushPerformance {
+  sent: number;
+  failed: number;
+  pruned: number;
+  held: number;
+  digests: number;
+  clicks: number;
+  /** clicks / sent as a fraction 0..1 (4 decimal places), 0 when sent is 0. */
+  clickRate: number;
+  byCategory: PushPerformanceCategory[];
+}
 
 // ── Insights (Phase 3) response shapes ──────────────────────────────
 export interface InsightsPulse {
@@ -585,6 +605,114 @@ export class AdminAnalyticsService {
       medianDays: Math.round(Number(r.medianDays) * 10) / 10,
       sold: Number(r.sold),
     }));
+  }
+
+  // -------------------------------------------------------------------
+  // Push performance (member push delivery ledger)
+  // -------------------------------------------------------------------
+  //
+  // Definitions:
+  //   - The period window (7d / 30d) is applied to PushDelivery.createdAt.
+  //   - sent     = SENT rows with digestDeliveryId = null. That is ACTUAL push
+  //                messages: a directly-sent notification/direct row, or a
+  //                DIGEST row. Constituent rows of a digest are SENT too but
+  //                carry digestDeliveryId, so they are not double-counted.
+  //   - failed   = FAILED rows with digestDeliveryId = null in the period.
+  //   - pruned   = PRUNED rows with digestDeliveryId = null in the period.
+  //   - held     = CURRENT HELD rows, all-time queue depth (not period-bound).
+  //   - digests  = SENT DIGEST rows in the period (a subset of sent).
+  //   - clicks   = rows created in the period with clickedAt set.
+  //   - clickRate= clicks / sent, fraction 0..1 rounded to 4 decimals.
+  //   - byCategory = non-digest SENT rows (digestDeliveryId null) in the
+  //                period grouped by category; clicks counts those same rows
+  //                with clickedAt set. All three categories are always present
+  //                in BUYER, SELLER, ACCOUNT order, zero-filled.
+  async pushPerformance(
+    period: PushAnalyticsPeriod,
+  ): Promise<PushPerformance> {
+    const days = period === '7d' ? 7 : 30;
+    const to = new Date();
+    const from = new Date(to.getTime() - days * 24 * 3600 * 1000);
+    const createdInPeriod = { gte: from, lt: to };
+
+    const [
+      stateCounts,
+      digests,
+      clicks,
+      held,
+      sentByCategory,
+      clicksByCategory,
+    ] = await Promise.all([
+      this.prisma.pushDelivery.groupBy({
+        by: ['state'],
+        where: {
+          digestDeliveryId: null,
+          createdAt: createdInPeriod,
+          state: { in: ['SENT', 'FAILED', 'PRUNED'] },
+        },
+        _count: { _all: true },
+      }),
+      this.prisma.pushDelivery.count({
+        where: {
+          kind: 'DIGEST',
+          state: 'SENT',
+          digestDeliveryId: null,
+          createdAt: createdInPeriod,
+        },
+      }),
+      this.prisma.pushDelivery.count({
+        where: { clickedAt: { not: null }, createdAt: createdInPeriod },
+      }),
+      // Current queue depth, deliberately all-time.
+      this.prisma.pushDelivery.count({ where: { state: 'HELD' } }),
+      this.prisma.pushDelivery.groupBy({
+        by: ['category'],
+        where: {
+          state: 'SENT',
+          kind: { not: 'DIGEST' },
+          digestDeliveryId: null,
+          createdAt: createdInPeriod,
+        },
+        _count: { _all: true },
+      }),
+      this.prisma.pushDelivery.groupBy({
+        by: ['category'],
+        where: {
+          state: 'SENT',
+          kind: { not: 'DIGEST' },
+          digestDeliveryId: null,
+          clickedAt: { not: null },
+          createdAt: createdInPeriod,
+        },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const countForState = (state: 'SENT' | 'FAILED' | 'PRUNED'): number =>
+      stateCounts.find((row) => row.state === state)?._count._all ?? 0;
+    const sent = countForState('SENT');
+    const sentMap = new Map(
+      sentByCategory.map((row) => [row.category, row._count._all]),
+    );
+    const clicksMap = new Map(
+      clicksByCategory.map((row) => [row.category, row._count._all]),
+    );
+    const categories: NotificationCategory[] = ['BUYER', 'SELLER', 'ACCOUNT'];
+
+    return {
+      sent,
+      failed: countForState('FAILED'),
+      pruned: countForState('PRUNED'),
+      held,
+      digests,
+      clicks,
+      clickRate: sent > 0 ? Math.round((clicks / sent) * 10000) / 10000 : 0,
+      byCategory: categories.map((category) => ({
+        category,
+        sent: sentMap.get(category) ?? 0,
+        clicks: clicksMap.get(category) ?? 0,
+      })),
+    };
   }
 
   // -------------------------------------------------------------------

@@ -1,5 +1,6 @@
 import { EDGE_MARGIN, TOO_SMALL } from './guidance';
 import { DECODE_MAX_EDGE, FLOOR_DPI, OUTPUT_MAX_EDGE } from './framing';
+import type { ScanEngineTranslate } from './shapes';
 
 // ────────────────────────────────────────────────────────────────────
 // THE WHOLE STATE OF THE SCANNER, AS TEXT SOMEBODY CAN PASTE.
@@ -234,79 +235,134 @@ const pct = (v?: number) =>
 const mb = (v?: number) =>
   v === undefined || !Number.isFinite(v) ? undefined : `${(v / 1e6).toFixed(2)} MB`;
 
-export function buildReport(r: ReportInput): string {
+export function buildReport(r: ReportInput, t?: ScanEngineTranslate): string {
   const out: (string | null)[] = [];
   const at = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const tr = (key: string, english: string): string =>
+    t?.(key) ?? english;
+  const trv = (
+    key: string,
+    english: string,
+    values: Record<string, string | number>,
+  ): string => t?.(key, values) ?? english;
 
-  out.push('ALL OUTDOOR SCANNER — DIAGNOSTIC REPORT');
-  out.push(`taken              ${at}`);
-  out.push(line('build', r.build));
-  out.push(line('document', r.shape));
-  out.push(line('screen', r.phase));
+  out.push(tr('buildReportTitle', 'ALL OUTDOOR SCANNER — DIAGNOSTIC REPORT'));
+  out.push(line(tr('buildReportTaken', 'taken'), at));
+  out.push(line(tr('buildReportBuild', 'build'), r.build));
+  out.push(line(tr('buildReportDocument', 'document'), r.shape));
+  out.push(line(tr('buildReportScreen', 'screen'), r.phase));
 
   if (r.camera) {
     const c = r.camera;
-    out.push('', '── camera ──');
-    out.push(line('stream', `${c.width}x${c.height}${c.frameRate ? ` @${Math.round(c.frameRate)}fps` : ''}`));
-    out.push(line('asked for', c.askedWidth ? `${c.askedWidth}x${c.askedHeight}` : undefined));
-    out.push(line('device max', c.maxWidth ? `${c.maxWidth}x${c.maxHeight}` : undefined));
-    out.push(line('focus modes', c.focusModes?.length ? c.focusModes.join(', ') : 'none reported'));
-    out.push(line('torch', c.torch === undefined ? undefined : c.torch ? 'available' : 'not available'));
-    out.push(line('permission', c.permission));
-    out.push(line('lens in use', c.label));
-    out.push(line('rear lenses', c.rearCount));
+    out.push('', tr('buildReportCameraHeading', '── camera ──'));
+    out.push(line(tr('buildReportStream', 'stream'), `${c.width}x${c.height}${c.frameRate ? ` @${Math.round(c.frameRate)}fps` : ''}`));
+    out.push(line(tr('buildReportAskedFor', 'asked for'), c.askedWidth ? `${c.askedWidth}x${c.askedHeight}` : undefined));
+    out.push(line(tr('buildReportDeviceMax', 'device max'), c.maxWidth ? `${c.maxWidth}x${c.maxHeight}` : undefined));
+    out.push(line(tr('buildReportFocusModes', 'focus modes'), c.focusModes?.length ? c.focusModes.join(', ') : tr('buildReportNoneReported', 'none reported')));
+    out.push(line(tr('buildReportTorch', 'torch'), c.torch === undefined ? undefined : c.torch ? tr('buildReportAvailable', 'available') : tr('buildReportNotAvailable', 'not available')));
+    out.push(line(tr('buildReportPermission', 'permission'), c.permission));
+    out.push(line(tr('buildReportLensInUse', 'lens in use'), c.label));
+    out.push(line(tr('buildReportRearLenses', 'rear lenses'), c.rearCount));
     if (c.lenses?.length) for (const l of c.lenses) out.push(`                   · ${l}`);
   }
 
   if (r.assets) {
     const a = r.assets;
-    out.push('', '── model load ──');
-    out.push(line('model', a.modelUrl));
-    out.push(line('model size', mb(a.modelBytes)));
-    out.push(line('wasm size', mb(a.wasmBytes)));
-    out.push(line('load time', a.loadMs !== undefined ? `${a.loadMs}ms` : undefined));
-    out.push(line('from cache', a.fromCache === undefined ? undefined : a.fromCache ? 'yes' : 'no'));
-    out.push(line('runtime', `${a.threads ?? '?'} thread(s), SIMD ${a.simd ? 'on' : 'off'}`));
-    out.push(line('load error', a.error));
+    out.push('', tr('buildReportModelLoadHeading', '── model load ──'));
+    out.push(line(tr('buildReportModel', 'model'), a.modelUrl));
+    out.push(line(tr('buildReportModelSize', 'model size'), mb(a.modelBytes)));
+    out.push(line(tr('buildReportWasmSize', 'wasm size'), mb(a.wasmBytes)));
+    out.push(line(tr('buildReportLoadTime', 'load time'), a.loadMs !== undefined ? `${a.loadMs}ms` : undefined));
+    out.push(line(tr('buildReportFromCache', 'from cache'), a.fromCache === undefined ? undefined : a.fromCache ? tr('buildReportYes', 'yes') : tr('buildReportNo', 'no')));
+    out.push(
+      line(
+        tr('buildReportRuntime', 'runtime'),
+        trv(
+          'buildReportRuntimeValue',
+          `${a.threads ?? '?'} thread(s), SIMD ${a.simd ? 'on' : 'off'}`,
+          {
+            threads: a.threads ?? '?',
+            simd: a.simd
+              ? tr('buildReportSimdOn', 'on')
+              : tr('buildReportSimdOff', 'off'),
+          },
+        ),
+      ),
+    );
+    out.push(line(tr('buildReportLoadError', 'load error'), a.error));
   }
 
   if (r.live) {
     const l = r.live;
-    out.push('', '── live detector ──');
-    out.push(line('status', l.status));
-    out.push(line('unavailable because', l.unavailable));
-    out.push(line('median', l.medianMs !== undefined ? `${l.medianMs}ms` : undefined));
-    out.push(line('fps cap', l.fpsCap));
-    out.push(line('frames', l.framesSeen !== undefined ? `${l.framesSeen} seen, ${l.framesDropped ?? 0} dropped` : undefined));
-    out.push(line('presence', n(l.lastConfidence, 3)));
-    out.push(line('pass', l.region !== undefined ? `${l.region} (${l.why ?? ''})` : undefined));
-    out.push(line('lock', l.lock !== undefined ? `${l.lock}/3` : undefined));
-    out.push(line('guidance', l.guide));
-    out.push(line('detector off', l.detectorOff ? 'YES (dropped)' : undefined));
+    out.push('', tr('buildReportLiveDetectorHeading', '── live detector ──'));
+    out.push(line(tr('buildReportStatus', 'status'), l.status));
+    out.push(line(tr('buildReportUnavailableBecause', 'unavailable because'), l.unavailable));
+    out.push(line(tr('buildReportMedian', 'median'), l.medianMs !== undefined ? `${l.medianMs}ms` : undefined));
+    out.push(line(tr('buildReportFpsCap', 'fps cap'), l.fpsCap));
+    out.push(
+      line(
+        tr('buildReportFrames', 'frames'),
+        l.framesSeen !== undefined
+          ? trv(
+              'buildReportFramesValue',
+              `${l.framesSeen} seen, ${l.framesDropped ?? 0} dropped`,
+              { seen: l.framesSeen, dropped: l.framesDropped ?? 0 },
+            )
+          : undefined,
+      ),
+    );
+    out.push(line(tr('buildReportPresence', 'presence'), n(l.lastConfidence, 3)));
+    out.push(line(tr('buildReportPass', 'pass'), l.region !== undefined ? `${l.region} (${l.why ?? ''})` : undefined));
+    out.push(line(tr('buildReportLock', 'lock'), l.lock !== undefined ? `${l.lock}/3` : undefined));
+    out.push(line(tr('buildReportGuidance', 'guidance'), l.guide));
+    out.push(line(tr('buildReportDetectorOff', 'detector off'), l.detectorOff ? tr('buildReportDetectorDropped', 'YES (dropped)') : undefined));
     // ⚠️ "FINDING NOTHING" AND "FINDING NONSENSE WE THREW AWAY" LOOK IDENTICAL
     // FROM OUTSIDE, and they need opposite fixes. Measured at about 1 quad in
     // 10 on real photographs, so seeing this occasionally is normal; seeing it
     // constantly means the model is not agreeing with itself on this scene.
-    out.push(line('quad rejected', l.rejectedQuad ?? undefined));
+    out.push(line(tr('buildReportQuadRejected', 'quad rejected'), l.rejectedQuad ?? undefined));
   }
 
   if (r.geometry) {
     const g = r.geometry;
-    out.push('', '── geometry ──');
-    out.push(line('fills', gated(pct(g.occupancy), `min ${pct(TOO_SMALL)}`)));
+    out.push('', tr('buildReportGeometryHeading', '── geometry ──'));
+    const occupancyMin = pct(TOO_SMALL) ?? '';
     out.push(
       line(
-        'fill across',
+        tr('buildReportFills', 'fills'),
+        gated(
+          pct(g.occupancy),
+          trv('buildReportMinGate', `min ${occupancyMin}`, { value: occupancyMin }),
+        ),
+      ),
+    );
+    const fillNeeded = pct(g.minFill ?? 0.6) ?? '';
+    out.push(
+      line(
+        tr('buildReportFillAcross', 'fill across'),
         g.fill === undefined
           ? undefined
           : gated(
-              g.fill === null ? 'none (no lock)' : pct(g.fill),
-              `needs ${pct(g.minFill ?? 0.6)} to fire`,
+              g.fill === null
+                ? tr('buildReportNoLock', 'none (no lock)')
+                : pct(g.fill),
+              trv('buildReportNeedsToFire', `needs ${fillNeeded} to fire`, {
+                value: fillNeeded,
+              }),
             ),
       ),
     );
-    out.push(line('edge margin', gated(pct(g.edgeMargin), `min ${pct(EDGE_MARGIN)}`)));
-    out.push(line('tilt', n(g.tilt, 1) ? `${n(g.tilt, 1)}°` : undefined));
+    const marginMin = pct(EDGE_MARGIN) ?? '';
+    out.push(
+      line(
+        tr('buildReportEdgeMargin', 'edge margin'),
+        gated(
+          pct(g.edgeMargin),
+          trv('buildReportMinGate', `min ${marginMin}`, { value: marginMin }),
+        ),
+      ),
+    );
+    out.push(line(tr('buildReportTilt', 'tilt'), n(g.tilt, 1) ? `${n(g.tilt, 1)}°` : undefined));
     // ⚠️ THE SAVED dpi IS SHOWN BESIDE THE MEASURED ONE, BECAUSE THEY DIFFER
     // AND THE DIFFERENCE IS NOT A FAULT. This is the live optical resolution
     // off the tracked quad; what lands in the file is capped by
@@ -314,13 +370,15 @@ export function buildReport(r: ReportInput): string {
     // like it disagreed with the report.
     out.push(
       line(
-        'dpi',
+        tr('buildReportDpi', 'dpi'),
         g.dpi === null
-          ? 'no document type chosen'
+          ? tr('buildReportNoDocumentType', 'no document type chosen')
           : g.dpi
             ? gated(
                 String(Math.round(g.dpi)),
-                `floor ${FLOOR_DPI}` +
+                trv('buildReportDpiFloor', `floor ${FLOOR_DPI}`, {
+                  value: FLOOR_DPI,
+                }) +
                   // ⚠️ "CEILING", NOT "SAVED", AND THE DIFFERENCE MATTERS. This
                   // is what the output cap ALLOWS for this shape, not what the
                   // file came out at — the crop is usually well under it. The
@@ -328,70 +386,100 @@ export function buildReport(r: ReportInput): string {
                   // 236, which is precisely the kind of two-numbers-one-name
                   // confusion this whole section exists to stop.
                   (g.savedDpi && Math.round(g.savedDpi) < Math.round(g.dpi)
-                    ? `; ceiling ${Math.round(g.savedDpi)} for this shape at the ${OUTPUT_MAX_EDGE}px output cap`
+                    ? trv(
+                        'buildReportDpiCeiling',
+                        `; ceiling ${Math.round(g.savedDpi)} for this shape at the ${OUTPUT_MAX_EDGE}px output cap`,
+                        {
+                          ceiling: Math.round(g.savedDpi),
+                          cap: OUTPUT_MAX_EDGE,
+                        },
+                      )
                     : ''),
               )
             : undefined,
       ),
     );
-    out.push(line('held still', g.stillMs !== undefined ? `${Math.round(g.stillMs)}ms` : undefined));
-    out.push(line('quad drift', n(g.quadDrift, 2)));
+    out.push(line(tr('buildReportHeldStill', 'held still'), g.stillMs !== undefined ? `${Math.round(g.stillMs)}ms` : undefined));
+    out.push(line(tr('buildReportQuadDrift', 'quad drift'), n(g.quadDrift, 2)));
   }
 
   if (r.frame) {
     const f = r.frame;
-    out.push('', '── frame gates ──');
-    out.push(line('ink', n(f.ink)));
-    out.push(line('motion', n(f.motion)));
-    out.push(line('raw motion', n(f.rawMotion)));
-    out.push(line('glare', n(f.glare, 3)));
-    out.push(line('luma', n(f.luma, 0)));
-    out.push(line('held', f.heldMs !== undefined ? `${Math.round(f.heldMs)}ms` : undefined));
-    out.push(line('blocked by', f.blocker ?? 'nothing'));
-    out.push(line('ready ever', f.readyEver === undefined ? undefined : f.readyEver ? 'yes' : 'NO'));
+    out.push('', tr('buildReportFrameGatesHeading', '── frame gates ──'));
+    out.push(line(tr('buildReportInk', 'ink'), n(f.ink)));
+    out.push(line(tr('buildReportMotion', 'motion'), n(f.motion)));
+    out.push(line(tr('buildReportRawMotion', 'raw motion'), n(f.rawMotion)));
+    out.push(line(tr('buildReportGlare', 'glare'), n(f.glare, 3)));
+    out.push(line(tr('buildReportLuma', 'luma'), n(f.luma, 0)));
+    out.push(line(tr('buildReportHeld', 'held'), f.heldMs !== undefined ? `${Math.round(f.heldMs)}ms` : undefined));
+    out.push(line(tr('buildReportBlockedBy', 'blocked by'), f.blocker ?? tr('buildReportNothing', 'nothing')));
+    out.push(line(tr('buildReportReadyEver', 'ready ever'), f.readyEver === undefined ? undefined : f.readyEver ? tr('buildReportYes', 'yes') : tr('buildReportNoUppercase', 'NO')));
     if (f.blockedShare) {
       const s = Object.entries(f.blockedShare)
         .sort((a, b) => b[1] - a[1])
         .map(([k, v]) => `${k} ${Math.round(v * 100)}%`)
         .join(' · ');
-      out.push(line('time blocked', s));
+      out.push(line(tr('buildReportTimeBlocked', 'time blocked'), s));
     }
   }
 
   if (r.framing) {
     const p = r.framing;
-    out.push('', '── framing plan ──');
-    out.push(line('box fill', pct(p.fill)));
-    out.push(line('achieves', `${p.dpi} dpi`));
-    out.push(line('hold about', `${Math.round(p.distanceMm)}mm`));
-    out.push(line('verdict', p.verdict));
+    out.push('', tr('buildReportFramingPlanHeading', '── framing plan ──'));
+    out.push(line(tr('buildReportBoxFill', 'box fill'), pct(p.fill)));
+    out.push(line(tr('buildReportAchieves', 'achieves'), `${p.dpi} dpi`));
+    out.push(line(tr('buildReportHoldAbout', 'hold about'), `${Math.round(p.distanceMm)}mm`));
+    out.push(line(tr('buildReportVerdict', 'verdict'), p.verdict));
   }
 
   if (r.capture) {
     const c = r.capture;
-    out.push('', '── last capture ──');
-    out.push(line('crop from', c.source));
-    out.push(line('chosen by', c.pickedBy));
+    out.push('', tr('buildReportLastCaptureHeading', '── last capture ──'));
+    out.push(line(tr('buildReportCropFrom', 'crop from'), c.source));
+    out.push(line(tr('buildReportChosenBy', 'chosen by'), c.pickedBy));
     if (c.arbitration) {
-      out.push(line('worst side', n(c.arbitration.worstSide)));
-      out.push(line('edge support', n(c.arbitration.support)));
+      out.push(line(tr('buildReportWorstSide', 'worst side'), n(c.arbitration.worstSide)));
+      out.push(line(tr('buildReportEdgeSupport', 'edge support'), n(c.arbitration.support)));
     }
     if (c.refined) {
       // ⚠️ THE SUPPORT IS THE HALF THAT DIAGNOSES. "28.3px moved" was reported
       // over a crop that still came out skew, and from that number alone there
       // is no way to tell a refinement that worked from one that snapped a side
       // onto a crease. Per-side support says which.
-      const sup = c.refined.support?.length ? `, support ${c.refined.support.join(' / ')}` : '';
+      const support = c.refined.support?.length
+        ? c.refined.support.join(' / ')
+        : '';
+      const sup = support
+        ? trv('buildReportRefinedSupport', `, support ${support}`, { support })
+        : '';
       out.push(
-        line('refined', `${c.refined.moved}px moved, ${c.refined.skipped} side(s) skipped${sup}`),
+        line(
+          tr('buildReportRefined', 'refined'),
+          trv(
+            'buildReportRefinedValue',
+            `${c.refined.moved}px moved, ${c.refined.skipped} side(s) skipped${sup}`,
+            {
+              moved: c.refined.moved,
+              skipped: c.refined.skipped,
+              support: sup,
+            },
+          ),
+        ),
       );
     }
     if (c.seed) {
-      out.push(line('seed conf', n(c.seed.confidence)));
-      out.push(line('seed hits', c.seed.hits.join(' / ')));
+      out.push(line(tr('buildReportSeedConf', 'seed conf'), n(c.seed.confidence)));
+      out.push(line(tr('buildReportSeedHits', 'seed hits'), c.seed.hits.join(' / ')));
     }
     if (c.detect) {
-      out.push(line('model', `${c.detect.outcome}${c.detect.minConfidence !== undefined ? ` at ${n(c.detect.minConfidence, 3)}` : ''}${c.detect.ms ? ` · ${c.detect.ms}ms` : ''}`));
+      const confidence = n(c.detect.minConfidence, 3);
+      const at =
+        c.detect.minConfidence !== undefined
+          ? trv('buildReportDetectAt', ` at ${confidence ?? ''}`, {
+              confidence: confidence ?? '',
+            })
+          : '';
+      out.push(line(tr('buildReportModel', 'model'), `${c.detect.outcome}${at}${c.detect.ms ? ` · ${c.detect.ms}ms` : ''}`));
     }
     // ⚠️ THE SOURCE SIZE COMES FIRST, BECAUSE IT BOUNDS EVERYTHING BELOW IT.
     // A capture that decoded at the cap threw away resolution before a single
@@ -399,68 +487,109 @@ export function buildReport(r: ReportInput): string {
     // that loss without mentioning it.
     out.push(
       line(
-        'source raster',
+        tr('buildReportSourceRaster', 'source raster'),
         c.sourceEdge
-          ? `${c.sourceEdge}px long edge` +
+          ? trv(
+              'buildReportSourceEdgeValue',
+              `${c.sourceEdge}px long edge`,
+              { edge: c.sourceEdge },
+            ) +
             (c.sourceEdge >= DECODE_MAX_EDGE
-              ? `  (AT THE DECODE CAP of ${DECODE_MAX_EDGE}px — the photograph was downscaled before anything was measured)`
+              ? `  ${trv(
+                  'buildReportDecodeCapNote',
+                  `(AT THE DECODE CAP of ${DECODE_MAX_EDGE}px — the photograph was downscaled before anything was measured)`,
+                  { cap: DECODE_MAX_EDGE },
+                )}`
               : '')
           : undefined,
       ),
     );
     out.push(
       line(
-        'output',
+        tr('buildReportOutput', 'output'),
         c.outputW
           ? `${c.outputW}x${c.outputH}` +
             (c.outputWanted && c.outputWanted > Math.max(c.outputW, c.outputH ?? 0)
-              ? `  (WANTED ${c.outputWanted}px — TRUNCATED by the ${OUTPUT_MAX_EDGE}px output cap)`
-              : `  (wanted ${c.outputWanted ?? '?'}px — cap ${OUTPUT_MAX_EDGE}px did not bind)`)
+              ? `  ${trv(
+                  'buildReportOutputTruncated',
+                  `(WANTED ${c.outputWanted}px — TRUNCATED by the ${OUTPUT_MAX_EDGE}px output cap)`,
+                  { wanted: c.outputWanted, cap: OUTPUT_MAX_EDGE },
+                )}`
+              : `  ${trv(
+                  'buildReportOutputNotTruncated',
+                  `(wanted ${c.outputWanted ?? '?'}px — cap ${OUTPUT_MAX_EDGE}px did not bind)`,
+                  { wanted: c.outputWanted ?? '?', cap: OUTPUT_MAX_EDGE },
+                )}`)
           : undefined,
       ),
     );
-    out.push(line('aspect snap', c.snappedTo ?? undefined));
-    out.push(line('crop edge margin', pct(c.edgeMargin)));
+    out.push(line(tr('buildReportAspectSnap', 'aspect snap'), c.snappedTo ?? undefined));
+    out.push(line(tr('buildReportCropEdgeMargin', 'crop edge margin'), pct(c.edgeMargin)));
+    const measuredRatio = n(c.measuredRatio, 2) ?? '';
+    const expectedRatio = n(c.expectedRatio, 2) ?? '';
+    const expected =
+      c.expectedRatio
+        ? trv(
+            'buildReportRatioExpected',
+            ` vs ${expectedRatio} expected`,
+            { expected: expectedRatio },
+          )
+        : '';
     out.push(
       line(
-        'ratio',
+        tr('buildReportRatio', 'ratio'),
         c.measuredRatio
-          ? `measured ${n(c.measuredRatio)}${c.expectedRatio ? ` vs ${n(c.expectedRatio)} expected` : ''}`
+          ? trv(
+              'buildReportRatioMeasured',
+              `measured ${measuredRatio}${expected}`,
+              { measured: measuredRatio, expected },
+            )
           : undefined,
       ),
     );
-    out.push(line('clipped', c.clipped === undefined ? undefined : c.clipped ? 'YES — page ran off the frame' : 'no'));
-    out.push(line('filter', c.filter));
-    out.push(line('grade', c.grade));
+    out.push(line(tr('buildReportClipped', 'clipped'), c.clipped === undefined ? undefined : c.clipped ? tr('buildReportClippedYes', 'YES — page ran off the frame') : tr('buildReportNo', 'no')));
+    out.push(line(tr('buildReportFilter', 'filter'), c.filter));
+    out.push(line(tr('buildReportGrade', 'grade'), c.grade));
     if (c.reasons?.length) for (const x of c.reasons) out.push(`                   · ${x}`);
   }
 
   if (r.ocr) {
     const o = r.ocr;
-    out.push('', '── OCR ──');
-    out.push(line('engine', o.engine));
-    out.push(line('ran on', o.where));
-    out.push(line('model size', mb(o.modelBytes)));
-    out.push(line('time', o.ms !== undefined ? `${o.ms}ms` : undefined));
-    out.push(line('det unclip', n(o.unclipRatio, 2)));
-    out.push(line('det box thresh', n(o.boxThresh, 2)));
-    out.push(line('text', o.chars !== undefined ? `${o.chars} chars, ${o.lines ?? '?'} lines` : undefined));
-    out.push(line('mean conf', n(o.meanConfidence, 2)));
-    out.push(line('classified', o.kind ? `${o.kind}${o.strength ? ` (${o.strength})` : ''}` : 'nothing fired -> model'));
-    out.push(line('markers hit', o.markersMatched?.join(', ')));
-    out.push(line('markers vetoed', o.markersVetoed?.join(', ')));
-    out.push(line('unit standards', o.unitStandards?.length ? o.unitStandards.join(', ') : 'none'));
-    out.push(line('endorsements', o.endorsements?.join(', ')));
-    out.push(line('117705 present', o.hasMandatoryKnowledge === undefined ? undefined : o.hasMandatoryKnowledge ? 'yes' : 'no'));
-    out.push(line('error', o.error));
+    out.push('', tr('buildReportOcrHeading', '── OCR ──'));
+    out.push(line(tr('buildReportEngine', 'engine'), o.engine));
+    out.push(line(tr('buildReportRanOn', 'ran on'), o.where));
+    out.push(line(tr('buildReportModelSize', 'model size'), mb(o.modelBytes)));
+    out.push(line(tr('buildReportTime', 'time'), o.ms !== undefined ? `${o.ms}ms` : undefined));
+    out.push(line(tr('buildReportDetUnclip', 'det unclip'), n(o.unclipRatio, 2)));
+    out.push(line(tr('buildReportDetBoxThresh', 'det box thresh'), n(o.boxThresh, 2)));
+    out.push(
+      line(
+        tr('buildReportText', 'text'),
+        o.chars !== undefined
+          ? trv(
+              'buildReportTextValue',
+              `${o.chars} chars, ${o.lines ?? '?'} lines`,
+              { chars: o.chars, lines: o.lines ?? '?' },
+            )
+          : undefined,
+      ),
+    );
+    out.push(line(tr('buildReportMeanConf', 'mean conf'), n(o.meanConfidence, 2)));
+    out.push(line(tr('buildReportClassified', 'classified'), o.kind ? `${o.kind}${o.strength ? ` (${o.strength})` : ''}` : tr('buildReportNothingFired', 'nothing fired -> model')));
+    out.push(line(tr('buildReportMarkersHit', 'markers hit'), o.markersMatched?.join(', ')));
+    out.push(line(tr('buildReportMarkersVetoed', 'markers vetoed'), o.markersVetoed?.join(', ')));
+    out.push(line(tr('buildReportUnitStandards', 'unit standards'), o.unitStandards?.length ? o.unitStandards.join(', ') : tr('buildReportNone', 'none')));
+    out.push(line(tr('buildReportEndorsements', 'endorsements'), o.endorsements?.join(', ')));
+    out.push(line(tr('buildReportHas117705', '117705 present'), o.hasMandatoryKnowledge === undefined ? undefined : o.hasMandatoryKnowledge ? tr('buildReportYes', 'yes') : tr('buildReportNo', 'no')));
+    out.push(line(tr('buildReportError', 'error'), o.error));
     if (o.sample) {
-      out.push('', 'text sample (redacted):');
+      out.push('', tr('buildReportTextSample', 'text sample (redacted):'));
       for (const l of redact(o.sample).slice(0, 400).split('\n')) out.push(`  | ${l}`);
     }
   }
 
   if (r.timings && Object.keys(r.timings).length) {
-    out.push('', '── timings (ms) ──');
+    out.push('', tr('buildReportTimingsHeading', '── timings (ms) ──'));
     for (const [k, v] of Object.entries(r.timings).sort((a, b) => b[1] - a[1])) {
       out.push(line(k, Math.round(v)));
     }
@@ -468,26 +597,26 @@ export function buildReport(r: ReportInput): string {
 
   if (r.env) {
     const e = r.env;
-    out.push('', '── device ──');
-    out.push(line('viewport', e.viewport ? `${e.viewport.width}x${e.viewport.height} @${e.dpr ?? 1}x` : undefined));
-    out.push(line('installed', e.standalone === undefined ? undefined : e.standalone ? 'yes (PWA)' : 'no (browser)'));
-    out.push(line('online', e.online === undefined ? undefined : e.online ? 'yes' : 'NO'));
-    out.push(line('cores', e.cores));
-    out.push(line('memory', e.memoryMb ? `${e.memoryMb} MB` : undefined));
-    out.push(line('user agent', e.userAgent));
+    out.push('', tr('buildReportDeviceHeading', '── device ──'));
+    out.push(line(tr('buildReportViewport', 'viewport'), e.viewport ? `${e.viewport.width}x${e.viewport.height} @${e.dpr ?? 1}x` : undefined));
+    out.push(line(tr('buildReportInstalled', 'installed'), e.standalone === undefined ? undefined : e.standalone ? tr('buildReportInstalledPwa', 'yes (PWA)') : tr('buildReportInstalledBrowser', 'no (browser)')));
+    out.push(line(tr('buildReportOnline', 'online'), e.online === undefined ? undefined : e.online ? tr('buildReportYes', 'yes') : tr('buildReportNoUppercase', 'NO')));
+    out.push(line(tr('buildReportCores', 'cores'), e.cores));
+    out.push(line(tr('buildReportMemory', 'memory'), e.memoryMb ? `${e.memoryMb} MB` : undefined));
+    out.push(line(tr('buildReportUserAgent', 'user agent'), e.userAgent));
   }
 
   if (r.events?.length) {
-    out.push('', '── events ──');
+    out.push('', tr('buildReportEventsHeading', '── events ──'));
     for (const ev of r.events) out.push(`  +${String(Math.round(ev.t)).padStart(6)}ms  ${ev.what}`);
   }
 
   if (r.errors?.length) {
-    out.push('', '── errors ──');
+    out.push('', tr('buildReportErrorsHeading', '── errors ──'));
     for (const e of r.errors) out.push(`  · ${e}`);
   }
 
-  out.push('', '— end of report —');
+  out.push('', tr('buildReportEnd', '— end of report —'));
   return out.filter((l): l is string => l !== null).join('\n');
 }
 

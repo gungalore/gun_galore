@@ -1,12 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/auth';
 import DateField from '@/components/date-field';
 import {
   motivationsApi,
   type MotivationField,
 } from '@/lib/motivations-api';
+import {
+  licenceChoiceLabel,
+  licenceFieldLabel,
+  localizeField,
+  motivationErrorMessage,
+} from '@/lib/licence-copy';
+import { localizeOptionLabel } from '@/lib/licence-extras-copy';
 
 const PROFILE_SECTION_ORDER = [
   'About you',
@@ -24,13 +32,31 @@ function Input({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const choices =
+  const t = useTranslations('LicenceMain');
+  const tCopy = useTranslations('LicenceCopy');
+  const tExtras = useTranslations('LicenceExtras');
+  const choices: { value: string; label: string }[] =
     field.kind === 'yesno'
-      ? ['Yes', 'No']
+      ? [
+          { value: 'Yes', label: 'Yes' },
+          { value: 'No', label: 'No' },
+        ]
       : field.kind === 'choice'
-        ? (field.choices ?? [])
+        ? (field.choices ?? []).map((choice) => ({
+            value: choice,
+            label: licenceChoiceLabel(choice, tCopy),
+          }))
         : (field.optionGroups ?? []).flatMap((group) =>
-            group.options.map((option) => option.value),
+            group.options.map((option) => {
+              const translated = licenceChoiceLabel(option.value, tCopy);
+              return {
+                value: option.value,
+                label:
+                  translated !== option.value
+                    ? translated
+                    : localizeOptionLabel(option.value, option.label, tExtras),
+              };
+            }),
           );
 
   if (choices.length) {
@@ -45,10 +71,10 @@ function Input({
           color: 'var(--text-primary)',
         }}
       >
-        <option value="">Not answered</option>
+        <option value="">{t('profileNotAnswered')}</option>
         {choices.map((choice) => (
-          <option key={choice} value={choice}>
-            {choice}
+          <option key={choice.value} value={choice.value}>
+            {choice.label}
           </option>
         ))}
       </select>
@@ -60,7 +86,7 @@ function Input({
       <DateField
         value={value}
         onChange={onChange}
-        label={field.label}
+        label={licenceFieldLabel(field.key, field.label, tCopy)}
         allowClear
         className="w-full rounded-lg border px-3 py-2 text-[13.5px]"
         style={{
@@ -89,6 +115,8 @@ function Input({
 }
 
 export default function LicenceProfilePage() {
+  const t = useTranslations('LicenceMain');
+  const tCopy = useTranslations('LicenceCopy');
   const { getToken } = useAuth();
   const [fields, setFields] = useState<MotivationField[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -105,11 +133,11 @@ export default function LicenceProfilePage() {
       setAnswers(profile.answers);
       setError(null);
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       setLoading(false);
     }
-  }, [getToken]);
+  }, [getToken, tCopy]);
 
   useEffect(() => {
     void load();
@@ -145,7 +173,7 @@ export default function LicenceProfilePage() {
       setAnswers(next.answers);
       setSaved(true);
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       setSaving(false);
     }
@@ -154,37 +182,32 @@ export default function LicenceProfilePage() {
   return (
     <main className="fg-armory fg-armory--profile mx-auto w-full max-w-[760px] px-4 pb-16 pt-5">
       <p className="text-[12px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-        Licence Centre
+        {t('profileKicker')}
       </p>
       <h1 className="mt-1 font-[family-name:var(--font-head)] text-[24px] font-medium tracking-[-0.01em] text-[var(--text-primary)]">
-        Your licence profile
+        {t('profileHeading')}
       </h1>
       <p className="mt-2 max-w-[62ch] text-[13.5px] leading-6 text-[var(--text-secondary)]">
-        These are the facts that stay the same between applications — your
-        details, your safe, your premises and your association. Change one here
-        and every future motivation starts with it already filled in.
+        {t('profileIntro')}
       </p>
       <p className="mt-1 max-w-[62ch] text-[12.5px] leading-5 text-[var(--text-tertiary)]">
-        Your licences, competencies, training and endorsements live in the{' '}
+        {t('profileDocsLead')}{' '}
         <a
           href="/documents"
           className="font-medium underline"
           style={{ color: 'var(--red)' }}
         >
-          Document Centre
+          {t('profileDocumentCentreLink')}
         </a>
-        . Details a police form asks for — postal address, spouse details,
-        employer address — are not needed for the motivation and are not
-        remembered here. Your existing firearms are asked once and remembered
-        with the application.
+        {t('profileDocsTail')}
       </p>
       <p className="mt-1 text-[12.5px] text-[var(--text-tertiary)]">
-        {filled} detail{filled === 1 ? '' : 's'} remembered
+        {t('profileDetailsRemembered', { count: filled })}
       </p>
 
       {loading ? (
         <p className="mt-5 text-[13.5px] text-[var(--text-tertiary)]">
-          Loading…
+          {t('profileLoading')}
         </p>
       ) : null}
       {error ? (
@@ -198,10 +221,12 @@ export default function LicenceProfilePage() {
                 {section}
               </h2>
               <div className="mt-2 grid gap-3">
-                {list.map((field) => (
+                {list.map((field) => {
+                  const copy = localizeField(field, tCopy);
+                  return (
                   <label key={field.key} className="block">
                     <span className="mb-1 block text-[12.5px] text-[var(--text-secondary)]">
-                      {field.label}
+                      {copy.label}
                     </span>
                     <Input
                       field={field}
@@ -211,13 +236,14 @@ export default function LicenceProfilePage() {
                         setAnswers((prev) => ({ ...prev, [field.key]: value }));
                       }}
                     />
-                    {field.help ? (
+                    {copy.help ? (
                       <span className="mt-1 block text-[11.5px] leading-4 text-[var(--text-tertiary)]">
-                        {field.help}
+                        {copy.help}
                       </span>
                     ) : null}
                   </label>
-                ))}
+                  );
+                })}
               </div>
             </section>
           ))
@@ -231,18 +257,18 @@ export default function LicenceProfilePage() {
           className="rounded-lg px-4 py-2.5 text-[13.5px] font-medium text-white disabled:opacity-60"
           style={{ background: 'var(--action-primary-bg)' }}
         >
-          {saving ? 'Saving…' : 'Save profile'}
+          {saving ? t('profileSaving') : t('profileSave')}
         </button>
         {saved ? (
           <span className="text-[12.5px]" style={{ color: 'var(--text-secondary)' }}>
-            Saved. Future applications will use these details.
+            {t('profileSaved')}
           </span>
         ) : null}
         <a
           href="/licence-centre/applications"
           className="ml-auto text-[12.5px] text-[var(--text-secondary)]"
         >
-          Back to applications
+          {t('profileBack')}
         </a>
       </div>
     </main>

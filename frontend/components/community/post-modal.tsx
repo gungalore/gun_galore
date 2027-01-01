@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 import {
   type FeedComment,
@@ -39,6 +40,8 @@ export function PostModal({
   /** Notify the caller that a count may have changed. */
   onChanged?: () => void;
 }) {
+  const t = useTranslations('CommunityThread');
+  const tFeed = useTranslations('CommunityFeed');
   const { getToken, userId } = useAuth();
   // Post + comments are readable by a declared signed-out visitor; reacting is
   // not. The overlay loads with no token and disables its member controls.
@@ -187,14 +190,14 @@ export function PostModal({
             className="text-[12px] px-1.5 py-0.5 rounded"
             style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
           >
-            {postTypeLabel(post.type)}
+            {postTypeLabel(post.type, tFeed)}
           </span>
           {post.topic && (
             <span
               className="text-[12px] px-1.5 py-0.5 rounded"
               style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
             >
-              {postTypeLabel(post.topic)}
+              {postTypeLabel(post.topic, tFeed)}
             </span>
           )}
           {post.isOfficial && (
@@ -202,7 +205,7 @@ export function PostModal({
               className="text-[10px] font-medium px-1.5 py-0.5 rounded"
               style={{ background: 'var(--red-wash)', color: 'var(--red)' }}
             >
-              Official
+              {t('official')}
             </span>
           )}
         </div>
@@ -248,13 +251,13 @@ export function PostModal({
           type="button"
           onClick={() => void (signedIn ? react('like') : undefined)}
           disabled={!signedIn}
-          title={signedIn ? undefined : 'Sign in to like posts'}
+          title={signedIn ? undefined : t('signInToLikePosts')}
           className="gg-press flex items-center gap-1.5 px-2.5 py-2 rounded text-[13px] font-medium"
           style={{ color: post.liked ? 'var(--red)' : 'var(--text-tertiary)' }}
           aria-pressed={post.liked}
-          aria-label={post.liked ? 'Remove like' : 'Like'}
+          aria-label={post.liked ? t('removeLike') : t('like')}
         >
-          👍 Like
+          {t('likeCta')}
         </button>
         <span className="text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
           {post.likeCount}
@@ -263,13 +266,13 @@ export function PostModal({
           type="button"
           onClick={() => void (signedIn ? react('dislike') : undefined)}
           disabled={!signedIn}
-          title={signedIn ? undefined : 'Sign in to dislike posts'}
+          title={signedIn ? undefined : t('signInToDislikePosts')}
           className="gg-press flex items-center gap-1.5 px-2.5 py-2 rounded text-[13px] font-medium"
           style={{ color: post.disliked ? 'var(--red)' : 'var(--text-tertiary)' }}
           aria-pressed={post.disliked}
-          aria-label={post.disliked ? 'Remove dislike' : 'Dislike'}
+          aria-label={post.disliked ? t('removeDislike') : t('dislike')}
         >
-          👎 Dislike
+          {t('dislikeCta')}
         </button>
         <span className="text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
           {post.dislikeCount}
@@ -286,7 +289,7 @@ export function PostModal({
     <button
       type="button"
       onClick={onClose}
-      aria-label="Close post"
+      aria-label={t('closePost')}
       className="absolute z-30 flex items-center gap-1.5 rounded-full px-3 text-[13px] font-medium"
       style={{
         // ⚠️ SAFE AREA, NOT A FIXED 16px. In an installed PWA the viewport
@@ -302,7 +305,7 @@ export function PostModal({
       }}
     >
       <span aria-hidden="true">←</span>
-      Back
+      {t('back')}
     </button>
   );
 
@@ -314,7 +317,7 @@ export function PostModal({
         onClick={onClose}
       >
         <p className="text-[14px]" style={{ color: 'rgba(255,255,255,0.8)' }}>
-          Loading…
+          {t('loading')}
         </p>
       </div>
     );
@@ -328,7 +331,7 @@ export function PostModal({
         onClick={onClose}
       >
         <p className="text-[14px]" style={{ color: 'rgba(255,255,255,0.8)' }}>
-          This post is not available.
+          {t('postUnavailable')}
         </p>
       </div>
     );
@@ -341,7 +344,7 @@ export function PostModal({
         style={{ background: 'rgba(0,0,0,0.94)' }}
         role="dialog"
         aria-modal="true"
-        aria-label={`${post.title ?? 'Post'} — photo viewer`}
+        aria-label={t('postViewerAria', { title: post.title ?? t('post') })}
       >
         {closeButton}
         {/*
@@ -364,7 +367,7 @@ export function PostModal({
                     (i) => (i - 1 + post.images.length) % post.images.length,
                   );
                 }}
-                aria-label="Previous photo"
+                aria-label={t('previousPhoto')}
                 className="absolute left-3 z-10 flex items-center justify-center rounded-full"
                 style={{
                   width: 44,
@@ -383,7 +386,7 @@ export function PostModal({
                   e.stopPropagation();
                   setIdx((i) => (i + 1) % post.images.length);
                 }}
-                aria-label="Next photo"
+                aria-label={t('nextPhoto')}
                 className="absolute right-3 z-10 flex items-center justify-center rounded-full"
                 style={{
                   width: 44,
@@ -471,7 +474,10 @@ export function PostModal({
               <img
                 ref={imgRef}
                 src={image.url}
-                alt={`Photo ${idx + 1} of ${post.images.length}`}
+                alt={t('photoOfCount', {
+                  index: idx + 1,
+                  count: post.images.length,
+                })}
                 draggable={false}
                 style={{
                   maxWidth: '92vw',
@@ -501,7 +507,7 @@ export function PostModal({
                 pointerEvents: 'none',
               }}
             >
-              Click to zoom 2× · drag to pan · ← → to navigate · Esc to close
+              {t('photoHint')}
             </div>
           )}
         </div>
@@ -521,7 +527,7 @@ export function PostModal({
               borderBottom: '0.5px solid var(--border)',
             }}
           >
-            This photo is from a post.
+            {t('photoFromPost')}
           </div>
           <div className="flex flex-col min-h-0 flex-1">
             <div className="shrink-0">
@@ -552,7 +558,7 @@ export function PostModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={post.title ?? 'Post'}
+        aria-label={post.title ?? t('post')}
         onClick={(e) => e.stopPropagation()}
         className="fg-sheet w-full max-w-2xl max-h-[90vh] rounded-[10px] overflow-hidden flex flex-col"
         style={{
@@ -565,12 +571,12 @@ export function PostModal({
           style={{ borderBottom: '0.5px solid var(--border)' }}
         >
           <span className="text-[13px] font-medium" style={{ color: 'var(--text-primary)' }}>
-            Post
+            {t('post')}
           </span>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close post"
+            aria-label={t('closePost')}
             className="gg-press px-2 py-1 rounded text-[15px]"
             style={{ color: 'var(--text-tertiary)' }}
           >
@@ -586,7 +592,7 @@ export function PostModal({
                   key={img.id}
                   type="button"
                   onClick={() => setIdx(i)}
-                  aria-label={`Open photo ${i + 1}`}
+                  aria-label={t('openPhoto', { index: i + 1 })}
                   style={{ border: 0, padding: 0, background: 'var(--bg-inset)' }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}

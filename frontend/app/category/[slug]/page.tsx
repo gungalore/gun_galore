@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { BrowseRailShell } from '@/components/browse-rail-shell';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { BRAND_NAME } from '@/lib/brand';
 import { viewerFetch } from '@/lib/api-viewer';
-import { browseMetaDescription } from '@/lib/seo';
+import { localizePath, normalizeLocale } from '@/i18n/config';
 import { BrowseResponse, Category, SoldComps } from '@/lib/types';
 import { ListingCard } from '@/components/listing-card';
 import { DistanceProvider } from '@/lib/distance-context';
@@ -32,6 +33,8 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
+  const t = await getTranslations('PublicPages');
+  const locale = normalizeLocale(await getLocale());
   const { slug } = await params;
   const tree = await getTree(slug);
   // ⚠️ notFound() HERE, NOT ONLY IN THE PAGE BODY, AND THE STATUS CODE IS WHY.
@@ -49,19 +52,23 @@ export async function generateMetadata({
   // gate that answers 200 has not told the crawler the page is gone.
   if (!tree) notFound();
   const { category } = tree;
-  const title = `${category.name} for sale`;
+  const title = t('categoryMetaForSale', { category: category.name });
   const ogTitle = `${title} — ${BRAND_NAME}`;
-  // Shared blurb (lib/seo.ts) — this description is stamped onto EVERY
-  // category's SERP snippet, so it must not lead with "firearms" on the
-  // Fishing and Camping pages.
-  const description = browseMetaDescription(
-    `${category.name.toLowerCase()} listings`,
-  );
+  // Shared blurb (mirrors lib/seo.ts) through the catalogue — this
+  // description is stamped onto EVERY category's SERP snippet, so it must not
+  // lead with "firearms" on the Fishing and Camping pages.
+  const description = t('categoryMetaDescription', {
+    what: t('categoryMetaDescriptionWhat', {
+      category: category.name.toLowerCase(),
+    }),
+    brand: BRAND_NAME,
+  });
+  const path = localizePath(`/category/${category.slug}`, locale);
   return {
     title,
     description,
-    alternates: { canonical: `/category/${category.slug}` },
-    openGraph: { title: ogTitle, description, url: `/category/${category.slug}` },
+    alternates: { canonical: path },
+    openGraph: { title: ogTitle, description, url: path },
   };
 }
 
@@ -72,6 +79,9 @@ export default async function CategoryPage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ page?: string }>;
 }) {
+  const t = await getTranslations('PublicPages');
+  const locale = normalizeLocale(await getLocale());
+  const numberLocale = locale === 'af' ? 'af-ZA' : 'en-ZA';
   const { slug } = await params;
   const { page: pageParam } = await searchParams;
   const page = Math.max(1, parseInt(pageParam ?? '1', 10) || 1);
@@ -107,9 +117,9 @@ export default async function CategoryPage({
       <CatalogLiveRefresh />
       <BrowseRailShell>
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="fg-crumb">
+      <nav aria-label={t('categoryBreadcrumb')} className="fg-crumb">
         <Link href="/">
-          Home
+          {t('categoryHome')}
         </Link>
         <span aria-hidden>/</span>
         {parent && (
@@ -130,8 +140,11 @@ export default async function CategoryPage({
         {/* No count at all when the browse failed — "0 listings" is the same
             false claim as the empty grid, just shorter. */}
         {browse
-          ? `${browse.total.toLocaleString('en-ZA')} listing${browse.total !== 1 ? 's' : ''}`
-          : ' '}
+          ? t('categoryCount', {
+              count: browse.total,
+              formatted: browse.total.toLocaleString(numberLocale),
+            })
+          : '\u00a0'}
       </p>
 
       {/* Subcategory drill-down */}
@@ -158,8 +171,8 @@ export default async function CategoryPage({
       ) : browse.listings.length === 0 ? (
         <div className="mt-8 fg-card fg-card--compact fg-empty">
           {children.length > 0
-            ? 'No listings directly in this category yet — try a subcategory above.'
-            : 'No listings in this category yet. Check back soon.'}
+            ? t('categoryEmptyWithChildren')
+            : t('categoryEmpty')}
         </div>
       ) : (
         <DistanceProvider ids={browse.listings.map((listing) => listing.id)}>

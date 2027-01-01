@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { BrowseRailShell } from '@/components/browse-rail-shell';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { viewerFetch } from '@/lib/api-viewer';
 import { BRAND_NAME } from '@/lib/brand';
-import { browseMetaDescription } from '@/lib/seo';
+import { localizePath, normalizeLocale } from '@/i18n/config';
 import { BrowseResponse, BrandSummary } from '@/lib/types';
 import { ListingCard } from '@/components/listing-card';
 import { DistanceProvider } from '@/lib/distance-context';
@@ -30,19 +31,26 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
+  const t = await getTranslations('PublicPages');
+  const locale = normalizeLocale(await getLocale());
   const { slug } = await params;
   const brand = await getBrand(slug);
-  if (!brand) return { title: 'Brand not found' };
-  const title = `${brand.label} for sale`;
+  if (!brand) return { title: t('brandNotFound') };
+  const title = t('brandMetaForSale', { brand: brand.label });
   const ogTitle = `${title} — ${BRAND_NAME}`;
-  // Shared blurb (lib/seo.ts) — brand pages cover camp fridges and rods as
-  // often as rifles, so the snippet leads outdoor like every other surface.
-  const description = browseMetaDescription(`${brand.label} gear for sale`);
+  // Shared blurb (mirrors lib/seo.ts) through the catalogue — brand pages
+  // cover camp fridges and rods as often as rifles, so the snippet leads
+  // outdoor like every other surface.
+  const description = t('brandMetaDescription', {
+    what: t('brandMetaDescriptionWhat', { brand: brand.label }),
+    brand: BRAND_NAME,
+  });
+  const path = localizePath(`/brand/${brand.slug}`, locale);
   return {
     title,
     description,
-    alternates: { canonical: `/brand/${brand.slug}` },
-    openGraph: { title: ogTitle, description, url: `/brand/${brand.slug}` },
+    alternates: { canonical: path },
+    openGraph: { title: ogTitle, description, url: path },
   };
 }
 
@@ -53,6 +61,9 @@ export default async function BrandPage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ page?: string }>;
 }) {
+  const t = await getTranslations('PublicPages');
+  const locale = normalizeLocale(await getLocale());
+  const numberLocale = locale === 'af' ? 'af-ZA' : 'en-ZA';
   const { slug } = await params;
   const { page: pageParam } = await searchParams;
   const page = Math.max(1, parseInt(pageParam ?? '1', 10) || 1);
@@ -81,13 +92,13 @@ export default async function BrandPage({
       <CatalogLiveRefresh />
       <BrowseRailShell>
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="fg-crumb">
+      <nav aria-label={t('brandBreadcrumb')} className="fg-crumb">
         <Link href="/">
-          Home
+          {t('brandHome')}
         </Link>
         <span aria-hidden>/</span>
         <Link href="/brands">
-          Brands
+          {t('brandCrumbBrands')}
         </Link>
         <span aria-hidden>/</span>
         <span className="fg-crumb-current">{brand.label}</span>
@@ -100,8 +111,11 @@ export default async function BrandPage({
         {/* No count when the browse failed — "0 listings" is the same false
             claim as the empty grid, just shorter. */}
         {browse
-          ? `${browse.total.toLocaleString('en-ZA')} listing${browse.total !== 1 ? 's' : ''}`
-          : ' '}
+          ? t('brandCount', {
+              count: browse.total,
+              formatted: browse.total.toLocaleString(numberLocale),
+            })
+          : '\u00a0'}
       </p>
 
       {/* Listings */}
@@ -109,7 +123,7 @@ export default async function BrandPage({
         <BrowseUnavailable scopeName={brand.label} />
       ) : browse.listings.length === 0 ? (
         <div className="mt-8 fg-card fg-card--compact fg-empty">
-          No {brand.label} listings right now. Check back soon.
+          {t('brandEmpty', { brand: brand.label })}
         </div>
       ) : (
         <DistanceProvider ids={browse.listings.map((listing) => listing.id)}>

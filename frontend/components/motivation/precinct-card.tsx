@@ -17,6 +17,7 @@
 // ────────────────────────────────────────────────────────────────────
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Skel } from '@/components/skeleton';
 import { groupThousands, pickHeadlineCategories, yoyChip } from '@/lib/crime-stats';
 import { AUTOSAVE_MS } from '@/lib/motivation-draft';
@@ -42,6 +43,7 @@ export function PrecinctCard({
   policeStation: string;
   getToken: TokenGetter;
 }) {
+  const t = useTranslations('MotivationUi');
   const [state, setState] = useState<LoadState>('idle');
   const [figures, setFigures] = useState<PrecinctFigures | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -91,7 +93,7 @@ export function PrecinctCard({
         className="gg-tile mt-3 rounded-[8px] p-4"
         style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
         aria-busy="true"
-        aria-label="Loading precinct figures"
+        aria-label={t('precinctCardLoadingAria')}
       >
         <Skel className="h-3 w-1/3" />
         <Skel className="mt-2 h-2.5 w-1/2" />
@@ -110,7 +112,7 @@ export function PrecinctCard({
         className="mt-3 rounded-[8px] p-4 text-sm text-[var(--text-tertiary-on-card)]"
         style={{ background: 'var(--bg-inset)', border: '0.5px solid var(--border)' }}
       >
-        No SAPS figures on file for this station yet.
+        {t('precinctCardEmpty')}
       </div>
     );
   }
@@ -130,7 +132,7 @@ export function PrecinctCard({
         </span>
       </p>
       <p className="mt-0.5 text-xs text-[var(--text-tertiary-on-card)]">
-        SAPS quarterly release, {figures.release.periodLabel}
+        {t('precinctCardRelease', { period: figures.release.periodLabel })}
       </p>
 
       <ul className="mt-3 divide-y divide-[var(--border-divider)]">
@@ -168,11 +170,13 @@ export function PrecinctCard({
                           }
                     }
                   >
-                    {chip.text} y/y
+                    {t('precinctCardYoy', { change: chip.text })}
                   </span>
                 )}
                 <span className="text-xs text-[var(--text-tertiary-on-card)]">
-                  {groupThousands(cat.lastTwelveMonths)} in the last 12 months
+                  {t('precinctCardLastTwelveMonths', {
+                    count: groupThousands(cat.lastTwelveMonths),
+                  })}
                 </span>
               </span>
             </li>
@@ -181,8 +185,7 @@ export function PrecinctCard({
       </ul>
 
       <p className="mt-3 text-xs text-[var(--text-tertiary-on-card)]">
-        These figures go into your motivation as SAPS-recorded facts for this
-        precinct.
+        {t('precinctCardFootnote')}
       </p>
     </div>
   );

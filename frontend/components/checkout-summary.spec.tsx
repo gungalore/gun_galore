@@ -4,6 +4,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { CheckoutSummary } from './checkout-summary';
 import { formatPrice } from '@/lib/utils';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // Phase B â€” the sticky order summary. Presentational: totals come from the
 // host's previewBreakdown(), and the CTA is ONE component shared with the
 // mobile bar so both always agree about whether the buyer can pay.

@@ -1,8 +1,17 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { ValuationResult } from '../../lib/valuation-api';
 import { AdPreviewCard } from './ad-preview-card';
 import { LegalFlagsCard } from './legal-flags-card';
+
+const CONDITION_LABEL_KEYS: Record<string, string> = {
+  NEW: 'conditionNew',
+  EXCELLENT: 'conditionExcellent',
+  GOOD: 'conditionGood',
+  FAIR: 'conditionFair',
+  POOR: 'conditionPoor',
+};
 
 function zar(n: number | null): string {
   return n == null ? '-' : `R${n.toLocaleString('en-ZA', { maximumFractionDigits: 0 })}`;
@@ -21,8 +30,10 @@ export function ResultView({
   onStartAnother: () => void;
   creatingListing: boolean;
 }) {
+  const t = useTranslations('ValuationUi');
   const { itemSummary, pricing } = result;
   const noFirmPrice = pricing.midZar == null;
+  const conditionLabelKey = CONDITION_LABEL_KEYS[itemSummary.conditionBand];
 
   return (
     <div className="flex flex-col gap-6">
@@ -35,7 +46,7 @@ export function ResultView({
             className="px-2 py-0.5 rounded-full text-xs font-medium"
             style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
           >
-            {itemSummary.conditionBand}
+            {conditionLabelKey ? t(conditionLabelKey) : itemSummary.conditionBand}
           </span>
         </div>
       </div>
@@ -46,7 +57,7 @@ export function ResultView({
           style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
         >
           {pricing.missingData ??
-            'Not enough South African listings were found to give a firm price.'}
+            t('notEnoughListings')}
         </div>
       ) : (
         <div
@@ -55,25 +66,25 @@ export function ResultView({
         >
           <div className="grid grid-cols-3 gap-3 text-center">
             <div>
-              <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Low</p>
+              <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>{t('priceLow')}</p>
               <p className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>{zar(pricing.lowZar)}</p>
             </div>
             <div>
-              <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Mid</p>
+              <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>{t('priceMid')}</p>
               <p className="text-xl font-bold" style={{ color: 'var(--red)' }}>{zar(pricing.midZar)}</p>
             </div>
             <div>
-              <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>High</p>
+              <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>{t('priceHigh')}</p>
               <p className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>{zar(pricing.highZar)}</p>
             </div>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
             <div>
-              <p style={{ color: 'var(--text-tertiary)' }}>Recommended asking</p>
+              <p style={{ color: 'var(--text-tertiary)' }}>{t('recommendedAsking')}</p>
               <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>{zar(pricing.askingZar)}</p>
             </div>
             <div>
-              <p style={{ color: 'var(--text-tertiary)' }}>Expected sale</p>
+              <p style={{ color: 'var(--text-tertiary)' }}>{t('expectedSale')}</p>
               <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>{zar(pricing.expectedSaleZar)}</p>
             </div>
           </div>
@@ -81,7 +92,7 @@ export function ResultView({
       )}
 
       <section>
-        <h2 className="text-sm font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>Spec sheet</h2>
+        <h2 className="text-sm font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>{t('specSheet')}</h2>
         <div className="rounded-[10px] p-4" style={{ background: 'var(--bg-inset)' }}>
           {itemSummary.specSheet.map((row, i) => (
             <div key={i} className="flex justify-between py-1 text-sm">
@@ -92,7 +103,7 @@ export function ResultView({
           {itemSummary.accessories?.length ? (
             <div className="mt-3 pt-3" style={{ borderTop: '0.5px solid var(--border)' }}>
               <p className="text-xs uppercase mb-1" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.08em' }}>
-                Accessories valued separately
+                {t('accessoriesValuedSeparately')}
               </p>
               {itemSummary.accessories.map((a, i) => (
                 <div key={i} className="flex justify-between py-0.5 text-sm">
@@ -108,7 +119,7 @@ export function ResultView({
       {result.priceScale && result.priceScale.length > 0 && (
         <section>
           <h2 className="text-sm font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>
-            Where to price your listing
+            {t('whereToPrice')}
           </h2>
           <div className="grid gap-3 sm:grid-cols-3">
             {result.priceScale.map((tier) => (
@@ -135,15 +146,13 @@ export function ResultView({
       <LegalFlagsCard flags={legalFlags} />
 
       <section>
-        <h2 className="text-sm font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>Ready-to-post ad</h2>
+        <h2 className="text-sm font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>{t('readyToPostAd')}</h2>
         <AdPreviewCard ad={result.ad} />
       </section>
 
       <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-        This is an estimate based on public South African listings at the time of research.
-        It is not an appraisal, not financial advice, and not a guarantee of sale price.
-        {legalFlags.length > 0 &&
-          ' Regulated items: sale and transfer are subject to South African law. All Outdoor does not provide legal advice.'}
+        {t('estimateDisclaimer')}
+        {legalFlags.length > 0 && ` ${t('regulatedDisclaimer')}`}
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -159,7 +168,7 @@ export function ResultView({
             cursor: creatingListing ? 'not-allowed' : 'pointer',
           }}
         >
-          {creatingListing ? 'Preparing...' : 'Create listing from this valuation'}
+          {creatingListing ? t('preparing') : t('createListing')}
         </button>
         <button
           type="button"
@@ -167,7 +176,7 @@ export function ResultView({
           className="rounded-[8px] px-4 py-3 text-sm"
           style={{ background: 'transparent', border: '1px solid var(--border-visible)', color: 'var(--text-primary)', cursor: 'pointer' }}
         >
-          Start another valuation
+          {t('startAnotherValuation')}
         </button>
       </div>
     </div>

@@ -1,6 +1,8 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
 
 // Phase D â€” the delivery-instructions payload. These mount the REAL
 // CheckoutForm and pay through its real handleProceed(), asserting what the
@@ -257,4 +259,3 @@ describe('CheckoutForm delivery instructions', () => {
     expect('deliveryInstructions' in transactionPayloads[0]).toBe(false);
   });
 });
-

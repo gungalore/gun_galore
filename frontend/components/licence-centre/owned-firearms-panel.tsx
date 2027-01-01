@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type {
   IntakeOwnedFirearm,
   MotivationOutputMode,
@@ -39,17 +40,18 @@ export default function OwnedFirearmsPanel({
   firearms?: IntakeOwnedFirearm[] | null;
   outputMode?: MotivationOutputMode | null;
 }) {
+  const t = useTranslations('LicenceInterview');
   const seen = (firearms ?? []).filter(
     (firearm) => firearm && typeof firearm.index === 'number',
   );
   return (
     <section
-      aria-label="Firearms we can see on your documents"
+      aria-label={t('ownedFirearmsPanelHeading')}
       className="mt-4 rounded-xl border px-3 py-2"
       style={{ borderColor: 'var(--border)', background: 'var(--bg-inset)' }}
     >
       <p className="m-0 text-[11px] uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-        Firearms we can see on your documents
+        {t('ownedFirearmsPanelHeading')}
       </p>
 
       {seen.length ? (
@@ -61,20 +63,19 @@ export default function OwnedFirearmsPanel({
           </ul>
           {/* ⚠️ SAID OUT LOUD: these are a read of their own vault, not ours. */}
           <p className="m-0 mt-1 text-[11.5px] leading-4 text-[var(--text-tertiary)]">
-            from your Document Vault
+            {t('ownedFirearmsPanelFromVault')}
           </p>
         </>
       ) : (
         <p className="m-0 mt-1 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-          We haven&rsquo;t found a firearm licence in your documents yet. Tell us
-          how many you own and we&rsquo;ll ask for the details.
+          {t('ownedFirearmsPanelEmpty')}
         </p>
       )}
 
       <p className="m-0 mt-1 text-[11.5px] leading-4 text-[var(--text-tertiary)]">
         {outputMode === 'PRINT_READY'
-          ? "For a print-ready pack we need a photo or scan of each firearm's licence — you can add them under Documents."
-          : 'For a motivation-only draft these details are enough.'}
+          ? t('ownedFirearmsPanelPrintReadyNote')
+          : t('ownedFirearmsPanelMotivationOnlyNote')}
       </p>
     </section>
   );

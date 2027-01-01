@@ -1,0 +1,70 @@
+{
+  "generatedAt": "2026-12-29T06:52:06.273Z",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "results": [
+    {
+      "name": "licence-centre",
+      "route": "/af/licence-centre",
+      "url": "http://localhost:3000/af/licence-centre",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "overflow": 0,
+      "h1": "Dokumentesentrum"
+    },
+    {
+      "name": "profile",
+      "route": "/af/licence-centre/profile",
+      "url": "http://localhost:3000/af/licence-centre/profile",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "overflow": 0,
+      "h1": "Jou lisensieprofiel"
+    },
+    {
+      "name": "review",
+      "route": "/af/licence-centre/cmw4jckma00062smxocxmzwrk",
+      "url": "http://localhost:3000/af/licence-centre/cmw4jckma00062smxocxmzwrk",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "overflow": 0,
+      "h1": "Kontroleer jou antwoorde"
+    },
+    {
+      "name": "pack",
+      "route": "/af/licence-centre/cmw4jckma00062smxocxmzwrk/pack",
+      "url": "http://localhost:3000/af/licence-centre/cmw4jckma00062smxocxmzwrk/pack",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "overflow": 0,
+      "h1": "Jou pakket"
+    },
+    {
+      "name": "interview",
+      "route": "/af/licence-centre/cmw4jckma00062smxocxmzwrk/interview",
+      "url": "http://localhost:3000/af/licence-centre/cmw4jckma00062smxocxmzwrk/interview",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "overflow": 0,
+      "h1": "Kom ons bou jou motivering"
+    },
+    {
+      "name": "applications",
+      "route": "/af/licence-centre/applications",
+      "url": "http://localhost:3000/af/licence-centre/applications",
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "overflow": 0,
+      "h1": "Lisensie-aansoeke"
+    }
+  ],
+  "missing": []
+}

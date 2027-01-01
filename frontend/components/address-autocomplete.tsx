@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -218,9 +219,11 @@ export function AddressAutocomplete({
   onComponents,
   placeTypes,
   onPlaceSelected,
-  placeholder = 'Search for address…',
+  placeholder,
   hideLocate = false,
 }: Props) {
+  const t = useTranslations('SharedForms');
+  const tSearch = useTranslations('Search');
   const inputRef = useRef<HTMLInputElement>(null);
   const onChangeRef = useRef(onChange);
   const onComponentsRef = useRef(onComponents);
@@ -388,7 +391,7 @@ export function AddressAutocomplete({
   async function useMyLocation() {
     setGeoError(null);
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setGeoError('Location isn’t available on this device — please type your address.');
+      setGeoError(t('address.geoUnavailable'));
       return;
     }
     setLocating(true);
@@ -408,11 +411,11 @@ export function AddressAutocomplete({
     } catch (err) {
       const code = (err as GeolocationPositionError | undefined)?.code;
       if (code === 1) {
-        setGeoError('Location permission denied — allow location access or type your address.');
+        setGeoError(t('address.permissionDenied'));
       } else if (code === 3) {
-        setGeoError('Location timed out — try again or type your address.');
+        setGeoError(t('address.timedOut'));
       } else {
-        setGeoError('Couldn’t get your location — please type your address.');
+        setGeoError(t('address.geoFailed'));
       }
       setLocating(false);
       return;
@@ -434,9 +437,7 @@ export function AddressAutocomplete({
       }
     } catch {
       if (onComponentsRef.current) onComponentsRef.current({ lat, lng });
-      setGeoError(
-        'Got your location, but address lookup isn’t available right now — please fill in the street below.',
-      );
+      setGeoError(t('address.addressLookupUnavailable'));
     } finally {
       setLocating(false);
     }
@@ -475,7 +476,7 @@ export function AddressAutocomplete({
           onBlur={() => {
             blurTimer.current = setTimeout(() => setOpen(false), 150);
           }}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t('address.searchPlaceholder')}
           style={{
             width: '100%',
             boxSizing: 'border-box',
@@ -562,7 +563,7 @@ export function AddressAutocomplete({
                   color: 'var(--text-tertiary)',
                 }}
               >
-                Searching…
+                {tSearch('searching')}
               </li>
             )}
           </ul>
@@ -575,7 +576,7 @@ export function AddressAutocomplete({
           onClick={useMyLocation}
           disabled={locating}
           className="mt-1.5"
-          aria-label="Use my current location to fill in the address"
+          aria-label={t('address.locateAria')}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -603,7 +604,7 @@ export function AddressAutocomplete({
             <path d="M12 21s-6-5.5-6-10a6 6 0 1 1 12 0c0 4.5-6 10-6 10Z" />
             <circle cx="12" cy="11" r="2.5" />
           </svg>
-          {locating ? 'Locating…' : 'Use my current location'}
+          {locating ? t('address.locating') : t('address.locate')}
         </button>
       )}
 
@@ -617,7 +618,7 @@ export function AddressAutocomplete({
           className="mt-1"
           style={{ fontSize: 11, color: 'var(--text-tertiary)' }}
         >
-          Location lookup is unavailable — address suggestions still work.
+          {t('address.locationLookupUnavailable')}
         </p>
       )}
     </div>

@@ -1,21 +1,22 @@
 'use client';
 
-// Bottom tab bar — the legacy five-tab navigation.
+// Bottom tab bar — the persistent five-tab mobile dock.
 //
-// ⚠️ RETIRED FROM ALL MODES (browser-site audit, Phase 2). The installed app
-// moved to the single-button Menu in Phase 1; browser mobile (<768px) now
-// uses the same Menu launcher (components/pwa/pwa-menu-nav.tsx, shown via
-// app/pwa-shell.css). The tab row is therefore CSS-hidden in every mode:
-// standalone (Phase 1), browser mobile (Phase 2), and browser desktop (it was
-// already hidden there by .gg-shell-chrome). This component stays mounted on
-// its allowlist routes (isTabRoute in lib/shell-routes) and keeps its render
-// logic + Shop/More sheets intact for a possible future return — but neither
-// its tabs nor those sheets are reachable while it is hidden.
+// This is the visible bottom navigation in browser mobile (<768px) and in the
+// installed standalone app. The AppShell renders the same markup in every mode;
+// app/globals.css + app/pwa-shell.css decide where it is fixed (browser mobile,
+// over the document, with a matching body reservation) and where it is an
+// in-flow flex sibling (standalone). Browser desktop hides it with the rest of
+// .gg-shell-chrome and keeps the public top navigation.
 //
-// Its former alert polling now lives in components/shell/alerts-badge.tsx and
-// is shared with the Menu. The comments further down that describe the bar
-// "rendering on mobile web" are historical (Phase 1); the current rule is the
-// paragraph above.
+// Visibility is the shared mobile allowlist isPwaMenuRoute() in
+// lib/shell-routes.ts — NOT the narrow legacy isTabRoute() list. That keeps the
+// dock and the header Menu sheet (components/pwa/pwa-menu-nav.tsx) on exactly
+// the same routes, and still keeps focused flows (checkout, sell/edit
+// wizards, verification, chromeless/legal screens) free of marketplace chrome.
+//
+// The alert count lives in components/shell/alerts-badge.tsx and is shared with
+// the Menu sheet, so there is one poll and the two surfaces cannot disagree.
 //
 // Five tabs — Sell sits dead-centre (position 3) so the raised FAB
 // styling reads symmetric:
@@ -47,9 +48,10 @@ import { useCart } from '@/lib/cart-store';
 import { useWishlist } from '@/lib/use-wishlist';
 import { useAlertsBadge } from '@/components/shell/alerts-badge';
 import { useViewerFetch } from '@/lib/use-viewer-fetch';
-import { isTabRoute } from '@/lib/shell-routes';
+import { activeTabForPath, isPwaMenuRoute } from '@/lib/shell-routes';
 import { PushToggleRow } from '@/components/push-opt-in-banner';
 import { AccountMenuList } from '@/lib/account-menu';
+import { stripLocalePrefix } from '@/i18n/config';
 
 import type { CategoryWithCount } from '@/lib/types';
 
@@ -111,8 +113,6 @@ interface Tab {
   key: string;
   label: string;
   href: string;
-  // Returns true when the active route belongs to this tab.
-  isActive: (pathname: string) => boolean;
   // Centred-prominent tabs (currently just Sell) get the raised
   // circular-FAB treatment. Only works at 5 tabs (position 3 = 50%).
   prominent?: boolean;
@@ -313,7 +313,9 @@ function IconChevronRight() {
 }
 
 export function BottomTabBar() {
-  const pathname = usePathname();
+  // Locale-prefixed paths (/af/...) must resolve against the same canonical
+  // allowlist and active-state table as their English equivalents.
+  const pathname = stripLocalePrefix(usePathname() ?? '/');
   const { isSignedIn, user } = useUser();
   const { signOut } = useClerk();
 
@@ -457,80 +459,44 @@ export function BottomTabBar() {
     };
   }, [shopOpen, moreOpen]);
 
-  // ⚠️ A ROUTE ALLOWLIST, NOT A DISPLAY-MODE CHECK. This used to read
-  // `if (!isStandalone) return null`, which had two faults at once. It hid the
-  // bar from every mobile-web visitor, so the phone's only navigation was the
-  // hamburger drawer and the Shop/Account sheets did not exist for them at all.
-  // And having no route awareness, it put a five-tab shopping bar across
-  // /witness and /consent for installed users — the statutory statements that
-  // lib/chromeless-routes.ts exists to keep marketplace chrome off — plus every
-  // /admin page.
-  //
-  // The allowlist in lib/shell-routes.ts fixes both, and is wrong only in the
-  // safe direction: a missing tab bar, never a shopping bar over a legal
-  // notice. Visibility by width is CSS's job (.gg-shell-chrome), so the server
-  // HTML stays identical at every viewport.
-  if (!isTabRoute(pathname)) return null;
+  // ⚠️ A ROUTE ALLOWLIST, NOT A DISPLAY-MODE CHECK. Visibility by width/mode
+  // is CSS's job (.gg-shell-chrome), so the server HTML stays identical at
+  // every viewport. The shared allowlist is the same one the Menu sheet uses,
+  // and is wrong only in the safe direction: a missing dock on an unknown
+  // path, never a shopping bar over checkout, a wizard or a legal notice.
+  if (!isPwaMenuRoute(pathname)) return null;
 
-  // "Shop" tab is active on the shopping surfaces (i.e. anywhere the
-  // picker would point to). /category/* is included now that the sheet
-  // leads with the category grid — a user who tapped Shop → Camping would
-  // otherwise land on a page where no tab is lit at all.
-  const isShopSurface = pathname === '/' || pathname.startsWith('/category/');
+  // Pure mapping in lib/shell-routes.ts (unit-tested there): browse routes
+  // light Home, /messages* Messages, /listings/new* Sell, order routes Orders
+  // and the member's own destinations Account.
+  const activeTab = activeTabForPath(pathname);
 
   const tabs: Tab[] = [
     {
-      // ⚠️ "Home", AND IT IS A LINK NOW, NOT A SHEET TRIGGER. This was "Shop",
-      // and it opened a category-first bottom sheet. Every mobile board names
-      // this tab Home and points it at the storefront, and the storefront
-      // itself now carries the category rail the sheet existed to provide —
-      // so the sheet was one tap of indirection in front of the same list.
       key: 'home',
       label: 'Home',
       href: '/',
-      isActive: (p) => p === '/' || p.startsWith('/category/'),
     },
     {
-      // ⚠️ THIS SLOT WAS "REPORT" UNTIL 2026-11-24. The floating Report a bug
-      // control now covers every page for members and visitors, so the tab
-      // becomes Messages — a real destination that had no permanent slot.
       key: 'messages',
       label: 'Messages',
       href: '/messages',
-      isActive: (p) => p === '/messages' || p.startsWith('/messages/'),
     },
     {
       key: 'sell',
       label: 'Sell',
       href: '/listings/new',
-      isActive: (p) => p.startsWith('/listings/new'),
       prominent: true,
     },
     {
-      // ⚠️ THIS SLOT WAS "ALERTS" (→ /notifications) UNTIL THE THEME PACK.
-      //
-      // All ten mobile boards name this tab Orders, and none of them shows a
-      // notifications surface anywhere — so a straight swap would have taken
-      // the unread-alert badge, the one "you have unfinished business" signal
-      // an installed member gets, and left it nowhere. It did not go: it moved
-      // onto the Account tab below, which is where everything else about the
-      // member's own business already lives. /notifications is still one tap
-      // away inside that sheet.
       key: 'orders',
       label: 'Orders',
       href: '/my/orders',
-      isActive: (p) => p.startsWith('/my/orders') || p.startsWith('/orders/'),
     },
     {
-      // ⚠️ "Account", NOT "More" — and a route, not a sheet. "More" is a name
-      // for a place with no idea what is in it. The sheet it opened rendered
-      // ACCOUNT_GROUPS from lib/account-menu-data; /account renders the same
-      // ACCOUNT_GROUPS as a full page, which is what the design draws, so the
-      // sheet was a smaller window onto identical content.
       key: 'account',
       label: 'Account',
       href: '/account',
-      isActive: (p) => p.startsWith('/account'),
     },
   ];
 
@@ -674,7 +640,7 @@ export function BottomTabBar() {
           }}
         >
           {tabs.map((tab) => {
-            const active = tab.isActive(pathname);
+            const active = tab.key === activeTab;
             // Active is INK, not the action accent (operator, 2026-11-23):
             // blue is reserved for the one primary CTA, and the only primary
             // CTA in this row is the raised Sell button. Contrast fix
@@ -697,7 +663,10 @@ export function BottomTabBar() {
                   gap: tab.prominent ? 4 : 5,
                   paddingTop: tab.prominent ? 4 : 9,
                   color,
-                  fontSize: 10,
+                  // 11px keeps every label legible at five-across on a 320px
+                  // phone while fitting "Messages" without wrapping.
+                  fontSize: 11,
+                  lineHeight: 1.1,
                   fontWeight: active ? 600 : 400,
                   textDecoration: 'none',
                 }}
@@ -739,6 +708,7 @@ export function BottomTabBar() {
                 <Link
                   href={tab.href}
                   aria-label={tab.label}
+                  aria-current={active ? 'page' : undefined}
                   style={{
                     display: 'block',
                     height: '100%',

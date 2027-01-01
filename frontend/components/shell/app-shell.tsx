@@ -111,15 +111,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <BottomTabBar />
-        {/* Single-button navigation: one centred Menu pill replaces the
-            five-tab row in the installed app at ANY width AND in browser
-            mobile (<768px) — app/pwa-shell.css hides [data-shell-tabs] and
-            keeps the dock display:none on browser desktop. Route eligibility
-            is the allowlist in lib/shell-routes.ts — focused flows get
-            neither the launcher nor the tab bar. In standalone it must stay
-            a FLEX SIBLING of the scrolling pane (in-flow, not fixed) so the
-            locked shell accounts for it; browser mobile positions the same
-            element fixed with a body reservation. */}
+        {/* The persistent five-tab dock is visible in browser mobile (<768px)
+            and in the installed app at ANY width (app/pwa-shell.css only
+            supplies the fixed browser-mobile dock + body reservation; globals
+            .gg-shell-chrome hides it on browser desktop). Route eligibility is
+            the shared allowlist in lib/shell-routes.ts: the same routes show
+            this dock and the header More/Search controls. In standalone it
+            must stay a FLEX SIBLING of the scrolling pane (in-flow, not fixed)
+            so the locked shell accounts for it. */}
+        {/* Sheet owner only: PwaMenuNav renders no launcher any more. The
+            header More button asks it to open via the gg:open-pwa-menu event;
+            it keeps the focus trap, Escape/backdrop dismissal and same-URL
+            history entry for the one shared Menu sheet. */}
         <PwaMenuNav />
         </div>
         {/* PWA last-route + pane scroll restoration. Needs the ShellScroll

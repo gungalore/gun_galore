@@ -622,3 +622,64 @@ describe('UsersService.updateStartSurface', () => {
     );
   });
 });
+
+describe('UsersService.updatePreferredLocale', () => {
+  function makeService(update: jest.Mock) {
+    const prisma = { user: { update } };
+    const svc = new UsersService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    return { svc };
+  }
+
+  it('saves an accepted locale and returns what the row holds', async () => {
+    const update = jest.fn().mockResolvedValue({ preferredLocale: 'af' });
+    const { svc } = makeService(update);
+
+    await expect(svc.updatePreferredLocale('u1', 'af')).resolves.toEqual({
+      preferredLocale: 'af',
+    });
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { preferredLocale: 'af' },
+      select: { preferredLocale: true },
+    });
+  });
+
+  it('clears the account preference with null', async () => {
+    const update = jest.fn().mockResolvedValue({ preferredLocale: null });
+    const { svc } = makeService(update);
+
+    await expect(svc.updatePreferredLocale('u1', null)).resolves.toEqual({
+      preferredLocale: null,
+    });
+  });
+
+  it('rejects an unsupported locale instead of letting Prisma 500', async () => {
+    const update = jest.fn();
+    const { svc } = makeService(update);
+
+    await expect(
+      svc.updatePreferredLocale('u1', 'fr' as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('404s when the member no longer exists', async () => {
+    const update = jest.fn().mockRejectedValue(new Error('P2025'));
+    const { svc } = makeService(update);
+
+    await expect(svc.updatePreferredLocale('gone', 'en')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+});

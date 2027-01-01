@@ -26,6 +26,18 @@
 
 export type DocShape = 'card' | 'a4' | 'id-book';
 
+/**
+ * Optional translator for displayed scanner copy.
+ *
+ * Helpers keep their English defaults when no translator is passed so pure
+ * engine tests and non-UI callers stay unchanged. Components pass the
+ * `ScanEngine` namespace translator.
+ */
+export type ScanEngineTranslate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
 export interface ShapeSpec {
   key: DocShape;
   /** On the chooser button. */
@@ -115,6 +127,57 @@ export const SHAPES: Record<DocShape, ShapeSpec> = {
 /** In the order they are offered. */
 export const SHAPE_ORDER: DocShape[] = ['card', 'a4', 'id-book'];
 
+const SHAPE_TEXT_KEYS: Record<
+  DocShape,
+  { label: string; examples: string; multiLabel: string }
+> = {
+  card: {
+    label: 'shapeTextCardLabel',
+    examples: 'shapeTextCardExamples',
+    multiLabel: 'shapeTextCardMultiLabel',
+  },
+  a4: {
+    label: 'shapeTextA4Label',
+    examples: 'shapeTextA4Examples',
+    multiLabel: 'shapeTextA4MultiLabel',
+  },
+  'id-book': {
+    label: 'shapeTextIdBookLabel',
+    examples: 'shapeTextIdBookExamples',
+    multiLabel: 'shapeTextIdBookMultiLabel',
+  },
+};
+
+export interface ShapeText {
+  label: string;
+  examples: string;
+  multiLabel: string;
+}
+
+/** The chooser copy for a shape, in the member's language when translated. */
+export function shapeText(shape: DocShape, t?: ScanEngineTranslate): ShapeText {
+  const spec = SHAPES[shape];
+  const keys = SHAPE_TEXT_KEYS[shape];
+  return {
+    label: t?.(keys.label) ?? spec.label,
+    examples: t?.(keys.examples) ?? spec.examples,
+    multiLabel: t?.(keys.multiLabel) ?? spec.multiLabel,
+  };
+}
+
+function lowerFirst(text: string): string {
+  return text ? text[0].toLowerCase() + text.slice(1) : text;
+}
+
+/**
+ * The document name as it reads mid-sentence in guidance and autocapture copy.
+ *
+ * Only the first letter is lowered, so forms such as "ID" keep their capitals.
+ */
+export function shapeDocName(shape: DocShape, t?: ScanEngineTranslate): string {
+  return lowerFirst(shapeText(shape, t).label);
+}
+
 /** Width / height of the aim box, or null when the shape is unknown. */
 export function guideAspect(shape: DocShape): number | null {
   const s = SHAPES[shape];
@@ -154,11 +217,15 @@ export function acrossMm(shape: DocShape): number | null {
   return s.portrait ? s.shortMm : s.longMm;
 }
 
-export function holdHint(shape: DocShape): string | null {
+export function holdHint(
+  shape: DocShape,
+  t?: ScanEngineTranslate,
+): string | null {
   const across = acrossMm(shape);
   if (across === null) return null;
   const mm = Math.max(110, across * FULL_FRAME_DISTANCE_RATIO);
-  return `about ${Math.round(mm / 10)} cm away`;
+  const cm = Math.round(mm / 10);
+  return t?.('holdHintAway', { cm }) ?? `about ${cm} cm away`;
 }
 
 /**

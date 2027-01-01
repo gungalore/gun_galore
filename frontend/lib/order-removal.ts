@@ -15,6 +15,9 @@
 
 import type { OrderDetail } from './order-page';
 
+/** Optional translator bound to the `SharedHelperLabels` namespace. */
+export type OrderRemovalTranslate = (key: string) => string;
+
 export type OrderLineRemoval =
   | {
       kind: 'removed';
@@ -48,7 +51,9 @@ export async function removeOrderLine(options: {
   orderId: string;
   transactionId: string;
   request: (path: string, init: RequestInit) => Promise<Response>;
+  translate?: OrderRemovalTranslate;
 }): Promise<OrderLineRemoval> {
+  const t = options.translate;
   try {
     const res = await options.request(
       `/orders/${encodeURIComponent(options.orderId)}/lines/${encodeURIComponent(options.transactionId)}`,
@@ -65,14 +70,19 @@ export async function removeOrderLine(options: {
         kind: 'paid',
         message: messageOf(
           data.message,
-          'This order has already been paid — lines can no longer be removed.',
+          t
+            ? t('orderRemovalAlreadyPaid')
+            : 'This order has already been paid — lines can no longer be removed.',
         ),
       };
     }
     if (!res.ok) {
       return {
         kind: 'error',
-        message: messageOf(data.message, 'Could not remove that item.'),
+        message: messageOf(
+          data.message,
+          t ? t('orderRemovalCouldNotRemove') : 'Could not remove that item.',
+        ),
       };
     }
     const order = data.order ?? null;
@@ -84,7 +94,9 @@ export async function removeOrderLine(options: {
     if (!order) {
       return {
         kind: 'error',
-        message: 'The updated order could not be read. Refresh and try again.',
+        message: t
+          ? t('orderRemovalCouldNotRead')
+          : 'The updated order could not be read. Refresh and try again.',
       };
     }
     const redirectUrl = data.payment?.redirectUrl;
@@ -97,7 +109,9 @@ export async function removeOrderLine(options: {
   } catch {
     return {
       kind: 'error',
-      message: 'Could not reach the server. Please try again.',
+      message: t
+        ? t('orderRemovalUnreachable')
+        : 'Could not reach the server. Please try again.',
     };
   }
 }

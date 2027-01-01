@@ -39,6 +39,7 @@
 //   label     12.5px — 600 complete, 700 current, 500 upcoming
 //   connector 1px hairline, flex:1, min-width 16px
 
+import { useTranslations } from 'next-intl';
 import type { CSSProperties } from 'react';
 
 export type StepRailStep = {
@@ -80,6 +81,7 @@ export function StepRail({
   variant?: 'default' | 'sell';
   className?: string;
 }) {
+  const t = useTranslations('DatePicker');
   if (steps.length === 0) return null;
 
   const here = steps[current - 1];
@@ -123,7 +125,7 @@ export function StepRail({
               {here.label}
             </span>
             <span style={{ fontSize: 12, color: 'var(--text-tertiary)', flexShrink: 0 }}>
-              Step {current} of {steps.length}
+              {t('stepRailStepOf', { current, total: steps.length })}
             </span>
           </div>
           <div
@@ -148,7 +150,7 @@ export function StepRail({
       )}
 
     <nav
-      aria-label="Progress"
+      aria-label={t('stepRailProgress')}
       className={`gg-step-rail ${variant === 'sell' ? 'sell-step-rail' : ''} ${className}`}
       style={{
         // ⚠️ NO `display` HERE. An inline display beats the .gg-step-rail class

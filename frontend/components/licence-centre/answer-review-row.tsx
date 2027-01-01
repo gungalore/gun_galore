@@ -1,9 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { SheetItem } from './contract';
 import { sourceLine } from './source-line';
 import DateField from '@/components/date-field';
+import { motivationErrorMessage } from '@/lib/licence-copy';
+import { localizeOptionLabel } from '@/lib/licence-extras-copy';
 
 // ────────────────────────────────────────────────────────────────────
 // ONE ANSWER ON "CHECK YOUR ANSWERS".
@@ -38,6 +41,87 @@ const CONTROL_STYLE = {
   color: 'var(--text-primary)',
 } as const;
 
+/**
+ * Known registry choice values, mapped to their catalogue keys.
+ *
+ * ⚠️ THE STORED VALUE NEVER CHANGES. The sheet serves `choices` as the raw
+ * strings the backend stores, and once those strings doubled as the labels the
+ * member saw. In Afrikaans they must read as the chosen label while the value
+ * written back stays the raw one. Shared with the interview card and the
+ * interview page, which receive the same raw values as `choice.label`.
+ */
+const CHOICE_LABEL_KEYS: Record<string, string> = {
+  Yes: 'answerReviewRowChoiceYes',
+  No: 'answerReviewRowChoiceNo',
+  Rifle: 'answerReviewRowChoiceRifle',
+  Shotgun: 'answerReviewRowChoiceShotgun',
+  Handgun: 'answerReviewRowChoiceHandgun',
+  Combination: 'answerReviewRowChoiceCombination',
+  House: 'answerReviewRowChoiceHouse',
+  'Townhouse or complex': 'answerReviewRowChoiceTownhouseOrComplex',
+  Flat: 'answerReviewRowChoiceFlat',
+  Cottage: 'answerReviewRowChoiceCottage',
+  Smallholding: 'answerReviewRowChoiceSmallholding',
+  Farm: 'answerReviewRowChoiceFarm',
+  Caravan: 'answerReviewRowChoiceCaravan',
+  Shack: 'answerReviewRowChoiceShack',
+  Hostel: 'answerReviewRowChoiceHostel',
+  Single: 'answerReviewRowChoiceSingle',
+  Married: 'answerReviewRowChoiceMarried',
+  'Life partner': 'answerReviewRowChoiceLifePartner',
+  Divorced: 'answerReviewRowChoiceDivorced',
+  Widowed: 'answerReviewRowChoiceWidowed',
+  'Semi-automatic (self-loading)': 'answerReviewRowChoiceSemiAutomatic',
+  'Bolt action': 'answerReviewRowChoiceBoltAction',
+  'Lever action': 'answerReviewRowChoiceLeverAction',
+  'Pump action': 'answerReviewRowChoicePumpAction',
+  'Single shot': 'answerReviewRowChoiceSingleShot',
+  Revolver: 'answerReviewRowChoiceRevolver',
+  'Break action': 'answerReviewRowChoiceBreakAction',
+  Walled: 'answerReviewRowChoiceWalled',
+  'Palisade fence': 'answerReviewRowChoicePalisadeFence',
+  'Electric fence on the wall': 'answerReviewRowChoiceElectricFenceOnWall',
+  'Wire or mesh fence': 'answerReviewRowChoiceWireOrMeshFence',
+  'Nothing enclosing it': 'answerReviewRowChoiceNothingEnclosing',
+  'Remote-controlled gate': 'answerReviewRowChoiceRemoteControlledGate',
+  'Manual gate': 'answerReviewRowChoiceManualGate',
+  'Estate or complex boom': 'answerReviewRowChoiceEstateOrComplexBoom',
+  'Guarded entrance': 'answerReviewRowChoiceGuardedEntrance',
+  'No gate': 'answerReviewRowChoiceNoGate',
+  'Handgun safe': 'answerReviewRowChoiceHandgunSafe',
+  'Rifle safe': 'answerReviewRowChoiceRifleSafe',
+  Strongroom: 'answerReviewRowChoiceStrongroom',
+  'Other device': 'answerReviewRowChoiceOtherDevice',
+  Wall: 'answerReviewRowChoiceWall',
+  Floor: 'answerReviewRowChoiceFloor',
+  Both: 'answerReviewRowChoiceBoth',
+  'Only me': 'answerReviewRowChoiceOnlyMe',
+  'Me and one other person in the household':
+    'answerReviewRowChoiceMeAndOneOther',
+  'Main firearm licence holder': 'answerReviewRowChoiceMainLicenceHolder',
+  'Additional firearm licence holder':
+    'answerReviewRowChoiceAdditionalLicenceHolder',
+  'SA ID': 'answerReviewRowChoiceSaId',
+  Passport: 'answerReviewRowChoicePassport',
+  Other: 'answerReviewRowChoiceOther',
+  'From a dealer': 'answerReviewRowChoiceFromDealer',
+  'From a private owner': 'answerReviewRowChoiceFromPrivateOwner',
+  'Rifle or carbine - manually operated':
+    'answerReviewRowChoiceRifleCarbineManual',
+  'Rifle or carbine - semi-automatic (self-loading)':
+    'answerReviewRowChoiceRifleCarbineSemiAuto',
+  'Muzzle loading firearm': 'answerReviewRowChoiceMuzzleLoadingFirearm',
+};
+
+/** A known raw choice value in the member's language, or the value unchanged. */
+export function choiceValueLabel(
+  value: string,
+  t: (key: string) => string,
+): string {
+  const key = CHOICE_LABEL_KEYS[value];
+  return key ? t(key) : value;
+}
+
 /** The values a select may offer, from the same places the sheet reads. */
 function optionsFor(item: SheetItem): string[] {
   if (item.choices?.length) return item.choices;
@@ -57,7 +141,11 @@ function optionsFor(item: SheetItem): string[] {
  * a valid answer. `multi` stores `choices` values (value === label) and, where a
  * list comes from a data module, `optionGroups`.
  */
-function chipOptionsFor(item: SheetItem): { key: string; label: string }[] {
+function chipOptionsFor(
+  item: SheetItem,
+  choiceLabel: (value: string) => string,
+  optionLabelFor?: (value: string, label: string) => string,
+): { key: string; label: string }[] {
   const out: { key: string; label: string }[] = [];
   const seen = new Set<string>();
   const push = (key: string, label: string) => {
@@ -67,9 +155,16 @@ function chipOptionsFor(item: SheetItem): { key: string; label: string }[] {
     out.push({ key: value, label: label.trim() || value });
   };
   for (const option of item.options ?? []) push(option.key, option.sentence);
-  for (const choice of item.choices ?? []) push(choice, choice);
+  for (const choice of item.choices ?? []) push(choice, choiceLabel(choice));
   for (const group of item.optionGroups ?? []) {
-    for (const option of group.options) push(option.value, option.label);
+    for (const option of group.options) {
+      push(
+        option.value,
+        optionLabelFor
+          ? optionLabelFor(option.value, option.label)
+          : option.label,
+      );
+    }
   }
   return out;
 }
@@ -90,10 +185,23 @@ function parseList(value: string): string[] {
  * roads where I would be on my own if I stopped." and that is the only version
  * they can check.
  */
-function ChosenSentences({ item }: { item: SheetItem }) {
+function ChosenSentences({
+  item,
+  labelFor,
+  optionLabelFor,
+}: {
+  item: SheetItem;
+  labelFor: (value: string) => string;
+  optionLabelFor?: (value: string, label: string) => string;
+}) {
   const chosen = parseList(item.value);
   if (!chosen.length) return null;
-  const labels = new Map(chipOptionsFor(item).map((o) => [o.key, o.label]));
+  const labels = new Map(
+    chipOptionsFor(item, labelFor, optionLabelFor).map((o) => [
+      o.key,
+      o.label,
+    ]),
+  );
   const lines = chosen.map((key) => labels.get(key) ?? key);
   return (
     <ul className="m-0 mt-[3px] list-none p-0 text-[14px] leading-[1.45] text-[var(--text-primary)]">
@@ -138,6 +246,12 @@ export default function AnswerReviewRow({
   const chips = item.kind === 'cards' || item.kind === 'multi';
   const suggested = item.state === 'suggested';
   const needsYou = item.state === 'needs_you';
+  const t = useTranslations('LicenceInterview');
+  const tCopy = useTranslations('LicenceCopy');
+  const tExtras = useTranslations('LicenceExtras');
+  const labelForChoice = (value: string) => choiceValueLabel(value, t);
+  const optionLabelFor = (value: string, label: string) =>
+    localizeOptionLabel(value, label, tExtras);
 
   const [draft, setDraft] = useState(item.value);
   const [editing, setEditing] = useState(false);
@@ -164,7 +278,9 @@ export default function AnswerReviewRow({
   const opensAsGap = needsYou && (autoOpen ?? item.required);
   const open = editing || opensAsGap;
   const options = optionsFor(item);
-  const chipOptions = chips ? chipOptionsFor(item) : [];
+  const chipOptions = chips
+    ? chipOptionsFor(item, labelForChoice, optionLabelFor)
+    : [];
   const selected = chips ? parseList(draft) : [];
   /** The value Save writes: the joined keys for chips, the trimmed text else. */
   const editedValue = chips ? selected.join(', ') : draft.trim();
@@ -209,13 +325,13 @@ export default function AnswerReviewRow({
       } catch (err) {
         // Kept open, with their text, so the next Save can try again.
         queuedClose.current = false;
-        setError((err as Error).message);
+        setError(motivationErrorMessage(err, tCopy));
       } finally {
         inFlight.current = false;
         setSaving(false);
       }
     },
-    [item.key, onSave],
+    [item.key, onSave, tCopy],
   );
 
   /**
@@ -302,7 +418,9 @@ export default function AnswerReviewRow({
               : 'text-[var(--text-tertiary)]'
           }`}
         >
-          {opensAsGap ? 'Still needed' : 'Optional'}
+          {opensAsGap
+            ? t('answerReviewRowStillNeeded')
+            : t('answerReviewRowOptional')}
         </span>
       ) : null}
     </div>
@@ -311,11 +429,15 @@ export default function AnswerReviewRow({
   const provenance = (
     <div className="mt-1 flex flex-wrap items-center gap-[6px] text-[12px] text-[var(--text-tertiary)]">
       {showFrom && item.provenance ? (
-        <span>from {sourceLine(item.provenance.from)}</span>
+        <span>
+          {t('answerReviewRowFrom', {
+            from: sourceLine(item.provenance.from),
+          })}
+        </span>
       ) : null}
       {suggested ? (
         <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[var(--gold-line)] bg-[var(--gold-wash)] px-2 py-[2px] text-[10.5px] font-medium leading-[1.4] text-[var(--gold-strong)]">
-          Drafted for you — check it
+          {t('answerReviewRowDrafted')}
         </span>
       ) : null}
     </div>
@@ -384,11 +506,11 @@ export default function AnswerReviewRow({
               </div>
               {selected.length === 0 ? (
                 <p className="mb-0 mt-1 text-[11.5px] leading-4 text-[var(--warning)]">
-                  Pick at least one — an empty answer is never saved.
+                  {t('answerReviewRowPickAtLeastOne')}
                 </p>
               ) : (
                 <p className="mb-0 mt-1 text-[11.5px] leading-4 text-[var(--text-tertiary)]">
-                  Tap Save to keep these choices.
+                  {t('answerReviewRowTapSave')}
                 </p>
               )}
             </>
@@ -413,10 +535,10 @@ export default function AnswerReviewRow({
               className={CONTROL}
               style={CONTROL_STYLE}
             >
-              <option value="">Choose…</option>
+              <option value="">{t('answerReviewRowChoose')}</option>
               {(options.length ? options : ['No', 'Yes']).map((option) => (
                 <option key={option} value={option}>
-                  {option}
+                  {choiceValueLabel(option, t)}
                 </option>
               ))}
             </select>
@@ -463,7 +585,7 @@ export default function AnswerReviewRow({
               className="min-h-[44px] rounded-[var(--r-sm)] px-4 text-[13px] font-medium text-white disabled:opacity-50"
               style={{ background: 'var(--action-primary-bg)' }}
             >
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? t('answerReviewRowSaving') : t('answerReviewRowSave')}
             </button>
             {editing ? (
               <button
@@ -479,12 +601,12 @@ export default function AnswerReviewRow({
                 className="min-h-[44px] rounded-[var(--r-sm)] border px-3 text-[13px] font-medium text-[var(--text-primary)] disabled:opacity-50"
                 style={{ borderColor: 'var(--border)' }}
               >
-                Cancel
+                {t('answerReviewRowCancel')}
               </button>
             ) : null}
             {saving ? (
               <span className="text-[12px] text-[var(--text-tertiary)]">
-                Saving…
+                {t('answerReviewRowSaving')}
               </span>
             ) : null}
           </div>
@@ -493,10 +615,16 @@ export default function AnswerReviewRow({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             {chips ? (
-              <ChosenSentences item={item} />
+              <ChosenSentences
+                item={item}
+                labelFor={labelForChoice}
+                optionLabelFor={optionLabelFor}
+              />
             ) : (
               <div className="mt-[2px] break-words text-[14.5px] font-medium leading-[1.3] text-[var(--text-primary)]">
-                {item.value}
+                {item.kind === 'choice' || item.kind === 'yesno'
+                  ? choiceValueLabel(item.value, t)
+                  : item.value}
               </div>
             )}
             {provenance}
@@ -509,7 +637,7 @@ export default function AnswerReviewRow({
                 onClick={() => void onConfirm(item.key)}
                 className="min-h-[44px] rounded-[6px] px-2 text-[13px] font-medium text-[var(--red)] hover:underline disabled:opacity-50"
               >
-                Confirm
+                {t('answerReviewRowConfirm')}
               </button>
             ) : null}
             <button
@@ -518,7 +646,9 @@ export default function AnswerReviewRow({
               onClick={() => edit(item.value)}
               className="min-h-[44px] rounded-[6px] px-2 text-[13px] font-medium text-[var(--red)] hover:underline disabled:opacity-50"
             >
-              {suggested ? 'Edit' : 'Change'}
+              {suggested
+                ? t('answerReviewRowEdit')
+                : t('answerReviewRowChange')}
             </button>
           </div>
         </div>

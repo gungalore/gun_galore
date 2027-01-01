@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 import {
   ValuationApiError,
@@ -19,7 +20,6 @@ import {
   fetchValuation,
   createCaptureSession,
   closeCaptureSession,
-  listingDraft,
 } from '../../lib/valuation-api';
 import { IntakeDropzone } from './intake-dropzone';
 import { PhotoGrid } from './photo-grid';
@@ -33,20 +33,8 @@ const MAX_PHOTOS = 8;
 
 type Stage = 'intake' | 'questions' | 'research' | 'result';
 
-const DEFAULT_FORM_DRAFT = {
-  compareAtPriceZarCents: '',
-  condition: 'GOOD',
-  province: 'GAUTENG',
-  passFeeToBuyer: true,
-  autoAcceptThreshold: '',
-  autoDeclineThreshold: '',
-  durationDays: '7',
-  reservePrice: '',
-  offerBuyNow: false,
-  buyNowPrice: '',
-};
-
 export function ValuationFlow() {
+  const t = useTranslations('ValuationUi');
   const { getToken } = useAuth();
   const router = useRouter();
   const [stage, setStage] = useState<Stage>('intake');
@@ -69,7 +57,7 @@ export function ValuationFlow() {
   const ensureValuation = useCallback(async (): Promise<string> => {
     if (valuationId) return valuationId;
     const token = await getToken();
-    if (!token) throw new Error('Please sign in to continue');
+    if (!token) throw new Error(t('signInToContinue'));
     const created = await createValuation(
       token,
       description.trim() || undefined,
@@ -78,7 +66,7 @@ export function ValuationFlow() {
     setValuationId(created.id);
     setChecklist(created.photoChecklist);
     return created.id;
-  }, [valuationId, description, itemName, getToken]);
+  }, [valuationId, description, itemName, getToken, t]);
 
   async function handleFiles(files: File[]) {
     setError(null);
@@ -86,7 +74,7 @@ export function ValuationFlow() {
     try {
       const id = await ensureValuation();
       const token = await getToken();
-      if (!token) throw new Error('Please sign in to continue');
+      if (!token) throw new Error(t('signInToContinue'));
       let current = images;
       for (const file of files) {
         if (current.length >= MAX_PHOTOS) break;
@@ -114,7 +102,7 @@ export function ValuationFlow() {
     setBusyId(photoId);
     try {
       const token = await getToken();
-      if (!token) throw new Error('Please sign in to continue');
+      if (!token) throw new Error(t('signInToContinue'));
       await deleteValuationPhoto(token, valuationId, photoId);
       setImages((prev) => prev.filter((img) => img.id !== photoId));
     } catch (err) {
@@ -128,7 +116,7 @@ export function ValuationFlow() {
     try {
       const id = await ensureValuation();
       const token = await getToken();
-      if (!token) throw new Error('Please sign in to continue');
+      if (!token) throw new Error(t('signInToContinue'));
       const session = await createCaptureSession(token, id);
       setCapture(session);
     } catch (err) {
@@ -168,14 +156,14 @@ export function ValuationFlow() {
     setError(null);
     setFatal(null);
     if (!itemName.trim()) {
-      setError('Enter the name of the item before evaluating it.');
+      setError(t('itemNameRequired'));
       return;
     }
     setBusy(true);
     try {
       const id = await ensureValuation();
       const token = await getToken();
-      if (!token) throw new Error('Please sign in to continue');
+      if (!token) throw new Error(t('signInToContinue'));
       const res = await identifyValuation(
         token,
         id,
@@ -189,7 +177,7 @@ export function ValuationFlow() {
       if (err instanceof ValuationApiError) {
         const body = safeParse(err.message);
         if (body?.errorCode === 'OUT_OF_SCOPE' || body?.errorCode === 'BANNED_ITEM') {
-          setFatal({ code: body.errorCode, message: body.message ?? 'This item cannot be valued.' });
+          setFatal({ code: body.errorCode, message: body.message ?? t('cannotValueItem') });
         } else {
           setError(errorMessage(err));
         }
@@ -206,7 +194,7 @@ export function ValuationFlow() {
     setError(null);
     try {
       const token = await getToken();
-      if (!token) throw new Error('Please sign in to continue');
+      if (!token) throw new Error(t('signInToContinue'));
       await saveAnswers(token, valuationId, answers);
       await startResearch(token, valuationId);
       setStage('research');
@@ -220,35 +208,10 @@ export function ValuationFlow() {
     setCreatingListing(true);
     try {
       const token = await getToken();
-      if (!token) throw new Error('Please sign in to continue');
-      const draft = await listingDraft(token, valuationId);
-      const existing = localStorage.getItem('gg-listing-new-draft');
-      if (
-        existing &&
-        typeof window !== 'undefined' &&
-        !window.confirm(
-          'You have an unfinished listing on this device. Replace it with this valuation\u2019s details?',
-        )
-      ) {
-        setCreatingListing(false);
-        return;
-      }
-      localStorage.setItem(
-        'gg-listing-new-draft',
-        JSON.stringify({
-          form: {
-            ...DEFAULT_FORM_DRAFT,
-            title: draft.title,
-            description: draft.description,
-            price: draft.price != null ? String(draft.price) : '',
-            listingType: 'BUY_NOW',
-            categoryId: draft.categoryId ?? '',
-          },
-          attrValues: draft.attributes,
-          shippingMethods: draft.shippingMethods,
-          valuationId,
-        }),
-      );
+      if (!token) throw new Error(t('signInToContinue'));
+      // The Sell form's server draft is the only draft that exists now; the
+      // old localStorage hand-off to a client-side draft was removed. The
+      // valuation outcome is recorded through `gg-valuation-pending` only.
       localStorage.setItem('gg-valuation-pending', valuationId);
       router.push('/listings/new');
     } catch (err) {
@@ -261,7 +224,7 @@ export function ValuationFlow() {
     return (
       <div className="max-w-xl mx-auto text-center py-10">
         <h1 className="text-xl font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>
-          We cannot value this item
+          {t('fatalTitle')}
         </h1>
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{fatal.message}</p>
       </div>
@@ -313,11 +276,10 @@ export function ValuationFlow() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-3xl sm:text-4xl" style={{ color: 'var(--text-primary)' }}>
-          Value My Item
+          {t('pageTitle')}
         </h1>
         <p className="mt-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Add a few clear photos and we will research what your item is worth,
-          based on live South African listings.
+          {t('intro')}
         </p>
       </div>
 
@@ -331,7 +293,7 @@ export function ValuationFlow() {
         <div className="flex flex-col gap-4 order-2 lg:order-1">
           <div>
             <label htmlFor="valuation-item-name" className="block text-sm mb-1.5" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-              Item name <span style={{ color: 'var(--red)' }} aria-hidden="true">*</span>
+              {t('itemNameLabel')} <span style={{ color: 'var(--red)' }} aria-hidden="true">*</span>
             </label>
             <input
               id="valuation-item-name"
@@ -340,18 +302,18 @@ export function ValuationFlow() {
               onChange={(e) => setItemName(e.target.value)}
               maxLength={120}
               required
-              placeholder="e.g. Sako L61 Finnbear .30-06 rifle"
+              placeholder={t('itemNamePlaceholder')}
               className="w-full rounded-[8px] px-3 py-2.5 text-sm"
               style={{ background: 'var(--field-bg)', border: '0.5px solid var(--border)', color: 'var(--text-primary)' }}
             />
             <p className="mt-1.5 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              Name the one item you are selling. Clear photos plus a descriptive name give the most accurate valuation.
+              {t('itemNameHelp')}
             </p>
           </div>
 
           <div>
             <label htmlFor="valuation-description" className="block text-sm mb-1.5" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-              Anything you already know
+              {t('descriptionLabel')}
             </label>
             <textarea
               id="valuation-description"
@@ -359,17 +321,17 @@ export function ValuationFlow() {
               onChange={(e) => setDescription(e.target.value)}
               maxLength={2000}
               rows={4}
-              placeholder="Model and model number, year, size or capacity, what is included (scope, magazines, case, tools, spare parts). Describe every mark, scratch, dent, rust, crack or repair, and say what works and what does not."
+              placeholder={t('descriptionPlaceholder')}
               className="w-full rounded-[8px] px-3 py-2.5 text-sm resize-y"
               style={{ background: 'var(--field-bg)', border: '0.5px solid var(--border)', color: 'var(--text-primary)' }}
             />
             <p className="mt-1.5 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              Please mention every wear mark and defect, even small ones. The more honest the detail, the better we can estimate the value of your item.
+              {t('descriptionHelp')}
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="valuation-tag" className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Tag new photos</label>
+            <label htmlFor="valuation-tag" className="text-xs" style={{ color: 'var(--text-tertiary)' }}>{t('tagNewPhotos')}</label>
             <select
               id="valuation-tag"
               value={tagForNew}
@@ -377,7 +339,7 @@ export function ValuationFlow() {
               className="text-xs rounded-[6px] px-2 py-1.5"
               style={{ background: 'var(--field-bg)', border: '0.5px solid var(--border)', color: 'var(--text-primary)' }}
             >
-              <option value="">No tag</option>
+              <option value="">{t('noTag')}</option>
               {checklist.map((item) => (
                 <option key={item.tag} value={item.tag}>{item.label}</option>
               ))}
@@ -388,8 +350,8 @@ export function ValuationFlow() {
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-sm" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Photos</p>
-              <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>{images.length} of {MAX_PHOTOS} photos</p>
+              <p className="text-sm" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{t('photosHeading')}</p>
+              <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>{t('photoCount', { count: images.length, max: MAX_PHOTOS })}</p>
             </div>
             <PhotoGrid images={images} maxPhotos={MAX_PHOTOS} onDelete={handleDelete} busyId={busyId} />
           </div>
@@ -415,7 +377,7 @@ export function ValuationFlow() {
                   : 'pointer',
             }}
           >
-            {busy ? 'Uploading...' : 'Evaluate'}
+            {busy ? t('uploading') : t('evaluate')}
           </button>
         </div>
 
@@ -435,13 +397,25 @@ export function ValuationFlow() {
               className="rounded-[10px] p-4 text-sm text-center"
               style={{ background: 'var(--bg-inset)', border: '0.5px dashed var(--border)', color: 'var(--text-primary)', cursor: 'pointer' }}
             >
-              Add photos from your phone
+              {t('addPhotosFromPhone')}
             </button>
           )}
         </div>
       </div>
     </div>
   );
+
+  function errorMessage(err: unknown): string {
+    if (err instanceof ValuationApiError) {
+      if (err.status === 401) return t('signInToContinuePeriod');
+      if (err.status === 400) {
+        const body = safeParse(err.message);
+        return body?.message ?? t('uploadRejected');
+      }
+      return t('genericError');
+    }
+    return err instanceof Error ? err.message : t('genericError');
+  }
 
   async function startResearchAfterRetry(id: string) {
     const token = await getToken();
@@ -450,18 +424,6 @@ export function ValuationFlow() {
       await startResearch(token, id).catch((err) => setError(errorMessage(err)));
     }
   }
-}
-
-function errorMessage(err: unknown): string {
-  if (err instanceof ValuationApiError) {
-    if (err.status === 401) return 'Please sign in to continue.';
-    if (err.status === 400) {
-      const body = safeParse(err.message);
-      return body?.message ?? 'That could not be accepted. Check the file and try again.';
-    }
-    return 'Something went wrong. Please try again.';
-  }
-  return err instanceof Error ? err.message : 'Something went wrong. Please try again.';
 }
 
 function safeParse(raw: string): { errorCode?: string; message?: string } | null {

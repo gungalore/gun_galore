@@ -30,11 +30,14 @@
 // ────────────────────────────────────────────────────────────────────
 
 import { useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import type { Suggestion } from '@/lib/motivations-api';
 import {
   acceptedFrom,
   defaultTicks,
 } from '@/lib/extraction-review-rules';
+import { licenceFieldLabel } from '@/lib/licence-copy';
 
 export default function ExtractionReview({
   suggestions,
@@ -48,6 +51,8 @@ export default function ExtractionReview({
   onAccept: (accepted: Record<string, string>) => void;
   onDismiss: () => void;
 }) {
+  const t = useTrackerT();
+  const tCopy = useTranslations('LicenceCopy');
   // ⚠️ KEYED ON THE SUGGESTION SET, NOT INITIALISED ONCE. A second document
   // can land while this panel is open; without the key the new lines would
   // inherit the previous set's tick state by position.
@@ -82,17 +87,14 @@ export default function ExtractionReview({
       }}
     >
       <p className="text-[13.5px] font-medium">
-        We read {suggestions.length}{' '}
-        {suggestions.length === 1 ? 'thing' : 'things'} off that
+        {t('extractionReviewReadCount', { count: suggestions.length })}
       </p>
       <p className="mt-0.5 text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
-        Check each one against the document before you accept it — you are the
-        one who signs this.
+        {t('extractionReviewCheckIntro')}
         {doubted > 0 && (
           <>
             {' '}
-            {doubted === 1 ? 'One is' : `${doubted} are`} unticked because our
-            own checks disagree with what was read.
+            {t('extractionReviewDoubted', { count: doubted })}
           </>
         )}
       </p>
@@ -118,13 +120,15 @@ export default function ExtractionReview({
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13.5px]">
                     <span className="text-[var(--text-tertiary)]">
-                      {s.label}:{' '}
+                      {licenceFieldLabel(s.key, s.label, tCopy)}:{' '}
                     </span>
                     <span className="font-medium">{s.value}</span>
                   </span>
                   <span className="mt-0.5 block text-[11.5px] text-[var(--text-tertiary)]">
-                    from {s.from}
-                    {s.note ? ` — ${s.note}` : ''}
+                    {t('extractionReviewFrom', { source: s.from })}
+                    {s.note
+                      ? ` ${t('extractionReviewNote', { note: s.note })}`
+                      : ''}
                   </span>
                 </span>
                 {/* Gold, never red. A value that needs checking is not an
@@ -138,7 +142,7 @@ export default function ExtractionReview({
                       border: '1px solid var(--gold-line)',
                     }}
                   >
-                    Check this
+                    {t('extractionReviewCheckThis')}
                   </span>
                 )}
               </label>
@@ -157,10 +161,10 @@ export default function ExtractionReview({
           {/* The count is on the button because the member chose it. "Use
               these" alone hides how many they are about to sign for. */}
           {chosen.length === suggestions.length
-            ? 'These are right — use them'
+            ? t('extractionReviewUseAll')
             : chosen.length === 0
-              ? 'Nothing ticked'
-              : `Use the ${chosen.length} I ticked`}
+              ? t('extractionReviewNothingTicked')
+              : t('extractionReviewUseTicked', { count: chosen.length })}
         </button>
         <button
           type="button"
@@ -168,7 +172,7 @@ export default function ExtractionReview({
           onClick={onDismiss}
           className="rounded-[var(--r-sm)] border border-[var(--border)] bg-transparent px-4 py-[9px] text-[13px] text-[var(--text-secondary)]"
         >
-          I&rsquo;ll type them myself
+          {t('extractionReviewTypeMyself')}
         </button>
       </div>
     </div>

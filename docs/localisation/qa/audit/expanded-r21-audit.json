@@ -1,0 +1,316 @@
+{
+  "generatedAt": "2026-12-28T16:02:32.125Z",
+  "pagesChecked": 15,
+  "missingMessageErrors": [],
+  "consoleErrors": [
+    {
+      "page": "http://localhost:3000/af/witness/invalid-token",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "page": "http://localhost:3000/af/witness/invalid-token",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "page": "http://localhost:3000/af/consent/invalid-token",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "results": [
+    {
+      "name": "report-a-bug-af",
+      "route": "/af/report-a-bug",
+      "url": "http://localhost:3000/af/report-a-bug",
+      "lang": "af-ZA",
+      "h1": "Rapporteer ’n fout",
+      "text": "Kategorieë Markplek Veiling Meld aan Adverteer GRATIS Rapporteer ’n fout Iets gebreek gevind? Vertel ons wat gebeur het en ons regstel dit. Rapporteer ’n fout Maak ’n voorstel Waaroor gaan dit? Markplek Veilings Betalings Aanbiedinge Verkoop / Adverteer Aflewering / Versending Motiverings Dokumentkluis Rekening en aanmelding Ander E-pos (opsioneel — vir ’n antwoord) Los hierdie veld leeg Beskryf die probleem 0/2000 Skermkiekie Vang hierdie bladsy vas… Heg ’n beeld aan (opsioneel) Gerapporteer vanaf: http://localhost:3000/af/report-a-bug Stuur verslag ALL Outdoor Suid-Afrika se aanlynwinkel vir nuwe en tweedehandse buitelugtoerusting. Elke item nagegaan · per koerier en dopgehou tot by jou deur · koop, bied of maak ’n aanbod. Volg ons op Facebook WINKEL Markplek Veilings Verkoop Hulp en FAQ REGTENS Diensvoorwaardes Privaatheidsbeleid Aanvaarbare gebruik Terugbetalings en geskille AML-beleid Koekiebeleid PAIA-handleiding Alle regsdokumente en ECT § 43 ONDERSTEUNING support@alloutdoor.co.za Rapporteer ’n fout Ons streef daarna om binne 2 werksdae te antwoord MAATSKAPPY Kontak Klagtes Fooie REKENING My bestellings Wenslys Gestoorde soektogte Ondersteuning FAQ 📲 Kry die app © 2026 ALLOUTDOOR (PTY) LTD · Registrasienr. 2026/639713/07 · Essenhout Plein, Langeberg Glen, Kaapstad, 7570, Suid-Afrika · support@alloutdoor.co.za · +27 87 550 0000 · Volledige openbaarmakings en regsindeks Gemeenskap",
+      "tooltips": [
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "afIntro": true,
+        "englishIntroAbsent": true
+      }
+    },
+    {
+      "name": "offline-af",
+      "route": "/af/offline",
+      "url": "http://localhost:3000/af/offline",
+      "lang": "af-ZA",
+      "h1": "Jy is vanlyn",
+      "text": "Jy is vanlyn ALL Outdoor het ’n netwerkverbinding nodig om nuwe advertensies, bod en pryse te wys. Kontroleer jou Wi-Fi of mobiele data en probeer weer. Probeer weer → Ons sal outomaties weer verbind sodra jou verbinding terugkeer. Wenk: installeer ALL Outdoor op jou tuisskerm en kernkoppelvlakbates word gekas vir vinniger herbesoeke. VIR VANLYN GESTOOR Jou vanlyn-rak Advertensies wat jy gekies het om op hierdie toestel te hou. Pryse is wat jy gesien het toe jy dit gestoor het — kontroleer die lewendige advertensie voordat jy koop. Nog niks vir vanlyn gestoor nie In die geïnstalleerde ALL Outdoor-app, maak ’n advertensie oop en tik op “Stoor vir vanlyn”. Die titel, foto en die prys wat jy toe gesien het, wag hier wanneer jy geen sein het nie.",
+      "tooltips": [
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "afTitle": true,
+        "afHeading": true
+      }
+    },
+    {
+      "name": "dealer-portal-preview-af",
+      "route": "/af/dealer-portal/test-preview",
+      "url": "http://localhost:3000/af/dealer-portal/test-preview",
+      "lang": "af-ZA",
+      "h1": "Voorbeeld-grendelgeweer (toetsadvertensie)",
+      "text": "HANDELAARVOORRAADBEVESTIGING Voorbeeld-grendelgeweer (toetsadvertensie) Die verkoper het jou as die voorraadhandelaar vir hierdie vuurwapen aangewys. Bevestig die besonderhede hieronder en erken dat dit in jou voorraad is. Toetsvoorskou. Dit is die handelaarsvormsjabloon met voorbeelddata. Dit is nie aan ’n verkoop gekoppel nie en niks kan vanaf hierdie bladsy ingedien word nie. VUURWAPEN Rifle Example Grendelaksie .308 Win Reeksnommer Handelaar / besigheidsnaam Handelaarstempel — moet jou besigheidsnaam, maatskappyregistrasienommer, adres, kontaknommer en SAPS-handelaarslisensienommer wys SAPS 350(a) — Handelaarsopgawe: Voorraad ontvang, ingevul met dié vuurwapen se make, model, kaliber en reeksnommer Ek bevestig dat hierdie vuurwapen in my besit en by my as handelaar in voorraad is, en dat die besonderhede hierbo by die vuurwapen pas. Slegs voorskou — indiening gedeaktiveer",
+      "tooltips": [
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "afHeading": true,
+        "afButton": true
+      }
+    },
+    {
+      "name": "witness-invalid-af",
+      "route": "/af/witness/invalid-token",
+      "url": "http://localhost:3000/af/witness/invalid-token",
+      "lang": "af-ZA",
+      "h1": "Hierdie skakel kan nie oopgemaak word nie",
+      "text": "Hierdie skakel kan nie oopgemaak word nie Hierdie skakel is nie geldig nie. Skakels hou een uur. Vra die persoon wat dit gestuur het om ’n nuwe een te stuur.",
+      "tooltips": [
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "afHeading": true,
+        "afBody": true,
+        "englishAbsent": true
+      }
+    },
+    {
+      "name": "consent-invalid-af",
+      "route": "/af/consent/invalid-token",
+      "url": "http://localhost:3000/af/consent/invalid-token",
+      "lang": "af-ZA",
+      "h1": "Hierdie skakel kan nie oopgemaak word nie",
+      "text": "Hierdie skakel kan nie oopgemaak word nie Hierdie skakel is ongeldig of het verval. Skakels hou 48 uur. Vra die koper om jou ’n nuwe een te stuur.",
+      "tooltips": [
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "afHeading": true,
+        "afBody": true,
+        "englishAbsent": true
+      }
+    },
+    {
+      "name": "transaction-detail-af",
+      "route": "/af/transactions/cmw2f1gek0000q8mx0dls0vhk",
+      "url": "http://localhost:3000/af/transactions/cmw2f1gek0000q8mx0dls0vhk",
+      "lang": "af-ZA",
+      "h1": "Glock 43x",
+      "text": "\u001b My verkope Bestelling #0DLS0VHK Glock 43x Glock 43x Pistols · Wes-Kaap Koper: gnledger VERSENDING Metode Handelaaroordrag OPSPORING Opdaterings sal hier verskyn soos die handelaaroordrag vorder. BETALING Betaling nie bevestig nie Verkoopprys R 13 000 Platformfooi -R 650 Jy ontvang R 12 350 Ons platformfooi word van die verkoopprys afgetrek.",
+      "tooltips": [
+        "Betaling nog nie bevestig nie. As jy betaling voltooi het, moenie weer betaal nie — hervat die bestaande poging.",
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "afHeading": true,
+        "noEnglishStatus": true
+      }
+    },
+    {
+      "name": "dealer-verification-af",
+      "route": "/af/transactions/cmw2f1gek0000q8mx0dls0vhk/dealer-verification",
+      "url": "http://localhost:3000/af/transactions/cmw2f1gek0000q8mx0dls0vhk/dealer-verification",
+      "lang": "af-ZA",
+      "h1": "Bevestig vuurwapen deur handelaar ontvang",
+      "text": "Bestellingsverwysing: 0DLS0VHK Bevestig vuurwapen deur handelaar ontvang Voordat jy oplaai Sluit hierdie bladsy en maak jou selfoon se kamera oop. Neem die 3 foto’s hieronder beskryf. Kom terug hierheen en tik elke Laai uit galery op knoppie. BLOKHOOFD LETTERS VEREIS. Ons verifikasiebot lees die SAPS 534 outomaties. Onleesbare, lopende of gemengde kas handskrif word vir menslike oorsig in die tou gesit, wat tot 48 uur byvoeg voordat jou uitbetaling vrygestel word. Vra die handelaar om die vorm in hoofletters in te vul. Het jy die vooraf-ingevulde vorm nodig? Laai die SAPS 534 af wat ons met jou besonderhede en die vuurwapenbesonderhede vooraf ingevul het. Vul enigiets leeg in BLOKHOOFD LETTERS in, laat die handelaar dit stempel en laai dan die gestempelde kopie hieronder op. ↓ Laai vooraf-ingevulde SAPS 534 af (PDF) Wat ons verifikasiebot nagaan ↓ SAP 534-vorm Die voltooide SAP 534 (Oordrag van Vuurwapeneienaarskap)-vorm, deur die handelaar gestempel. Laai ’n duidelike foto of ’n PDF-skandering op. · SLEGS BLOKHOOFD LETTERS — lopende skrif of gemengde kas vertraag die proses. · Die handelaarstempel moet die besigheidsnaam, maatskappyregistrasienommer, adres, kontaknommer en SAPS-handelaarslisensienommer wys. · Die vuurwapenbesonderhede in Afdeling D (vervaardiger, model, kaliber, reeksnommer) moet by die advertensie pas. · ’n PDF-skandering van die gestempelde vorm werk ook — of ’n duidelike foto. · Vang die volle bladsy rand-tot-rand met alle velde leesbaar. Laai uit galery op Laaste reël van die handelaar se voorraadregister Net die handelaar se mees onlangse inskrywing — joune. Geen ander kliëntbesonderhede moet sigbaar wees nie. · Vra die handelaar om na die bladsy te blaai waar jou inskrywing die laaste reël is. · Bedek die reëls BO jou inskrywing met ’n stuk papie",
+      "tooltips": [],
+      "checks": {
+        "afHeading": true,
+        "noEnglishHeading": true
+      }
+    },
+    {
+      "name": "shipping-af",
+      "route": "/af/shipping",
+      "url": "http://localhost:3000/af/shipping",
+      "lang": "af-ZA",
+      "h1": "Versending",
+      "text": "Versending Volg pakkies wat na jou toe kom en uitgegaan, en koördineer vuurwapenoordragte. INKOMEND · 0 Items wat jy gekoop het, op pad na jou Geen inkomende versendings op die oomblik nie. UITGAANDE · 0 Items wat jy verkoop het, om te stuur of oorhandig Niks om nou te stuur nie.",
+      "tooltips": [
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "afHeading": true,
+        "afBody": true
+      }
+    },
+    {
+      "name": "complaints-af",
+      "route": "/af/account/complaints",
+      "url": "http://localhost:3000/af/account/complaints",
+      "lang": "af-ZA",
+      "h1": "My klagtes",
+      "text": "My klagtes Dien ’n klag in Elke klag kry ’n saakverwysing (CO…). Ons streef daarna om binne 2 werksdae te erken en binne 14 op te los — hoe ons klagtes hanteer. Geen klagtes ingedien nie As iets met ’n bestelling verkeerd loop, gebruik die klagtevorm — jy kry ’n saakverwysing wat jy hier kan volg.",
+      "tooltips": [
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "afHeading": true,
+        "afBody": true
+      }
+    },
+    {
+      "name": "motivation-af",
+      "route": "/af/motivation",
+      "url": "http://localhost:3000/af/motivation",
+      "lang": "af-ZA",
+      "h1": "Berei die ondersteunende motivering vir jou SAPS-lisensie-aansoek voor.",
+      "text": "LISENSIE-AANSOEKE Berei die ondersteunende motivering vir jou SAPS-lisensie-aansoek voor. Een begeleide plek vir die aansoekdokument, jou ondersteunende dokumente en die finale pakket. Meld aan wanneer jy begin sodat die aansoek jou profiel en die dokumente reeds in jou rekening kan gebruik. Begin jou aansoek Jy sal gevra word om aan te meld of ’n rekening te skep. Nuwe rekeninge begin met ’n kort profiel; terugkerende lede gaan voort met hul gestoorde besonderhede. Begin my aansoek Hoe dit werk STAP 1 Meld aan Gebruik jou rekening sodat die aansoek kan put uit die profiel en dokumente wat jy reeds het. STAP 2 Werk deur die aansoek Beantwoord die begeleide vrae en voeg die ondersteunende dokumente by wat die aansoek nodig het. STAP 3 Hersien en dien in Kontroleer die voorbereide dokument en kies dan hoe jy die voltooide pakket wil ontvang. Jou profiel en dokumente bly in jou rekening. Die aansoekdokument word vir jou voorberei om te hersien; dit is nie ’n waarborg van enige uitkoms nie en is nie regsadvies nie.",
+      "tooltips": [
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "text": "LISENSIE-AANSOEKE Berei die ondersteunende motivering vir jou SAPS-lisensie-aansoek voor. Een begeleide plek vir die aansoekdokument, jou ondersteunende dokumente en die finale pakket. Meld aan wanneer jy begin sodat die aansoek jou profiel en die dokumente reeds in jou rekening kan gebruik. Begin jou aansoek Jy sal gevra word om aan te meld of ’n rekening te skep. Nuwe rekeninge begin met ’n kort profiel; terugkerende lede gaan voort met hul gestoorde besonderhede. Begin my aansoek Hoe dit werk STAP 1 Meld aan Gebruik jou rekening sodat die aansoek kan put uit die profiel en dokumente wat jy reeds het. STAP 2 Werk deur die aansoek Beantwoord die begeleide vrae en voeg die ondersteunende dok"
+      }
+    },
+    {
+      "name": "value-af",
+      "route": "/af/value",
+      "url": "http://localhost:3000/af/value",
+      "lang": "af-ZA",
+      "h1": "Waardeer my item",
+      "text": "Waardeer my item Voeg ’n paar duidelike foto’s by en ons navors wat jou item werd is, gebaseer op lewende Suid-Afrikaanse advertensies. Itemnaam * Noem die een item wat jy verkoop. Duidelike foto’s plus ’n beskrywende naam gee die mees akkurate waardasie. Enigiets wat jy al weet Noem asseblief elke slytasie-merk en fout, selfs klein merke. Hoe eerliker die besonderhede, hoe beter kan ons die waarde van jou item skat. Merk nuwe foto’s Geen merker Sleep foto’s hierheen, of klik om te kies JPG, PNG, WEBP of HEIC, tot 10MB elk, 8 plekke oor Foto’s 0 van 8 foto’s 1 2 3 4 5 6 7 8 Evalueer Voeg foto’s vanaf jou foon by",
+      "tooltips": [
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "text": "Waardeer my item Voeg ’n paar duidelike foto’s by en ons navors wat jou item werd is, gebaseer op lewende Suid-Afrikaanse advertensies. Itemnaam * Noem die een item wat jy verkoop. Duidelike foto’s plus ’n beskrywende naam gee die mees akkurate waardasie. Enigiets wat jy al weet Noem asseblief elke slytasie-merk en fout, selfs klein merke. Hoe eerliker die besonderhede, hoe beter kan ons die waarde van jou item skat. Merk nuwe foto’s Geen merker Sleep foto’s hierheen, of klik om te kies JPG, PNG, WEBP of HEIC, tot 10MB elk, 8 plekke oor Foto’s 0 van 8 foto’s 1 2 3 4 5 6 7 8 Evalueer Voeg foto’s vanaf jou foon by"
+      }
+    },
+    {
+      "name": "my-listings-af",
+      "route": "/af/my/listings",
+      "url": "http://localhost:3000/af/my/listings",
+      "lang": "af-ZA",
+      "h1": "My Advertensies",
+      "text": "My Advertensies Argief + Nuwe advertensie Firearm combo for sale Lewendig Belangstelling Biltong Cutters · 2026/12/25 R30 000,00 Wysig Kanselleer Bekendstel in stroom Glock 43x Wag op betaling Belangstelling Pistols · 2026/11/04 R5 600,00",
+      "tooltips": [
+        "Lewendig",
+        "Sien hoeveel belangstelling hierdie advertensie genereer het",
+        "Bekendstel hierdie advertensie in die gemeenskapsstroom",
+        "’n Koper is in die betalingsproses — die advertensie is gereserveer tot hulle betaal of die 24u-venster verval.",
+        "Sien hoeveel belangstelling hierdie advertensie genereer het",
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "afHeading": true,
+        "splitTooltipAf": true,
+        "englishChromeTooltipAbsent": true,
+        "afStatusTooltip": true
+      }
+    },
+    {
+      "name": "my-listings-archive-af",
+      "route": "/af/my/listings/archive",
+      "url": "http://localhost:3000/af/my/listings/archive",
+      "lang": "af-ZA",
+      "h1": "Advertensie-argief",
+      "text": "← My Advertensies Advertensie-argief + Nuwe advertensie Verwyderde en vervalde advertensies word hier vir jou rekords gehou. Hulle is nie vir kopers sigbaar nie, en hulle vul nie meer jou werklys nie. VersaX rear Bags Verval Rest X-Bags & Rear Bags · 23 Dec 2026 Hierdie advertensie het na 90 dae sonder verkoop verval. R100,00 Adverteer weer Rear Bag Verval Rest X-Bags & Rear Bags · 23 Dec 2026 Hierdie advertensie het na 90 dae sonder verkoop verval. R550,00 Adverteer weer Rear Bag Verval Rest X-Bags & Rear Bags · 23 Dec 2026 Hierdie advertensie het na 90 dae sonder verkoop verval. R550,00 Adverteer weer Glock 43x Verval Pistols · 07 Nov 2026 Hierdie advertensie het na 90 dae sonder verkoop verval. R5 600,00 Adverteer weer Rear Bag Verval Rest X-Bags & Rear Bags · 27 Sept 2026 Hierdie advertensie het na 90 dae sonder verkoop verval. R210,00 Adverteer weer",
+      "tooltips": [
+        "VersaX rear Bags",
+        "Verval",
+        "Rear Bag",
+        "Verval",
+        "Rear Bag",
+        "Verval",
+        "Glock 43x",
+        "Verval",
+        "Rear Bag",
+        "Verval",
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "afHeading": true
+      }
+    },
+    {
+      "name": "my-sales-af",
+      "route": "/af/my/sales",
+      "url": "http://localhost:3000/af/my/sales",
+      "lang": "af-ZA",
+      "h1": "My Verkope",
+      "text": "My Verkope Nog geen verkope nie Sodra ’n koper vir een van jou advertensies betaal, beland die verkoop hier met versendingsinstruksies en uitbetalingsstatus. Skep ’n advertensie → Sien my advertensies",
+      "tooltips": [
+        "Skuif die verdeling na hierdie bladsy",
+        "Maak Gemeenskap oop",
+        "Rapporteer ’n fout"
+      ],
+      "checks": {
+        "afHeading": true
+      }
+    },
+    {
+      "name": "notifications-account-af",
+      "route": "/af/notifications?tab=account",
+      "url": "http://localhost:3000/af/notifications?tab=account",
+      "lang": "af-ZA",
+      "h1": "Kennisgewings",
+      "text": "Kennisgewings Wys afgehandeldes Koper Verkoper 9 Rekening 45 Jou dokument is gereed MO000074 is geskryf. Maak dit oop om dit deur te lees en die pakket af te laai. 1 md gelede × Vee uit Jou dokument is gereed MO000073 is geskryf. Maak dit oop om dit deur te lees en die pakket af te laai. 1 md gelede × Vee uit Jou dokument het ’n bietjie meer besonderhede nodig MO000067 is geskryf, maar ons het dit teruggehou — dit kort meer besonderhede voordat dit gereed is om in te dien. Maak dit oop om by te voeg wat ontbreek. 1 md gelede × Vee uit Ons kon nie jou dokument voltooi nie Iets het aan ons kant verkeerd geloop terwyl MO000063 geskryf is. Niks wat jy ingevoer het, is verlore nie en niks is gehef nie. Maak dit oop en berei dit weer voor. 1 md gelede × Vee uit Jou dokument is gereed MO000059 is geskryf. Maak dit oop om dit deur te lees en die pakket af te laai. 1 md gelede × Vee uit Jou dokument is gereed MO000057 is geskryf. Maak dit oop om dit deur te lees en die pakket af te laai. 1 md gelede × Vee uit Jou dokument is gereed MO000056 is geskryf. Maak dit oop om dit deur te lees en die pakket af te laai. 1 md gelede × Vee uit Ons kon nie jou dokument voltooi nie Iets het aan ons kant verkeerd geloop terwyl MO000056 geskryf is. Niks wat jy ingevoer het, is verlore nie en niks is gehef nie. Maak dit oop en berei dit weer voor. 1 md gelede × Vee uit Jou dokument is gereed MO000055 is geskryf. Maak dit oop om dit deur te lees en die pakket af te laai. 1 md gelede × Vee uit Jou dokument het ’n bietjie meer besonderhede nodig MO000054 is geskryf, maar ons het dit teruggehou — dit kort meer besonderhede voordat dit gereed is om in te dien. Maak dit oop om by te voeg wat ontbreek. 1 md gelede × Vee uit Ons kon nie jou dokument voltooi nie Iets het aan ons kant verkeerd geloop terw",
+      "tooltips": [
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit",
+        "Vee hierdie kennisgewing uit"
+      ],
+      "checks": {
+        "afHeading": true,
+        "afNotification": true,
+        "noEnglishKnownTitle": true
+      }
+    }
+  ]
+}

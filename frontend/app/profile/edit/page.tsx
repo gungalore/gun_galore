@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, FormEvent, ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import { av } from '@/lib/asset-version';
 import Image from 'next/image';
 import { Logo } from '@/components/brand/Logo';
@@ -168,18 +169,19 @@ function StatusBanner({
 // "Incorrect password. Please try again."). Surface that instead of a
 // generic failure so the inline photo / password / email-verify forms
 // give the same quality of feedback Clerk's own modal did.
-function authErrorMsg(err: unknown): string {
+function authErrorMsg(err: unknown, fallback: string): string {
   const e = err as { errors?: { longMessage?: string; message?: string }[] };
   return (
     e?.errors?.[0]?.longMessage ??
     e?.errors?.[0]?.message ??
-    (err instanceof Error ? err.message : 'Something went wrong — try again.')
+    (err instanceof Error ? err.message : fallback)
   );
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────
 
 export default function EditProfilePage() {
+  const t = useTranslations('ProfileEdit');
   const { isLoaded, isSignedIn, getToken } = useAuth();
 
   const [me, setMe] = useState<Me | null>(null);
@@ -268,7 +270,7 @@ export default function EditProfilePage() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await safeJson<Me | null>(res, null);
         if (cancelled) return;
-        if (!data) throw new Error('Empty profile response');
+        if (!data) throw new Error(t('errorEmptyProfile'));
         setMe(data);
         setFirstName(data.firstName ?? '');
         setLastName(data.lastName ?? '');
@@ -298,13 +300,13 @@ export default function EditProfilePage() {
         }
       } catch (err) {
         if (cancelled) return;
-        setLoadError(err instanceof Error ? err.message : 'Failed to load');
+        setLoadError(err instanceof Error ? err.message : t('errorLoadFailed'));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [isLoaded, isSignedIn, getToken]);
+  }, [isLoaded, isSignedIn, getToken, t]);
 
   // Re-read /users/me after any save so the completeness sidebar, the step
   // statuses and the nav ring always agree. The PATCH responses return a
@@ -345,11 +347,11 @@ export default function EditProfilePage() {
       const data = await safeJson<any>(res, {});
       if (!res.ok) throw new Error(data.message ?? `HTTP ${res.status}`);
       await refreshMe();
-      setPersonalStatus({ tone: 'success', msg: 'Saved.' });
+      setPersonalStatus({ tone: 'success', msg: t('saved') });
     } catch (err) {
       setPersonalStatus({
         tone: 'error',
-        msg: err instanceof Error ? err.message : 'Could not save',
+        msg: err instanceof Error ? err.message : t('couldNotSave'),
       });
     } finally {
       setSavingPersonal(false);
@@ -409,11 +411,11 @@ export default function EditProfilePage() {
         }).catch(() => {});
       }
       await refreshMe();
-      setAddressStatus({ tone: 'success', msg: 'Address saved.' });
+      setAddressStatus({ tone: 'success', msg: t('addressSaved') });
     } catch (err) {
       setAddressStatus({
         tone: 'error',
-        msg: err instanceof Error ? err.message : 'Could not save',
+        msg: err instanceof Error ? err.message : t('couldNotSave'),
       });
     } finally {
       setSavingAddress(false);
@@ -453,14 +455,14 @@ export default function EditProfilePage() {
         data?.pendingBankRequestedAt
           ? {
               tone: 'info',
-              msg: 'Submitted. We are verifying this account against your ID — your current account stays on file until it passes.',
+              msg: t('bankPending'),
             }
-          : { tone: 'success', msg: 'Banking details saved.' },
+          : { tone: 'success', msg: t('bankSaved') },
       );
     } catch (err) {
       setBankStatus({
         tone: 'error',
-        msg: err instanceof Error ? err.message : 'Could not save',
+        msg: err instanceof Error ? err.message : t('couldNotSave'),
       });
     } finally {
       setSavingBank(false);
@@ -476,7 +478,7 @@ export default function EditProfilePage() {
   // ── Phone OTP: request ──────────────────────────────────────────
   async function handleRequestOtp() {
     if (!newPhone.trim()) {
-      setPhoneStatus({ tone: 'error', msg: 'Enter a number first.' });
+      setPhoneStatus({ tone: 'error', msg: t('enterNumberFirst') });
       return;
     }
     setPhoneBusy(true);
@@ -498,13 +500,13 @@ export default function EditProfilePage() {
       setPhoneStatus({
         tone: 'info',
         msg: data.stub
-          ? 'Code sent (dev stub — check the server log).'
-          : 'Code sent. Check your phone.',
+          ? t('codeSentDevStub')
+          : t('codeSentCheckPhone'),
       });
     } catch (err) {
       setPhoneStatus({
         tone: 'error',
-        msg: err instanceof Error ? err.message : 'Could not send code',
+        msg: err instanceof Error ? err.message : t('couldNotSendCode'),
       });
     } finally {
       setPhoneBusy(false);
@@ -514,7 +516,7 @@ export default function EditProfilePage() {
   // ── Phone OTP: verify ────────────────────────────────────────────
   async function handleVerifyOtp() {
     if (!/^\d{6}$/.test(otp.trim())) {
-      setPhoneStatus({ tone: 'error', msg: 'Enter the 6-digit code.' });
+      setPhoneStatus({ tone: 'error', msg: t('enterSixDigitCode') });
       return;
     }
     setPhoneBusy(true);
@@ -544,11 +546,11 @@ export default function EditProfilePage() {
       setPhoneMode('idle');
       setNewPhone('');
       setOtp('');
-      setPhoneStatus({ tone: 'success', msg: 'Phone verified.' });
+      setPhoneStatus({ tone: 'success', msg: t('phoneVerified') });
     } catch (err) {
       setPhoneStatus({
         tone: 'error',
-        msg: err instanceof Error ? err.message : 'Could not verify',
+        msg: err instanceof Error ? err.message : t('couldNotVerify'),
       });
     } finally {
       setPhoneBusy(false);
@@ -602,7 +604,7 @@ export default function EditProfilePage() {
     e.target.value = '';
     if (!file || !viewer) return;
     if (file.size > 10 * 1024 * 1024) {
-      setPhotoStatus({ tone: 'error', msg: 'Photo must be under 10 MB.' });
+      setPhotoStatus({ tone: 'error', msg: t('photoTooLarge') });
       return;
     }
     setPhotoBusy(true);
@@ -623,11 +625,11 @@ export default function EditProfilePage() {
       const data = (await res.json().catch(() => ({}))) as {
         message?: string;
       };
-      if (!res.ok) throw new Error(data.message ?? 'Upload failed.');
+      if (!res.ok) throw new Error(data.message ?? t('uploadFailed'));
       await refreshViewer();
-      setPhotoStatus({ tone: 'success', msg: 'Photo updated.' });
+      setPhotoStatus({ tone: 'success', msg: t('photoUpdated') });
     } catch (err) {
-      setPhotoStatus({ tone: 'error', msg: authErrorMsg(err) });
+      setPhotoStatus({ tone: 'error', msg: authErrorMsg(err, t('errorGeneric')) });
     } finally {
       setPhotoBusy(false);
     }
@@ -644,11 +646,11 @@ export default function EditProfilePage() {
         credentials: 'include',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      if (!res.ok) throw new Error('Could not remove the photo.');
+      if (!res.ok) throw new Error(t('couldNotRemovePhoto'));
       await refreshViewer();
-      setPhotoStatus({ tone: 'success', msg: 'Photo removed.' });
+      setPhotoStatus({ tone: 'success', msg: t('photoRemoved') });
     } catch (err) {
-      setPhotoStatus({ tone: 'error', msg: authErrorMsg(err) });
+      setPhotoStatus({ tone: 'error', msg: authErrorMsg(err, t('errorGeneric')) });
     } finally {
       setPhotoBusy(false);
     }
@@ -660,12 +662,12 @@ export default function EditProfilePage() {
     if (newPassword.length < 8) {
       setPwStatus({
         tone: 'error',
-        msg: 'New password must be at least 8 characters.',
+        msg: t('passwordTooShort'),
       });
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPwStatus({ tone: 'error', msg: 'The two passwords don’t match.' });
+      setPwStatus({ tone: 'error', msg: t('passwordsMismatch') });
       return;
     }
     setPwBusy(true);
@@ -695,7 +697,7 @@ export default function EditProfilePage() {
         throw new Error(
           Array.isArray(data.message)
             ? data.message[0]
-            : (data.message ?? 'Could not change your password.'),
+            : (data.message ?? t('couldNotChangePassword')),
         );
       }
       setPwOpen(false);
@@ -704,10 +706,10 @@ export default function EditProfilePage() {
       setConfirmPassword('');
       setPwStatus({
         tone: 'success',
-        msg: 'Password changed. Every other device has been signed out.',
+        msg: t('passwordChanged'),
       });
     } catch (err) {
-      setPwStatus({ tone: 'error', msg: authErrorMsg(err) });
+      setPwStatus({ tone: 'error', msg: authErrorMsg(err, t('errorGeneric')) });
     } finally {
       setPwBusy(false);
     }
@@ -735,15 +737,15 @@ export default function EditProfilePage() {
         body: JSON.stringify({ email: email.emailAddress }),
       });
       const data = (await res.json().catch(() => ({}))) as { message?: string };
-      if (!res.ok) throw new Error(data.message ?? 'Could not send a code.');
+      if (!res.ok) throw new Error(data.message ?? t('emailCodeSendFailed'));
       setEmailMode('code');
       setEmailCode('');
       setEmailStatus({
         tone: 'success',
-        msg: `Code sent to ${email.emailAddress}.`,
+        msg: t('emailCodeSent', { email: email.emailAddress }),
       });
     } catch (err) {
-      setEmailStatus({ tone: 'error', msg: authErrorMsg(err) });
+      setEmailStatus({ tone: 'error', msg: authErrorMsg(err, t('errorGeneric')) });
     } finally {
       setEmailBusy(false);
     }
@@ -765,11 +767,11 @@ export default function EditProfilePage() {
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { message?: string };
-      if (!res.ok) throw new Error(data.message ?? 'That code is not right.');
+      if (!res.ok) throw new Error(data.message ?? t('emailCodeInvalid'));
       await refreshViewer();
       setEmailMode('idle');
     } catch (err) {
-      setEmailStatus({ tone: 'error', msg: authErrorMsg(err) });
+      setEmailStatus({ tone: 'error', msg: authErrorMsg(err, t('errorGeneric')) });
     } finally {
       setEmailBusy(false);
     }
@@ -865,27 +867,27 @@ export default function EditProfilePage() {
     ? [[firstName, lastName].filter(Boolean).join(' '), username]
         .filter(Boolean)
         .join(' · ')
-    : 'Add your name';
+    : t('addYourName');
   const step2Summary = [
-    `Email ${emailVerified ? '✓' : '—'}`,
-    `Phone ${me?.phoneVerified ? '✓' : '—'}`,
+    `${t('email')} ${emailVerified ? '✓' : '—'}`,
+    `${t('phone')} ${me?.phoneVerified ? '✓' : '—'}`,
     kyc === 'VERIFIED'
-      ? 'ID ✓'
+      ? t('idSummaryVerified')
       : kyc === 'UNDER_REVIEW'
-        ? 'ID in review'
+        ? t('idSummaryInReview')
         : isSeller
-          ? 'ID not verified'
-          : 'ID optional until you sell',
+          ? t('idSummaryNotVerified')
+          : t('idSummaryOptional'),
   ].join(' · ');
   const step3Summary = addr.street
     ? [addr.street, addr.city].filter(Boolean).join(', ')
-    : 'No address yet';
+    : t('noAddressYet');
   const step4Summary = bankingFilled
-    ? `${bankName || 'Bank'} ···${bankAccountNumber.slice(-4)}`
+    ? `${bankName || t('bank')} ···${bankAccountNumber.slice(-4)}`
     : isSeller && missing.includes('banking')
-      ? 'No banking details yet'
-      : 'Optional — only needed when you have a sale to be paid';
-  const step5Summary = photoFilled ? 'Photo uploaded' : 'No photo yet';
+      ? t('noBankingYet')
+      : t('optionalBanking');
+  const step5Summary = photoFilled ? t('photoUploaded') : t('noPhotoYet');
 
   const percent = me?.profileCompleteness?.percent ?? 0;
 
@@ -894,7 +896,7 @@ export default function EditProfilePage() {
     return (
       <main className="fg-member max-w-[600px] mx-auto px-4 py-12">
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Please sign in to edit your profile.
+          {t('signInToEdit')}
         </p>
       </main>
     );
@@ -922,7 +924,7 @@ export default function EditProfilePage() {
               fontWeight: 500,
             }}
           >
-            Account
+            {t('accountEyebrow')}
           </p>
           <h1
             className="fg-page-title fg-page-title--compact text-3xl sm:text-4xl mb-2"
@@ -932,11 +934,10 @@ export default function EditProfilePage() {
               letterSpacing: '-0.02em',
             }}
           >
-            Edit profile
+            {t('editProfile')}
           </h1>
           <p className="fg-lead text-sm" style={{ color: 'var(--text-secondary)' }}>
-            Add only what you need now — each step saves on its own. Banking
-            and ID details are only required once you have a sale to be paid.
+            {t('editLead')}
           </p>
         </div>
         <Link
@@ -944,7 +945,7 @@ export default function EditProfilePage() {
           className="fg-m-link text-sm"
           style={{ color: 'var(--text-tertiary)', textDecoration: 'none', paddingTop: 4 }}
         >
-          ← Back to profile
+          {t('backToProfile')}
         </Link>
       </header>
 
@@ -969,8 +970,8 @@ export default function EditProfilePage() {
             Username is the only editable identity field. */}
         <StepAccordion
           number={1}
-          title="Contact"
-          description="Your name is set from your ID during verification; your username is the public handle shown on your listings and reviews. Your phone, email and ID all live under Verification below."
+          title={t('stepContactTitle')}
+          description={t('stepContactDescription')}
           status={step1Status}
           expanded={openStep === 1}
           onToggle={() => toggleStep(1)}
@@ -980,11 +981,11 @@ export default function EditProfilePage() {
           <form onSubmit={handleSavePersonal} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field
-                label="First name"
+                label={t('firstName')}
                 hint={
                   me?.kycStatus === 'VERIFIED'
-                    ? 'Verified from your ID. Email support to correct.'
-                    : 'Editable until your first sale triggers KYC. Locks to the name on your ID then.'
+                    ? t('nameVerifiedHint')
+                    : t('nameEditableHint')
                 }
               >
                 <input
@@ -1009,11 +1010,11 @@ export default function EditProfilePage() {
                 />
               </Field>
               <Field
-                label="Last name"
+                label={t('lastName')}
                 hint={
                   me?.kycStatus === 'VERIFIED'
-                    ? 'Verified from your ID. Email support to correct.'
-                    : 'Editable until your first sale triggers KYC. Locks to the name on your ID then.'
+                    ? t('nameVerifiedHint')
+                    : t('nameEditableHint')
                 }
               >
                 <input
@@ -1039,8 +1040,8 @@ export default function EditProfilePage() {
               </Field>
             </div>
             <Field
-              label="Username"
-              hint="Lowercase letters, numbers, underscores. Must be unique."
+              label={t('username')}
+              hint={t('usernameHint')}
             >
               <input
                 type="text"
@@ -1054,13 +1055,13 @@ export default function EditProfilePage() {
                   )
                 }
                 style={inputStyle}
-                placeholder="e.g. nathan_g"
+                placeholder={t('usernamePlaceholder')}
               />
             </Field>
 
             <div className="flex items-center gap-3 pt-2">
               <PrimaryButton type="submit" disabled={savingPersonal}>
-                {savingPersonal ? 'Saving…' : 'Save changes'}
+                {savingPersonal ? t('saving') : t('saveChanges')}
               </PrimaryButton>
               {personalStatus && (
                 <StatusBanner tone={personalStatus.tone}>
@@ -1074,8 +1075,8 @@ export default function EditProfilePage() {
         {/* ── Verification (email + phone + ID, all in one place) ────── */}
         <StepAccordion
           number={2}
-          title="Verification"
-          description="Everything that needs verifying, in one place — your email, your phone, and your ID. Verifying your ID here means you're ready to sell the moment you list, no waiting."
+          title={t('stepVerificationTitle')}
+          description={t('stepVerificationDescription')}
           status={step2Status}
           expanded={openStep === 2}
           onToggle={() => toggleStep(2)}
@@ -1092,7 +1093,7 @@ export default function EditProfilePage() {
                 className="text-xs mb-0.5"
                 style={{ color: 'var(--text-tertiary)' }}
               >
-                Email
+                {t('email')}
               </p>
               <p
                 className="text-sm"
@@ -1103,7 +1104,7 @@ export default function EditProfilePage() {
                   textOverflow: 'ellipsis',
                 }}
               >
-                {emailAddr || 'Not set'}
+                {emailAddr || t('notSet')}
               </p>
             </div>
             {emailAddr && (
@@ -1119,7 +1120,7 @@ export default function EditProfilePage() {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {emailVerified ? '✓ Verified' : 'Unverified'}
+                {emailVerified ? t('verifiedCheck') : t('unverified')}
               </span>
             )}
           </div>
@@ -1131,7 +1132,7 @@ export default function EditProfilePage() {
                     onClick={handleSendEmailCode}
                     disabled={emailBusy}
                   >
-                    {emailBusy ? 'Sending…' : 'Verify email'}
+                    {emailBusy ? t('sending') : t('verifyEmail')}
                   </SecondaryButton>
                   {emailStatus && (
                     <StatusBanner tone={emailStatus.tone}>
@@ -1142,8 +1143,8 @@ export default function EditProfilePage() {
               ) : (
                 <div className="space-y-3">
                   <Field
-                    label="Verification code"
-                    hint={`Enter the 6-digit code we emailed to ${emailAddr}.`}
+                    label={t('verificationCode')}
+                    hint={t('emailCodeHint', { email: emailAddr })}
                   >
                     <input
                       type="text"
@@ -1167,14 +1168,14 @@ export default function EditProfilePage() {
                       onClick={handleVerifyEmailCode}
                       disabled={emailBusy || emailCode.length !== 6}
                     >
-                      {emailBusy ? 'Checking…' : 'Confirm'}
+                      {emailBusy ? t('checking') : t('confirm')}
                     </PrimaryButton>
                     <SecondaryButton
                       onClick={handleSendEmailCode}
                       disabled={emailBusy}
                       accentText
                     >
-                      Resend code
+                      {t('resendCode')}
                     </SecondaryButton>
                     <SecondaryButton
                       onClick={() => {
@@ -1183,7 +1184,7 @@ export default function EditProfilePage() {
                       }}
                       disabled={emailBusy}
                     >
-                      Cancel
+                      {t('cancel')}
                     </SecondaryButton>
                     {emailStatus && (
                       <StatusBanner tone={emailStatus.tone}>
@@ -1205,7 +1206,7 @@ export default function EditProfilePage() {
               fontWeight: 600,
             }}
           >
-            Phone
+            {t('phone')}
           </p>
           {/* Current + status */}
           <div
@@ -1217,13 +1218,13 @@ export default function EditProfilePage() {
                 className="text-xs mb-0.5"
                 style={{ color: 'var(--text-tertiary)' }}
               >
-                Current number
+                {t('currentNumber')}
               </p>
               <p
                 className="text-sm"
                 style={{ color: 'var(--text-primary)', fontWeight: 500 }}
               >
-                {me?.phone || 'Not set'}
+                {me?.phone || t('notSet')}
               </p>
             </div>
             {me?.phone && (
@@ -1239,19 +1240,14 @@ export default function EditProfilePage() {
                     fontWeight: 500,
                   }}
                 >
-                  {me.phoneVerified ? '✓ Verified' : 'Unverified'}
+                  {me.phoneVerified ? t('verifiedCheck') : t('unverified')}
                 </span>
                 <HelpTip
-                  title="Why phone verification matters"
+                  title={t('phoneHelpTitle')}
                   side="left"
                   width={300}
                 >
-                  Verified phones get used for sale notifications,
-                  dispatch SMS, and the buyer&apos;s &quot;where&apos;s my
-                  parcel&quot; alerts. Unverified phones still receive
-                  basic alerts but are blocked from seller-only flows
-                  (high-value listings, offer counters, dispatch
-                  confirmations).
+                  {t('phoneHelpBody')}
                 </HelpTip>
               </span>
             )}
@@ -1267,7 +1263,7 @@ export default function EditProfilePage() {
                   setNewPhone('');
                 }}
               >
-                {me?.phone ? 'Change number' : 'Add number'}
+                {me?.phone ? t('changeNumber') : t('addNumber')}
               </SecondaryButton>
               {phoneStatus && (
                 <StatusBanner tone={phoneStatus.tone}>
@@ -1281,8 +1277,8 @@ export default function EditProfilePage() {
           {phoneMode === 'entering-number' && (
             <div className="space-y-3">
               <Field
-                label="New phone number"
-                hint="SA mobile, e.g. 082 000 0000 or +27 82 000 0000."
+                label={t('newPhoneNumber')}
+                hint={t('newPhoneHint')}
               >
                 <input
                   type="tel"
@@ -1298,7 +1294,7 @@ export default function EditProfilePage() {
                   onClick={handleRequestOtp}
                   disabled={phoneBusy || newPhone.trim().length === 0}
                 >
-                  {phoneBusy ? 'Sending…' : 'Send code'}
+                  {phoneBusy ? t('sending') : t('sendCode')}
                 </PrimaryButton>
                 <SecondaryButton
                   onClick={() => {
@@ -1307,7 +1303,7 @@ export default function EditProfilePage() {
                     setNewPhone('');
                   }}
                 >
-                  Cancel
+                  {t('cancel')}
                 </SecondaryButton>
               </div>
               {phoneStatus && (
@@ -1331,7 +1327,7 @@ export default function EditProfilePage() {
                 className="text-sm mb-1"
                 style={{ color: 'var(--text-primary)', fontWeight: 500 }}
               >
-                Enter the 6-digit code we sent to
+                {t('otpSentTo')}
               </p>
               <p
                 className="text-sm mb-5"
@@ -1370,7 +1366,7 @@ export default function EditProfilePage() {
                   onClick={handleVerifyOtp}
                   disabled={phoneBusy || otp.length !== 6}
                 >
-                  {phoneBusy ? 'Verifying…' : 'Verify'}
+                  {phoneBusy ? t('verifying') : t('verify')}
                 </PrimaryButton>
                 <SecondaryButton
                   onClick={() => {
@@ -1379,7 +1375,7 @@ export default function EditProfilePage() {
                     setPhoneStatus(null);
                   }}
                 >
-                  Wrong number?
+                  {t('wrongNumber')}
                 </SecondaryButton>
               </div>
               {phoneStatus && (
@@ -1403,7 +1399,7 @@ export default function EditProfilePage() {
                   cursor: phoneBusy ? 'not-allowed' : 'pointer',
                 }}
               >
-                Didn&apos;t arrive? Resend code
+                {t('otpResend')}
               </button>
             </div>
           )}
@@ -1421,7 +1417,7 @@ export default function EditProfilePage() {
                 fontWeight: 600,
               }}
             >
-              ID verification
+              {t('idVerification')}
             </p>
             <div className="flex items-baseline justify-between gap-3">
               <p
@@ -1429,12 +1425,12 @@ export default function EditProfilePage() {
                 style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
               >
                 {kyc === 'VERIFIED'
-                  ? 'Your identity is verified.'
+                  ? t('idVerifiedBody')
                   : kyc === 'UNDER_REVIEW'
-                    ? 'Being reviewed — nothing more needed from you right now.'
+                    ? t('idUnderReviewBody')
                     : kyc === 'REJECTED'
-                      ? 'Your last verification didn’t pass. You can try again.'
-                      : 'Verify your SA ID with a quick photo + selfie. Do it now and you’re ready to sell the moment you list.'}
+                      ? t('idRejectedBody')
+                      : t('idNotStartedBody')}
               </p>
               <span
                 className="text-xs px-2.5 py-1 rounded-full"
@@ -1463,10 +1459,10 @@ export default function EditProfilePage() {
                 }}
               >
                 {kyc === 'VERIFIED'
-                  ? '✓ Verified'
+                  ? t('verifiedCheck')
                   : kyc === 'UNDER_REVIEW'
-                    ? 'In review'
-                    : 'Not verified'}
+                    ? t('inReview')
+                    : t('notVerified')}
               </span>
             </div>
             {kyc !== 'VERIFIED' && kyc !== 'UNDER_REVIEW' && (
@@ -1484,7 +1480,7 @@ export default function EditProfilePage() {
                     textDecoration: 'none',
                   }}
                 >
-                  Verify my ID now →
+                  {t('verifyIdNow')}
                 </Link>
               </div>
             )}
@@ -1494,8 +1490,8 @@ export default function EditProfilePage() {
         {/* ── Address ───────────────────────────────────────────────── */}
         <StepAccordion
           number={3}
-          title="Address"
-          description="Search for your address — picking a suggestion fills in the fields below. Edit anything Google got wrong before saving."
+          title={t('stepAddressTitle')}
+          description={t('stepAddressDescription')}
           status={step3Status}
           expanded={openStep === 3}
           onToggle={() => toggleStep(3)}
@@ -1504,8 +1500,8 @@ export default function EditProfilePage() {
         >
           <form onSubmit={handleSaveAddress} className="space-y-3">
             <Field
-              label="Pickup address"
-              hint="Search for your address, then check the details below."
+              label={t('pickupAddress')}
+              hint={t('pickupAddressHint')}
             >
               {/* Same wiring as the Sell form's Step 3. value is derived
                   from the address fields so the input shows what we have
@@ -1543,14 +1539,14 @@ export default function EditProfilePage() {
                   style={{ marginTop: 2 }}
                 />
                 <span>
-                  Make this my default delivery address (used on checkout)
+                  {t('defaultAddressLabel')}
                 </span>
               </label>
             </Field>
 
             <div className="flex items-center gap-3 pt-2">
               <PrimaryButton type="submit" disabled={savingAddress}>
-                {savingAddress ? 'Saving…' : 'Save address'}
+                {savingAddress ? t('saving') : t('saveAddress')}
               </PrimaryButton>
               {addressStatus && (
                 <StatusBanner tone={addressStatus.tone}>
@@ -1567,8 +1563,8 @@ export default function EditProfilePage() {
             refund has nothing on file. */}
         <StepAccordion
           number={4}
-          title="Banking details"
-          description="Refunds owed to you and any sales payouts are paid to this account by EFT. Make sure the account holder name matches your ID — we check it before the first payout."
+          title={t('stepBankingTitle')}
+          description={t('stepBankingDescription')}
           status={step4Status}
           expanded={openStep === 4}
           onToggle={() => toggleStep(4)}
@@ -1582,38 +1578,36 @@ export default function EditProfilePage() {
                 out. Say both, or the seller thinks their payouts just moved. */}
             {me?.pendingBankRequestedAt && (
               <StatusBanner tone="info">
-                Checking the account ending{' '}
-                <strong>••••{(me.pendingBankAccountNumber ?? '').slice(-4)}</strong>{' '}
-                against your ID. Payments still go to the account already on
-                file until this passes — there is nothing else to do.
+                {t.rich('bankPendingBanner', {
+                  last4: (me.pendingBankAccountNumber ?? '').slice(-4),
+                  masked: (chunks) => <strong>{chunks}</strong>,
+                })}
               </StatusBanner>
             )}
             {!me?.pendingBankRequestedAt &&
               (me?.bankAvsResult ?? '').match(/^(MISMATCH|FAILED):/) && (
                 <StatusBanner tone="error">
-                  The last banking change was <strong>not accepted</strong> —
-                  the account did not match your identity. The account already
-                  on file is unchanged; submit an account held in your own name
-                  to try again.
+                  {t.rich('bankFailedBanner', {
+                    strong: (chunks) => <strong>{chunks}</strong>,
+                  })}
                 </StatusBanner>
               )}
             {me?.bankVerifiedAt && (
               <StatusBanner tone="success">
-                ✓ Bank account verified. If you change it, we check the new
-                account against your ID before any payout goes there.
+                {t('bankVerifiedBanner')}
               </StatusBanner>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Account holder" hint="Exactly as it appears on your bank account / ID.">
+              <Field label={t('accountHolder')} hint={t('accountHolderHint')}>
                 <input
                   type="text"
                   value={bankAccountHolder}
                   onChange={(e) => setBankAccountHolder(e.target.value)}
                   style={inputStyle}
-                  placeholder="e.g. N Gerber"
+                  placeholder={t('accountHolderPlaceholder')}
                 />
               </Field>
-              <Field label="Bank">
+              <Field label={t('bank')}>
                 {/* Picker (not free text): payouts go out via Peach, whose
                     bank list is a fixed enum — picking here guarantees the
                     payout maps. Picking also pre-fills the universal branch
@@ -1628,7 +1622,7 @@ export default function EditProfilePage() {
                   }}
                   style={inputStyle}
                 >
-                  <option value="">— pick your bank —</option>
+                  <option value="">{t('pickBank')}</option>
                   {/* Keep a legacy free-text value selectable so an existing
                       saved bank name doesn't silently vanish from the form. */}
                   {bankName && !SA_BANKS.some((b) => b.name === bankName) && (
@@ -1641,7 +1635,7 @@ export default function EditProfilePage() {
                   ))}
                 </select>
               </Field>
-              <Field label="Account number">
+              <Field label={t('accountNumber')}>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -1650,10 +1644,10 @@ export default function EditProfilePage() {
                     setBankAccountNumber(e.target.value.replace(/[^0-9]/g, '').slice(0, 20))
                   }
                   style={inputStyle}
-                  placeholder="Account number"
+                  placeholder={t('accountNumber')}
                 />
               </Field>
-              <Field label="Branch code" hint="6-digit universal branch code.">
+              <Field label={t('branchCode')} hint={t('branchCodeHint')}>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -1662,10 +1656,10 @@ export default function EditProfilePage() {
                     setBankBranchCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))
                   }
                   style={inputStyle}
-                  placeholder="e.g. 250655"
+                  placeholder={t('branchCodePlaceholder')}
                 />
               </Field>
-              <Field label="Account type">
+              <Field label={t('accountType')}>
                 <select
                   value={bankAccountType}
                   onChange={(e) =>
@@ -1675,15 +1669,15 @@ export default function EditProfilePage() {
                   }
                   style={inputStyle}
                 >
-                  <option value="cheque">Cheque / current</option>
-                  <option value="savings">Savings</option>
-                  <option value="transmission">Transmission</option>
+                  <option value="cheque">{t('accountTypeCheque')}</option>
+                  <option value="savings">{t('accountTypeSavings')}</option>
+                  <option value="transmission">{t('accountTypeTransmission')}</option>
                 </select>
               </Field>
             </div>
             <div className="flex items-center gap-3 pt-2">
               <PrimaryButton type="submit" disabled={savingBank || !bankReady}>
-                {savingBank ? 'Saving…' : 'Save banking details'}
+                {savingBank ? t('saving') : t('saveBanking')}
               </PrimaryButton>
               {bankStatus && (
                 <StatusBanner tone={bankStatus.tone}>{bankStatus.msg}</StatusBanner>
@@ -1701,8 +1695,8 @@ export default function EditProfilePage() {
         <StepAccordion
           id="profile-photo"
           number={5}
-          title="Photo & password"
-          description="Your public profile photo and the password you sign in with."
+          title={t('stepPhotoPasswordTitle')}
+          description={t('stepPhotoPasswordDescription')}
           status={step5Status}
           expanded={openStep === 5}
           onToggle={() => toggleStep(5)}
@@ -1749,14 +1743,14 @@ export default function EditProfilePage() {
                 disabled={photoBusy}
               >
                 {photoBusy
-                  ? 'Uploading…'
+                  ? t('uploading')
                   : viewer?.hasImage
-                    ? 'Change photo'
-                    : 'Upload photo'}
+                    ? t('changePhoto')
+                    : t('uploadPhoto')}
               </SecondaryButton>
               {viewer?.hasImage && (
                 <SecondaryButton onClick={handleRemovePhoto} disabled={photoBusy}>
-                  Remove
+                  {t('remove')}
                 </SecondaryButton>
               )}
             </div>
@@ -1789,7 +1783,7 @@ export default function EditProfilePage() {
                 fontWeight: 600,
               }}
             >
-              Password
+              {t('password')}
             </p>
             {!pwOpen ? (
               <div className="flex items-center gap-3 flex-wrap">
@@ -1800,8 +1794,8 @@ export default function EditProfilePage() {
                   }}
                 >
                   {viewer?.passwordEnabled
-                    ? 'Change password'
-                    : 'Set a password'}
+                    ? t('changePassword')
+                    : t('setPassword')}
                 </SecondaryButton>
                 {pwStatus && (
                   <StatusBanner tone={pwStatus.tone}>
@@ -1812,7 +1806,7 @@ export default function EditProfilePage() {
             ) : (
               <form onSubmit={handleChangePassword} className="space-y-3">
                 {viewer?.passwordEnabled && (
-                  <Field label="Current password">
+                  <Field label={t('currentPassword')}>
                     <input
                       type="password"
                       value={curPassword}
@@ -1828,7 +1822,7 @@ export default function EditProfilePage() {
                       the sign-up form. Clerk enforces it server-side, so a
                       lower number here just gets the user rejected after they
                       have typed a new password. */}
-                  <Field label="New password" hint="At least 15 characters.">
+                  <Field label={t('newPassword')} hint={t('newPasswordHint')}>
                     <input
                       type="password"
                       value={newPassword}
@@ -1837,7 +1831,7 @@ export default function EditProfilePage() {
                       autoComplete="new-password"
                     />
                   </Field>
-                  <Field label="Confirm new password">
+                  <Field label={t('confirmNewPassword')}>
                     <input
                       type="password"
                       value={confirmPassword}
@@ -1849,7 +1843,7 @@ export default function EditProfilePage() {
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
                   <PrimaryButton type="submit" disabled={pwBusy}>
-                    {pwBusy ? 'Saving…' : 'Save password'}
+                    {pwBusy ? t('saving') : t('savePassword')}
                   </PrimaryButton>
                   <SecondaryButton
                     onClick={() => {
@@ -1861,7 +1855,7 @@ export default function EditProfilePage() {
                     }}
                     disabled={pwBusy}
                   >
-                    Cancel
+                    {t('cancel')}
                   </SecondaryButton>
                   {pwStatus && (
                     <StatusBanner tone={pwStatus.tone}>
@@ -1889,7 +1883,7 @@ export default function EditProfilePage() {
             }}
           >
             <p className="fg-m-card-title text-xs uppercase">
-              Profile completeness
+              {t('sidebarTitle')}
             </p>
             <div className="flex items-baseline gap-2">
               <span
@@ -1903,7 +1897,7 @@ export default function EditProfilePage() {
                   className="text-xs"
                   style={{ color: 'var(--success)', fontWeight: 500 }}
                 >
-                  Complete ✓
+                  {t('completeCheck')}
                 </span>
               )}
             </div>
@@ -1929,11 +1923,11 @@ export default function EditProfilePage() {
               {/* Mark mirrors the step status exactly: ✓ filled, red ○
                   required-and-missing, neutral – optional-and-empty. */}
               {[
-                { n: 1, label: 'Contact', status: step1Status },
-                { n: 2, label: 'Verification', status: step2Status },
-                { n: 3, label: 'Address', status: step3Status },
-                { n: 4, label: 'Banking details', status: step4Status },
-                { n: 5, label: 'Photo & password', status: step5Status },
+                { n: 1, label: t('stepContactTitle'), status: step1Status },
+                { n: 2, label: t('stepVerificationTitle'), status: step2Status },
+                { n: 3, label: t('stepAddressTitle'), status: step3Status },
+                { n: 4, label: t('stepBankingTitle'), status: step4Status },
+                { n: 5, label: t('stepPhotoPasswordTitle'), status: step5Status },
               ].map((s) => (
                 <button
                   key={s.n}
@@ -1977,8 +1971,7 @@ export default function EditProfilePage() {
               className="text-xs"
               style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
             >
-              These are the details needed to release your payout after a
-              sale. Add them when you&apos;re ready.
+              {t('sidebarFootnote')}
             </p>
           </div>
         </aside>

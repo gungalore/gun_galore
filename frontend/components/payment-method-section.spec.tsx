@@ -4,6 +4,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { PaymentMethodSection } from './payment-method-section';
 import type { PaymentMethodOption } from '@/lib/payment-methods';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 const peach: PaymentMethodOption = {
   provider: 'PEACH',
   label: 'Credit & Debit Card',

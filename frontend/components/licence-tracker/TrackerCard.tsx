@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import Link from 'next/link';
 import {
   daysSince,
@@ -70,8 +71,9 @@ export default function TrackerCard({
   onStop: (id: string) => void;
   stopping: boolean;
 }) {
+  const t = useTrackerT();
   const [confirming, setConfirming] = useState(false);
-  const name = trackerLabel(tracker);
+  const name = trackerLabel(tracker, t);
   // ⚠️ NULL WHEN THE MEMBER NEVER SAID. The card cannot fall back to its own
   // creation date without printing "1067 days since you lodged it" over a
   // tracker made last week, which is a sentence that is simply false.
@@ -92,11 +94,11 @@ export default function TrackerCard({
               {tracker.reference}
             </span>
             <span className="mt-[2px] block text-[12px] text-[var(--text-tertiary)]">
-              {kindLabel(tracker.kind)}
+              {kindLabel(tracker.kind, t)}
             </span>
             {days !== null && (
               <span className="mt-[2px] block text-[12px] text-[var(--text-tertiary)]">
-                {formatDays(days)} since you lodged it
+                {formatDays(days, t)} {t('trackerCardSinceLodged')}
               </span>
             )}
           </span>
@@ -115,21 +117,21 @@ export default function TrackerCard({
         <span className="flex flex-shrink-0 flex-col border-l border-[var(--border-divider)]">
           <button
             type="button"
-            aria-label={`Check ${name} with SAPS now`}
+            aria-label={t('trackerCardCheckAria', { name })}
             onClick={() => onCheck(tracker.id)}
             disabled={checking || stopping}
             className="flex min-h-[44px] flex-1 items-center justify-center px-3.5 text-[12.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-45"
           >
-            {checking ? 'Checking…' : 'Check now'}
+            {checking ? t('trackerCardChecking') : t('trackerCardCheckNow')}
           </button>
           <button
             type="button"
-            aria-label={`See the history of ${name}`}
+            aria-label={t('trackerCardHistoryAria', { name })}
             onClick={() => onOpenHistory(tracker.id)}
             disabled={stopping}
             className="flex min-h-[40px] items-center justify-center border-t border-[var(--border-divider)] px-3.5 text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] disabled:opacity-45"
           >
-            View history
+            {t('trackerCardViewHistory')}
           </button>
         </span>
       </div>
@@ -142,12 +144,22 @@ export default function TrackerCard({
         tracker.statusDate) && (
         <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[var(--border-divider)] px-[14px] py-2.5 sm:grid-cols-4">
           {tracker.applicationType && (
-            <Fact label="Application" value={tracker.applicationType} />
+            <Fact
+              label={t('trackerCardFactApplication')}
+              value={tracker.applicationType}
+            />
           )}
-          {tracker.make && <Fact label="Make" value={tracker.make} />}
-          {tracker.calibre && <Fact label="Calibre" value={tracker.calibre} />}
+          {tracker.make && (
+            <Fact label={t('trackerCardFactMake')} value={tracker.make} />
+          )}
+          {tracker.calibre && (
+            <Fact label={t('trackerCardFactCalibre')} value={tracker.calibre} />
+          )}
           {tracker.statusDate && (
-            <Fact label="Status date" value={formatDay(tracker.statusDate)} />
+            <Fact
+              label={t('trackerCardFactStatusDate')}
+              value={formatDay(tracker.statusDate)}
+            />
           )}
         </div>
       )}
@@ -159,22 +171,21 @@ export default function TrackerCard({
         tracker.serial &&
         tracker.serialSeen !== tracker.serial && (
           <p className="m-0 border-t border-[var(--border-divider)] px-[14px] py-2 text-[12px] leading-[1.5] text-[var(--gold-strong)]">
-            SAPS prints the serial as <strong>{tracker.serialSeen}</strong>,
-            but this tracker was saved with <strong>{tracker.serial}</strong>.
+            {t('trackerCardSerialSaps')} <strong>{tracker.serialSeen}</strong>
+            {t('trackerCardSerialSavedWith')}{' '}
+            <strong>{tracker.serial}</strong>.
           </p>
         )}
 
       {tracker.lastOutcome === 'no_records' && !tracker.status && (
         <p className="m-0 border-t border-[var(--border-divider)] px-[14px] py-2 text-[12px] leading-[1.5] text-[var(--text-tertiary)]">
-          SAPS holds no record against this reference yet. That is normal for
-          one just lodged, and it is not a refusal.
+          {t('trackerCardNoRecord')}
         </p>
       )}
 
       {tracker.lastOutcome === 'error' && (
         <p className="m-0 border-t border-[var(--border-divider)] px-[14px] py-2 text-[12px] leading-[1.5] text-[var(--gold-strong)]">
-          We could not read SAPS on the last check. That does not mean the
-          status moved — it means we could not see it.
+          {t('trackerCardReadFailed')}
           {tracker.lastError ? (
             <span className="mt-[2px] block text-[var(--text-tertiary)]">
               {tracker.lastError}
@@ -190,12 +201,16 @@ export default function TrackerCard({
               seen in flight — and it read as "we looked and found nothing",
               which is the sentence that sent the member to Check now. */}
           {tracker.sapsUpdatedOn
-            ? `SAPS data as at ${formatDay(tracker.sapsUpdatedOn)}`
+            ? t('trackerCardDataAsAt', {
+                date: formatDay(tracker.sapsUpdatedOn),
+              })
             : checking
-              ? 'Asking SAPS now…'
-              : 'SAPS data: not read yet'}
+              ? t('trackerCardAskingNow')
+              : t('trackerCardNotReadYet')}
           {tracker.lastCheckedAt
-            ? ` · we last asked ${formatWhen(tracker.lastCheckedAt)}`
+            ? ` ${t('trackerCardLastAsked', {
+                when: formatWhen(tracker.lastCheckedAt),
+              })}`
             : ''}
         </span>
 
@@ -205,7 +220,7 @@ export default function TrackerCard({
         {confirming ? (
           <span className="flex items-center gap-2">
             <span className="text-[11.5px] text-[var(--text-secondary)]">
-              Stop asking SAPS about it? What we already recorded stays.
+              {t('trackerCardStopConfirm')}
             </span>
             <button
               type="button"
@@ -213,26 +228,28 @@ export default function TrackerCard({
               disabled={stopping}
               className="text-[11.5px] font-medium text-[var(--text-secondary)] underline disabled:opacity-45"
             >
-              Keep tracking
+              {t('trackerCardKeepTracking')}
             </button>
             <button
               type="button"
-              aria-label={`Stop tracking ${name}`}
+              aria-label={t('trackerCardStopAria', { name })}
               onClick={() => onStop(tracker.id)}
               disabled={stopping}
               className="text-[11.5px] font-medium text-[var(--red)] underline disabled:opacity-45"
             >
-              {stopping ? 'Stopping…' : 'Stop tracking'}
+              {stopping
+                ? t('trackerCardStopping')
+                : t('trackerCardStopTracking')}
             </button>
           </span>
         ) : (
           <button
             type="button"
-            aria-label={`Stop tracking ${name}`}
+            aria-label={t('trackerCardStopAria', { name })}
             onClick={() => setConfirming(true)}
             className="text-[11.5px] text-[var(--text-tertiary)] underline hover:text-[var(--text-secondary)]"
           >
-            Stop tracking
+            {t('trackerCardStopTracking')}
           </button>
         )}
       </div>

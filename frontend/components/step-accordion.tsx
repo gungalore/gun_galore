@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { animateOpen, animateClose, popIn } from '@/lib/anim';
 
 // Accordion-style wizard step. Used on the Sell form to declutter the
@@ -69,6 +70,7 @@ export function StepAccordion({
   continueDisabled,
   hideContinue,
 }: Props) {
+  const t = useTranslations('ProfileEdit');
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const badgeRef = useRef<HTMLSpanElement | null>(null);
 
@@ -204,14 +206,14 @@ export function StepAccordion({
                 transition: 'color 280ms ease',
               }}
             >
-              Step {number}
+              {t('stepNumber', { number })}
             </span>
             {status === 'complete' && (
               <span
                 className="text-xs"
                 style={{ color: 'var(--success)', fontWeight: 500 }}
               >
-                · Done
+                {t('stepDone')}
               </span>
             )}
             {status === 'active' && (
@@ -219,7 +221,7 @@ export function StepAccordion({
                 className="text-xs"
                 style={{ color: 'var(--red)', fontWeight: 500 }}
               >
-                · Up next
+                {t('stepUpNext')}
               </span>
             )}
             {status === 'idle' && (
@@ -227,7 +229,7 @@ export function StepAccordion({
                 className="text-xs"
                 style={{ color: 'var(--text-tertiary)', fontWeight: 500 }}
               >
-                · Optional
+                {t('stepOptional')}
               </span>
             )}
           </div>
@@ -311,7 +313,7 @@ export function StepAccordion({
                   e.currentTarget.style.transform = 'translateY(0)';
                 }}
               >
-                Continue →
+                {t('stepContinue')}
               </button>
             </div>
           )}

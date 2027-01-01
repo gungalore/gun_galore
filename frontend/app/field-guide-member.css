@@ -76,6 +76,10 @@
   letter-spacing: -0.01em !important;
   line-height: 1.2 !important;
   text-transform: none !important;
+  /* At 200% page/text zoom a long single-word label (for example
+     "Versteklandingsbladsy" at 160px effective width) must break rather than
+     escape the card. Normal-size labels are unchanged. */
+  overflow-wrap: break-word;
 }
 
 /* A quiet uppercase eyebrow on a card or above a page title. */
@@ -103,7 +107,7 @@
    come after the base rule so they win the background/border. */
 
 .fg-member .fg-button {
-  min-height: 40px !important;
+  min-height: 44px !important;
   padding: 0 16px !important;
   border: 1.5px solid transparent !important;
   border-radius: var(--fg-radius-control) !important;
@@ -161,7 +165,7 @@
 }
 
 .fg-member .fg-button--sm {
-  min-height: 34px !important;
+  min-height: 44px !important;
   padding: 0 12px !important;
   font-size: 12.5px !important;
 }
@@ -351,6 +355,7 @@
 .fg-member .fg-m-segment {
   display: inline-flex;
   flex-wrap: wrap;
+  max-width: 100%;
   gap: 3px;
   padding: 3px;
   border: 1.5px solid var(--border-visible);
@@ -359,7 +364,8 @@
 }
 
 .fg-member .fg-m-segment-option {
-  min-height: 34px;
+  flex: 1 1 6.75rem;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: calc(var(--fg-radius-control) - 4px);
@@ -368,6 +374,11 @@
   font-family: var(--font-body);
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.25;
+  /* Whole labels at normal widths. At 200% zoom the control reflows to one
+     option per row and breaks a long word instead of overflowing the card. */
+  white-space: normal;
+  overflow-wrap: break-word;
   cursor: pointer;
   transition:
     background-color var(--dur-fast) var(--ease-standard),
@@ -392,6 +403,87 @@
 .fg-member .fg-m-segment-option:disabled {
   cursor: progress;
   opacity: 0.6;
+}
+
+/* Account preferences (Theme / Language / Default landing page): one compact
+   sheet with three rows, replacing three separate bulky cards. Tap targets
+   stay at 44px; only the redundant card chrome is removed. */
+
+.fg-member .gg-pref-section {
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+  border: 1.5px solid var(--border);
+  border-radius: var(--fg-radius-compact, 20px);
+  background: var(--bg-card);
+}
+
+.fg-member .gg-pref-head {
+  padding: 12px 16px 9px;
+  border-bottom: 1px solid var(--border-divider);
+}
+
+.fg-member .gg-pref-title {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.fg-member .gg-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  min-width: 0;
+  padding: 10px 16px;
+}
+
+.fg-member .gg-pref-row + .gg-pref-row {
+  border-top: 1px solid var(--border-divider);
+}
+
+.fg-member .gg-pref-copy {
+  min-width: 0;
+}
+
+.fg-member .gg-pref-label {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.fg-member .gg-pref-help {
+  margin: 2px 0 0;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.fg-member .gg-pref-error {
+  flex-basis: 100%;
+  width: 100%;
+  margin: 0;
+  color: var(--red);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+@media (max-width: 520px) {
+  .fg-member .gg-pref-row {
+    align-items: stretch;
+  }
+
+  .fg-member .gg-pref-row .fg-m-segment {
+    width: 100%;
+  }
 }
 
 /* ── Notifications tab strip (fg-chip pills) ─────────────────────────── */
@@ -441,5 +533,35 @@
   .fg-member .fg-m-rowlink,
   .fg-member .fg-m-segment-option {
     transition: none !important;
+  }
+}
+
+/* 200% page zoom on a 320px phone leaves a 160px CSS viewport. On the
+   preferences section, reclaim padding so each option gets a full row and its
+   label stays whole. Normal-width layouts are untouched. */
+@media (max-width: 300px) {
+  .fg-member .gg-pref-head {
+    padding: 10px 10px 7px;
+  }
+
+  .fg-member .gg-pref-row {
+    padding: 9px 10px;
+  }
+
+  .fg-member .gg-pref-label {
+    font-size: 12px;
+  }
+
+  .fg-member .gg-pref-help {
+    font-size: 10.5px;
+  }
+
+  .fg-member .gg-pref-row .fg-m-segment-option {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .fg-member .gg-pref-row .fg-m-segment {
+    width: 100%;
   }
 }

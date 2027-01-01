@@ -5,6 +5,8 @@ import { fireEvent, render } from '@testing-library/react';
 import { CartridgeDrawing2D } from './CartridgeDrawing2D';
 import type { Dims } from '@/lib/bench/geometry';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 const CREEDMOOR: Dims = {
   R: 1.37, R1: 11.99,
   E: 3.84, E1: 10.39,

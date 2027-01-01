@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { SignInButton, useAuth } from '../../lib/auth';
 import {
   type FeedComment,
@@ -16,16 +17,22 @@ import { VerificationBadges } from '../verification-badges';
 
 type SortMode = 'relevant' | 'newest' | 'oldest';
 
-function timeAgo(iso: string): string {
+type TimeAgoKey = 'justNow' | 'minutesShort' | 'hoursShort' | 'daysShort';
+type TimeAgoTranslator = (
+  key: TimeAgoKey,
+  values?: { count: number },
+) => string;
+
+function timeAgo(iso: string, t: TimeAgoTranslator): string {
   const then = new Date(iso).getTime();
   const secs = Math.max(1, Math.floor((Date.now() - then) / 1000));
-  if (secs < 60) return 'just now';
+  if (secs < 60) return t('justNow');
   const mins = Math.floor(secs / 60);
-  if (mins < 60) return `${mins}m`;
+  if (mins < 60) return t('minutesShort', { count: mins });
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return t('hoursShort', { count: hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
+  if (days < 7) return t('daysShort', { count: days });
   return new Date(iso).toLocaleDateString('en-ZA');
 }
 
@@ -43,7 +50,7 @@ export function CommentThread({
   onRefresh,
   initialSort = 'relevant',
   pinComposer = false,
-  emptyLabel = 'No comments yet.',
+  emptyLabel,
 }: {
   postId: string;
   comments: FeedComment[];
@@ -52,6 +59,7 @@ export function CommentThread({
   pinComposer?: boolean;
   emptyLabel?: string;
 }) {
+  const t = useTranslations('CommunityThread');
   const { getToken, userId } = useAuth();
   // Comments are readable by a declared signed-out visitor; writing, reacting
   // and reporting need a member. The composer becomes a sign-in prompt instead.
@@ -186,14 +194,14 @@ export function CommentThread({
   }
 
   async function report(commentId: string) {
-    if (!window.confirm('Report this comment to the moderators?')) return;
+    if (!window.confirm(t('reportCommentConfirm'))) return;
     const token = await getToken();
     if (!token) return;
     try {
       await reportComment(token, commentId, 'other');
-      window.alert('Thanks — the moderators will review it.');
+      window.alert(t('reportThanks'));
     } catch {
-      window.alert('Could not send the report. Please try again.');
+      window.alert(t('reportFailed'));
     }
   }
 
@@ -223,11 +231,11 @@ export function CommentThread({
           className="flex items-center justify-between px-2 py-1 mb-1 rounded text-[11px]"
           style={{ background: 'var(--bg-inset)', color: 'var(--text-tertiary)' }}
         >
-          <span>Replying to {replyTo.author.username}</span>
+          <span>{t('replyingTo', { username: replyTo.author.username })}</span>
           <button
             type="button"
             onClick={() => setReplyTo(null)}
-            aria-label="Cancel reply"
+            aria-label={t('cancelReply')}
             className="gg-press px-1"
           >
             ✕
@@ -242,9 +250,11 @@ export function CommentThread({
           rows={2}
           maxLength={2000}
           placeholder={
-            replyTo ? `Reply to ${replyTo.author.username}…` : 'Write a public comment…'
+            replyTo
+              ? t('replyPlaceholder', { username: replyTo.author.username })
+              : t('writePublicComment')
           }
-          aria-label="Write a comment"
+          aria-label={t('writeComment')}
           className="w-full px-3 py-2 rounded-[10px] text-[13px] resize-y"
           style={{
             background: 'var(--field-bg)',
@@ -256,7 +266,7 @@ export function CommentThread({
           type="button"
           onClick={() => void submit(replyTo)}
           disabled={busy || !draft.trim()}
-          aria-label={replyTo ? 'Send reply' : 'Post comment'}
+          aria-label={replyTo ? t('sendReply') : t('postComment')}
           className="gg-press px-4 py-2 rounded-[6px] text-[13px] font-medium shrink-0"
           style={{
             background: 'var(--action-primary-bg)',
@@ -264,7 +274,7 @@ export function CommentThread({
             opacity: busy || !draft.trim() ? 0.6 : 1,
           }}
         >
-          {busy ? 'Posting…' : replyTo ? 'Reply' : 'Comment'}
+          {busy ? t('posting') : replyTo ? t('reply') : t('comment')}
         </button>
       </div>
     </div>
@@ -291,14 +301,14 @@ export function CommentThread({
           className="text-[13px] flex-1 min-w-[160px]"
           style={{ color: 'var(--text-secondary)' }}
         >
-          Sign in to join the conversation.
+          {t('signInToJoin')}
         </p>
         <SignInButton mode="modal">
           <span
             className="gg-press inline-block px-4 py-2 rounded-[6px] text-[13px] font-medium"
             style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
           >
-            Sign in
+            {t('signIn')}
           </span>
         </SignInButton>
       </div>
@@ -312,14 +322,14 @@ export function CommentThread({
           className="text-[14px] font-medium"
           style={{ color: 'var(--text-primary)' }}
         >
-          Comments ({local.length})
+          {t('commentCount', { count: local.length })}
         </h2>
         <label className="flex items-center gap-1 text-[12px]">
-          <span className="sr-only">Sort comments</span>
+          <span className="sr-only">{t('sortComments')}</span>
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortMode)}
-            aria-label="Sort comments"
+            aria-label={t('sortComments')}
             className="bg-[var(--field-bg)] text-[12px] font-medium cursor-pointer appearance-none pr-5"
             style={{
               color: 'var(--text-secondary)',
@@ -328,9 +338,9 @@ export function CommentThread({
               backgroundPosition: 'right center',
             }}
           >
-            <option value="relevant">Most relevant ▾</option>
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
+            <option value="relevant">{t('mostRelevant')}</option>
+            <option value="newest">{t('newest')}</option>
+            <option value="oldest">{t('oldest')}</option>
           </select>
         </label>
       </div>
@@ -338,7 +348,7 @@ export function CommentThread({
       <div className="flex flex-col gap-3 overflow-y-auto min-h-0">
         {topLevel.length === 0 && (
           <p className="text-[13px]" style={{ color: 'var(--text-tertiary)' }}>
-            {emptyLabel}
+            {emptyLabel ?? t('noCommentsYet')}
           </p>
         )}
         {topLevel.map((c) => (
@@ -403,6 +413,7 @@ function CommentRow({
   onReport: (commentId: string) => void;
   onOpenReactions: (kind: 'like' | 'dislike') => void;
 }) {
+  const t = useTranslations('CommunityThread');
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -450,19 +461,19 @@ function CommentRow({
 
         <div className="flex items-center gap-3 mt-1 px-1 text-[11px] flex-wrap">
           <span style={{ color: 'var(--text-tertiary)' }}>
-            {timeAgo(comment.createdAt)}
+            {timeAgo(comment.createdAt, t)}
           </span>
           <button
             type="button"
             onClick={() => (signedIn ? onReact(comment, 'like') : undefined)}
             disabled={!signedIn}
-            title={signedIn ? undefined : 'Sign in to like comments'}
+            title={signedIn ? undefined : t('signInToLikeComments')}
             className="gg-press font-medium"
             style={{ color: comment.liked ? 'var(--red)' : 'var(--text-tertiary)' }}
             aria-pressed={comment.liked}
-            aria-label={comment.liked ? 'Remove like' : 'Like comment'}
+            aria-label={comment.liked ? t('removeLike') : t('likeComment')}
           >
-            👍 Like
+            {t('likeCta')}
           </button>
           {comment.likeCount > 0 && (
             <button
@@ -470,7 +481,9 @@ function CommentRow({
               onClick={() => onOpenReactions('like')}
               className="gg-press"
               style={{ color: 'var(--text-secondary)' }}
-              aria-label={`See who liked this comment (${comment.likeCount})`}
+              aria-label={t('seeWhoLikedComment', {
+                count: comment.likeCount,
+              })}
             >
               {comment.likeCount}
             </button>
@@ -479,17 +492,17 @@ function CommentRow({
             type="button"
             onClick={() => (signedIn ? onReact(comment, 'dislike') : undefined)}
             disabled={!signedIn}
-            title={signedIn ? undefined : 'Sign in to dislike comments'}
+            title={signedIn ? undefined : t('signInToDislikeComments')}
             className="gg-press font-medium"
             style={{
               color: comment.disliked ? 'var(--red)' : 'var(--text-tertiary)',
             }}
             aria-pressed={comment.disliked}
             aria-label={
-              comment.disliked ? 'Remove dislike' : 'Dislike comment'
+              comment.disliked ? t('removeDislike') : t('dislikeComment')
             }
           >
-            👎 Dislike
+            {t('dislikeCta')}
           </button>
           {comment.dislikeCount > 0 && (
             <button
@@ -497,7 +510,9 @@ function CommentRow({
               onClick={() => onOpenReactions('dislike')}
               className="gg-press"
               style={{ color: 'var(--text-secondary)' }}
-              aria-label={`See who disliked this comment (${comment.dislikeCount})`}
+              aria-label={t('seeWhoDislikedComment', {
+                count: comment.dislikeCount,
+              })}
             >
               {comment.dislikeCount}
             </button>
@@ -509,7 +524,7 @@ function CommentRow({
               className="gg-press font-medium"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Reply
+              {t('reply')}
             </button>
           )}
           {signedIn && (
@@ -517,7 +532,7 @@ function CommentRow({
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Comment options"
+              aria-label={t('commentOptions')}
               className="gg-press"
               style={{ color: 'var(--text-tertiary)' }}
             >
@@ -542,7 +557,7 @@ function CommentRow({
                     onReport(comment.id);
                   }}
                 >
-                  Report comment
+                  {t('reportComment')}
                 </button>
               </div>
             )}

@@ -45,6 +45,19 @@ vi.mock('@/lib/motivation-busy', () => ({
   useMotivationBusy: () => false,
 }));
 
+vi.mock('next-intl', async () => {
+  const en = (await import('@/messages/en.json')).default as unknown as Record<
+    string,
+    Record<string, string>
+  >;
+  return {
+    useTranslations:
+      (namespace: string) =>
+      (key: string): string =>
+        en[namespace]?.[key] ?? key,
+  };
+});
+
 import { ViewModeToggle } from './view-mode-toggle';
 import { SPLIT_QUERY, readSplitFocus, setSplitFocus } from '@/lib/split-focus';
 import {

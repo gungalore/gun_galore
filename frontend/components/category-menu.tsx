@@ -17,6 +17,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import type { CategoryWithCount } from '@/lib/types';
 import { useViewerFetch } from '@/lib/use-viewer-fetch';
 
@@ -69,6 +70,7 @@ async function loadCategories(
 }
 
 export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }) {
+  const t = useTranslations('CategoryMenu');
   const isSearch = variant === 'search';
   const { viewerFetch, isSignedIn } = useViewerFetch();
   const viewerKey: ViewerKey = isSignedIn ? 'member' : 'anon';
@@ -198,7 +200,7 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
         }}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Shop by category"
+        aria-label={t('shopByCategory')}
         className={
           isSearch
             ? 'flex items-center gap-1 shrink-0 hover:text-[color:var(--text-primary)] transition-colors'
@@ -230,7 +232,7 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
               }
         }
       >
-        {isSearch ? 'Categories' : 'Shop by Category'}
+        {isSearch ? t('categories') : t('shopByCategoryTitle')}
         <svg
           width="12"
           height="12"
@@ -263,7 +265,7 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
                 className="m-0 mb-2.5"
                 style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}
               >
-                We couldn&apos;t load categories
+                {t('loadError')}
               </p>
               <button
                 type="button"
@@ -271,16 +273,16 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
                 className="fg-menu-retry"
                 style={{ padding: '6px 12px' }}
               >
-                Try again
+                {t('tryAgain')}
               </button>
             </>
           ) : (
             <p className="m-0" style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
               {loadState === 'loading'
-                ? 'Loading categories…'
+                 ? t('loading')
                 : /* Loaded fine but every root is inactive — rare, still not a
                      reason to render a blank box. */
-                  'No categories to show right now.'}
+                  t('empty')}
             </p>
           )}
         </div>
@@ -289,7 +291,7 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
       {open && roots.length > 0 && (
         <div
           role="menu"
-          aria-label="Shop by category"
+          aria-label={t('shopByCategory')}
           onKeyDown={onRootsKey}
           className="fg-menu-panel absolute left-0 mt-2 z-50"
           style={{
@@ -373,7 +375,7 @@ export function CategoryMenu({ variant = 'nav' }: { variant?: 'nav' | 'search' }
                     borderTop: children.length ? '1px solid var(--border-divider)' : undefined,
                   }}
                 >
-                  View all in {activeRootObj.name} →
+                  {t('viewAllIn', { name: activeRootObj.name })}
                 </Link>
               </>
             )}

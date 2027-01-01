@@ -580,6 +580,11 @@ model User {
   // for the middleware redirect; see the SurfacePreference enum.
   startSurface SurfacePreference?
 
+  // Preferred interface language: 'en' or 'af'. NULL = never chosen. The
+  // frontend mirrors this into the `NEXT_LOCALE` cookie so the server layout
+  // and middleware can resolve the locale without a database read.
+  preferredLocale String?
+
   // ── Pending bank change, awaiting BANV (2026-12-03) ────────────────
   //
   // ⚠️ ON THE PEACH RAIL THE SYSTEM MUST NOT *TAKE* UNVERIFIED BANK DETAILS
@@ -659,6 +664,19 @@ model User {
   // by PushService.sendToUser when NotificationsService.persist
   // writes a non-dismissible (action-required) inbox row.
   pushSubscriptions PushSubscription[]
+
+  // One member-level push policy row (quiet hours, timezone, mutes).
+  pushPreference    PushPreference?
+  // Every push attempt / held push (queue + delivery/click analytics).
+  pushDeliveries    PushDelivery[]
+
+  // ── Sell-form server draft (PWA mobile interruption safety) ──────
+  // One active draft per seller. Photos picked in the Sell flow are
+  // staged on the server alongside the draft (ListingDraftMedia) so a
+  // reload restores both text and pictures. The draft and every staged
+  // asset are permanently deleted 5 days after the last activity.
+  listingDraft       ListingDraft?
+  listingDraftMedia  ListingDraftMedia[]
 
   // ── Ask GG subscription tier ─────────────────────────────────────
   // Orthogonal to SellerTier. SellerTier reflects marketplace
@@ -810,6 +828,7 @@ model Notification {
 
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pushDeliveries PushDelivery[]
 
   // Bell-badge / active-feed query: WHERE userId=? AND resolvedAt IS NULL
   @@index([userId, resolvedAt, createdAt(sort: Desc)])
@@ -3056,6 +3075,7 @@ model PushSubscription {
   category   NotificationCategory[] @default([BUYER, SELLER, ACCOUNT])
   createdAt  DateTime               @default(now())
   lastUsedAt DateTime?
+  deliveries PushDelivery[]
 
   @@index([userId])
 }
@@ -8246,4 +8266,135 @@ model ValuationSource {
 
   @@index([enabled])
   @@index([platform])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SELL-FORM SERVER DRAFT
+//
+// The Sell wizard used to mirror itself into localStorage. That was removed
+// deliberately (see docs/project-reference.md) because listing descriptions,
+// addresses and firearm details must not sit unencrypted on a shared device.
+// The replacement is an authenticated, expiring server draft. One draft per
+// seller. Every picture picked in the wizard — listing photos and firearm
+// serial/licence proofs — is staged here as soon as it is chosen so a reload
+// restores both the form and its images.
+//
+// RETENTION: expiresAt is now + 5 days and is refreshed by every draft
+// mutation (autosave, photo add/remove/reorder). Once due, the cleanup sweep
+// deletes every staged Cloudinary asset FIRST and only then removes the rows.
+// A failed asset delete retains the rows so the next sweep retries; ownership
+// records are never dropped while an asset still exists.
+// ═══════════════════════════════════════════════════════════════════════════
+
+enum ListingDraftMediaKind {
+  LISTING_IMAGE
+  SERIAL_PROOF
+  LICENCE_PROOF
+}
+
+model ListingDraft {
+  id            String              @id @default(cuid())
+  userId        String              @unique
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payload       Json
+  step          Int                 @default(1)
+  revision      Int                 @default(1)
+  schemaVersion Int                 @default(1)
+  expiresAt     DateTime
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  media         ListingDraftMedia[]
+
+  @@index([expiresAt])
+}
+
+model ListingDraftMedia {
+  id        String                @id @default(cuid())
+  draftId   String
+  draft     ListingDraft          @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      ListingDraftMediaKind
+  url       String
+  publicId  String
+  position  Int                   @default(0)
+  createdAt DateTime              @default(now())
+
+  @@index([draftId, kind, position])
+  @@index([userId])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MEMBER PUSH POLICY + DELIVERY LEDGER
+//
+// PushPreference is member-level and push-only: muting a category here must
+// NOT change PushSubscription.category, because that array also backs the
+// "is this member reachable by push?" check used by the SMS fallback.
+//
+// PushDelivery is both the delayed-send queue (HELD rows with a UTC dueAt)
+// and the delivery/click ledger used by the admin push-performance card.
+// Quiet hours are evaluated per delivery at enqueue and again at dispatch;
+// a minute-level cron claims due rows, coalesces multiple due pushes for the
+// same subscription into one DIGEST delivery, and records SENT/FAILED/PRUNED.
+// ═══════════════════════════════════════════════════════════════════════════
+
+enum PushDeliveryKind {
+  NOTIFICATION
+  DIRECT
+  DIGEST
+}
+
+enum PushDeliveryState {
+  HELD
+  PROCESSING
+  SENT
+  FAILED
+  SKIPPED
+  PRUNED
+}
+
+model PushPreference {
+  id                String               @id @default(cuid())
+  userId            String               @unique
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timezone          String               @default("Africa/Johannesburg")
+  quietHoursEnabled Boolean              @default(true)
+  quietStartMinute  Int                  @default(1320)
+  quietEndMinute    Int                  @default(420)
+  dailyCap          Int                  @default(6)
+  mutedCategories   NotificationCategory[] @default([])
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+}
+
+model PushDelivery {
+  id               String            @id @default(cuid())
+  userId           String
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId   String?
+  subscription     PushSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  notificationId   String?
+  notification     Notification?     @relation(fields: [notificationId], references: [id], onDelete: SetNull)
+  kind             PushDeliveryKind  @default(NOTIFICATION)
+  category         NotificationCategory
+  title            String
+  body             String
+  url              String?
+  tag              String?
+  urgent           Boolean           @default(false)
+  state            PushDeliveryState @default(HELD)
+  dueAt            DateTime?
+  sentAt           DateTime?
+  attempts         Int               @default(0)
+  lastError        String?
+  clickToken       String            @unique
+  clickedAt        DateTime?
+  digestDeliveryId String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([state, dueAt])
+  @@index([userId, createdAt])
+  @@index([subscriptionId])
+  @@index([notificationId])
 }

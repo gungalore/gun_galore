@@ -20,6 +20,11 @@
 // over a legal notice).
 
 import { isChromelessRoute } from '@/lib/chromeless-routes';
+import {
+  hasAfrikaansPrefix,
+  localizePath,
+  stripLocalePrefix,
+} from '@/i18n/config';
 
 /** Exact paths that carry the tab bar. */
 const TAB_EXACT = new Set([
@@ -138,10 +143,108 @@ function isListingDetailPath(pathname: string): boolean {
  */
 export function isPwaMenuRoute(pathname: string | null): boolean {
   if (!pathname) return false;
-  if (!hasShell(pathname)) return false;
-  if (PWA_MENU_EXACT.has(pathname)) return true;
-  if (PWA_MENU_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true;
-  return isListingDetailPath(pathname);
+  // Accept a locale-prefixed pathname (/af/...) as well as the stripped form
+  // the shell components pass. The allowlist itself is written in the
+  // canonical, unprefixed shape.
+  const path = stripLocalePrefix(pathname);
+  if (!hasShell(path)) return false;
+  if (PWA_MENU_EXACT.has(path)) return true;
+  if (PWA_MENU_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;
+  return isListingDetailPath(path);
+}
+
+/** The five labels in the restored mobile bottom dock. */
+export type MobileTabKey = 'home' | 'messages' | 'sell' | 'orders' | 'account';
+
+function isPathOrChild(path: string, prefix: string): boolean {
+  return path === prefix || path.startsWith(`${prefix}/`);
+}
+
+/**
+ * Titles owned by the member's account rather than by an anonymous browse
+ * surface. Everything the Account tab/sheet points at (and the member tools
+ * that live under Account on mobile) lights the Account tab.
+ */
+const ACCOUNT_TAB_PREFIXES = [
+  '/account',
+  '/notifications',
+  '/settings',
+  '/profile',
+  '/wishlist',
+  '/saved-searches',
+  '/my/listings',
+  '/my/sales',
+  '/my/offers',
+  '/my/bids',
+  '/my/earnings',
+  '/offers',
+  '/dashboard',
+  '/documents',
+  '/bench',
+  '/motivations',
+  '/licence-centre',
+  '/support',
+  '/faq',
+  '/shipping',
+  '/value',
+];
+
+/**
+ * Which of the five bottom-dock tabs is the current route.
+ *
+ * Pure and display-mode agnostic so the bar and its spec agree. Accepts
+ * locale-prefixed paths (/af/...) and returns null when the route belongs to
+ * none of the five (the dock is then hidden by isPwaMenuRoute anyway).
+ *
+ *   Home     /, /category/*, a listing's own page, /brand/*, /sellers/*,
+ *            plus the discovery surfaces with no tab of their own (/community*,
+ *            /cart, /brands).
+ *   Messages /messages*
+ *   Sell     /listings/new* (focused wizard: mapped for completeness, but
+ *            isPwaMenuRoute keeps the dock itself off those routes)
+ *   Orders   /my/orders* and /orders/*
+ *   Account  /account*, /notifications*, /settings*, /profile*, /wishlist*,
+ *            /saved-searches*, /my/listings*, /offers*, and the other
+ *            member-owned tools.
+ */
+export function activeTabForPath(pathname: string | null): MobileTabKey | null {
+  if (!pathname) return null;
+  const path = stripLocalePrefix(pathname);
+  if (isPathOrChild(path, '/messages')) return 'messages';
+  if (isPathOrChild(path, '/listings/new')) return 'sell';
+  if (
+    isPathOrChild(path, '/my/orders') ||
+    path.startsWith('/orders/')
+  ) {
+    return 'orders';
+  }
+  if (
+    ACCOUNT_TAB_PREFIXES.some((prefix) => isPathOrChild(path, prefix))
+  ) {
+    return 'account';
+  }
+  if (
+    path === '/' ||
+    path === '/cart' ||
+    path === '/brands' ||
+    path.startsWith('/category/') ||
+    path.startsWith('/brand/') ||
+    path.startsWith('/sellers/') ||
+    isPathOrChild(path, '/community') ||
+    isListingDetailPath(path)
+  ) {
+    return 'home';
+  }
+  return null;
+}
+
+/**
+ * The home search field, focused. Locale-aware: an Afrikaans visitor stays
+ * under /af while the canonical English path stays unprefixed.
+ */
+export function homeSearchHref(rawPathname: string | null | undefined): string {
+  const locale = hasAfrikaansPrefix(rawPathname ?? '') ? 'af' : 'en';
+  return `${localizePath('/', locale)}?focus=search`;
 }
 
 /** True when this route gets the mobile shell chrome at all. */

@@ -19,6 +19,8 @@ vi.mock('@/components/scan/scan-button', () => ({
 
 import DocumentAddButtons from './document-add-buttons';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 const OUTCOMES = [
   {
     file: 'Scan 1',

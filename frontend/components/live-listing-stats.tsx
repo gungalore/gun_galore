@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/auth';
 import { useLivePoll } from '@/lib/use-live-poll';
 import { SocialProofPill } from './social-proof-pill';
@@ -28,6 +29,7 @@ export function LiveListingStats({
   listingId: string;
   initialCount: number;
 }) {
+  const t = useTranslations('ListingDetail');
   const router = useRouter();
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [count, setCount] = useState(initialCount);
@@ -75,5 +77,11 @@ export function LiveListingStats({
 
   useLivePoll(poll, POLL_MS, isLoaded);
 
-  return <SocialProofPill count={count} minCount={1} />;
+  return (
+    <SocialProofPill
+      count={count}
+      minCount={1}
+      label={(n) => t('social.savedBy', { count: n })}
+    />
+  );
 }

@@ -10,12 +10,18 @@
 // single-fetch logic the checkout (and offer checkout) already relied on.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { formatPrice } from '@/lib/utils';
-import { pargoDistanceLabel, pargoOptionLabel } from '@/lib/pargo-pickup';
+import { pargoStoreName } from '@/lib/pargo-pickup';
 
 // Same convention as every other browse fetch — the API is a separate origin, so a
 // bare '/api/...' path would hit the Next server instead of the backend.
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+
+type Translate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
 
 export interface DeliveryAddressInput {
   streetAddress: string;
@@ -117,22 +123,30 @@ function sastDayKey(date: Date): string {
 }
 
 /** "Mon 30 Nov", or "Today"/"Tomorrow" for the nearest two days. */
-export function formatDeliveryDay(iso: string): string {
+export function formatDeliveryDay(
+  iso: string,
+  t?: Translate,
+  intlLocale = 'en-ZA',
+): string {
   const day = iso.slice(0, 10);
   const now = Date.now();
-  if (day === sastDayKey(new Date(now))) return 'Today';
-  if (day === sastDayKey(new Date(now + 24 * 60 * 60 * 1000))) return 'Tomorrow';
+  if (day === sastDayKey(new Date(now))) {
+    return t ? t('deliveryOptions.today') : 'Today';
+  }
+  if (day === sastDayKey(new Date(now + 24 * 60 * 60 * 1000))) {
+    return t ? t('deliveryOptions.tomorrow') : 'Tomorrow';
+  }
   const date = new Date(`${day}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return '';
-  return formatWeekdayDate(date);
+  return formatWeekdayDate(date, intlLocale);
 }
 
-function formatWeekdayDate(date: Date): string {
+function formatWeekdayDate(date: Date, intlLocale = 'en-ZA'): string {
   const weekday = date
-    .toLocaleDateString('en-ZA', { weekday: 'short', timeZone: 'UTC' })
+    .toLocaleDateString(intlLocale, { weekday: 'short', timeZone: 'UTC' })
     .replace(/[,.]/g, '')
     .trim();
-  const dayMonth = date.toLocaleDateString('en-ZA', {
+  const dayMonth = date.toLocaleDateString(intlLocale, {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
@@ -140,16 +154,19 @@ function formatWeekdayDate(date: Date): string {
   return `${weekday} ${dayMonth}`;
 }
 
-function formatDayMonth(date: Date): { day: string; month: string } {
+function formatDayMonth(
+  date: Date,
+  intlLocale = 'en-ZA',
+): { day: string; month: string } {
   // Ask for day and month separately: en-ZA's combined date pattern pads the
   // day ("02 Mar") while the bare numeric day is unpadded ("2") — a range must
   // read "1–2 Mar", not "1–02 Mar".
   return {
-    day: date.toLocaleDateString('en-ZA', {
+    day: date.toLocaleDateString(intlLocale, {
       day: 'numeric',
       timeZone: 'UTC',
     }),
-    month: date.toLocaleDateString('en-ZA', {
+    month: date.toLocaleDateString(intlLocale, {
       month: 'short',
       timeZone: 'UTC',
     }),
@@ -161,26 +178,36 @@ function formatDayMonth(date: Date): { day: string; month: string } {
  * single date gets a weekday. When the carrier returned no dates at all the
  * fallback is its own business-day band — never an invented time window.
  */
-export function formatDeliveryWindow(option: DeliveryOption): string {
+export function formatDeliveryWindow(
+  option: DeliveryOption,
+  t?: Translate,
+  intlLocale = 'en-ZA',
+): string {
   const min = option.minDeliveryDate;
   const max = option.maxDeliveryDate;
   if (min && max) {
     const minDay = min.slice(0, 10);
     const maxDay = max.slice(0, 10);
-    if (minDay === maxDay) return formatDeliveryDay(minDay);
+    if (minDay === maxDay) return formatDeliveryDay(minDay, t, intlLocale);
     const from = new Date(`${minDay}T12:00:00Z`);
     const to = new Date(`${maxDay}T12:00:00Z`);
     if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
-      return `${formatIsoDay(minDay)}–${formatIsoDay(maxDay)}`;
+      return `${formatIsoDay(minDay, intlLocale)}–${formatIsoDay(maxDay, intlLocale)}`;
     }
-    const a = formatDayMonth(from);
-    const b = formatDayMonth(to);
+    const a = formatDayMonth(from, intlLocale);
+    const b = formatDayMonth(to, intlLocale);
     // Same month reads as "27–30 Nov"; cross-month keeps both months.
     return a.month === b.month
       ? `${a.day}–${b.day} ${a.month}`
       : `${a.day} ${a.month} – ${b.day} ${b.month}`;
   }
-  if (min) return formatDeliveryDay(min);
+  if (min) return formatDeliveryDay(min, t, intlLocale);
+  if (t) {
+    return t('deliveryOptions.businessDays', {
+      min: option.deliveryDaysMin,
+      max: option.deliveryDaysMax,
+    });
+  }
   return `${option.deliveryDaysMin}–${option.deliveryDaysMax} business days`;
 }
 
@@ -203,6 +230,9 @@ export function DeliveryOptionsPicker({
    */
   quantity?: number;
 }) {
+  const t = useTranslations('CheckoutFlow');
+  const locale = useLocale();
+  const intlLocale = locale === 'af' ? 'af-ZA' : 'en-ZA';
   const [options, setOptions] = useState<DeliveryOption[]>([]);
   const [selectedOption, setSelectedOption] = useState<DeliveryOption | null>(null);
   const [loading, setLoading] = useState(false);
@@ -280,7 +310,7 @@ export function DeliveryOptionsPicker({
       if (!res.ok) {
         setError(
           data?.message ??
-            'We could not load delivery options. Please try again in a moment.',
+            t('deliveryOptions.loadError'),
         );
         setOptions([]);
         selectedRef.current = null;
@@ -299,7 +329,7 @@ export function DeliveryOptionsPicker({
         serviceLevelCode: rate.serviceLevelCode,
         label,
         serviceName: rate.serviceName,
-        detail: deliveryDetail(rate),
+        detail: deliveryDetail(rate, t, intlLocale),
         priceCents: rate.priceCents,
         carrierRateCents: rate.carrierRateCents,
         deliveryDaysMin: rate.deliveryDaysMin,
@@ -308,8 +338,16 @@ export function DeliveryOptionsPicker({
         maxDeliveryDate: rate.maxDeliveryDate,
       }) : null;
       const nextOptions: DeliveryOption[] = [
-        toDoorOption(data?.door ?? null, 'DOOR_CHEAPEST', 'Cheapest Door Delivery'),
-        toDoorOption(data?.fastestDoor ?? null, 'DOOR_FASTEST', 'Fastest Door Delivery'),
+        toDoorOption(
+          data?.door ?? null,
+          'DOOR_CHEAPEST',
+          t('cartDelivery.cheapestDoor'),
+        ),
+        toDoorOption(
+          data?.fastestDoor ?? null,
+          'DOOR_FASTEST',
+          t('cartDelivery.fastestDoor'),
+        ),
         ...(data?.storePickup ?? []).map((point): DeliveryOption => ({
           kind: 'STORE_PICKUP',
           serviceCode: point.serviceCode,
@@ -318,7 +356,7 @@ export function DeliveryOptionsPicker({
           pickupPointLocationId: point.pickupPointLocationId,
           pickupPointDistanceKm: point.pickupPointDistanceKm,
           description: point.description,
-          label: 'Store Pickup',
+          label: t('deliveryOptions.storePickup'),
           serviceName: point.serviceName,
           detail: point.serviceName,
           priceCents: point.priceCents,
@@ -338,7 +376,7 @@ export function DeliveryOptionsPicker({
         setSelectedOption(null);
       }
     } catch {
-      setError('We could not load delivery options. Please try again in a moment.');
+      setError(t('deliveryOptions.loadError'));
       setOptions([]);
       selectedRef.current = null;
       setSelectedOption(null);
@@ -349,9 +387,11 @@ export function DeliveryOptionsPicker({
     // a fresh object every parent render would otherwise loop the fetch.
     // `quantity` belongs here too: it changes the parcel, so it changes the
     // price, and a stale quote for the wrong stack is exactly the divergence
-    // this prop exists to remove.
+    // this prop exists to remove. The translator and resolved Intl locale are
+    // memoised per locale, so including them only refreshes labels/dates on a
+    // language change, never on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listingId, addrKey, addrComplete, getToken, quantity]);
+  }, [listingId, addrKey, addrComplete, getToken, quantity, t, intlLocale]);
 
   useEffect(() => {
     void load();
@@ -360,7 +400,7 @@ export function DeliveryOptionsPicker({
   if (!addressComplete(deliveryAddress)) {
     return (
       <p className="rounded-lg border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-500">
-        Enter your delivery address to see the delivery price.
+        {t('deliveryOptions.enterAddress')}
       </p>
     );
   }
@@ -368,7 +408,7 @@ export function DeliveryOptionsPicker({
   if (loading) {
     return (
       <div className="space-y-2" aria-busy="true" aria-live="polite">
-        <span className="sr-only">Loading delivery price</span>
+        <span className="sr-only">{t('deliveryOptions.loading')}</span>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div className="h-24 animate-pulse rounded-lg bg-neutral-100" />
           <div className="h-24 animate-pulse rounded-lg bg-neutral-100" />
@@ -386,7 +426,7 @@ export function DeliveryOptionsPicker({
           onClick={() => void load()}
           className="mt-2 rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
         >
-          Try again
+          {t('common.tryAgain')}
         </button>
       </div>
     );
@@ -397,8 +437,7 @@ export function DeliveryOptionsPicker({
     // simply does not serve this parcel to this address.
     return (
       <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        No delivery option is available for this parcel to that address. Try a
-        different address or contact the seller.
+        {t('deliveryOptions.noOption')}
       </p>
     );
   }
@@ -421,7 +460,7 @@ export function DeliveryOptionsPicker({
       {doorOptions.length > 0 && (
         <div
           role="group"
-          aria-label="Door delivery"
+          aria-label={t('common.doorDelivery')}
           className="grid grid-cols-1 sm:grid-cols-2 gap-2"
         >
           {doorOptions.map((option) => {
@@ -457,7 +496,9 @@ export function DeliveryOptionsPicker({
                       fontWeight: 700,
                     }}
                   >
-                    {isFastest ? 'Fastest' : 'Cheapest'}
+                    {isFastest
+                      ? t('deliveryOptions.fastest')
+                      : t('deliveryOptions.cheapest')}
                   </span>
                   <span
                     className="text-sm flex-shrink-0"
@@ -474,7 +515,7 @@ export function DeliveryOptionsPicker({
                   className="block text-sm mt-1.5"
                   style={{ fontWeight: 600, lineHeight: 1.35 }}
                 >
-                  {formatDeliveryWindow(option)}
+                  {formatDeliveryWindow(option, t, intlLocale)}
                 </span>
                 <span
                   className="block text-xs mt-0.5"
@@ -484,7 +525,9 @@ export function DeliveryOptionsPicker({
                     wordBreak: 'break-word',
                   }}
                 >
-                  {option.serviceName ?? option.detail ?? 'Door delivery'}
+                  {option.serviceName ??
+                    option.detail ??
+                    t('common.doorDelivery')}
                 </span>
               </button>
             );
@@ -498,16 +541,19 @@ export function DeliveryOptionsPicker({
             className="text-sm mb-2"
             style={{ color: 'var(--text-secondary)' }}
           >
-            Collect from a store
+            {t('deliveryOptions.collectFromStore')}
           </p>
           <div
             role="group"
-            aria-label="Collect from a store"
+            aria-label={t('deliveryOptions.collectFromStore')}
             className="space-y-2"
           >
             {pickupOptions.map((option) => {
               const selected = isSelected(option);
-              const distance = pargoDistanceLabel(option.pickupPointDistanceKm);
+              const distance = pargoDistanceText(
+                option.pickupPointDistanceKm,
+                t,
+              );
               return (
                 <button
                   key={`STORE_PICKUP:${option.pickupPointLocationId ?? option.serviceCode}`}
@@ -545,15 +591,17 @@ export function DeliveryOptionsPicker({
                           className="block text-sm"
                           style={{ fontWeight: 600, lineHeight: 1.35 }}
                         >
-                          {pargoOptionLabel(option.detail)}
+                          {pargoPickupName(option.detail, t)}
                         </span>
                         <span
                           className="block text-xs mt-0.5"
                           style={{ color: 'var(--text-secondary)' }}
                         >
                           {distance
-                            ? `${distance} · Collect from a store`
-                            : 'Collect from a store'}
+                            ? t('deliveryOptions.collectWithDistance', {
+                                distance,
+                              })
+                            : t('deliveryOptions.collectFromStore')}
                         </span>
                       </span>
                     </span>
@@ -593,17 +641,55 @@ export function DeliveryOptionsPicker({
   );
 }
 
-function deliveryDetail(rate: ApiRate): string {
-  if (rate.minDeliveryDate && rate.maxDeliveryDate) {
-    return `${rate.serviceName} · estimated ${formatIsoDay(rate.minDeliveryDate)}–${formatIsoDay(rate.maxDeliveryDate)}`;
-  }
-  return `${rate.serviceName} · ${rate.deliveryDaysMin}–${rate.deliveryDaysMax} business days`;
+function pargoDistanceText(
+  km: number | null | undefined,
+  t: Translate,
+): string | null {
+  if (km == null || !Number.isFinite(km)) return null;
+  if (km < 0.1) return t('common.pargoLessThan100m');
+  return t('common.pargoKmAway', { km: km.toFixed(1) });
 }
 
-function formatIsoDay(iso: string): string {
-  return new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-ZA', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  });
+function pargoPickupName(
+  detail: string | undefined,
+  t: Translate,
+): string {
+  const store = pargoStoreName(detail);
+  return store ? `Pargo – ${store}` : t('common.pargoPickupPoint');
+}
+
+function deliveryDetail(
+  rate: ApiRate,
+  t?: Translate,
+  intlLocale = 'en-ZA',
+): string {
+  if (rate.minDeliveryDate && rate.maxDeliveryDate) {
+    const min = formatIsoDay(rate.minDeliveryDate, intlLocale);
+    const max = formatIsoDay(rate.maxDeliveryDate, intlLocale);
+    return t
+      ? t('deliveryOptions.estimatedRange', {
+          service: rate.serviceName,
+          min,
+          max,
+        })
+      : `${rate.serviceName} · estimated ${min}–${max}`;
+  }
+  const days = t
+    ? t('deliveryOptions.businessDays', {
+        min: rate.deliveryDaysMin,
+        max: rate.deliveryDaysMax,
+      })
+    : `${rate.deliveryDaysMin}–${rate.deliveryDaysMax} business days`;
+  return `${rate.serviceName} · ${days}`;
+}
+
+function formatIsoDay(iso: string, intlLocale = 'en-ZA'): string {
+  return new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString(
+    intlLocale,
+    {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    },
+  );
 }

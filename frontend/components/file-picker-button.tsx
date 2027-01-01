@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 // ────────────────────────────────────────────────────────────────────
 // A FILE PICKER THAT LOOKS LIKE THE REST OF THE SITE.
@@ -65,6 +66,7 @@ export default function FilePickerButton({
   title,
   'aria-describedby': describedBy,
 }: FilePickerButtonProps) {
+  const t = useTranslations('SharedWidgets');
   const inputRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const id = useId();
@@ -137,11 +139,13 @@ export default function FilePickerButton({
         }}
       >
         <PaperclipIcon />
-        {!compact && (children ?? 'Choose a file')}
+        {!compact && (children ?? t('filePickerButtonChooseFile'))}
       </label>
       {showPicked && picked.length > 0 && (
         <p className="mt-1 text-xs text-[var(--text-tertiary-on-card)]">
-          {picked.length === 1 ? picked[0] : `${picked.length} files chosen`}
+          {picked.length === 1
+            ? picked[0]
+            : t('filePickerButtonFilesChosen', { count: picked.length })}
         </p>
       )}
     </>

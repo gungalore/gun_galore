@@ -1,6 +1,8 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useDocCentreT } from './use-doc-centre-t';
 import ConfirmPanel from '@/components/document-centre/confirm-panel';
 import { KINDS } from '@/components/document-centre/kinds';
 import { DocThumb, GlyphThumb } from '@/components/document-centre/doc-thumb';
@@ -8,20 +10,24 @@ import {
   ReviewItem,
   expiryAnswer,
   needsALook,
-  uncertaintyReason,
   refileNeedsPanel,
   settleableInBulk,
 } from '@/lib/document-review-rules';
 import { useFocusTrap } from '@/lib/use-focus-trap';
+import { localizeCredentialNote } from '@/lib/licence-extras-copy';
 import { FullName } from '@/components/full-name';
 import {
   CredentialKind,
-  KIND_LABELS,
   LicenceApiError,
   STATE_TONE,
-  formatDate,
   licenceCentreApi,
+  licenceErrorMessage,
 } from '@/lib/licence-centre-api';
+import {
+  formatLocalDate,
+  kindLabel,
+  localizedUncertaintyReason,
+} from './labels';
 
 // Lifted out of app/licence-centre/page.tsx unchanged.
 
@@ -108,6 +114,10 @@ export default function ReviewScreen({
   /** Re-read the list behind the overlay. */
   onChanged: () => Promise<void>;
 }) {
+  const t = useDocCentreT();
+  const tHelpers = useTranslations('LcHelpers');
+  const tExtras = useTranslations('LicenceExtras');
+  const locale = useLocale();
   /**
    * ONE DOCUMENT IS NOT A BATCH. A group label over a single row, a chip
    * counting to one and a tap to reach the date form is worse than the panel
@@ -180,7 +190,7 @@ export default function ReviewScreen({
    */
   async function removeRow(d: ReviewItem) {
     const ok = window.confirm(
-      `Delete “${d.title}”?\n\nThis removes the document from our server for good. It cannot be undone.`,
+      t('review_deleteConfirm', { title: d.title }),
     );
     if (!ok) return;
     setWorking(true);
@@ -194,8 +204,8 @@ export default function ReviewScreen({
     } catch (ex) {
       setErr(
         ex instanceof LicenceApiError && ex.status === 429
-          ? ex.message
-          : 'We could not delete that just now.',
+          ? licenceErrorMessage(ex, tHelpers)
+          : t('review_deleteError'),
       );
     } finally {
       setWorking(false);
@@ -241,14 +251,21 @@ export default function ReviewScreen({
         settled.push(d.id);
       } catch (ex) {
         stuck.push(
-          `${d.title}${ex instanceof LicenceApiError ? ` — ${ex.message}` : ''}`,
+          `${d.title}${
+            ex instanceof LicenceApiError
+              ? ` — ${licenceErrorMessage(ex, tHelpers)}`
+              : ''
+          }`,
         );
       }
     }
     setDone((prev) => [...prev, ...settled]);
     setErr(
       stuck.length
-        ? `We could not finish ${stuck.length === 1 ? 'one' : stuck.length}: ${stuck.join(' · ')}. ${stuck.length === 1 ? 'It is' : 'They are'} still here.`
+        ? t('review_finishFailed', {
+            count: stuck.length,
+            names: stuck.join(' · '),
+          })
         : null,
     );
     setWorking(false);
@@ -302,8 +319,8 @@ export default function ReviewScreen({
       setWorking(false);
       setErr(
         ex instanceof LicenceApiError
-          ? ex.message
-          : 'We could not file that just now.',
+          ? licenceErrorMessage(ex, tHelpers)
+          : t('review_fileError'),
       );
     }
   }
@@ -329,7 +346,7 @@ export default function ReviewScreen({
       className="fixed inset-0 z-[60] overflow-y-auto bg-[var(--bg)]"
       role="dialog"
       aria-modal="true"
-      aria-label="Check what we made of your documents"
+      aria-label={t('review_aria')}
     >
       <div className="mx-auto w-full max-w-2xl px-4 pb-24 pt-6">
         {finished ? (
@@ -341,23 +358,25 @@ export default function ReviewScreen({
                   happened when it was reached by deleting the lot. */}
               {done.length === 0 && deleted.length > 0
                 ? deleted.length === 1
-                  ? 'That one is deleted'
-                  : `All ${deleted.length} deleted`
+                  ? t('review_finishedDeletedOne')
+                  : t('review_finishedDeletedMany', {
+                      count: deleted.length,
+                    })
                 : done.length === 1
-                  ? 'That one is filed'
-                  : `All ${done.length} filed`}
+                  ? t('review_finishedFiledOne')
+                  : t('review_finishedFiledMany', { count: done.length })}
             </h2>
             <p className="mt-2 text-[13px] text-[var(--text-secondary)]">
               {done.length === 0 && deleted.length > 0
-                ? 'Nothing was kept.'
-                : 'We will remind you before anything here runs out.'}
+                ? t('review_nothingKept')
+                : t('review_remindBefore')}
             </p>
             <button
               type="button"
               onClick={onFinish}
               className="mx-auto mt-6 rounded-[10px] border border-[var(--red)] bg-[var(--action-primary-bg)] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[var(--red-hover)]"
             >
-              Done
+              {t('review_done')}
             </button>
           </div>
         ) : (
@@ -370,7 +389,7 @@ export default function ReviewScreen({
                     onClick={() => setOpen(null)}
                     className="mb-4 text-[12.5px] text-[var(--text-secondary)] underline"
                   >
-                    ← Back to the list
+                    {t('review_backToListArrow')}
                   </button>
                 )}
                 {/* ⚠️ KEYED ON THE DOCUMENT. Not decoration: see the note at
@@ -388,12 +407,18 @@ export default function ReviewScreen({
                   kinds={KINDS}
                   currentKind={panelFor.kind}
                   uncertain={needsALook(panelFor)}
-                  reason={uncertaintyReason(panelFor)}
-                  notes={panelFor.readNotes ?? []}
+                  reason={localizedUncertaintyReason(panelFor, t)}
+                  notes={(panelFor.readNotes ?? []).map((note) =>
+                    localizeCredentialNote(note, tExtras),
+                  )}
                   defaultTitle={panelFor.title}
                   neverExpires={panelFor.neverExpires}
                   issuedOnUnknown={panelFor.issuedOnUnknown}
-                  cancelLabel={single ? 'I will do this later' : 'Back to the list'}
+                  cancelLabel={
+                    single
+                      ? t('confirm_cancelDefault')
+                      : t('review_backToList')
+                  }
                   onDone={async () => {
                     await settle(panelFor.id);
                   }}
@@ -414,13 +439,13 @@ export default function ReviewScreen({
                 rows cost thirty-three full document reads instead of twelve. */}
             <div className={panelFor ? 'hidden' : ''}>
               <h2 className="text-[22px] font-semibold tracking-[-0.01em]">
-                We read {items.length}
+                {t('review_weRead', { count: items.length })}
               </h2>
 
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {fine.length > 0 && (
                   <span className="rounded-full border border-[rgba(47,158,107,0.42)] bg-[rgba(47,158,107,0.09)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--success)]">
-                    {fine.length} look{fine.length === 1 ? 's' : ''} right
+                    {t('review_lookRight', { count: fine.length })}
                   </span>
                 )}
                 {unsureCount > 0 && (
@@ -437,24 +462,24 @@ export default function ReviewScreen({
                       background: STATE_TONE.expiring.wash,
                     }}
                   >
-                    {unsureCount} we are not sure about
+                    {t('review_unsureCount', { count: unsureCount })}
                   </span>
                 )}
                 {datelessCount > 0 && (
                   <span className="rounded-full border border-[var(--border-hover)] bg-[var(--bg-inset)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
-                    {datelessCount} need{datelessCount === 1 ? 's' : ''} a date
+                    {t('review_needDate', { count: datelessCount })}
                   </span>
                 )}
                 {rejected.length > 0 && (
                   <span className="rounded-full border border-[var(--red-line)] bg-[var(--red-wash)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--red)]">
-                    {rejected.length} did not go through
+                    {t('review_rejectedCount', { count: rejected.length })}
                   </span>
                 )}
               </div>
 
               {done.length > 0 && (
                 <p className="mt-3 text-[12px] text-[var(--success)]" role="status">
-                  {done.length} filed.
+                  {t('review_doneCount', { count: done.length })}
                 </p>
               )}
               {uploading && (
@@ -462,12 +487,12 @@ export default function ReviewScreen({
                   className="mt-3 text-[12px] text-[var(--text-secondary)]"
                   role="status"
                 >
-                  Adding…
+                  {t('review_adding')}
                 </p>
               )}
 
               {(needs.length > 0 || rejected.length > 0) && (
-                <GroupLabel>Needs you</GroupLabel>
+                <GroupLabel>{t('review_needsYou')}</GroupLabel>
               )}
               <div className="flex flex-col gap-2">
                 {needs.map((d) => (
@@ -504,14 +529,16 @@ export default function ReviewScreen({
                         onClick={() => onRetry(r)}
                         className="shrink-0 rounded-[6px] border border-[var(--border-hover)] bg-[var(--bg-inset)] px-2.5 py-1 text-[11px] font-semibold disabled:opacity-50"
                       >
-                        Try again
+                        {t('review_tryAgain')}
                       </button>
                     )}
                   </div>
                 ))}
               </div>
 
-              {fine.length > 0 && <GroupLabel>Look right</GroupLabel>}
+              {fine.length > 0 && (
+                <GroupLabel>{t('review_lookRightGroup')}</GroupLabel>
+              )}
               <div className="flex flex-col gap-2">
                 {fine.map((d) => (
                   <ReviewRow
@@ -543,8 +570,8 @@ export default function ReviewScreen({
                     className="rounded-[10px] border border-[var(--red)] bg-[var(--action-primary-bg)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--red-hover)] disabled:opacity-50"
                   >
                     {working
-                      ? 'Filing…'
-                      : `${fine.length === 1 ? 'This one is' : `These ${fine.length} are`} right`}
+                      ? t('review_filing')
+                      : t('review_acceptAll', { count: fine.length })}
                   </button>
                 )}
                 {/* ⚠️ BORDERED WHEN IT IS THE ONLY WAY OUT. With nothing to
@@ -564,14 +591,14 @@ export default function ReviewScreen({
                       document is already stored and already in the list. What
                       is outstanding is the member's confirmation, and the way
                       back to it is the button on each row. */}
-                  Finish later — they are saved
+                  {t('review_finishLater')}
                 </button>
               </div>
 
               <p className="mt-3 text-[11.5px] leading-relaxed text-[var(--text-tertiary-on-card)]">
-                Nothing is reminded about until you have checked its dates.
+                {t('review_nothingReminded')}
                 {rejected.length > 0
-                  ? ' Files that did not go through were never added.'
+                  ? ` ${t('review_rejectedNeverAdded')}`
                   : ''}
               </p>
             </div>
@@ -590,10 +617,10 @@ export default function ReviewScreen({
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-label="What is this document?"
+            aria-label={t('review_whatIsThis')}
           >
             <p className="mb-3 text-[13px] font-semibold">
-              What is this document?
+              {t('review_whatIsThis')}
             </p>
             <div className="flex max-h-[52vh] flex-col gap-0.5 overflow-y-auto">
               {KINDS.map((k) => (
@@ -608,7 +635,7 @@ export default function ReviewScreen({
                       : 'border-transparent hover:bg-[var(--bg-card-hover)]'
                   }`}
                 >
-                  <span>{KIND_LABELS[k] ?? k}</span>
+                  <span>{kindLabel(k, t) || k}</span>
                   {k === sheetItem.kind && (
                     <span className="text-[var(--red)]">✓</span>
                   )}
@@ -653,7 +680,9 @@ function ReviewRow({
   /** This one should not have been sent — drop it, no need to open it first. */
   onDelete: () => void;
 }) {
-  const kindLabel = KIND_LABELS[item.kind] ?? item.kind;
+  const t = useDocCentreT();
+  const locale = useLocale();
+  const typeLabel = kindLabel(item.kind, t) || item.kind;
   /**
    * What is outstanding about this row's dates.
    *
@@ -666,10 +695,10 @@ function ReviewRow({
   const when = item.neverExpires
     ? 'Kept on file'
     : item.proposed.expiresOn
-      ? formatDate(item.proposed.expiresOn)
+      ? formatLocalDate(item.proposed.expiresOn, locale)
       : item.proposed.derivedExpiry
-        ? 'No date printed on it'
-        : 'No date yet';
+        ? t('review_noDatePrinted')
+        : t('review_noDateYet');
 
   return (
     <div
@@ -720,7 +749,10 @@ function ReviewRow({
           type="button"
           onClick={onType}
           disabled={busy}
-          aria-label={`Change the type of ${item.title} — currently ${kindLabel}`}
+          aria-label={t('review_changeTypeAria', {
+            title: item.title,
+            kindLabel: typeLabel,
+          })}
           /* ⚠️ CAPPED AND TRUNCATED. Some registry labels are long
              ("Association status or membership") and a phone row has no room
              to argue; the full label is on the sheet this opens.
@@ -737,7 +769,7 @@ function ReviewRow({
               `overflow: hidden`, which CLIPS the pseudo-element carrying the
               44px touch target back to the 30px chip — the fix would have
               rendered identically and done nothing. */}
-          <span className="block truncate">{kindLabel} ▾</span>
+          <span className="block truncate">{typeLabel} ▾</span>
         </button>
         {unsure && (
           /* ⚠️ A WORD, NOT ONLY A COLOUR, AND ONLY WHERE IT IS TRUE. Amber
@@ -751,7 +783,7 @@ function ReviewRow({
              thing on the row. `--warning` was retuned to #8F6E0F for exactly
              this white theme and passes. */
           <span className="text-[11px] font-semibold text-[var(--warning)]">
-            Not sure
+            {t('review_notSure')}
           </span>
         )}
         {/* ⚠️ THE SAME GESTURE AS THE MAIN VAULT'S DELETE, ONE TAP CLOSER.
@@ -765,10 +797,10 @@ function ReviewRow({
           type="button"
           disabled={busy}
           onClick={onDelete}
-          aria-label={`Delete ${item.title}`}
+          aria-label={t('review_deleteAria', { title: item.title })}
           className="text-[10.5px] font-semibold text-[var(--red)] underline underline-offset-2 disabled:opacity-50"
         >
-          Delete
+          {t('review_delete')}
         </button>
       </div>
     </div>
@@ -787,4 +819,3 @@ export function nextRejectKey(): string {
   rejectSeq += 1;
   return `r${rejectSeq}`;
 }
-

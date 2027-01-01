@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { useTranslations } from 'next-intl';
 import { Logo } from '../brand';
 import { Icon } from '../icons';
 import { TopBar } from './TopBar';
@@ -20,45 +21,49 @@ export interface StartScreenProps {
 }
 
 export function StartScreen({ title, subtitle, onPick, onClose }: StartScreenProps): ReactElement {
+  const t = useTranslations('ScanUi');
   return (
     <>
-      <TopBar left={{ icon: 'close', onClick: onClose, aria: 'Close' }} title={<Logo className="aos-logo" title={title} />} />
+      <TopBar
+        left={{ icon: 'close', onClick: onClose, aria: t('uploadStartClose') }}
+        title={<Logo className="aos-logo" title={title} />}
+      />
       <div className="aos-content">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <h1 className="aos-display" style={{ fontSize: 34 }}>
-            Choose your documents
+            {t('uploadStartChooseDocuments')}
           </h1>
-          <p className="aos-lead">{subtitle ?? 'Pick the photos or PDFs you want to add. We straighten and clean them for you.'}</p>
+          <p className="aos-lead">{subtitle ?? t('uploadStartDefaultSubtitle')}</p>
         </div>
         <button type="button" className="aos-start-tile aos-primary" onClick={onPick}>
           <span className="aos-tile-icon">
             <Icon name="photos" size={30} />
           </span>
           <span className="aos-tile-text">
-            <span className="aos-tile-title">Choose from photos</span>
-            <span className="aos-tile-sub">A photo you already took, or a PDF you were sent</span>
+            <span className="aos-tile-title">{t('uploadStartChooseFromPhotos')}</span>
+            <span className="aos-tile-sub">{t('uploadStartChooseSub')}</span>
           </span>
           <Icon name="forward" size={24} />
         </button>
         <div className="aos-info">
-          <div className="aos-overline">You can add</div>
+          <div className="aos-overline">{t('uploadStartYouCanAdd')}</div>
           <div className="aos-info-row">
             <Icon name="doc" size={22} color="#E30613" />
-            <span>A4 pages, forms and certificates</span>
+            <span>{t('uploadStartA4')}</span>
           </div>
           <div className="aos-info-row">
             <Icon name="card" size={22} color="#E30613" />
-            <span>Licence cards and ID cards</span>
+            <span>{t('uploadStartCards')}</span>
           </div>
           <div className="aos-info-row">
             <Icon name="pages" size={22} color="#E30613" />
-            <span>Several pages in one go</span>
+            <span>{t('uploadStartSeveral')}</span>
           </div>
         </div>
       </div>
       <div className="aos-footnote">
         <Icon name="lock" size={16} color="#8E8E96" />
-        <span>Your documents go straight to ALL Outdoor, nowhere else.</span>
+        <span>{t('uploadStartFootnote')}</span>
       </div>
     </>
   );

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import {
   addToCart,
   replaceCartLine,
@@ -30,6 +31,8 @@ export function AcceptedOfferCartButton({
 }: {
   offer: AcceptedOfferCartSource;
 }) {
+  const t = useTranslations('ListingWidgets');
+  const tShared = useTranslations('SharedHelperLabels');
   const cart = useCart();
   const [now, setNow] = useState<number | null>(null);
   const [confirmReplace, setConfirmReplace] = useState(false);
@@ -51,7 +54,7 @@ export function AcceptedOfferCartButton({
   if (offerHasExpired(offer.expiresAt, referenceNow)) {
     return (
       <p className="text-xs mt-2" role="status" style={{ color: 'var(--text-tertiary)' }}>
-        This accepted offer has expired and can no longer be added to the basket.
+        {t('acceptedOffer.expired')}
       </p>
     );
   }
@@ -70,13 +73,16 @@ export function AcceptedOfferCartButton({
           textDecoration: 'none',
         }}
       >
-        In basket ✓ — View cart
+        {t('acceptedOffer.inBasket')}
       </Link>
     );
   }
 
-  const item = cartItemFromAcceptedOffer(offer);
+  const item = cartItemFromAcceptedOffer(offer, tShared);
   const replacesPriceLine = Boolean(existing) && !isOfferCartLine(existing!);
+  const priceSource = replacesPriceLine
+    ? t('acceptedOffer.fromListingPrice')
+    : t('acceptedOffer.fromAnotherOffer');
 
   function announceAdded() {
     window.dispatchEvent(
@@ -102,7 +108,7 @@ export function AcceptedOfferCartButton({
       announceAdded();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Could not add this offer to the basket.',
+        err instanceof Error ? err.message : t('acceptedOffer.addError'),
       );
     }
   }
@@ -125,7 +131,7 @@ export function AcceptedOfferCartButton({
           cursor: 'pointer',
         }}
       >
-        Add to basket
+        {t('acceptedOffer.add')}
       </button>
       {error && (
         <p className="text-xs mt-1.5" role="alert" style={{ color: 'var(--red)' }}>
@@ -150,7 +156,7 @@ export function AcceptedOfferCartButton({
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Replace this item in your basket?"
+            aria-label={t('acceptedOffer.replaceTitle')}
             onClick={(event) => event.stopPropagation()}
             style={{
               width: '100%',
@@ -162,17 +168,17 @@ export function AcceptedOfferCartButton({
             }}
           >
             <p className="text-base mb-2" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-              Replace this item in your basket?
+              {t('acceptedOffer.replaceTitle')}
             </p>
             <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-              This listing is already in your basket at{' '}
-              <strong>{formatPrice(existing.price)}</strong>
-              {replacesPriceLine ? ' from its listing price' : ' from another offer'}.
-              Replace that line with your accepted offer of{' '}
-              <strong>
-                {formatPrice(item.price)} each × {item.quantity ?? 1}
-              </strong>
-              ? Only one line per listing can be in the basket.
+              {t.rich('acceptedOffer.replaceBody', {
+                price: formatPrice(existing.price),
+                priceSource,
+                offerPrice: formatPrice(item.price),
+                quantity: item.quantity ?? 1,
+                boldPrice: (chunks) => <strong>{chunks}</strong>,
+                boldOffer: (chunks) => <strong>{chunks}</strong>,
+              })}
             </p>
             {error && (
               <p className="text-xs mb-3" role="alert" style={{ color: 'var(--red)' }}>
@@ -191,7 +197,7 @@ export function AcceptedOfferCartButton({
                   cursor: 'pointer',
                 }}
               >
-                Keep current item
+                {t('acceptedOffer.keepCurrent')}
               </button>
               <button
                 type="button"
@@ -204,7 +210,7 @@ export function AcceptedOfferCartButton({
                   cursor: 'pointer',
                 }}
               >
-                Replace with accepted offer
+                {t('acceptedOffer.replaceConfirm')}
               </button>
             </div>
           </div>

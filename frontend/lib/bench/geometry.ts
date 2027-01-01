@@ -418,21 +418,52 @@ export interface CoalCheck {
 }
 
 /**
+ * Translator compatible with next-intl's `getTranslations` / `useTranslations`.
+ * The keys below live in the `BenchTail` message namespace.
+ */
+export type CoalCheckTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+/**
  * ⚠️ COMPARED AGAINST L6, THE MAXIMUM CARTRIDGE LENGTH — never against the
  * chamber. A round longer than L6 may not chamber and can raise pressure, so
  * this flags at the standard, and the wording says "check" rather than
  * asserting the round is unsafe.
+ *
+ * The tag text is English by default. Surfaces with a translator pass it in and
+ * receive the `BenchTail` wording for the active locale; the `bad`, `over`,
+ * `diff` decisions are unchanged.
  */
-export function coalCheck(coal: number, l6: number): CoalCheck {
+export function coalCheck(
+  coal: number,
+  l6: number,
+  translate?: CoalCheckTranslator,
+): CoalCheck {
   // ⚠️ THE DECISION IS TAKEN ON THE UNROUNDED DIFFERENCE, THE PRINTING ON THE
   // ROUNDED ONE. A COAL 0.001 mm over the maximum rounds to `-0`, which is not
   // less than zero, so a rounded test called it under — and the gauge printed
   // "0.00 mm under the maximum · check" for a round that will not chamber.
   const raw = l6 - coal;
   const diff = Math.round(raw * 100) / 100;
-  if (raw < 0) return { t: 'COAL OVER MAX', bad: true, diff, over: true };
+  if (raw < 0) {
+    return {
+      t: translate ? translate('coalCheckOverMax') : 'COAL OVER MAX',
+      bad: true,
+      diff,
+      over: true,
+    };
+  }
   if (diff <= COAL_NEAR_MAX_MM) {
-    return { t: `COAL −${diff.toFixed(2)} MAX`, bad: true, diff, over: false };
+    return {
+      t: translate
+        ? translate('coalCheckNearMax', { diff: diff.toFixed(2) })
+        : `COAL −${diff.toFixed(2)} MAX`,
+      bad: true,
+      diff,
+      over: false,
+    };
   }
   return { t: '', bad: false, diff, over: false };
 }

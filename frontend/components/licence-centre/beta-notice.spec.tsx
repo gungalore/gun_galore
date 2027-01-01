@@ -16,6 +16,8 @@ vi.mock('@/lib/motivations-api', () => ({
 
 import BetaNotice from './beta-notice';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // Operator, 2026-11-21: a small popup at the start of the motivation telling
 // the member it is beta and to report glitches immediately.
 //

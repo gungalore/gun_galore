@@ -27,11 +27,15 @@
 // ────────────────────────────────────────────────────────────────────
 
 import { useId, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import type { PickableKind, UploadRow } from '@/lib/motivations-api';
 // ⚠️ THE LIVE WIZARD'S OWN NOTES COMPONENT, NOT A SECOND ONE. Both screens
 // have to say the same thing about the same document — an expiry read one way
 // here and another way there is two answers to "may I still use this?".
 import { UploadRowNotes, usableUpload } from '@/components/motivation/upload-panel';
+import { licenceDocumentLabel } from '@/lib/licence-copy';
+import { localizeUploadRow } from '@/lib/licence-extras-copy';
 
 export default function AttachedDocuments({
   documents,
@@ -62,6 +66,9 @@ export default function AttachedDocuments({
    */
   onReplace?: (kind: string) => void;
 }) {
+  const t = useTrackerT();
+  const tCopy = useTranslations('LicenceCopy');
+  const tExtras = useTranslations('LicenceExtras');
   const [refiling, setRefiling] = useState<string | null>(null);
   const selectId = useId();
 
@@ -76,12 +83,12 @@ export default function AttachedDocuments({
   return (
     <div className="max-w-[560px]">
       <p className="mb-2 text-[11px] font-medium uppercase tracking-[.11em] text-[var(--text-tertiary)]">
-        {mine.length === 1 ? 'Attached' : `Attached · ${mine.length}`}
+        {mine.length === 1
+          ? t('attachedDocumentsAttached')
+          : t('attachedDocumentsAttachedCount', { count: mine.length })}
         {unusable > 0 && (
           <span className="ml-2 normal-case tracking-normal text-[var(--warning)]">
-            {unusable === 1
-              ? '1 of these cannot answer its row'
-              : `${unusable} of these cannot answer their rows`}
+            {t('attachedDocumentsUnusable', { count: unusable })}
           </span>
         )}
       </p>
@@ -96,10 +103,14 @@ export default function AttachedDocuments({
               style={busy ? { opacity: 0.55 } : undefined}
             >
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className="text-[13.5px] font-medium">{d.label}</span>
+                <span className="text-[13.5px] font-medium">
+                  {licenceDocumentLabel(d.kind, d.label, tCopy)}
+                </span>
                 {d.annexure && (
                   <span className="text-[11.5px] text-[var(--text-tertiary)]">
-                    Annexure {d.annexure}
+                    {t('attachedDocumentsAnnexure', {
+                      annexure: d.annexure,
+                    })}
                   </span>
                 )}
                 {/* ⚠️ THE BYTES CAN OUTLIVE NOTHING AND THE ROW CAN OUTLIVE
@@ -108,7 +119,7 @@ export default function AttachedDocuments({
                     would fail after the member taps it. */}
                 {!d.available && (
                   <span className="text-[11.5px] text-[var(--text-tertiary)]">
-                    no longer stored
+                    {t('attachedDocumentsNotStored')}
                   </span>
                 )}
               </div>
@@ -121,8 +132,7 @@ export default function AttachedDocuments({
                   className="mt-1 text-[11.5px]"
                   style={{ color: 'var(--gold-strong)' }}
                 >
-                  We could not read what this type of document usually carries.
-                  Read it again, or change its type if we filed it wrong.
+                  {t('attachedDocumentsSuspect')}
                 </p>
               )}
 
@@ -133,7 +143,7 @@ export default function AttachedDocuments({
                   looking step could be a letter of good standing that lapsed
                   in March, and the member found out at the counter. */}
               <UploadRowNotes
-                row={d}
+                row={localizeUploadRow(d, tExtras)}
                 onReplace={onReplace ? () => onReplace(d.kind) : undefined}
               />
 
@@ -148,7 +158,7 @@ export default function AttachedDocuments({
                     onClick={() => onView(d.id)}
                     className="min-h-[44px] px-1 underline underline-offset-2 text-[var(--text-secondary)]"
                   >
-                    View
+                    {t('attachedDocumentsView')}
                   </button>
                 )}
                 {d.available && (
@@ -158,7 +168,7 @@ export default function AttachedDocuments({
                     onClick={() => onReread(d.id)}
                     className="min-h-[44px] px-1 underline underline-offset-2 text-[var(--text-secondary)]"
                   >
-                    Read again
+                    {t('attachedDocumentsReadAgain')}
                   </button>
                 )}
                 {d.available && (
@@ -171,7 +181,7 @@ export default function AttachedDocuments({
                     }
                     className="min-h-[44px] px-1 underline underline-offset-2 text-[var(--text-secondary)]"
                   >
-                    Change type
+                    {t('attachedDocumentsChangeType')}
                   </button>
                 )}
                 <button
@@ -181,7 +191,7 @@ export default function AttachedDocuments({
                   className="min-h-[44px] px-1 underline underline-offset-2"
                   style={{ color: 'var(--red)' }}
                 >
-                  Remove
+                  {t('attachedDocumentsRemove')}
                 </button>
               </div>
 
@@ -191,7 +201,7 @@ export default function AttachedDocuments({
                     htmlFor={`${selectId}-${d.id}`}
                     className="block text-[11.5px] text-[var(--text-tertiary)]"
                   >
-                    File it as
+                    {t('attachedDocumentsFileAs')}
                   </label>
                   <select
                     id={`${selectId}-${d.id}`}
@@ -210,7 +220,7 @@ export default function AttachedDocuments({
                   >
                     {pickable.map((k) => (
                       <option key={k.kind} value={k.kind}>
-                        {k.label}
+                        {licenceDocumentLabel(k.kind, k.label, tCopy)}
                       </option>
                     ))}
                   </select>

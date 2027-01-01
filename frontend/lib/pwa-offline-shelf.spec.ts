@@ -9,6 +9,8 @@
 //     the surface this module uses: open + onupgradeneeded, get/getAll/put/
 //     delete/clear inside a transaction, and quota failure on put.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTranslator } from 'use-intl/core';
+import afMessages from '@/messages/af.json';
 import type * as ShelfModule from './pwa-offline-shelf';
 
 type Row = Record<string, unknown>;
@@ -446,6 +448,22 @@ describe('staleness and age labels', () => {
     expect(mod.offlineSnapshotAgeLabel(BASE_NOW, BASE_NOW + 3 * 3_600_000)).toBe('Updated 3 h ago');
     expect(mod.offlineSnapshotAgeLabel(BASE_NOW, BASE_NOW + 26 * 3_600_000)).toBe('Updated 1 day ago');
     expect(mod.offlineSnapshotAgeLabel(BASE_NOW, BASE_NOW + 3 * 86_400_000)).toBe('Updated 3 days ago');
+  });
+
+  it('localizes age labels when a translator is supplied', () => {
+    const translate = createTranslator({
+      locale: 'af',
+      messages: afMessages as never,
+      namespace: 'OfflineUi',
+    } as never) as unknown as (
+      key: string,
+      values?: Record<string, string | number>,
+    ) => string;
+    expect(mod.offlineSnapshotAgeLabel(BASE_NOW, BASE_NOW + 30_000, translate)).toBe('Pas opgedateer');
+    expect(mod.offlineSnapshotAgeLabel(BASE_NOW, BASE_NOW + 5 * 60_000, translate)).toBe('Opgedateer 5 min gelede');
+    expect(mod.offlineSnapshotAgeLabel(BASE_NOW, BASE_NOW + 3 * 3_600_000, translate)).toBe('Opgedateer 3 u gelede');
+    expect(mod.offlineSnapshotAgeLabel(BASE_NOW, BASE_NOW + 26 * 3_600_000, translate)).toBe('Opgedateer 1 dag gelede');
+    expect(mod.offlineSnapshotAgeLabel(BASE_NOW, BASE_NOW + 3 * 86_400_000, translate)).toBe('Opgedateer 3 dae gelede');
   });
 });
 

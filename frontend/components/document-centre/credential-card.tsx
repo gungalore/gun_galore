@@ -3,18 +3,24 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useDocCentreT } from './use-doc-centre-t';
 import ConfirmPanel from '@/components/document-centre/confirm-panel';
 import { KINDS } from '@/components/document-centre/kinds';
 import { evidenceNeedsWords, filedUnsure } from '@/lib/document-review-rules';
 import {
+  localizeCredentialNote,
+  localizeDateSourceNote,
+} from '@/lib/licence-extras-copy';
+import {
   CredentialRow,
   CredentialUsage,
-  KIND_LABELS,
   LicenceApiError,
   STATE_TONE,
-  formatDate,
   licenceCentreApi,
+  licenceErrorMessage,
 } from '@/lib/licence-centre-api';
+import { formatLocalDate, kindLabel } from './labels';
 
 // Lifted out of app/licence-centre/page.tsx unchanged.
 
@@ -44,6 +50,10 @@ export default function CredentialCard({
   onChanged: () => Promise<void>;
   onError: (m: string | null) => void;
 }) {
+  const t = useDocCentreT();
+  const tHelpers = useTranslations('LcHelpers');
+  const tExtras = useTranslations('LicenceExtras');
+  const locale = useLocale();
   const tone = STATE_TONE[row.state];
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -119,8 +129,8 @@ export default function CredentialCard({
     } catch (e) {
       onError(
         e instanceof LicenceApiError
-          ? e.message
-          : 'We could not rotate that document just now.',
+          ? licenceErrorMessage(e, tHelpers)
+          : t('card_rotateError'),
       );
     } finally {
       setBusy(false);
@@ -164,8 +174,8 @@ export default function CredentialCard({
       // describing the file again, not by choosing a document kind. Saying
       // "check the type" here names an errand with no answer.
       return wordsNeeded
-        ? 'We could not tell what this shows. Say in a few words what it is and we will file it.'
-        : 'Nothing on this one expires. Check that we have filed it as the right type.';
+        ? t('card_wordsNeeded')
+        : t('card_nothingExpiresCheckType');
     }
     if (row.state !== 'unknown') return null;
     const wants: string[] = [];
@@ -174,14 +184,16 @@ export default function CredentialCard({
         // `on` is null when the certificate's endorsements could not be
         // read: there is a reason to show but no date to check.
         row.derivedExpiry?.on
-          ? 'check the expiry date we worked out'
+          ? t('card_wantCheckDerivedExpiry')
           : row.derivedExpiry
-            ? 'tell us which firearms this certificate covers, or add the expiry date'
-            : 'add the expiry date printed on it, or tick “Never expires”',
+            ? t('card_wantTellFirearmsOrDate')
+            : t('card_wantAddExpiry'),
       );
     }
-    if (!row.confirmed) wants.push('confirm it is right');
-    return wants.length ? `To turn this green: ${wants.join(', then ')}.` : null;
+    if (!row.confirmed) wants.push(t('card_wantConfirmRight'));
+    return wants.length
+      ? t('card_toTurnGreen', { steps: wants.join(t('card_thenJoin')) })
+      : null;
   })();
 
   const [renaming, setRenaming] = useState(false);
@@ -202,7 +214,7 @@ export default function CredentialCard({
       setDescribeDraft('');
       await onChanged();
     } catch (err) {
-      onError((err as Error).message || 'We could not file that one.');
+      onError(licenceErrorMessage(err, tHelpers) || t('card_fileError'));
     } finally {
       setDescribing(false);
     }
@@ -221,7 +233,7 @@ export default function CredentialCard({
       await onChanged();
     } catch {
       setDraftName(row.title);
-      onError('We could not rename that document just now.');
+      onError(t('card_renameError'));
     }
   };
 
@@ -259,7 +271,7 @@ export default function CredentialCard({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={preview}
-            alt={`Preview of ${row.title}`}
+            alt={t('card_previewAlt', { title: row.title })}
             className="block max-h-[240px] w-auto max-w-full rounded-[4px]"
           />
         </div>
@@ -286,7 +298,7 @@ export default function CredentialCard({
               }
             }}
             onBlur={() => void saveName()}
-            aria-label="Name for this document"
+            aria-label={t('card_renameInputAria')}
           />
         ) : (
           <p className="dc-card-title flex items-start gap-1.5 text-base font-semibold leading-snug">
@@ -299,8 +311,8 @@ export default function CredentialCard({
                  pseudo-element carries the target instead — `relative` on the
                  button, nothing interactive within reach of the overlap. */
               className="relative mt-0.5 shrink-0 rounded p-1 text-[var(--text-tertiary-on-card)] after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] hover:text-[var(--text-primary)]"
-              aria-label={`Rename ${row.title}`}
-              title="Rename"
+              aria-label={t('card_renameAria', { title: row.title })}
+              title={t('card_rename')}
               onClick={() => {
                 setDraftName(row.title);
                 setRenaming(true);
@@ -314,7 +326,7 @@ export default function CredentialCard({
           </p>
         )}
         <p className="mt-0.5 text-xs text-[var(--text-tertiary-on-card)]">
-          {KIND_LABELS[row.kind]}
+          {kindLabel(row.kind, t)}
         </p>
         {/* ⚠️ THE OTHER HALF OF THE GUESS, SAID OUT LOUD. We store whether we
             were sure what this document was, and until now only the review
@@ -329,7 +341,7 @@ export default function CredentialCard({
              with no answer for an evidence item — the type is Evidence and
              always was. What we are unsure about is what it SHOWS. */
           <p className="mt-1.5 text-[11px] font-semibold text-[var(--warning)]">
-            We could not tell what this shows
+            {t('card_wordsNeededShort')}
           </p>
         ) : (
           filedUnsure(row) &&
@@ -339,8 +351,9 @@ export default function CredentialCard({
               onClick={() => setEditing(true)}
               className="mt-1.5 text-left text-[11px] font-semibold text-[var(--warning)] underline decoration-dotted underline-offset-2"
             >
-              Filed as {KIND_LABELS[row.kind] ?? row.kind} — not sure, tap to
-              change
+              {t('card_filedAsUnsure', {
+                kind: kindLabel(row.kind, t) || row.kind,
+              })}
             </button>
           )
         )}
@@ -353,7 +366,7 @@ export default function CredentialCard({
       {row.coversKinds.length > 0 && (
         <div className="mt-4 rounded-[10px] border border-[var(--border)] bg-[var(--bg-inset)] p-3.5">
           <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-            This one page also counts as
+            {t('card_alsoCountsAs')}
           </p>
           <div className="flex flex-col gap-1.5">
             {row.coversKinds.map((k) => (
@@ -364,13 +377,12 @@ export default function CredentialCard({
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--success)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
                   <path d="M20 6 9 17l-5-5" />
                 </svg>
-                {KIND_LABELS[k]}
+                {kindLabel(k, t)}
               </span>
             ))}
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-[var(--text-tertiary)]">
-            One row, several roles — never a second copy of the same page, which
-            would print as two annexures.
+            {t('card_oneRowSeveralRoles')}
           </p>
         </div>
       )}
@@ -379,21 +391,21 @@ export default function CredentialCard({
           pair was recognised and that both go onto an application. */}
       {row.otherSide && (
         <p className="mt-3 text-[12.5px] text-[var(--text-secondary)]">
-          This is the{' '}
+          {t('card_thisIsThe')}{' '}
           <span className="font-medium text-[var(--text-primary)]">
             {row.details?.document_side === 'back'
-              ? 'statement of results'
+              ? t('card_statementOfResults')
               : row.details?.document_side === 'front'
-                ? 'certificate'
-                : 'one page'}
+                ? t('card_certificate')
+                : t('card_onePage')}
           </span>
-          ; the{' '}
+          {t('card_semicolonThe')}{' '}
           {row.details?.document_side === 'back'
-            ? 'certificate'
+            ? t('card_certificate')
             : row.details?.document_side === 'front'
-              ? 'statement of results'
-              : 'other page'}{' '}
-          is filed with it. The two go onto an application as one.
+              ? t('card_statementOfResults')
+              : t('card_otherPage')}{' '}
+          {t('card_isFiledWithIt')}
         </p>
       )}
 
@@ -404,12 +416,14 @@ export default function CredentialCard({
       {(row.attention?.length ?? 0) > 0 && (
         <div className="mt-4 rounded-[10px] border border-[var(--warning)] bg-[var(--bg-inset)] p-3.5">
           <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[var(--warning)]">
-            {row.attention.includes('duplicate') ? 'Looks like a copy' : 'Worth a look'}
+            {row.attention.includes('duplicate')
+              ? t('card_looksLikeCopy')
+              : t('card_worthALook')}
           </p>
           <div className="flex flex-col gap-1.5">
             {row.readNotes.map((n) => (
               <p key={n} className="text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
-                {n}
+                {localizeCredentialNote(n, tExtras)}
               </p>
             ))}
           </div>
@@ -428,15 +442,15 @@ export default function CredentialCard({
       {copies.length > 0 && (
         <div className="mt-4 rounded-[10px] border border-[var(--border)] bg-[var(--bg-inset)] p-3.5">
           <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-            {copies.length === 1
-              ? 'Another file of this document'
-              : `${copies.length} other files of this document`}
+            {t('card_otherFiles', { count: copies.length })}
           </p>
           <div className="flex flex-col gap-2.5">
             {copies.map((c) => (
               <div key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <span className="text-[12.5px] text-[var(--text-secondary)]">
-                  Added {formatDate(c.createdAt.slice(0, 10))}
+                  {t('card_addedDate', {
+                    date: formatLocalDate(c.createdAt.slice(0, 10), locale),
+                  })}
                 </span>
                 <button
                   type="button"
@@ -444,7 +458,11 @@ export default function CredentialCard({
                   className="text-[12.5px] underline disabled:opacity-50"
                   onClick={async () => {
                     const ok = window.confirm(
-                      `Keep this version instead?\n\n“${c.title}” will become the document, and “${row.title}” added on ${formatDate(row.createdAt.slice(0, 10))} will be removed for good.`,
+                      t('card_replaceConfirm', {
+                        next: c.title,
+                        current: row.title,
+                        date: formatLocalDate(row.createdAt.slice(0, 10), locale),
+                      }),
                     );
                     if (!ok) return;
                     setBusy(true);
@@ -455,15 +473,15 @@ export default function CredentialCard({
                     } catch (e) {
                       onError(
                         e instanceof LicenceApiError
-                          ? e.message
-                          : 'We could not swap those versions just now.',
+                          ? licenceErrorMessage(e, tHelpers)
+                          : t('card_swapError'),
                       );
                     } finally {
                       setBusy(false);
                     }
                   }}
                 >
-                  Keep this version
+                  {t('card_keepVersion')}
                 </button>
                 <button
                   type="button"
@@ -471,7 +489,10 @@ export default function CredentialCard({
                   className="text-[12.5px] text-[var(--red)] underline disabled:opacity-50"
                   onClick={async () => {
                     const ok = window.confirm(
-                      `Delete this copy?\n\nThe file added on ${formatDate(c.createdAt.slice(0, 10))} is removed for good. “${row.title}” stays.`,
+                      t('card_deleteCopyConfirm', {
+                        date: formatLocalDate(c.createdAt.slice(0, 10), locale),
+                        title: row.title,
+                      }),
                     );
                     if (!ok) return;
                     setBusy(true);
@@ -482,23 +503,21 @@ export default function CredentialCard({
                     } catch (e) {
                       onError(
                         e instanceof LicenceApiError && e.status === 429
-                          ? e.message
-                          : 'We could not delete that copy just now.',
+                          ? licenceErrorMessage(e, tHelpers)
+                          : t('card_deleteCopyError'),
                       );
                     } finally {
                       setBusy(false);
                     }
                   }}
                 >
-                  Delete
+                  {t('card_delete')}
                 </button>
               </div>
             ))}
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-[var(--text-tertiary)]">
-            Two files of one document list as one line here, but only one can be
-            used on an application. Anything else is a second copy in front of a
-            DFO.
+            {t('card_twoFilesNote')}
           </p>
         </div>
       )}
@@ -528,23 +547,33 @@ export default function CredentialCard({
             card, above the dates it governs. */}
         {row.details.section && (
           <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
-            <span className="text-[var(--text-tertiary-on-card)]">Section</span>
+            <span className="text-[var(--text-tertiary-on-card)]">
+              {t('card_section')}
+            </span>
             <span className="font-medium">{row.details.section}</span>
           </div>
         )}
         {row.issuedOn && (
           <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
-            <span className="text-[var(--text-tertiary-on-card)]">Issued</span>
-            <span className="gg-nums font-medium">{formatDate(row.issuedOn)}</span>
+            <span className="text-[var(--text-tertiary-on-card)]">
+              {t('card_issued')}
+            </span>
+            <span className="gg-nums font-medium">
+              {formatLocalDate(row.issuedOn, locale)}
+            </span>
           </div>
         )}
         <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
-          <span className="text-[var(--text-tertiary-on-card)]">Expires</span>
+          <span className="text-[var(--text-tertiary-on-card)]">
+            {t('card_expires')}
+          </span>
           {row.state === 'no-expiry' ? (
-            <span className="text-[var(--text-secondary)]">Kept on file</span>
+            <span className="text-[var(--text-secondary)]">
+              {t('card_keptOnFile')}
+            </span>
           ) : (
             <span className="gg-nums font-medium">
-              {formatDate(row.expiresOn)}
+              {formatLocalDate(row.expiresOn, locale)}
             </span>
           )}
         </div>
@@ -564,7 +593,7 @@ export default function CredentialCard({
           >
             <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
               <span className="text-[var(--text-tertiary-on-card)]">
-                Date confirmed
+                {t('card_dateConfirmed')}
               </span>
               {/* ⚠️ THREE STATES, AND THE MIDDLE ONE IS NEW. It was a binary: "By
                   you" or "Not yet". Now the Centre fills dates in and arms the
@@ -578,14 +607,18 @@ export default function CredentialCard({
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                     <path d="M20 6 9 17l-5-5" />
                   </svg>
-                  By you
+                  {t('card_byYou')}
                 </span>
               ) : row.dateSource ? (
                 <span className="text-[var(--text-secondary)]">
-                  {row.dateSource === 'derived' ? 'Worked out for you' : 'Filled in for you'}
+                  {row.dateSource === 'derived'
+                    ? t('card_workedOutForYou')
+                    : t('card_filledInForYou')}
                 </span>
               ) : (
-                <span className="text-[var(--warning)]">Not yet</span>
+                <span className="text-[var(--warning)]">
+                  {t('card_notYet')}
+                </span>
               )}
             </div>
             {/* ⚠️ WHERE THE DATE CAME FROM, IN THE SENTENCE THE SERVER ALREADY
@@ -598,7 +631,7 @@ export default function CredentialCard({
                 never turned into an errand. */}
             {!row.confirmed && row.dateSource && row.dateSourceNote && (
               <p className="mt-1 text-[11.5px] leading-snug text-[var(--text-tertiary-on-card)]">
-                {row.dateSourceNote}
+                {localizeDateSourceNote(row.dateSourceNote, tExtras)}
               </p>
             )}
           </div>
@@ -607,16 +640,20 @@ export default function CredentialCard({
             switch below. */}
         {row.state !== 'no-expiry' && (
           <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
-            <span className="text-[var(--text-tertiary-on-card)]">Reminders</span>
+            <span className="text-[var(--text-tertiary-on-card)]">
+              {t('card_reminders')}
+            </span>
             <span className="text-[var(--text-secondary)]">
-              {row.remindersMuted ? 'Off' : 'On'}
+              {row.remindersMuted ? t('card_off') : t('card_on')}
             </span>
           </div>
         )}
         <div className="flex items-baseline justify-between gap-3 text-[12.5px]">
-          <span className="text-[var(--text-tertiary-on-card)]">Added</span>
+          <span className="text-[var(--text-tertiary-on-card)]">
+            {t('card_added')}
+          </span>
           <span className="gg-nums text-[var(--text-secondary)]">
-            {formatDate(row.createdAt.slice(0, 10))}
+            {formatLocalDate(row.createdAt.slice(0, 10), locale)}
           </span>
         </div>
       </div>
@@ -646,8 +683,8 @@ export default function CredentialCard({
           <div className="mt-3 rounded border border-[var(--border)] bg-[var(--bg-card)] p-3">
             <p className="text-sm font-medium">
               {row.state === 'expired'
-                ? 'This one has expired'
-                : 'Time to start the renewal'}
+                ? t('card_expiredHeading')
+                : t('card_renewalHeading')}
             </p>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
               {/* ⚠️ THE 90-DAY DEADLINE IS THE USEFUL FACT HERE. Section 24(1)
@@ -656,12 +693,9 @@ export default function CredentialCard({
                   application is decided IF it was lodged in time. Somebody
                   who leaves it to the last month has lost that protection. */}
               {row.state === 'expired'
-                ? 'Renewal must be applied for before a licence expires. Speak to your DFO about where this leaves you — we can still prepare the paperwork. '
-                : 'SAPS asks for the application at least 90 days before the expiry date, and a licence lodged in time stays valid until the application is decided. '}
-              We will open a section 24 renewal already carrying the licence
-              number, the expiry and the firearm&rsquo;s details from this
-              document. You write the part only you can — what you have
-              actually done with it.
+                ? `${t('card_expiredBody')} `
+                : `${t('card_renewalBody')} `}
+              {t('card_renewalCarries')}
             </p>
             <button
               type="button"
@@ -682,14 +716,14 @@ export default function CredentialCard({
                 } catch (ex) {
                   setRenewErr(
                     ex instanceof LicenceApiError
-                      ? ex.message
-                      : 'We could not start that renewal just now.',
+                      ? licenceErrorMessage(ex, tHelpers)
+                      : t('card_renewalError'),
                   );
                   setBusy(false);
                 }
               }}
             >
-              {busy ? 'Starting…' : 'Start the renewal'}
+              {busy ? t('card_starting') : t('card_startRenewal')}
             </button>
             {renewErr && (
               <p className="mt-2 text-sm text-[var(--red)]">{renewErr}</p>
@@ -709,7 +743,7 @@ export default function CredentialCard({
               lowConfidence: [],
               derivedExpiry: row.derivedExpiry,
             }}
-            cancelLabel="Cancel"
+            cancelLabel={t('confirm_cancel')}
             /* THE WAY BACK. Somebody who tapped "I will do this later" on a
                batch-sorted document has no other route to correcting the type
                we chose for it.
@@ -748,7 +782,7 @@ export default function CredentialCard({
       {usedIn.length > 0 && (
         <div className="mt-4 border-t border-[var(--border-divider)] pt-4">
           <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-            Used in
+            {t('card_usedIn')}
           </p>
           <div className="flex flex-col gap-1.5">
             {usedIn.map((u) => (
@@ -773,7 +807,9 @@ export default function CredentialCard({
                   <path d="M14 2v6h6" />
                 </svg>
                 <span className="gg-nums">{u.referenceNumber}</span>
-                {u.annexure && <span>\u2014 Annexure {u.annexure}</span>}
+                {u.annexure && (
+                  <span>{t('card_annexure', { number: u.annexure })}</span>
+                )}
               </Link>
             ))}
           </div>
@@ -786,7 +822,7 @@ export default function CredentialCard({
             htmlFor={`describe-${row.id}`}
             className="block text-[12.5px] font-medium text-[var(--text-primary)]"
           >
-            What does this show?
+            {t('card_whatDoesThisShow')}
           </label>
           <textarea
             id={`describe-${row.id}`}
@@ -794,7 +830,7 @@ export default function CredentialCard({
             onChange={(e) => setDescribeDraft(e.target.value)}
             rows={2}
             maxLength={280}
-            placeholder="For example: me and my son on a hunt in Limpopo, 2019."
+            placeholder={t('card_descriptionPlaceholder')}
             className="mt-2 w-full rounded-[6px] border border-[var(--border)] bg-[var(--field-bg)] px-2 py-1.5 text-[13px] text-[var(--text-primary)]"
           />
           <div className="mt-2 flex items-center gap-3">
@@ -804,10 +840,10 @@ export default function CredentialCard({
               disabled={describing || !describeDraft.trim()}
               className="min-h-[40px] rounded-[6px] bg-[var(--action-primary-bg)] px-3 text-[13px] font-medium text-white disabled:opacity-50"
             >
-              {describing ? 'Filing…' : 'File it'}
+              {describing ? t('card_filing') : t('card_fileIt')}
             </button>
             <span className="text-[12px] text-[var(--text-tertiary)]">
-              A sentence is enough. We use it to file the item.
+              {t('card_descriptionHint')}
             </span>
           </div>
         </div>
@@ -842,11 +878,11 @@ export default function CredentialCard({
           >
             {row.state === 'no-expiry'
               ? row.confirmed
-                ? 'Change the type or name'
-                : 'Check what this is'
+                ? t('card_changeTypeOrName')
+                : t('card_checkWhatThisIs')
               : row.confirmed
-                ? 'Change the date'
-                : 'Check the date'}
+                ? t('card_changeDate')
+                : t('card_checkDate')}
           </button>
         )}
         {/* ⚠️ TURN THE PAGE YOU ARE LOOKING AT. Only where there is a file to
@@ -860,7 +896,7 @@ export default function CredentialCard({
               className="underline disabled:opacity-50"
               onClick={() => void spin('left')}
             >
-              Rotate left
+              {t('card_rotateLeft')}
             </button>
             <button
               type="button"
@@ -868,7 +904,7 @@ export default function CredentialCard({
               className="underline disabled:opacity-50"
               onClick={() => void spin('right')}
             >
-              Rotate right
+              {t('card_rotateRight')}
             </button>
           </>
         )}
@@ -905,11 +941,11 @@ export default function CredentialCard({
                 setTimeout(() => URL.revokeObjectURL(url), 60_000);
               } catch {
                 tab?.close();
-                onError('We could not open that document.');
+                onError(t('card_openError'));
               }
             }}
           >
-            View
+            {t('card_view')}
           </button>
         )}
         {/* ⚠️ NO REMINDER SWITCH ON A DOCUMENT NOTHING CAN BE SCHEDULED
@@ -933,13 +969,15 @@ export default function CredentialCard({
                 await licenceCentreApi.mute(token, row.id, !row.remindersMuted);
                 await onChanged();
               } catch {
-                onError('We could not change that just now.');
+                onError(t('card_muteError'));
               } finally {
                 setBusy(false);
               }
             }}
           >
-            {row.remindersMuted ? 'Turn reminders on' : 'Turn reminders off'}
+            {row.remindersMuted
+              ? t('card_remindersOn')
+              : t('card_remindersOff')}
           </button>
         )}
         <button
@@ -948,7 +986,7 @@ export default function CredentialCard({
           className="text-[var(--red)] underline disabled:opacity-50"
           onClick={async () => {
             const ok = window.confirm(
-              `Delete “${row.title}”?\n\nThis removes the document from our server for good. It cannot be undone.`,
+              t('card_deleteConfirm', { title: row.title }),
             );
             if (!ok) return;
             setBusy(true);
@@ -968,15 +1006,15 @@ export default function CredentialCard({
               // in licence-centre-api.ts.
               onError(
                 e instanceof LicenceApiError && e.status === 429
-                  ? e.message
-                  : 'We could not delete that just now.',
+                  ? licenceErrorMessage(e, tHelpers)
+                  : t('card_deleteError'),
               );
             } finally {
               setBusy(false);
             }
           }}
         >
-          Delete
+          {t('card_delete')}
         </button>
       </div>
     </li>

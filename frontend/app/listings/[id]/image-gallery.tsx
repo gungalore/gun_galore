@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { ImageLightbox } from '@/components/image-lightbox';
 
 // Subset of Prisma's ListingImage that the gallery actually reads.
@@ -46,6 +47,7 @@ export function ImageGallery({
   video?: GalleryVideo | null;
   title: string;
 }) {
+  const t = useTranslations('ListingDetail');
   // Active hero / lightbox cursor. Both views read the same index so
   // closing the lightbox returns the user to the picture they were
   // looking at, not the original primary. A cover video is slide 0 and
@@ -93,7 +95,7 @@ export function ImageGallery({
           className="absolute inset-0 flex items-center justify-center text-sm"
           style={{ color: 'var(--text-tertiary)' }}
         >
-          No photos
+          {t('gallery.noPhotos')}
         </div>
       </div>
     );
@@ -117,7 +119,7 @@ export function ImageGallery({
         <button
           type="button"
           onClick={() => openAt(active)}
-          aria-label={`Open ${title} photos`}
+          aria-label={t('gallery.openPhotos', { title })}
           className="ld-gallery-hero ld-gallery-trigger relative block w-full"
           style={{ aspectRatio: '4 / 3' }}
         >
@@ -157,7 +159,10 @@ export function ImageGallery({
                 type="button"
                 onClick={() => setActiveIdx(slide)}
                 onDoubleClick={() => openAt(slide)}
-                aria-label={`Show photo ${idx + 1} of ${images.length}`}
+                aria-label={t('gallery.showPhoto', {
+                  current: idx + 1,
+                  total: images.length,
+                })}
                 aria-current={isActive ? 'true' : undefined}
                 className="ld-thumb relative flex-shrink-0 w-20 h-20 overflow-hidden"
               >
@@ -203,6 +208,7 @@ function HeroVideo({
   video: GalleryVideo;
   title: string;
 }) {
+  const t = useTranslations('ListingDetail');
   const ref = useRef<HTMLVideoElement | null>(null);
   // Browsers refuse unmuted autoplay until the user has interacted with the
   // site. Start with the seller's audio setting; if play() is rejected, mute
@@ -273,7 +279,7 @@ function HeroVideo({
       }}
       playsInline
       preload="metadata"
-      aria-label={`${title} video`}
+      aria-label={t('gallery.videoLabel', { title })}
       style={{
         position: 'absolute',
         inset: 0,
@@ -297,11 +303,12 @@ function VideoThumb({
   onSelect: () => void;
   live?: boolean;
 }) {
+  const t = useTranslations('ListingDetail');
   return (
     <button
       type="button"
       onClick={onSelect}
-      aria-label="Show video"
+      aria-label={t('gallery.showVideo')}
       aria-current={active ? 'true' : undefined}
       className="ld-thumb relative flex-shrink-0 w-20 h-20 overflow-hidden"
     >

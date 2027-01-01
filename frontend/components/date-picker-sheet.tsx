@@ -1,14 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   DayCell,
   Limits,
-  MONTH_LABELS,
-  MONTH_SHORT,
-  WEEKDAY_INITIAL,
-  WEEKDAY_SHORT,
   Ymd,
   clampDayToMonth,
   clampToLimits,
@@ -78,6 +75,48 @@ export type Step = 'year' | 'month' | 'day';
  */
 const COLUMNS: Record<Step, number> = { year: 5, month: 3, day: 7 };
 
+/** Calendar-order labels resolved from the DatePicker catalogue. */
+const MONTH_MESSAGE_KEYS = [
+  'datePickerModelMonthJanuary',
+  'datePickerModelMonthFebruary',
+  'datePickerModelMonthMarch',
+  'datePickerModelMonthApril',
+  'datePickerModelMonthMay',
+  'datePickerModelMonthJune',
+  'datePickerModelMonthJuly',
+  'datePickerModelMonthAugust',
+  'datePickerModelMonthSeptember',
+  'datePickerModelMonthOctober',
+  'datePickerModelMonthNovember',
+  'datePickerModelMonthDecember',
+] as const;
+
+const MONTH_SHORT_MESSAGE_KEYS = [
+  'datePickerModelMonthShortJanuary',
+  'datePickerModelMonthShortFebruary',
+  'datePickerModelMonthShortMarch',
+  'datePickerModelMonthShortApril',
+  'datePickerModelMonthShortMay',
+  'datePickerModelMonthShortJune',
+  'datePickerModelMonthShortJuly',
+  'datePickerModelMonthShortAugust',
+  'datePickerModelMonthShortSeptember',
+  'datePickerModelMonthShortOctober',
+  'datePickerModelMonthShortNovember',
+  'datePickerModelMonthShortDecember',
+] as const;
+
+/** Monday first, matching weekdayIndex. */
+const WEEKDAY_SHORT_MESSAGE_KEYS = [
+  'datePickerModelWeekdayShortMonday',
+  'datePickerModelWeekdayShortTuesday',
+  'datePickerModelWeekdayShortWednesday',
+  'datePickerModelWeekdayShortThursday',
+  'datePickerModelWeekdayShortFriday',
+  'datePickerModelWeekdayShortSaturday',
+  'datePickerModelWeekdayShortSunday',
+] as const;
+
 export interface DatePickerSheetProps {
   /** Seeds all three steps. null when nothing has been chosen yet. */
   value: Ymd | null;
@@ -110,6 +149,11 @@ export default function DatePickerSheet({
   onClose,
   announce,
 }: DatePickerSheetProps) {
+  const t = useTranslations('DatePicker');
+  const monthLabels = useMemo(
+    () => MONTH_MESSAGE_KEYS.map((key) => t(key)),
+    [t],
+  );
   const lim = useMemo(() => limitsFrom(min, max), [min, max]);
 
   // Client-only: the sheet mounts on a tap, so reading the clock here cannot
@@ -167,11 +211,18 @@ export default function DatePickerSheet({
 
   // ── open announcement ─────────────────────────────────────────────
   useEffect(() => {
-    const where = `Showing ${decade} to ${decade + 9}.`;
+    const where = t('datePickerSheetShowingRange', {
+      start: decade,
+      end: decade + 9,
+    });
     announce(
       value
-        ? `${title}, currently ${formatLong(value)}. Choose a year. ${where}`
-        : `${title}. Choose a year. ${where}`,
+        ? t('datePickerSheetOpenWithValue', {
+            title,
+            date: formatLong(value, monthLabels),
+            where,
+          })
+        : t('datePickerSheetOpenEmpty', { title, where }),
     );
     // Deliberately once, on open. Later announcements are fired by the
     // handlers that cause them.
@@ -256,7 +307,7 @@ export default function DatePickerSheet({
   const chooseYear = useCallback(
     (y: number) => {
       if (yearDisabled(y, lim)) {
-        announce(`${y} is not available.`);
+        announce(t('datePickerSheetYearNotAvailable', { year: y }));
         return;
       }
       grab();
@@ -265,16 +316,21 @@ export default function DatePickerSheet({
       // The remembered month may be out of range in the new year.
       setCurM(firstEnabledMonth(y, curM, lim));
       setStep('month');
-      announce(`${y} selected. Now choose a month.`);
+      announce(t('datePickerSheetYearSelected', { year: y }));
     },
-    [lim, curM, announce],
+    [lim, curM, announce, t],
   );
 
   const chooseMonth = useCallback(
     (m: number) => {
       const y = year ?? curY;
       if (monthDisabled(y, m, lim)) {
-        announce(`${MONTH_LABELS[m - 1]} ${y} is not available.`);
+        announce(
+          t('datePickerSheetMonthNotAvailable', {
+            month: monthLabels[m - 1],
+            year: y,
+          }),
+        );
         return;
       }
       grab();
@@ -287,29 +343,34 @@ export default function DatePickerSheet({
       setCurD(landingDay(y, m, curD, lim));
       setStep('day');
       announce(
-        `${MONTH_LABELS[m - 1]} ${y}. Now choose a day. ${daysInMonth(y, m)} days.`,
+        t('datePickerSheetMonthSelected', {
+          month: monthLabels[m - 1],
+          year: y,
+          days: daysInMonth(y, m),
+        }),
       );
     },
-    [year, curY, curD, lim, announce],
+    [year, curY, curD, lim, announce, monthLabels, t],
   );
 
   const chooseDay = useCallback(
     (p: Ymd) => {
+      const date = formatLong(p, monthLabels);
       // ⚠️ CHECKED HERE, not only on the cell. Cells are aria-disabled rather
       // than disabled, so a keyboard user can land on one and press Enter —
       // reaching this function without ever passing the click handler's guard.
       // Without this line an event date in the past, or an under-18 date of
       // birth, commits silently.
       if (dayDisabled(p, lim)) {
-        announce(`${formatLong(p)} is not available.`);
+        announce(t('datePickerSheetDateNotAvailable', { date }));
         return;
       }
       if (committed.current) return;
       committed.current = true;
-      announce(`${formatLong(p)} selected.`);
+      announce(t('datePickerSheetDateSelected', { date }));
       onCommit(toIso(p));
     },
-    [onCommit, announce, lim],
+    [onCommit, announce, lim, monthLabels, t],
   );
 
   // ── stepping through the crumbs ───────────────────────────────────
@@ -341,9 +402,9 @@ export default function DatePickerSheet({
       // where no cell matches the cursor has no tabIndex=0 at all, so focus
       // falls to <body> and every key stops working.
       setCurY(landingYear(next, next + (curY - decade), lim));
-      announce(`Showing ${next} to ${next + 9}.`);
+      announce(t('datePickerSheetShowingRange', { start: next, end: next + 9 }));
     },
-    [decade, curY, lim, announce],
+    [decade, curY, lim, announce, t],
   );
 
   const pageYear = useCallback(
@@ -380,9 +441,15 @@ export default function DatePickerSheet({
       setCurM(m);
       setDecade(decadeStartFor(ny));
       setCurD(landingDay(ny, m, curD, lim));
-      announce(`${MONTH_LABELS[m - 1]} ${ny}, ${daysInMonth(ny, m)} days.`);
+      announce(
+        t('datePickerSheetMonthPage', {
+          month: monthLabels[m - 1],
+          year: ny,
+          days: daysInMonth(ny, m),
+        }),
+      );
     },
-    [year, month, curY, curM, curD, lim, announce],
+    [year, month, curY, curM, curD, lim, announce, monthLabels, t],
   );
 
   const chosenYear = year ?? curY;
@@ -601,7 +668,9 @@ export default function DatePickerSheet({
                   grab();
                   setDecade(d);
                   setCurY(landingYear(d, d, lim));
-                  announce(`Showing ${d} to ${d + 9}.`);
+                  announce(
+                    t('datePickerSheetShowingRange', { start: d, end: d + 9 }),
+                  );
                 }}
               />
             )}
@@ -654,21 +723,21 @@ export default function DatePickerSheet({
               onClick={() => {
                 if (committed.current) return;
                 committed.current = true;
-                announce('Date cleared.');
+                announce(t('datePickerSheetDateCleared'));
                 onClear?.();
               }}
             >
-              Clear
+              {t('datePickerSheetClear')}
             </FooterButton>
           )}
           <div style={{ flex: 1 }} />
           <FooterButton
             onClick={() => {
-              announce('Cancelled. No date chosen.');
+              announce(t('datePickerSheetCancelled'));
               close();
             }}
           >
-            Cancel
+            {t('datePickerSheetCancel')}
           </FooterButton>
         </div>
 
@@ -680,10 +749,10 @@ export default function DatePickerSheet({
           }}
         >
           {step === 'year'
-            ? 'Choose the year first, then the month, then the day.'
+            ? t('datePickerSheetHintYear')
             : step === 'month'
-              ? 'Now the month.'
-              : 'Now the day. Tapping a day saves it.'}
+              ? t('datePickerSheetHintMonth')
+              : t('datePickerSheetHintDay')}
         </p>
       </div>
     </>
@@ -721,6 +790,9 @@ function Header({
   onClose: () => void;
   lim: Limits;
 }) {
+  const t = useTranslations('DatePicker');
+  const monthLabels = MONTH_MESSAGE_KEYS.map((key) => t(key));
+  const monthShort = MONTH_SHORT_MESSAGE_KEYS.map((key) => t(key));
   // The pager always names the PARENT unit of the current step, so picking the
   // wrong year is a nudge rather than a round trip back through the sequence.
   const pageLabel =
@@ -728,7 +800,7 @@ function Header({
       ? `${decade}–${decade + 9}`
       : step === 'month'
         ? String(chosenYear)
-        : `${MONTH_LABELS[chosenMonth - 1]} ${chosenYear}`;
+        : `${monthLabels[chosenMonth - 1]} ${chosenYear}`;
 
   return (
     <>
@@ -754,7 +826,7 @@ function Header({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close without choosing a date"
+          aria-label={t('datePickerSheetCloseAria')}
           className="gg-datecell"
           style={{
             width: CELL_MIN,
@@ -783,14 +855,16 @@ function Header({
         }}
       >
         <Crumb
-          label={year === null ? 'Year' : String(year)}
+          label={year === null ? t('datePickerSheetYear') : String(year)}
           done={year !== null}
           active={step === 'year'}
           onClick={() => onStep('year')}
         />
         <Chevron />
         <Crumb
-          label={month === null ? 'Month' : MONTH_SHORT[month - 1]}
+          label={
+            month === null ? t('datePickerSheetMonth') : monthShort[month - 1]
+          }
           done={month !== null}
           active={step === 'month'}
           onClick={() => {
@@ -800,7 +874,7 @@ function Header({
         />
         <Chevron />
         <Crumb
-          label="Day"
+          label={t('datePickerSheetDay')}
           done={false}
           active={step === 'day'}
           onClick={() => {
@@ -823,10 +897,10 @@ function Header({
           onClick={() => onPage(-1)}
           label={
             step === 'year'
-              ? 'Previous ten years'
+              ? t('datePickerSheetPreviousTenYears')
               : step === 'month'
-                ? 'Previous year'
-                : 'Previous month'
+                ? t('datePickerSheetPreviousYear')
+                : t('datePickerSheetPreviousMonth')
           }
           disabled={pagerDisabled(step, decade, chosenYear, chosenMonth, -1, lim)}
         />
@@ -848,10 +922,10 @@ function Header({
           onClick={() => onPage(1)}
           label={
             step === 'year'
-              ? 'Next ten years'
+              ? t('datePickerSheetNextTenYears')
               : step === 'month'
-                ? 'Next year'
-                : 'Next month'
+                ? t('datePickerSheetNextYear')
+                : t('datePickerSheetNextMonth')
           }
           disabled={pagerDisabled(step, decade, chosenYear, chosenMonth, 1, lim)}
         />
@@ -921,6 +995,7 @@ function PagerArrow({
   label: string;
   disabled?: boolean;
 }) {
+  const t = useTranslations('DatePicker');
   return (
     <button
       type="button"
@@ -928,7 +1003,9 @@ function PagerArrow({
       // keyboard navigation, so somebody arrowing through would silently skip
       // the arrow and never learn why the decade will not move.
       aria-disabled={disabled ? 'true' : undefined}
-      aria-label={disabled ? `${label} — not available` : label}
+      aria-label={
+        disabled ? t('datePickerSheetPagerNotAvailable', { label }) : label
+      }
       onClick={() => {
         if (!disabled) onClick();
       }}
@@ -960,6 +1037,7 @@ function DecadeStrip({
   current: number;
   onPick: (d: number) => void;
 }) {
+  const t = useTranslations('DatePicker');
   const railRef = useRef<HTMLDivElement>(null);
 
   // SCROLL TO WHERE THEY ARE. The strip runs from the 1900s, so a date-of-
@@ -1003,7 +1081,7 @@ function DecadeStrip({
               border: `1px solid ${on ? 'var(--gold-line)' : 'var(--border)'}`,
             }}
           >
-            {d}s
+            {t('datePickerSheetDecadeChip', { decade: d })}
           </button>
         );
       })}
@@ -1026,8 +1104,9 @@ function YearGrid({
   lim: Limits;
   onPick: (y: number) => void;
 }) {
+  const t = useTranslations('DatePicker');
   return (
-    <Grid label="Year" columns={COLUMNS.year}>
+    <Grid label={t('datePickerSheetYear')} columns={COLUMNS.year}>
       {decadeYears(decade).map((y) => {
         const off = yearDisabled(y, lim);
         return (
@@ -1040,9 +1119,11 @@ function YearGrid({
             disabled={off}
             // "this year" lives in the accessible NAME, not only in the gold
             // ring — a ring is invisible to a screen reader.
-            ariaLabel={`${y}${y === today.y ? ', this year' : ''}${
-              off ? ', not available' : ''
-            }`}
+            ariaLabel={t('datePickerSheetYearCell', {
+              year: y,
+              isToday: y === today.y ? 'yes' : 'no',
+              unavailable: off ? 'yes' : 'no',
+            })}
             onPick={() => onPick(y)}
           />
         );
@@ -1066,9 +1147,12 @@ function MonthGrid({
   lim: Limits;
   onPick: (m: number) => void;
 }) {
+  const t = useTranslations('DatePicker');
+  const monthLabels = MONTH_MESSAGE_KEYS.map((key) => t(key));
+  const monthShort = MONTH_SHORT_MESSAGE_KEYS.map((key) => t(key));
   return (
-    <Grid label="Month" columns={COLUMNS.month}>
-      {MONTH_LABELS.map((name, i) => {
+    <Grid label={t('datePickerSheetMonth')} columns={COLUMNS.month}>
+      {monthLabels.map((name, i) => {
         const m = i + 1;
         // "August is not today's month in 1994" — today only rings when the
         // page is actually showing today's year.
@@ -1077,14 +1161,17 @@ function MonthGrid({
         return (
           <Cell
             key={m}
-            label={MONTH_SHORT[i]}
+            label={monthShort[i]}
             isCursor={m === cursor}
             selected={chosen === m}
             today={isToday}
             disabled={off}
-            ariaLabel={`${name} ${year}${isToday ? ', this month' : ''}${
-              off ? ', not available' : ''
-            }`}
+            ariaLabel={t('datePickerSheetMonthCell', {
+              month: name,
+              year,
+              isToday: isToday ? 'yes' : 'no',
+              unavailable: off ? 'yes' : 'no',
+            })}
             onPick={() => onPick(m)}
           />
         );
@@ -1110,6 +1197,10 @@ function DayGrid({
   lim: Limits;
   onPick: (p: Ymd) => void;
 }) {
+  const t = useTranslations('DatePicker');
+  const monthLabels = MONTH_MESSAGE_KEYS.map((key) => t(key));
+  const weekdayShort = WEEKDAY_SHORT_MESSAGE_KEYS.map((key) => t(key));
+  const weekdayInitial = weekdayShort.map((name) => name.slice(0, 1));
   const cells: DayCell[] = monthGrid(year, month, lim);
   return (
     <div>
@@ -1122,9 +1213,9 @@ function DayGrid({
           marginBottom: 4,
         }}
       >
-        {WEEKDAY_INITIAL.map((w, i) => (
+        {weekdayInitial.map((w, i) => (
           <span
-            key={WEEKDAY_SHORT[i]}
+            key={weekdayShort[i]}
             style={{
               textAlign: 'center',
               fontSize: 12,
@@ -1135,7 +1226,7 @@ function DayGrid({
           </span>
         ))}
       </div>
-      <Grid label="Day" columns={COLUMNS.day}>
+      <Grid label={t('datePickerSheetDay')} columns={COLUMNS.day}>
         {cells.map((c, i) => {
           if (c.date === null) {
             return <div key={`blank-${i}`} role="gridcell" aria-hidden="true" />;
@@ -1150,9 +1241,12 @@ function DayGrid({
               selected={sameYmd(selected, d)}
               today={isToday}
               disabled={c.disabled}
-              ariaLabel={`${WEEKDAY_SHORT[weekdayIndex(d)]} ${formatLong(d)}${
-                isToday ? ', today' : ''
-              }${c.disabled ? ', not available' : ''}`}
+              ariaLabel={t('datePickerSheetDayCell', {
+                weekday: weekdayShort[weekdayIndex(d)],
+                date: formatLong(d, monthLabels),
+                isToday: isToday ? 'yes' : 'no',
+                unavailable: c.disabled ? 'yes' : 'no',
+              })}
               onPick={() => onPick(d)}
             />
           );

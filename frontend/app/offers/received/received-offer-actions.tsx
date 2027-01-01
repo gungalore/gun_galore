@@ -3,27 +3,35 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../../lib/auth';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { OfferPriceLine } from '@/components/offer-price-line';
 import { formatPrice } from '@/lib/utils';
+import {
+  canCounterOffer,
+  counterAmountError,
+  normalizeCounterAskingPrice,
+  parseCounterAmount,
+} from '@/lib/offer-counter';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
 // Mirrors OFFER_REJECT_REASONS in backend/src/common/seller-reject-policy.ts —
 // values are stored on the offer and drive the seller-standing policy.
 const DECLINE_REASONS = [
-  { value: 'ITEM_NO_LONGER_AVAILABLE', label: 'Item is no longer available' },
-  { value: 'ITEM_DAMAGED', label: 'Item is damaged or faulty' },
-  { value: 'OFFER_TOO_LOW', label: 'Offer is too low' },
-  { value: 'BUYER_SUSPICIOUS', label: 'Concerns about the buyer' },
-  { value: 'LISTING_ERROR', label: 'Listing had an error (price/details)' },
-  { value: 'CHANGED_MIND', label: 'No longer selling' },
-  { value: 'OTHER', label: 'Other (write a reason)' },
+  { value: 'ITEM_NO_LONGER_AVAILABLE', labelKey: 'reasonUnavailable' },
+  { value: 'ITEM_DAMAGED', labelKey: 'reasonDamaged' },
+  { value: 'OFFER_TOO_LOW', labelKey: 'reasonOfferLow' },
+  { value: 'BUYER_SUSPICIOUS', labelKey: 'reasonBuyerConcerns' },
+  { value: 'LISTING_ERROR', labelKey: 'reasonListingError' },
+  { value: 'CHANGED_MIND', labelKey: 'reasonNoLongerSelling' },
+  { value: 'OTHER', labelKey: 'reasonOther' },
 ];
 
 export default function ReceivedOfferActions({
   offerId,
   offerAmount,
   quantity = 1,
+  askingPrice,
 }: {
   offerId: string;
   // Pass through so the confirm modal can restate the price the
@@ -32,9 +40,12 @@ export default function ReceivedOfferActions({
   offerAmount?: number;
   /** Units the buyer offered for; offerAmount is the PER-ITEM price. */
   quantity?: number;
+  /** The listing's asking price per item, when it has one to cap against. */
+  askingPrice?: number | null;
 }) {
   const { getToken } = useAuth();
   const router = useRouter();
+  const t = useTranslations('OfferActions');
   const [showCounter, setShowCounter] = useState(false);
   const [counterAmount, setCounterAmount] = useState('');
   const [sellerNote, setSellerNote] = useState('');
@@ -42,6 +53,8 @@ export default function ReceivedOfferActions({
   const [error, setError] = useState('');
   // The seller's commit is the multi-unit total, not the unit price.
   const qty = Number.isFinite(quantity) && quantity >= 1 ? Math.floor(quantity) : 1;
+  const asking = normalizeCounterAskingPrice(askingPrice);
+  const canCounter = canCounterOffer(offerAmount ?? 0, asking);
   const offerTotal = (offerAmount ?? 0) * qty;
   // Accept/reject both irrevocable: accept locks in the price + a
   // 24h buyer payment window; reject closes the offer (buyer can't
@@ -108,11 +121,11 @@ export default function ReceivedOfferActions({
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.message ?? `Error ${res.status}`);
+        throw new Error(d.message ?? t('actionError', { status: res.status }));
       }
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed');
+      setError(err instanceof Error ? err.message : t('actionFailed'));
     } finally {
       setLoading(null);
     }
@@ -124,20 +137,37 @@ export default function ReceivedOfferActions({
   // a counter at/below the buyer's own offer is refused server-side
   // (offers.service.ts counter()), and a fat-fingered R200-for-R2000
   // sailed straight through and got sent to the buyer.
-  const parsed =
-    counterAmount.trim() === '' ? NaN : Math.round(parseFloat(counterAmount) * 100);
-  const counterCents = Number.isFinite(parsed) ? parsed : null;
+  const counterCents = parseCounterAmount(counterAmount);
 
   // Blocking — refuse to send. Mirrors the server's own wording so the
   // seller never sees two different phrasings of the same rule.
   let counterBlocked: string | null = null;
   if (counterCents !== null) {
     if (counterCents < 100) {
-      counterBlocked = 'Minimum counter is R1.00';
-    } else if (offerAmount !== undefined && counterCents <= offerAmount) {
-      counterBlocked =
-        "A counter must be higher than the buyer's offer of " +
-        `${formatRand(offerAmount)} — if you're happy with their price, use Accept.`;
+      counterBlocked = t('minCounter');
+    } else {
+      const rawCounterError = counterAmountError(
+        counterCents,
+        offerAmount ?? 0,
+        asking,
+      );
+      if (rawCounterError) {
+        if (asking !== null && (offerAmount ?? 0) >= asking) {
+          counterBlocked = t('counterErrorAlreadyAtAsking', {
+            amount: formatPrice(asking),
+          });
+        } else if (counterCents <= (offerAmount ?? 0)) {
+          counterBlocked = t('counterErrorTooLow', {
+            amount: formatPrice(offerAmount ?? 0),
+          });
+        } else if (asking !== null && counterCents > asking) {
+          counterBlocked = t('counterErrorAboveAsking', {
+            amount: formatPrice(asking),
+          });
+        } else {
+          counterBlocked = rawCounterError;
+        }
+      }
     }
   }
 
@@ -146,19 +176,19 @@ export default function ReceivedOfferActions({
   let counterWarning: string | null = null;
   if (!counterBlocked && counterCents !== null) {
     if (offerAmount && counterCents >= offerAmount * 10) {
-      counterWarning = `That is ${Math.round(
-        counterCents / offerAmount,
-      )}× the buyer's offer — check you didn't add a zero.`;
+      counterWarning = t('counterWarningMultiple', {
+        ratio: Math.round(counterCents / offerAmount),
+      });
     } else if (instantAccept && counterCents > instantAccept) {
-      counterWarning = `That is above your instant-accept price of ${formatRand(
-        instantAccept,
-      )} — you can only counter once, so buyers often walk at that point.`;
+      counterWarning = t('counterWarningInstant', {
+        amount: formatRand(instantAccept),
+      });
     }
   }
 
   async function submitCounter() {
     if (counterCents === null) {
-      setError('Enter the amount you want to counter with.');
+      setError(t('enterCounterAmount'));
       return;
     }
     if (counterBlocked) {
@@ -186,7 +216,7 @@ export default function ReceivedOfferActions({
           }}
         >
           <span style={{ color: 'var(--text-tertiary)' }}>
-            Buyer offered{' '}
+            {t('buyerOffered')}{' '}
             <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
               {offerAmount !== undefined ? (
                 <OfferPriceLine unitAmount={offerAmount} quantity={qty} />
@@ -195,15 +225,31 @@ export default function ReceivedOfferActions({
               )}
             </span>
           </span>
+          {asking !== null && (
+            <span style={{ color: 'var(--text-tertiary)' }}>
+              {t('askingPrice')}{' '}
+              <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+                <OfferPriceLine unitAmount={asking} quantity={qty} />
+              </span>
+            </span>
+          )}
           {instantAccept !== null && (
             <span style={{ color: 'var(--text-tertiary)' }}>
-              Your instant-accept price{' '}
+              {t('instantAcceptPrice')}{' '}
               <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
                 <OfferPriceLine unitAmount={instantAccept} quantity={qty} />
               </span>
             </span>
           )}
         </div>
+        {offerAmount !== undefined && (
+          <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+            {t('counterMin', { amount: formatPrice(offerAmount) })}
+            {asking !== null
+              ? ` ${t('counterMaxSuffix', { amount: formatPrice(asking) })}`
+              : '.'}
+          </p>
+        )}
         <div className="relative">
           <span
             className="absolute left-3 top-1/2 -translate-y-1/2 text-sm"
@@ -213,12 +259,13 @@ export default function ReceivedOfferActions({
           </span>
           <input
             type="number"
-            min="1"
+            min={offerAmount !== undefined ? (offerAmount + 1) / 100 : 0.01}
+            max={asking !== null ? asking / 100 : undefined}
             step="0.01"
             value={counterAmount}
             onChange={(e) => setCounterAmount(e.target.value)}
-            placeholder="Counter amount per item"
-            aria-label="Counter amount per item in rand"
+            placeholder={t('counterAmountPerItem')}
+            aria-label={t('counterAmountAria')}
             aria-invalid={!!counterBlocked}
             className="w-full pl-7 pr-3 py-2 rounded-[6px] text-sm"
             style={{
@@ -244,7 +291,7 @@ export default function ReceivedOfferActions({
         )}
         {counterCents !== null && !counterBlocked && (
           <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            You&apos;re countering{' '}
+            {t('countering')}{' '}
             <OfferPriceLine unitAmount={counterCents} quantity={qty} />.
           </p>
         )}
@@ -253,7 +300,7 @@ export default function ReceivedOfferActions({
           onChange={(e) => setSellerNote(e.target.value)}
           maxLength={500}
           rows={2}
-          placeholder="Note to buyer (optional)"
+          placeholder={t('noteToBuyer')}
           className="w-full px-3 py-2 rounded-[6px] text-sm resize-none"
           style={{
             background: 'var(--field-bg)',
@@ -262,7 +309,7 @@ export default function ReceivedOfferActions({
           }}
         />
         <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-          No phone numbers, emails, or social handles — once the buyer pays, the platform handles handoff.
+          {t('noContact')}
         </p>
         <div className="flex gap-2">
           <button
@@ -280,7 +327,7 @@ export default function ReceivedOfferActions({
                   : '#fff',
             }}
           >
-            {loading === 'counter' ? 'Sending…' : 'Send counter'}
+            {loading === 'counter' ? t('sending') : t('sendCounter')}
           </button>
           <button
             onClick={() => setShowCounter(false)}
@@ -291,7 +338,7 @@ export default function ReceivedOfferActions({
               color: 'var(--text-secondary)',
             }}
           >
-            Cancel
+            {t('cancel')}
           </button>
         </div>
         {error && <p className="text-xs" style={{ color: 'var(--red)' }}>{error}</p>}
@@ -311,20 +358,24 @@ export default function ReceivedOfferActions({
             color: loading === 'accept' ? 'var(--text-tertiary)' : '#fff',
           }}
         >
-          {loading === 'accept' ? 'Accepting…' : `Accept ${formatPrice(offerTotal)}`}
+          {loading === 'accept'
+            ? t('accepting')
+            : t('acceptWithAmount', { amount: formatPrice(offerTotal) })}
         </button>
-        <button
-          onClick={() => setShowCounter(true)}
-          disabled={!!loading}
-          className="flex-1 py-2 rounded-[6px] text-sm"
-          style={{
-            background: 'var(--bg-inset)',
-            border: '0.5px solid var(--info)',
-            color: 'var(--info)',
-          }}
-        >
-          Counter
-        </button>
+        {canCounter && (
+          <button
+            onClick={() => setShowCounter(true)}
+            disabled={!!loading}
+            className="flex-1 py-2 rounded-[6px] text-sm"
+            style={{
+              background: 'var(--bg-inset)',
+              border: '0.5px solid var(--info)',
+              color: 'var(--info)',
+            }}
+          >
+            {t('counter')}
+          </button>
+        )}
         <button
           onClick={() => setConfirm('reject')}
           disabled={!!loading}
@@ -335,8 +386,13 @@ export default function ReceivedOfferActions({
             color: loading === 'reject' ? 'var(--text-tertiary)' : 'var(--text-secondary)',
           }}
         >
-          {loading === 'reject' ? 'Declining…' : 'Decline'}
+          {loading === 'reject' ? t('declining') : t('decline')}
         </button>
+        {!canCounter && offerAmount !== undefined && (
+          <p className="w-full text-xs" style={{ color: 'var(--text-secondary)' }}>
+            {t('alreadyAtAsking')}
+          </p>
+        )}
         {error && <p className="w-full text-xs" style={{ color: 'var(--red)' }}>{error}</p>}
       </div>
 
@@ -369,26 +425,23 @@ export default function ReceivedOfferActions({
               className="text-base mb-2"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
-              {confirm === 'accept'
-                ? 'Accept this offer?'
-                : 'Decline this offer?'}
+              {confirm === 'accept' ? t('acceptOfferTitle') : t('declineOfferTitle')}
             </p>
             {confirm === 'accept' ? (
               <p
                 className="text-sm mb-4"
                 style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
               >
-                You&apos;re accepting{' '}
+                {t('acceptingPrefix')}{' '}
                 {offerAmount !== undefined ? (
                   <strong>
                     <OfferPriceLine unitAmount={offerAmount} quantity={qty} />
                   </strong>
                 ) : (
-                  'this offer'
+                  t('thisOffer')
                 )}
-                {' '}— the buyer has 24 hours to complete checkout and pays{' '}
-                {formatPrice(offerTotal)}. If they don&apos;t, the offer expires
-                and the listing stays active.
+                {' '}{t('acceptingWindowPrefix')} {formatPrice(offerTotal)}
+                {t('acceptingWindowSuffix')}
               </p>
             ) : (
               <>
@@ -396,8 +449,7 @@ export default function ReceivedOfferActions({
                   className="text-sm mb-3"
                   style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
                 >
-                  Please tell us why — the buyer sees this reason.
-                  Consider countering if there&apos;s room to negotiate.
+                  {t('declineIntro')}
                 </p>
                 <div className="flex flex-col gap-1.5 mb-3">
                   {DECLINE_REASONS.map((r) => (
@@ -413,7 +465,7 @@ export default function ReceivedOfferActions({
                         onChange={() => setRejectReason(r.value)}
                         style={{ marginTop: 3 }}
                       />
-                      <span>{r.label}</span>
+                      <span>{t(r.labelKey)}</span>
                     </label>
                   ))}
                 </div>
@@ -423,7 +475,7 @@ export default function ReceivedOfferActions({
                     onChange={(e) => setRejectNote(e.target.value)}
                     maxLength={300}
                     rows={2}
-                    placeholder="Briefly describe your reason (min 10 characters)"
+                    placeholder={t('declineReasonPlaceholder')}
                     className="w-full px-3 py-2 mb-3 rounded-[6px] text-sm resize-none"
                     style={{
                       background: 'var(--field-bg)',
@@ -436,14 +488,11 @@ export default function ReceivedOfferActions({
                   className="text-xs mb-4"
                   style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
                 >
-                  Declining closes the offer permanently. <strong>Every
-                  decline records a strike</strong> against your seller
-                  standing — except genuine buyer concerns, which go to
-                  admin review instead. It&apos;s your responsibility to keep
-                  listings accurate (cancel or edit them if anything
-                  changes). <strong>Three strikes suspends selling on your
-                  account</strong> — you&apos;ll still be able to buy.
-                  Countering is always penalty-free.
+                  {t('declineCloses')}{' '}
+                  <strong>{t('declineStrikeBold')}</strong>{' '}
+                  {t('declineStrikeRest')}{' '}
+                  <strong>{t('declineThreeStrikesBold')}</strong>{' '}
+                  {t('declineThreeStrikesRest')}
                 </p>
               </>
             )}
@@ -460,7 +509,7 @@ export default function ReceivedOfferActions({
                   cursor: 'pointer',
                 }}
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 type="button"
@@ -496,10 +545,10 @@ export default function ReceivedOfferActions({
                 }}
               >
                 {loading
-                  ? 'Working…'
+                  ? t('working')
                   : confirm === 'accept'
-                    ? 'Yes, accept'
-                    : 'Yes, decline'}
+                    ? t('yesAccept')
+                    : t('yesDecline')}
               </button>
             </div>
           </div>

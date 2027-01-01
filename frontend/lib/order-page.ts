@@ -14,8 +14,16 @@
 // half-deployed API is worse than one that shows a slightly coarser grouping.
 // ────────────────────────────────────────────────────────────────────
 
-import { deliveryLabel } from './delivery-methods';
-import { SHIPPING_STATUS, resolveStatus } from './status-labels';
+import {
+  DELIVERY_LABEL_KEYS,
+  deliveryLabel,
+  type DeliveryLabel,
+} from './delivery-methods';
+import {
+  localizedShippingStatus,
+  SHIPPING_STATUS,
+  type StatusTranslator,
+} from './status-labels';
 import type { CartItem } from './cart-store';
 import type { OrderSellerEntry } from './order-seller-ratings';
 
@@ -114,30 +122,45 @@ export function orderLineDeliveryClass(
     : 'GOODS';
 }
 
-/** The member-facing delivery label for a line: Courier / Private / Dealer Stock. */
-export function orderLineDeliveryLabel(line: OrderLineItem): string {
+/**
+ * The member-facing delivery label for a line: Courier / Private / Dealer Stock.
+ * Pass a `CheckoutFlow` translator to render the approved localised label.
+ */
+export function orderLineDeliveryLabel(
+  line: OrderLineItem,
+  t?: (key: string) => string,
+): string {
   const method =
     line.transaction?.shippingMethod ??
     (orderLineDeliveryClass(line) === 'FIREARM'
       ? 'DEALER_TRANSFER'
       : 'COURIER');
-  return deliveryLabel(method);
+  const label = deliveryLabel(method);
+  const key = DELIVERY_LABEL_KEYS[label as DeliveryLabel];
+  return t && key ? t(key) : label;
 }
 
 /**
  * The courier progress for a line, or null. Only COURIER carries a parcel to
  * track; an in-person / dealer hand-over has no courier status to print.
  */
-export function orderLineShippingStatus(line: OrderLineItem): string | null {
+export function orderLineShippingStatus(
+  line: OrderLineItem,
+  t?: StatusTranslator,
+): string | null {
   if (line.transaction?.shippingMethod !== 'COURIER') return null;
   if (!line.transaction?.shippingStatus) return null;
-  return resolveStatus(SHIPPING_STATUS, line.transaction.shippingStatus).label;
+  return localizedShippingStatus(line.transaction.shippingStatus, t).label;
 }
 
 /** Full line subtitle: delivery class + (courier only) parcel progress. */
-export function orderLineDeliveryText(line: OrderLineItem): string {
-  const label = orderLineDeliveryLabel(line);
-  const shipping = orderLineShippingStatus(line);
+export function orderLineDeliveryText(
+  line: OrderLineItem,
+  tDelivery?: (key: string) => string,
+  tStatus?: StatusTranslator,
+): string {
+  const label = orderLineDeliveryLabel(line, tDelivery);
+  const shipping = orderLineShippingStatus(line, tStatus);
   return shipping ? `${label} · ${shipping}` : label;
 }
 
@@ -182,7 +205,11 @@ export function orderItemCount(order: {
  * must read it back the same way: a seller with an accessory and a firearm is
  * two blocks with their own delivery words, never one blended list.
  */
-export function orderSellerGroups(order: OrderDetail): OrderSellerLines[] {
+export function orderSellerGroups(
+  order: OrderDetail,
+  t?: StatusTranslator,
+): OrderSellerLines[] {
+  const unknownSeller = t ? t('anonymousSeller') : UNKNOWN_SELLER;
   const sellerByTransaction = new Map<string, string>();
   const usernameBySeller = new Map<string, string>();
   for (const seller of order.sellers ?? []) {
@@ -205,12 +232,12 @@ export function orderSellerGroups(order: OrderDetail): OrderSellerLines[] {
       sellerName:
         line.seller?.username ||
         usernameBySeller.get(sellerId) ||
-        UNKNOWN_SELLER,
+        unknownSeller,
       goods: [],
       firearms: [],
       shipping: [],
     };
-    if (!block.sellerName || block.sellerName === UNKNOWN_SELLER) {
+    if (!block.sellerName || block.sellerName === unknownSeller) {
       const named =
         line.seller?.username || usernameBySeller.get(sellerId) || '';
       if (named) block.sellerName = named;
@@ -248,7 +275,11 @@ export interface OrderShippingRow {
  * (older order, or backend not yet live) still shows ONE honest Delivery total
  * when the order recorded a shipping subtotal, instead of hiding money.
  */
-export function orderShippingRows(order: OrderDetail): OrderShippingRow[] {
+export function orderShippingRows(
+  order: OrderDetail,
+  t?: StatusTranslator,
+): OrderShippingRow[] {
+  const unknownSeller = t ? t('anonymousSeller') : UNKNOWN_SELLER;
   const groups = order.shippingGroups ?? [];
   if (groups.length > 0) {
     return groups
@@ -256,7 +287,7 @@ export function orderShippingRows(order: OrderDetail): OrderShippingRow[] {
       .map((group) => ({
         key: group.key,
         sellerId: group.sellerId,
-        sellerName: group.sellerUsername ?? UNKNOWN_SELLER,
+        sellerName: group.sellerUsername ?? unknownSeller,
         label: deliveryLabel(group.method),
         shippingCents: group.shippingCents,
       }));
@@ -270,7 +301,7 @@ export function orderShippingRows(order: OrderDetail): OrderShippingRow[] {
         key: 'legacy-delivery',
         sellerId: null,
         sellerName: '',
-        label: 'Delivery',
+        label: t ? t('deliveryFallback') : 'Delivery',
         shippingCents: legacyTotal,
       },
     ];
@@ -300,7 +331,10 @@ export interface OrderShipmentRow {
  * Consolidated sibling items ride the carrier line's single waybill and are
  * deliberately skipped here; private/dealer hand-overs have no courier tracking.
  */
-export function orderShipments(order: OrderDetail): OrderShipmentRow[] {
+export function orderShipments(
+  order: OrderDetail,
+  t?: StatusTranslator,
+): OrderShipmentRow[] {
   const rows: OrderShipmentRow[] = [];
   const seen = new Set<string>();
   for (const line of order.lineItems) {
@@ -320,8 +354,12 @@ export function orderShipments(order: OrderDetail): OrderShipmentRow[] {
       methodLabel: deliveryLabel('COURIER'),
       trackingReference: tx.trackingReference?.trim() || null,
       statusLabel: tx.shippingStatus
-        ? (SHIPPING_STATUS[tx.shippingStatus]?.label ?? tx.shippingStatus)
-        : 'Awaiting tracking',
+        ? t
+          ? localizedShippingStatus(tx.shippingStatus, t).label
+          : (SHIPPING_STATUS[tx.shippingStatus]?.label ?? tx.shippingStatus)
+        : t
+          ? ''
+          : 'Awaiting tracking',
     });
   }
   return rows;
@@ -379,6 +417,7 @@ export function orderShippingRowTotal(order: OrderDetail): number {
 export function cartItemsFromOrder(
   order: OrderDetail,
   previous: CartItem[] = [],
+  t?: StatusTranslator,
 ): CartItem[] {
   const previousById = new Map(
     previous.map((item) => [item.listingId, item]),
@@ -396,7 +435,7 @@ export function cartItemsFromOrder(
         : ['COURIER', 'PRIVATE_ARRANGE']);
     return {
       listingId,
-      title: line.listing?.title ?? prev?.title ?? 'Item',
+      title: line.listing?.title ?? prev?.title ?? (t ? t('itemFallback') : 'Item'),
       price: Math.max(0, line.unitPrice ?? 0),
       imageUrl: line.listing?.images?.[0]?.url ?? prev?.imageUrl,
       sellerId:

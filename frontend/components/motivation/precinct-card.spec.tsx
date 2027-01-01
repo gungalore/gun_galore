@@ -5,6 +5,31 @@ import { PrecinctCard } from './precinct-card';
 import { motivationsApi, type PrecinctFigures } from '@/lib/motivations-api';
 import { AUTOSAVE_MS } from '@/lib/motivation-draft';
 
+/*
+ * The card now takes its copy from the MotivationUi fragment. Its English
+ * messages are kept inline so the spec exercises the real ICU shapes without
+ * importing the fragment the app catalogue is assembled from.
+ */
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const translator = createTranslator({
+    locale: 'en',
+    namespace: 'MotivationUi',
+    messages: {
+      MotivationUi: {
+        precinctCardLoadingAria: 'Loading precinct figures',
+        precinctCardEmpty: 'No SAPS figures on file for this station yet.',
+        precinctCardRelease: 'SAPS quarterly release, {period}',
+        precinctCardYoy: '{change} y/y',
+        precinctCardLastTwelveMonths: '{count} in the last 12 months',
+        precinctCardFootnote:
+          'These figures go into your motivation as SAPS-recorded facts for this precinct.',
+      },
+    },
+  });
+  return { useTranslations: () => translator };
+});
+
 const getToken = async () => 'test-token';
 
 const FIGURES: PrecinctFigures = {

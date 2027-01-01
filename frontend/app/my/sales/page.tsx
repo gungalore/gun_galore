@@ -2,10 +2,10 @@ import { serverAuth as auth } from '../../../lib/auth-server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
 import { Transaction } from '@/lib/types';
 import {
-  PAYMENT_STATUS,
-  resolveStatus,
+  localizedPaymentStatus,
   toneColor,
   paymentStatusHint,
 } from '@/lib/status-labels';
@@ -14,6 +14,8 @@ import { PageReveal } from '@/components/page-reveal';
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
 export default async function MySalesPage() {
+  const t = await getTranslations('MySales');
+  const tHelper = await getTranslations('HelperLabels');
   const { userId, getToken } = await auth();
   if (!userId) redirect('/sign-in?redirect_url=/my/sales');
 
@@ -33,7 +35,8 @@ export default async function MySalesPage() {
   );
 
   function TxRow({ tx }: { tx: Transaction }) {
-    const status = resolveStatus(PAYMENT_STATUS, tx.paymentStatus);
+    const status = localizedPaymentStatus(tx.paymentStatus, tHelper);
+    const statusLabel = status.label;
     const color = toneColor(status.tone);
     return (
       <Link
@@ -60,13 +63,13 @@ export default async function MySalesPage() {
             {tx.listing.title}
           </p>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
-            Buyer: {tx.buyer.username ?? 'Anonymous'}
+            {t('buyerLabel')} {tx.buyer.username ?? t('anonymous')}
             {' · '}{new Date(tx.createdAt).toLocaleDateString('en-ZA')}
           </p>
         </div>
         <div className="text-right shrink-0">
           <p className="text-xs mb-0.5" style={{ color: 'var(--text-tertiary)' }}>
-            Payout
+            {t('payout')}
           </p>
           <p className="fg-m-amount font-medium text-sm" style={{ color: 'var(--text-primary)' }}>
             R{(tx.sellerPayout / 100).toLocaleString('en-ZA', { minimumFractionDigits: 2 })}
@@ -74,7 +77,7 @@ export default async function MySalesPage() {
           <span
             className="fg-m-pill"
             title={
-              paymentStatusHint(tx.paymentStatus, tx.shippingMethod) ??
+              paymentStatusHint(tx.paymentStatus, tx.shippingMethod, tHelper) ??
               status.hint ??
               status.label
             }
@@ -83,7 +86,7 @@ export default async function MySalesPage() {
               background: `color-mix(in srgb, ${color} 9%, transparent)`,
             }}
           >
-            {status.label}
+            {statusLabel}
           </span>
         </div>
       </Link>
@@ -94,7 +97,7 @@ export default async function MySalesPage() {
     <main className="fg-member max-w-[var(--page-max)] mx-auto px-4 py-6">
       <PageReveal variant="slide-up">
       <h1 data-reveal className="fg-page-title fg-page-title--compact mb-6" style={{ color: 'var(--text-primary)' }}>
-        My Sales
+        {t('title')}
       </h1>
 
       {transactions.length === 0 ? (
@@ -110,14 +113,13 @@ export default async function MySalesPage() {
             className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
-            No sales yet
+            {t('emptyTitle')}
           </p>
           <p
             className="fg-m-state-body text-sm mb-5"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Once a buyer pays for one of your listings, the sale lands
-            here with dispatch instructions and payout status.
+            {t('emptyBody')}
           </p>
           <div className="flex gap-2 justify-center flex-wrap">
             <Link
@@ -130,7 +132,7 @@ export default async function MySalesPage() {
                 textDecoration: 'none',
               }}
             >
-              Create a listing →
+              {t('createListing')}
             </Link>
             <Link
               href="/my/listings"
@@ -142,7 +144,7 @@ export default async function MySalesPage() {
                 textDecoration: 'none',
               }}
             >
-              View my listings
+              {t('viewListings')}
             </Link>
           </div>
         </div>
@@ -151,7 +153,7 @@ export default async function MySalesPage() {
           {pending.length > 0 && (
             <div>
               <p className="fg-m-card-title text-xs uppercase tracking-wider mb-3" style={{ color: 'var(--text-tertiary)' }}>
-                Active ({pending.length})
+                {t('activeCount', { count: pending.length })}
               </p>
               <div className="space-y-2">
                 {pending.map((tx) => <TxRow key={tx.id} tx={tx} />)}
@@ -161,7 +163,7 @@ export default async function MySalesPage() {
           {completed.length > 0 && (
             <div>
               <p className="fg-m-card-title text-xs uppercase tracking-wider mb-3" style={{ color: 'var(--text-tertiary)' }}>
-                Completed ({completed.length})
+                {t('completedCount', { count: completed.length })}
               </p>
               <div className="space-y-2">
                 {completed.map((tx) => <TxRow key={tx.id} tx={tx} />)}

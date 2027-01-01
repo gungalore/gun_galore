@@ -6,9 +6,25 @@
 // public/partners, so the spec also checks the dimensions the component
 // requests.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { HomePartners } from './home-partners';
+
+vi.mock('next-intl/server', async () => {
+  const en = (await import('@/messages/en.json')).default as unknown as Record<
+    string,
+    Record<string, string>
+  >;
+  return {
+    getTranslations: async (namespace: string) => {
+      const ns = en[namespace] ?? {};
+      return (key: string, values?: Record<string, unknown>) =>
+        (ns[key] ?? key).replace(/\{(\w+)\}/g, (_, k: string) =>
+          String(values?.[k] ?? `{${k}}`),
+        );
+    },
+  };
+});
 
 const EXPECTED = [
   ['Absa', '/partners/absa.png'],
@@ -18,8 +34,8 @@ const EXPECTED = [
 ] as const;
 
 describe('HomePartners', () => {
-  it('renders the four partner logos in the requested order', () => {
-    const { container } = render(<HomePartners />);
+  it('renders the four partner logos in the requested order', async () => {
+    const { container } = render(await HomePartners());
 
     expect(
       screen.getByRole('heading', {
@@ -39,8 +55,8 @@ describe('HomePartners', () => {
     });
   });
 
-  it('uses one identical tile treatment for every logo', () => {
-    const { container } = render(<HomePartners />);
+  it('uses one identical tile treatment for every logo', async () => {
+    const { container } = render(await HomePartners());
 
     const tiles = Array.from(container.querySelectorAll('ul > li'));
     expect(tiles).toHaveLength(4);

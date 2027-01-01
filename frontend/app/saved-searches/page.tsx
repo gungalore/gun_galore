@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useAuth, useUser } from '../../lib/auth';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -18,6 +19,7 @@ interface SavedSearch {
 }
 
 export default function SavedSearchesPage() {
+  const t = useTranslations('SavedSearches');
   const { isSignedIn, isLoaded } = useUser();
   const { getToken } = useAuth();
   const [rows, setRows] = useState<SavedSearch[] | null>(null);
@@ -104,16 +106,15 @@ export default function SavedSearchesPage() {
         className="fg-page-title fg-page-title--compact mb-1"
         style={{ color: 'var(--text-primary)', fontWeight: 600 }}
       >
-        Saved searches
+        {t('title')}
       </h1>
       <p className="fg-m-sub text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
-        We&rsquo;ll alert you the moment a new listing matches — so you never
-        miss the gear you&rsquo;re hunting for.
+        {t('intro')}
       </p>
 
       {!isLoaded || rows === null ? (
         <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-          Loading…
+          {t('loading')}
         </p>
       ) : !isSignedIn ? (
         <div
@@ -124,14 +125,14 @@ export default function SavedSearchesPage() {
           }}
         >
           <p className="fg-m-state-body text-sm mb-4" style={{ color: 'var(--text-secondary)' }}>
-            Sign in to save searches and get new-listing alerts.
+            {t('signInPrompt')}
           </p>
           <Link
             href="/sign-in"
             className="fg-button"
             style={{ background: 'var(--action-primary-bg)', color: '#fff', fontWeight: 500 }}
           >
-            Sign in
+            {t('signIn')}
           </Link>
         </div>
       ) : rows.length === 0 ? (
@@ -143,11 +144,10 @@ export default function SavedSearchesPage() {
           }}
         >
           <p className="fg-m-state-title text-sm mb-2" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-            No saved searches yet
+            {t('emptyTitle')}
           </p>
           <p className="fg-m-state-body text-sm mb-4" style={{ color: 'var(--text-tertiary)' }}>
-            Filter the marketplace to what you&rsquo;re after, then tap
-            &ldquo;Alert me on new matches&rdquo;.
+            {t('emptyBody')}
           </p>
           <Link
             href="/"
@@ -159,7 +159,7 @@ export default function SavedSearchesPage() {
               fontWeight: 500,
             }}
           >
-            Browse the marketplace
+            {t('browseMarketplace')}
           </Link>
         </div>
       ) : (
@@ -185,7 +185,7 @@ export default function SavedSearchesPage() {
                   className="text-[12px] mt-0.5"
                   style={{ color: 'var(--text-tertiary)' }}
                 >
-                  {s.notifyEnabled ? 'Alerts on' : 'Alerts paused'}
+                  {s.notifyEnabled ? t('alertsOn') : t('alertsPaused')}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -200,13 +200,13 @@ export default function SavedSearchesPage() {
                     color: 'var(--text-secondary)',
                   }}
                 >
-                  {s.notifyEnabled ? 'Pause' : 'Resume'}
+                  {s.notifyEnabled ? t('pause') : t('resume')}
                 </button>
                 <button
                   type="button"
                   onClick={() => remove(s)}
                   disabled={busy === s.id}
-                  aria-label="Delete saved search"
+                  aria-label={t('deleteAria')}
                   className="fg-button fg-button--danger fg-button--sm"
                   style={{
                     background: 'transparent',
@@ -214,7 +214,7 @@ export default function SavedSearchesPage() {
                     color: 'var(--red)',
                   }}
                 >
-                  Delete
+                  {t('delete')}
                 </button>
               </div>
             </li>

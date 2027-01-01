@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../lib/auth';
 import { appRelativeUrl } from '../lib/notifications';
 
@@ -31,6 +32,7 @@ const SEV_COLOR: Record<NonNullable<UrgentNotification['severity']>, string> = {
 };
 
 export function UrgentBell() {
+  const t = useTranslations('Urgent');
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [items, setItems] = useState<UrgentNotification[]>([]);
   const [open, setOpen] = useState(false);
@@ -55,10 +57,10 @@ export function UrgentBell() {
       }
     }
     load();
-    const t = setInterval(load, 15_000);
+    const timer = setInterval(load, 15_000);
     return () => {
       cancelled = true;
-      clearInterval(t);
+      clearInterval(timer);
     };
   }, [isLoaded, isSignedIn, getToken]);
 
@@ -91,8 +93,8 @@ export function UrgentBell() {
         onClick={() => setOpen((o) => !o)}
         aria-label={
           count > 0
-            ? `${count} urgent notification${count === 1 ? '' : 's'}`
-            : 'Notifications'
+            ? t('urgentNotifications', { count })
+            : t('notifications')
         }
         aria-haspopup="menu"
         aria-expanded={open}
@@ -164,7 +166,7 @@ export function UrgentBell() {
               borderBottom: '0.5px solid var(--border)',
             }}
           >
-            Urgent
+            {t('urgent')}
           </div>
 
           {count === 0 ? (
@@ -172,7 +174,7 @@ export function UrgentBell() {
               className="px-3 py-4 text-sm"
               style={{ color: 'var(--text-tertiary)', fontStyle: 'italic' }}
             >
-              All clear — nothing needs your attention.
+              {t('allClear')}
             </div>
           ) : (
             <div style={{ maxHeight: 360, overflowY: 'auto' }}>
@@ -227,7 +229,7 @@ export function UrgentBell() {
             }}
             role="menuitem"
           >
-            View all notifications →
+            {t('viewAll')}
           </Link>
 
           <Link
@@ -242,7 +244,7 @@ export function UrgentBell() {
             }}
             role="menuitem"
           >
-            Sale deadlines →
+            {t('saleDeadlines')}
           </Link>
         </div>
       )}

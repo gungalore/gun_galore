@@ -6,9 +6,11 @@
 // the previous hardcoded `href="/"` always stripped.
 
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 export default function BackLink() {
   const router = useRouter();
+  const t = useTranslations('ListingDetail');
   return (
     <button
       type="button"
@@ -34,7 +36,7 @@ export default function BackLink() {
         cursor: 'pointer',
       }}
     >
-      ← Back to listings
+      {t('back.backToListings')}
     </button>
   );
 }

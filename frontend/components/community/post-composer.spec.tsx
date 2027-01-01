@@ -10,6 +10,15 @@ import {
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const messages = (await import('@/messages/en.json')).default as unknown as import('use-intl/core').AbstractIntlMessages;
+  return {
+    useTranslations: (namespace: string) =>
+      createTranslator({ locale: 'en', messages, namespace }),
+  };
+});
+
 vi.mock('next/link', () => ({
   default: ({ children, href }: { children?: ReactNode; href: string }) => (
     <a href={href}>{children}</a>

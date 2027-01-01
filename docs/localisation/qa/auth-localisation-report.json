@@ -1,0 +1,36 @@
+[
+  {
+    "name": "Afrikaans sign-in page and links",
+    "state": {
+      "lang": "af-ZA",
+      "title": "Meld aan — ALL Outdoor",
+      "h1": "Meld aan",
+      "button": "Meld aan"
+    },
+    "ok": true
+  },
+  {
+    "name": "Afrikaans forgot-password form and sent state",
+    "before": {
+      "h1": "Herstel jou wagwoord"
+    },
+    "after": {
+      "h1": "Kyk jou e-pos."
+    },
+    "ok": true
+  },
+  {
+    "name": "Afrikaans reset-password form and live validation",
+    "issue": "Benodig 6 karakters, ’n syfer en ’n spesiale karakter.",
+    "mismatch": "Daardie twee pas nie by mekaar nie.",
+    "ok": true
+  },
+  {
+    "name": "Afrikaans reset-password missing-token state",
+    "ok": true
+  },
+  {
+    "name": "English sign-in remains English",
+    "ok": true
+  }
+]

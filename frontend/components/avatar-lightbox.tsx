@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 
 // Site-wide click-to-enlarge for user profile photos.
@@ -18,6 +19,7 @@ export function viewAvatar(src: string, name?: string) {
 }
 
 export function AvatarLightbox() {
+  const t = useTranslations('SharedWidgets');
   const [view, setView] = useState<{ src: string; name?: string } | null>(null);
 
   useEffect(() => {
@@ -39,12 +41,15 @@ export function AvatarLightbox() {
   useScrollLock(!!view);
 
   if (!view) return null;
+  const profilePhotoLabel = view.name
+    ? t('avatarLightboxNamedProfilePhoto', { name: view.name })
+    : t('avatarLightboxProfilePhoto');
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={view.name ? `${view.name}'s profile photo` : 'Profile photo'}
+      aria-label={profilePhotoLabel}
       onClick={() => setView(null)}
       style={{
         position: 'fixed',
@@ -63,7 +68,7 @@ export function AvatarLightbox() {
       <img
         onClick={(e) => e.stopPropagation()}
         src={view.src}
-        alt={view.name ? `${view.name}'s profile photo` : 'Profile photo'}
+        alt={profilePhotoLabel}
         style={{
           maxWidth: 'min(440px, 88vw)',
           maxHeight: '70vh',
@@ -92,7 +97,7 @@ export function AvatarLightbox() {
           cursor: 'pointer',
         }}
       >
-        Close
+        {t('avatarLightboxClose')}
       </button>
     </div>
   );
@@ -111,13 +116,20 @@ export function ClickableAvatar({
   size?: number;
   initial?: string;
 }) {
+  const t = useTranslations('SharedWidgets');
   const letter = (initial ?? name ?? 'G').charAt(0).toUpperCase();
   const canView = !!src;
   return (
     <button
       type="button"
       onClick={canView ? () => viewAvatar(src as string, name ?? undefined) : undefined}
-      aria-label={canView ? `View ${name ?? 'user'}'s profile photo` : undefined}
+      aria-label={
+        canView
+          ? t('avatarLightboxViewNamedProfilePhoto', {
+              name: name ?? t('avatarLightboxDefaultUser'),
+            })
+          : undefined
+      }
       disabled={!canView}
       style={{
         width: size,

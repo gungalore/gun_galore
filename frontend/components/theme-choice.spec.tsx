@@ -1,9 +1,19 @@
 // @vitest-environment jsdom
-import { StrictMode } from 'react';
+import { StrictMode, type ReactNode } from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { ThemeChoice } from './theme-choice';
 import { STORAGE_KEY } from '@/lib/use-theme';
+import messages from '@/messages/en.json';
+
+function withEnglish(next: ReactNode) {
+  return (
+    <NextIntlClientProvider locale="en" messages={messages}>
+      {next}
+    </NextIntlClientProvider>
+  );
+}
 
 // jsdom has no matchMedia, and the hook reads it whenever the preference
 // resolves to 'system' — still reachable as an explicit choice, though the
@@ -27,14 +37,14 @@ beforeEach(() => {
 
 describe('ThemeChoice — the phone/PWA theme control', () => {
   it('is labelled Theme, with no helper sentence underneath', () => {
-    render(<ThemeChoice />);
+    render(withEnglish(<ThemeChoice />));
     expect(screen.getByText('Theme')).toBeInTheDocument();
     expect(screen.queryByText(/Follows your device/i)).toBeNull();
     expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument();
   });
 
   it('offers System, Light and Dark, with Light selected by default', () => {
-    render(<ThemeChoice />);
+    render(withEnglish(<ThemeChoice />));
     const radios = screen.getAllByRole('radio');
     expect(radios.map((r) => r.textContent)).toEqual(['System', 'Light', 'Dark']);
     expect(screen.getByRole('radio', { name: 'Light' })).toHaveAttribute(
@@ -64,7 +74,7 @@ describe('ThemeChoice — the phone/PWA theme control', () => {
       })),
     );
 
-    render(<ThemeChoice />);
+    render(withEnglish(<ThemeChoice />));
     expect(screen.getByRole('radio', { name: 'Light' })).toHaveAttribute(
       'aria-checked',
       'true',
@@ -76,7 +86,7 @@ describe('ThemeChoice — the phone/PWA theme control', () => {
   });
 
   it('writes the preference and flips the document theme when Dark is picked', async () => {
-    render(<ThemeChoice />);
+    render(withEnglish(<ThemeChoice />));
     fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
 
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('dark');
@@ -104,11 +114,7 @@ describe('ThemeChoice — the phone/PWA theme control', () => {
       attributeFilter: ['data-theme'],
     });
 
-    render(
-      <StrictMode>
-        <ThemeChoice />
-      </StrictMode>,
-    );
+    render(withEnglish(<StrictMode><ThemeChoice /></StrictMode>));
 
     await waitFor(() =>
       expect(document.documentElement.dataset.theme).toBe('dark'),
@@ -123,7 +129,7 @@ describe('ThemeChoice — the phone/PWA theme control', () => {
     // same key after mount rather than inferring from whatever data-theme the
     // pre-paint script left behind.
     window.localStorage.setItem(STORAGE_KEY, 'light');
-    render(<ThemeChoice />);
+    render(withEnglish(<ThemeChoice />));
     await waitFor(() =>
       expect(screen.getByRole('radio', { name: 'Light' })).toHaveAttribute(
         'aria-checked',

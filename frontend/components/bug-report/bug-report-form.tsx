@@ -8,6 +8,7 @@
 // URL is shown so the member can see exactly what we'll send.
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth, useUser } from '@/lib/auth';
 import { submitBugReport } from '@/lib/bug-reports-api';
 import {
@@ -17,17 +18,17 @@ import {
 
 // Keys MUST match BUG_CATEGORIES in backend/src/bugs/bugs.service.ts.
 const CATEGORIES = [
-  { value: 'BUY_NOW', label: 'Marketplace' },
-  { value: 'AUCTION', label: 'Auctions' },
-  { value: 'PAYMENT', label: 'Payments' },
-  { value: 'OFFERS', label: 'Offers' },
-  { value: 'LISTING', label: 'Selling / Listing' },
-  { value: 'DELIVERY', label: 'Delivery / Shipping' },
-  { value: 'MOTIVATIONS', label: 'Motivations' },
-  { value: 'PAPERWORK_VAULT', label: 'Paperwork Vault' },
-  { value: 'ACCOUNT', label: 'Account & Login' },
-  { value: 'OTHER', label: 'Other' },
-];
+  { value: 'BUY_NOW', labelKey: 'categoryMarketplace' },
+  { value: 'AUCTION', labelKey: 'categoryAuctions' },
+  { value: 'PAYMENT', labelKey: 'categoryPayments' },
+  { value: 'OFFERS', labelKey: 'categoryOffers' },
+  { value: 'LISTING', labelKey: 'categorySellingListing' },
+  { value: 'DELIVERY', labelKey: 'categoryDeliveryShipping' },
+  { value: 'MOTIVATIONS', labelKey: 'categoryMotivations' },
+  { value: 'PAPERWORK_VAULT', labelKey: 'categoryPaperworkVault' },
+  { value: 'ACCOUNT', labelKey: 'categoryAccountLogin' },
+  { value: 'OTHER', labelKey: 'categoryOther' },
+] as const;
 
 const MIN_DESCRIPTION = 10;
 const MAX_DESCRIPTION = 2000;
@@ -48,6 +49,8 @@ export function BugReportForm({
   onClose?: () => void;
   kind?: FeedbackKind;
 }) {
+  const t = useTranslations('BugReport');
+  const tShared = useTranslations('SharedHelperLabels');
   const isSuggestion = kind === 'suggestion';
   const { getToken, isLoaded, isSignedIn } = useAuth();
   // The handle is what support searches the activity log by, and the member
@@ -91,11 +94,11 @@ export function BugReportForm({
       return;
     }
     if (file.size > MAX_SCREENSHOT_BYTES) {
-      setError('That image is larger than 8 MB. Please attach a smaller one.');
+      setError(t('errorImageTooLarge'));
       return;
     }
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-      setError('Screenshot must be a JPEG, PNG or WebP image.');
+      setError(t('errorImageType'));
       return;
     }
     onScreenshotChange(file);
@@ -105,9 +108,9 @@ export function BugReportForm({
     setError(null);
     if (description.trim().length < MIN_DESCRIPTION) {
       setError(
-        isSuggestion
-          ? 'Please describe your suggestion in a bit more detail.'
-          : 'Please describe the problem in a bit more detail.',
+        t(
+          isSuggestion ? 'errorDescribeSuggestion' : 'errorDescribeProblem',
+        ),
       );
       return;
     }
@@ -128,13 +131,14 @@ export function BugReportForm({
           elapsedMs: Date.now() - startedAt,
         },
         token,
+        tShared,
       );
       setDone(true);
     } catch (e) {
       setError(
         e instanceof Error
           ? e.message
-          : `Could not send your ${isSuggestion ? 'suggestion' : 'report'}.`,
+          : t(isSuggestion ? 'sendSuggestionFailed' : 'sendReportFailed'),
       );
     } finally {
       setBusy(false);
@@ -148,12 +152,10 @@ export function BugReportForm({
     return (
       <div>
         <h2 className="text-lg font-semibold text-[var(--text-primary)] mt-0 mb-1">
-          {isSuggestion ? 'Suggestion sent ✓' : 'Report sent ✓'}
+          {t(isSuggestion ? 'suggestionSentTitle' : 'reportSentTitle')}
         </h2>
         <p className="text-sm text-[var(--text-secondary)] m-0">
-          {isSuggestion
-            ? "Thanks — we've received your suggestion and will review it."
-            : "Thanks — we've received your report and will look into it."}
+          {t(isSuggestion ? 'suggestionSentBody' : 'reportSentBody')}
         </p>
         {onClose && (
           <button
@@ -162,7 +164,7 @@ export function BugReportForm({
             className="mt-4 px-4 py-2 rounded-md text-sm font-medium text-white"
             style={{ background: 'var(--action-primary-bg)' }}
           >
-            Close
+            {t('close')}
           </button>
         )}
       </div>
@@ -172,7 +174,7 @@ export function BugReportForm({
   return (
     <div className="space-y-4">
       <div>
-        <label className={labelClass}>What is it about?</label>
+        <label className={labelClass}>{t('categoryLabel')}</label>
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
@@ -180,7 +182,7 @@ export function BugReportForm({
         >
           {CATEGORIES.map((c) => (
             <option key={c.value} value={c.value}>
-              {c.label}
+              {t(c.labelKey)}
             </option>
           ))}
         </select>
@@ -188,14 +190,14 @@ export function BugReportForm({
 
       {isLoaded && !isSignedIn && (
         <div>
-          <label className={labelClass}>Email (optional — for a reply)</label>
+          <label className={labelClass}>{t('emailLabel')}</label>
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             maxLength={254}
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder={t('emailPlaceholder')}
             className="w-full px-3 py-2 rounded-md text-sm bg-[var(--field-bg)] border border-[var(--border)] text-[var(--text-primary)]"
           />
         </div>
@@ -214,7 +216,7 @@ export function BugReportForm({
         }}
       >
         <label>
-          Leave this field empty
+          {t('honeypotLabel')}
           <input
             type="text"
             name="website"
@@ -228,7 +230,7 @@ export function BugReportForm({
 
       <div>
         <label className={labelClass}>
-          {isSuggestion ? 'Describe your suggestion' : 'Describe the problem'}
+          {t(isSuggestion ? 'describeSuggestion' : 'describeProblem')}
         </label>
         <textarea
           value={description}
@@ -236,9 +238,7 @@ export function BugReportForm({
           rows={5}
           maxLength={MAX_DESCRIPTION}
           placeholder={
-            isSuggestion
-              ? 'What would you like to see, and how would it help?'
-              : 'What did you do, what did you expect, and what happened instead?'
+            t(isSuggestion ? 'suggestionPlaceholder' : 'problemPlaceholder')
           }
           className="w-full px-3 py-2 rounded-md text-sm bg-[var(--field-bg)] border border-[var(--border)] text-[var(--text-primary)] outline-none resize-y"
         />
@@ -248,10 +248,10 @@ export function BugReportForm({
       </div>
 
       <div>
-        <label className={labelClass}>Screenshot</label>
+        <label className={labelClass}>{t('screenshotLabel')}</label>
         {capturing ? (
           <p className="text-[12px] text-[var(--text-tertiary)] m-0">
-            Capturing this page…
+            {t('capturing')}
           </p>
         ) : screenshot ? (
           <div className="flex items-start gap-3">
@@ -259,29 +259,31 @@ export function BugReportForm({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={preview}
-                alt="Page screenshot"
+                alt={t('screenshotAlt')}
                 className="rounded-md border border-[var(--border)]"
                 style={{ width: 96, height: 72, objectFit: 'cover' }}
               />
             )}
             <div className="text-[12px] text-[var(--text-tertiary)]">
-              <p className="m-0">Attached: {screenshot.name}</p>
+              <p className="m-0">
+                {t('attached', { filename: screenshot.name })}
+              </p>
               <button
                 type="button"
                 className="underline mt-1"
                 onClick={() => onScreenshotChange(null)}
               >
-                Remove
+                {t('remove')}
               </button>
             </div>
           </div>
         ) : (
           <p className="text-[12px] text-[var(--text-tertiary)] m-0">
-            No screenshot captured. You can attach one below.
+            {t('noScreenshot')}
           </p>
         )}
         <label className="block text-[12px] text-[var(--text-tertiary)] mt-2">
-          {screenshot ? 'Replace with a file' : 'Attach an image (optional)'}
+          {t(screenshot ? 'replaceWithFile' : 'attachImage')}
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -293,7 +295,7 @@ export function BugReportForm({
 
       {url && (
         <p className="text-[11px] text-[var(--text-tertiary)] m-0 break-all">
-          {isSuggestion ? 'Sent from' : 'Reported from'}: {url}
+          {t(isSuggestion ? 'sentFrom' : 'reportedFrom')}: {url}
         </p>
       )}
 
@@ -304,9 +306,8 @@ export function BugReportForm({
       */}
       {user?.username && (
         <p className="text-[11px] text-[var(--text-tertiary)] m-0">
-          {isSuggestion ? 'Sending as' : 'Reporting as'}{' '}
-          <strong>@{user.username}</strong> — we will attach your recent steps
-          on this page so support has context.
+          {t(isSuggestion ? 'sendingAs' : 'reportingAs')}{' '}
+          <strong>@{user.username}</strong> {t('reportingContext')}
         </p>
       )}
 
@@ -321,10 +322,8 @@ export function BugReportForm({
           style={{ background: 'var(--action-primary-bg)' }}
         >
           {busy
-            ? 'Sending…'
-            : isSuggestion
-              ? 'Send suggestion'
-              : 'Send report'}
+            ? t('sending')
+            : t(isSuggestion ? 'sendSuggestion' : 'sendReport')}
         </button>
         {onClose && (
           <button
@@ -332,7 +331,7 @@ export function BugReportForm({
             onClick={onClose}
             className="px-4 py-2.5 rounded-md text-sm border border-[var(--border)] text-[var(--text-secondary)]"
           >
-            Cancel
+            {t('cancel')}
           </button>
         )}
       </div>

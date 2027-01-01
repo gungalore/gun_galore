@@ -1,8 +1,10 @@
 'use client';
 
 import { use, useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import WitnessStepper from '@/components/witness-stepper';
 import WitnessSignaturePad from '@/components/witness-signature-pad';
+import { BRAND_NAME } from '@/lib/brand';
 import { reverseGeocodeArea } from '@/lib/reverse-geocode-area';
 
 // ────────────────────────────────────────────────────────────────────
@@ -27,20 +29,6 @@ import { reverseGeocodeArea } from '@/lib/reverse-geocode-area';
 
 const API =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
-
-// ⚠️ "ABOUT THIS" COMES FIRST, and it did not used to. The witness was being
-// asked to verify their phone number before being told what for — which is
-// the order that makes a link from an unfamiliar sender look like a phishing
-// page, and it put the decision to take part AFTER the first thing we demanded
-// of them. Now they read who is asking and why, and answer that question
-// before anything else is required.
-const STEPS = [
-  { key: 'welcome', label: 'About this' },
-  { key: 'otp', label: 'Verify' },
-  { key: 'about', label: 'About you' },
-  { key: 'questions', label: 'Questions' },
-  { key: 'sign', label: 'Sign' },
-] as const;
 
 interface Field {
   key: string;
@@ -75,6 +63,7 @@ export default function WitnessPage({
 }: {
   params: Promise<{ token: string }>;
 }) {
+  const t = useTranslations('WitnessPage');
   const { token } = use(params);
   const [state, setState] = useState<OpenState | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
@@ -93,6 +82,20 @@ export default function WitnessPage({
   const [declined, setDeclined] = useState(false);
   const [confirmDecline, setConfirmDecline] = useState(false);
 
+  // ⚠️ "ABOUT THIS" COMES FIRST, and it did not used to. The witness was being
+  // asked to verify their phone number before being told what for — which is
+  // the order that makes a link from an unfamiliar sender look like a phishing
+  // page, and it put the decision to take part AFTER the first thing we demanded
+  // of them. Now they read who is asking and why, and answer that question
+  // before anything else is required.
+  const STEPS = [
+    { key: 'welcome', label: t('stepAboutThis') },
+    { key: 'otp', label: t('stepVerify') },
+    { key: 'about', label: t('aboutYou') },
+    { key: 'questions', label: t('stepQuestions') },
+    { key: 'sign', label: t('stepSign') },
+  ] as const;
+
   const post = useCallback(
     async (path: string, body?: unknown) => {
       const res = await fetch(`${API}/witness/${token}${path}`, {
@@ -104,14 +107,14 @@ export default function WitnessPage({
       if (!res.ok) {
         const err = new Error(
           (Array.isArray(data?.message) ? data.message.join(' ') : data?.message) ??
-            'Something went wrong. Please try again.',
+            t('genericError'),
         ) as Error & { problems?: Record<string, string> };
         err.problems = data?.problems;
         throw err;
       }
       return data;
     },
-    [token],
+    [token, t],
   );
 
   useEffect(() => {
@@ -120,8 +123,10 @@ export default function WitnessPage({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setFatal(
-          (Array.isArray(data?.message) ? data.message.join(' ') : data?.message) ??
-            'This link is not valid.',
+          res.status === 404 || res.status === 410
+            ? t('linkNotValid')
+            : (Array.isArray(data?.message) ? data.message.join(' ') : data?.message) ??
+            t('linkNotValid'),
         );
         return;
       }
@@ -130,8 +135,8 @@ export default function WitnessPage({
       else if (data.status === 'DECLINED') setDeclined(true);
       // Already verified — skip past the code, but never past the explanation.
       else if (data.status === 'VERIFIED') setStep(2);
-    })().catch(() => setFatal('We could not open this link.'));
-  }, [token]);
+    })().catch(() => setFatal(t('openLinkError')));
+  }, [token, t]);
 
   const set = (k: string, v: string) => {
     setAnswers((a) => ({ ...a, [k]: v }));
@@ -150,7 +155,7 @@ export default function WitnessPage({
   // The lookup runs in the browser and only its answer travels.
   const useMyLocation = async () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setError('Location is not available on this device — please type it in.');
+      setError(t('locationUnavailable'));
       return;
     }
     setLocating(true);
@@ -173,9 +178,9 @@ export default function WitnessPage({
         pos.coords.longitude,
       );
       if (area) setPlace(area);
-      else setError('We could not name that place — please type it in.');
+      else setError(t('placeNotFound'));
     } catch {
-      setError('We could not read your location — please type it in.');
+      setError(t('locationError'));
     } finally {
       setLocating(false);
     }
@@ -184,10 +189,10 @@ export default function WitnessPage({
   if (fatal) {
     return (
       <Shell>
-        <h1 className="text-lg font-semibold">This link cannot be opened</h1>
+        <h1 className="text-lg font-semibold">{t('linkCannotBeOpened')}</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">{fatal}</p>
         <p className="mt-4 text-sm text-[var(--text-secondary)]">
-          Links last one hour. Ask the person who sent it to send a new one.
+          {t('linksLastOneHour')}
         </p>
       </Shell>
     );
@@ -196,7 +201,7 @@ export default function WitnessPage({
   if (!state) {
     return (
       <Shell>
-        <p className="text-sm text-[var(--text-secondary)]">Opening…</p>
+        <p className="text-sm text-[var(--text-secondary)]">{t('opening')}</p>
       </Shell>
     );
   }
@@ -205,11 +210,9 @@ export default function WitnessPage({
     return (
       <Shell>
         <div className="py-6 text-center">
-          <h1 className="text-lg font-semibold">That is completely fine</h1>
+          <h1 className="text-lg font-semibold">{t('declinedTitle')}</h1>
           <p className="mx-auto mt-2 max-w-md text-sm text-[var(--text-secondary)]">
-            You have declined, and nothing has been recorded about you. We have
-            let {state.applicantName} know the request was not taken up so they
-            can ask somebody else. This link no longer works.
+            {t('declinedBody', { applicantName: state.applicantName })}
           </p>
         </div>
       </Shell>
@@ -220,10 +223,9 @@ export default function WitnessPage({
     return (
       <Shell>
         <div className="py-6 text-center">
-          <h1 className="text-lg font-semibold">Thank you</h1>
+          <h1 className="text-lg font-semibold">{t('thankYou')}</h1>
           <p className="mx-auto mt-2 max-w-md text-sm text-[var(--text-secondary)]">
-            Your statement has been signed and sent to {state.applicantName}.
-            There is nothing further for you to do, and this link is now closed.
+            {t('doneBody', { applicantName: state.applicantName })}
           </p>
         </div>
       </Shell>
@@ -248,7 +250,7 @@ export default function WitnessPage({
         {step === 0 && (
           <section>
             <h1 className="text-lg font-semibold">
-              A character statement for {state.applicantName}
+              {t('statementHeading', { applicantName: state.applicantName })}
             </h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
               {state.licenceTypeLabel}
@@ -276,22 +278,20 @@ export default function WitnessPage({
                   onClick={() => setStep(1)}
                   className="rounded bg-[var(--action-primary-bg)] px-4 py-2 text-sm text-white"
                 >
-                  I am happy to do this
+                  {t('acceptButton')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDecline(true)}
                   className="rounded border border-[var(--border)] px-4 py-2 text-sm"
                 >
-                  No, thank you
+                  {t('declineButton')}
                 </button>
               </div>
             ) : (
               <div className="mt-6 rounded border border-[var(--border)] p-3">
                 <p className="text-sm">
-                  Decline this request? {state.applicantName} will be told you
-                  did not take it up, so they can ask somebody else. Nothing
-                  about you is recorded, and this link will stop working.
+                  {t('declineConfirm', { applicantName: state.applicantName })}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
@@ -311,7 +311,7 @@ export default function WitnessPage({
                     }}
                     className="rounded border border-[var(--red)] px-4 py-2 text-sm text-[var(--red)] disabled:opacity-50"
                   >
-                    {busy ? 'Declining…' : 'Yes, decline'}
+                    {busy ? t('declining') : t('confirmDecline')}
                   </button>
                   <button
                     type="button"
@@ -319,7 +319,7 @@ export default function WitnessPage({
                     onClick={() => setConfirmDecline(false)}
                     className="rounded px-4 py-2 text-sm underline"
                   >
-                    Go back
+                    {t('goBack')}
                   </button>
                 </div>
               </div>
@@ -330,11 +330,12 @@ export default function WitnessPage({
         {/* ── 2 · Verify the number ──────────────────────────────── */}
         {step === 1 && (
           <section>
-            <h1 className="text-lg font-semibold">Verify your number</h1>
+            <h1 className="text-lg font-semibold">{t('verifyHeading')}</h1>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              {state.applicantName} has asked you to give a character statement
-              for a firearm licence application. Before you start, we send a
-              code to {state.phoneHint} to check we have the right person.
+              {t('verifyBody', {
+                applicantName: state.applicantName,
+                phoneHint: state.phoneHint,
+              })}
             </p>
             {!codeSent ? (
               <button
@@ -354,12 +355,12 @@ export default function WitnessPage({
                 }}
                 className="mt-4 rounded bg-[var(--action-primary-bg)] px-4 py-2 text-sm text-white disabled:opacity-50"
               >
-                {busy ? 'Sending…' : 'Send me the code'}
+                {busy ? t('sending') : t('sendCode')}
               </button>
             ) : (
               <div className="mt-4">
                 <label className="block text-sm font-medium" htmlFor="otp">
-                  Enter the code
+                  {t('enterCode')}
                 </label>
                 <input
                   id="otp"
@@ -369,7 +370,7 @@ export default function WitnessPage({
                   }
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  placeholder="4 digits"
+                  placeholder={t('codePlaceholder')}
                   className="mt-1 w-40 rounded border border-[var(--border)] bg-[var(--field-bg)] text-[var(--text-primary)] px-3 py-2 text-lg tracking-widest"
                 />
                 <div className="mt-3 flex gap-2">
@@ -390,7 +391,7 @@ export default function WitnessPage({
                     }}
                     className="rounded bg-[var(--action-primary-bg)] px-4 py-2 text-sm text-white disabled:opacity-50"
                   >
-                    Continue
+                    {t('continueButton')}
                   </button>
                   <button
                     type="button"
@@ -408,7 +409,7 @@ export default function WitnessPage({
                     }}
                     className="rounded border border-[var(--border)] px-4 py-2 text-sm disabled:opacity-50"
                   >
-                    Send it again
+                    {t('resendCode')}
                   </button>
                 </div>
               </div>
@@ -419,9 +420,9 @@ export default function WitnessPage({
         {/* ── 3 · About you ──────────────────────────────────────── */}
         {step === 2 && (
           <section>
-            <h1 className="text-lg font-semibold">About you</h1>
+            <h1 className="text-lg font-semibold">{t('aboutYou')}</h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              The officer needs to know who gave this statement.
+              {t('aboutYouBody')}
             </p>
             <div className="mt-4 space-y-4">
               {state.fields.map((f) => (
@@ -445,10 +446,9 @@ export default function WitnessPage({
         {/* ── 4 · The three questions ────────────────────────────── */}
         {step === 3 && (
           <section>
-            <h1 className="text-lg font-semibold">Three questions</h1>
+            <h1 className="text-lg font-semibold">{t('questionsHeading')}</h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              Answer each from your own knowledge of {state.applicantName}.
-              “No” and “I am not able to say” are proper answers.
+              {t('questionsBody', { applicantName: state.applicantName })}
             </p>
             <div className="mt-4 space-y-5">
               {state.declarations.map((d) => (
@@ -491,11 +491,10 @@ export default function WitnessPage({
               ) && (
                 <div>
                   <label className="block text-sm font-medium" htmlFor="explain">
-                    Please explain your answer
+                    {t('explainLabel')}
                   </label>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    A “No” on its own tells the officer something is wrong and
-                    nothing about what, which is unfair to everybody.
+                    {t('explainHint')}
                   </p>
                   <textarea
                     id="explain"
@@ -514,10 +513,10 @@ export default function WitnessPage({
 
               <div>
                 <label className="block text-sm font-medium" htmlFor="comment">
-                  Anything else you would like to add
+                  {t('commentLabel')}
                 </label>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Optional, and in your own words. There is no right answer.
+                  {t('commentHint')}
                 </p>
                 <textarea
                   id="comment"
@@ -535,22 +534,21 @@ export default function WitnessPage({
         {/* ── 5 · Sign ───────────────────────────────────────────── */}
         {step === 4 && (
           <section>
-            <h1 className="text-lg font-semibold">Sign your statement</h1>
+            <h1 className="text-lg font-semibold">{t('signHeading')}</h1>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
-              I confirm that the answers I have given are my own and are true to
-              the best of my knowledge and belief.
+              {t('declaration')}
             </p>
 
             <div className="mt-4">
               <label className="block text-sm font-medium" htmlFor="place">
-                Signed at
+                {t('signedAtLabel')}
               </label>
               <div className="mt-1 flex flex-wrap gap-2">
                 <input
                   id="place"
                   value={place}
                   onChange={(e) => setPlace(e.target.value)}
-                  placeholder="Town or city"
+                  placeholder={t('placePlaceholder')}
                   className="min-w-0 flex-1 rounded border border-[var(--border)] bg-[var(--field-bg)] text-[var(--text-primary)] px-3 py-2 text-sm"
                 />
                 <button
@@ -559,28 +557,28 @@ export default function WitnessPage({
                   onClick={useMyLocation}
                   className="rounded border border-[var(--border)] px-3 py-2 text-sm disabled:opacity-50"
                 >
-                  {locating ? 'Finding…' : 'Use my location'}
+                  {locating ? t('finding') : t('useMyLocation')}
                 </button>
               </div>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                We record the town only — never your exact position.
+                {t('placeHint')}
               </p>
             </div>
 
             <div className="mt-4">
-              <p className="text-sm font-medium">Your signature</p>
+              <p className="text-sm font-medium">{t('signatureLabel')}</p>
               <div className="mt-1">
                 <WitnessSignaturePad onChange={setSignature} />
               </div>
             </div>
 
             <p className="mt-4 text-xs text-[var(--text-secondary)]">
-              Dated automatically when you submit.
+              {t('datedAutomatically')}
             </p>
 
             <Nav
               onBack={() => setStep(3)}
-              nextLabel={busy ? 'Submitting…' : 'Sign and submit'}
+              nextLabel={busy ? t('submitting') : t('signAndSubmit')}
               nextDisabled={busy || !signature}
               onNext={async () => {
                 setBusy(true);
@@ -614,13 +612,14 @@ export default function WitnessPage({
       </div>
 
       <p className="mt-4 text-center text-xs text-[var(--text-secondary)]">
-        ALL Outdoor · {state.version}
+        {BRAND_NAME} · {state.version}
       </p>
     </Shell>
   );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
+  const t = useTranslations('WitnessPage');
   return (
     // ⚠️ ITS OWN MASTHEAD, because the site's is deliberately absent here — see
     // PublicNav. Without something, a statutory form arrives as a card
@@ -640,9 +639,11 @@ function Shell({ children }: { children: React.ReactNode }) {
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
         <div className="mx-auto w-full max-w-2xl px-4 py-4">
-          <p className="text-sm font-semibold tracking-wide">ALL OUTDOOR</p>
+          <p className="text-sm font-semibold tracking-wide">
+            {BRAND_NAME.toUpperCase()}
+          </p>
           <p className="text-xs text-[var(--text-secondary)]">
-            Character statement for a firearm licence application
+            {t('mastheadTagline')}
           </p>
         </div>
       </header>
@@ -651,8 +652,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       </main>
       <footer className="mx-auto w-full max-w-2xl px-4 pb-10 text-xs text-[var(--text-secondary)]">
         <p>
-          Sent to you by an ALL Outdoor member. If you were not expecting this,
-          you can close this page — nothing is submitted until you sign.
+          {t('footerNotice', { brand: BRAND_NAME })}
         </p>
       </footer>
     </div>
@@ -662,7 +662,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 function Nav({
   onBack,
   onNext,
-  nextLabel = 'Continue',
+  nextLabel,
   nextDisabled,
 }: {
   onBack?: () => void;
@@ -670,6 +670,7 @@ function Nav({
   nextLabel?: string;
   nextDisabled?: boolean;
 }) {
+  const t = useTranslations('WitnessPage');
   return (
     <div className="mt-6 flex flex-wrap gap-2">
       <button
@@ -678,7 +679,7 @@ function Nav({
         disabled={nextDisabled}
         className="rounded bg-[var(--action-primary-bg)] px-4 py-2 text-sm text-white disabled:opacity-50"
       >
-        {nextLabel}
+        {nextLabel ?? t('continueButton')}
       </button>
       {onBack && (
         <button
@@ -686,7 +687,7 @@ function Nav({
           onClick={onBack}
           className="rounded border border-[var(--border)] px-4 py-2 text-sm"
         >
-          Back
+          {t('backButton')}
         </button>
       )}
     </div>
@@ -706,6 +707,7 @@ function FieldRow({
   onChange: (v: string) => void;
   hidden?: boolean;
 }) {
+  const t = useTranslations('WitnessPage');
   if (hidden) return null;
   const id = `f-${field.key}`;
   return (
@@ -714,7 +716,7 @@ function FieldRow({
         {field.label}
         {!field.required && (
           <span className="ml-1 text-xs font-normal text-[var(--text-secondary)]">
-            optional
+            {t('optional')}
           </span>
         )}
       </label>
@@ -728,7 +730,7 @@ function FieldRow({
           onChange={(e) => onChange(e.target.value)}
           className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--field-bg)] text-[var(--text-primary)] px-3 py-2 text-sm"
         >
-          <option value="">Choose…</option>
+          <option value="">{t('choosePlaceholder')}</option>
           {(field.choices ?? []).map((c) => (
             <option key={c} value={c}>
               {c}

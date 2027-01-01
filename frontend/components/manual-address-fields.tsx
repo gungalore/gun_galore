@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import type { Province } from '@/lib/types';
 import { PROVINCE_LABELS } from '@/lib/utils';
 
@@ -50,12 +51,28 @@ const inputStyle: React.CSSProperties = {
   outline: 'none',
 };
 
+// Province names already live in the Settings catalogue, shared with the
+// saved-address forms. Keep the enum values as the option values.
+const PROVINCE_MESSAGE_KEYS: Record<Province, string> = {
+  EASTERN_CAPE: 'provinces.easternCape',
+  FREE_STATE: 'provinces.freeState',
+  GAUTENG: 'provinces.gauteng',
+  KWAZULU_NATAL: 'provinces.kwaZuluNatal',
+  LIMPOPO: 'provinces.limpopo',
+  MPUMALANGA: 'provinces.mpumalanga',
+  NORTH_WEST: 'provinces.northWest',
+  NORTHERN_CAPE: 'provinces.northernCape',
+  WESTERN_CAPE: 'provinces.westernCape',
+};
+
 // The old project's manual address fields had NO autocomplete or opt-out
 // attributes — and worked cleanly. Adding autoComplete on every input
 // makes Chrome offer its saved-address dropdown, which can overlay
 // icons inside the field. Keep these as bare-bones inputs.
 
 export function ManualAddressFields({ value, onChange, idPrefix }: Props) {
+  const t = useTranslations('SharedForms');
+  const tSettings = useTranslations('Settings');
   const set =
     (k: keyof ManualAddressValue) =>
     (v: string) =>
@@ -68,7 +85,7 @@ export function ManualAddressFields({ value, onChange, idPrefix }: Props) {
         id={`${p}addr-building`}
         style={inputStyle}
         type="text"
-        placeholder="Unit / Complex / Building (optional)"
+        placeholder={t('manualAddress.buildingPlaceholder')}
         value={value.building}
         onChange={(e) => set('building')(e.target.value)}
       />
@@ -76,7 +93,7 @@ export function ManualAddressFields({ value, onChange, idPrefix }: Props) {
         id={`${p}addr-street`}
         style={inputStyle}
         type="text"
-        placeholder="Street address *"
+        placeholder={tSettings('addresses.streetPlaceholder')}
         value={value.street}
         onChange={(e) => set('street')(e.target.value)}
       />
@@ -84,7 +101,7 @@ export function ManualAddressFields({ value, onChange, idPrefix }: Props) {
         id={`${p}addr-line2`}
         style={inputStyle}
         type="text"
-        placeholder="Address line 2 (optional)"
+        placeholder={tSettings('addresses.address2Placeholder')}
         value={value.address2}
         onChange={(e) => set('address2')(e.target.value)}
       />
@@ -93,7 +110,7 @@ export function ManualAddressFields({ value, onChange, idPrefix }: Props) {
           id={`${p}addr-suburb`}
           style={inputStyle}
           type="text"
-          placeholder="Suburb *"
+          placeholder={t('manualAddress.suburbPlaceholder')}
           value={value.suburb}
           onChange={(e) => set('suburb')(e.target.value)}
         />
@@ -101,7 +118,7 @@ export function ManualAddressFields({ value, onChange, idPrefix }: Props) {
           id={`${p}addr-city`}
           style={inputStyle}
           type="text"
-          placeholder="City / Town *"
+          placeholder={t('manualAddress.cityPlaceholder')}
           value={value.city}
           onChange={(e) => set('city')(e.target.value)}
         />
@@ -111,7 +128,7 @@ export function ManualAddressFields({ value, onChange, idPrefix }: Props) {
           id={`${p}addr-postal`}
           style={inputStyle}
           type="text"
-          placeholder="Postal code *"
+          placeholder={tSettings('addresses.postalCodePlaceholder')}
           value={value.postalCode}
           onChange={(e) => set('postalCode')(e.target.value)}
         />
@@ -123,12 +140,10 @@ export function ManualAddressFields({ value, onChange, idPrefix }: Props) {
             set('province')(e.target.value as ManualAddressValue['province'])
           }
         >
-          <option value="">Province *</option>
-          {(
-            Object.entries(PROVINCE_LABELS) as [Province, string][]
-          ).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
+          <option value="">{tSettings('addresses.provincePlaceholder')}</option>
+          {(Object.keys(PROVINCE_LABELS) as Province[]).map((province) => (
+            <option key={province} value={province}>
+              {tSettings(PROVINCE_MESSAGE_KEYS[province])}
             </option>
           ))}
         </select>

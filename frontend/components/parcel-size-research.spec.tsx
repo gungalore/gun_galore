@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 vi.mock('@/lib/auth', () => ({
   useAuth: () => ({ getToken: vi.fn(async () => 'test-token') }),
 }));

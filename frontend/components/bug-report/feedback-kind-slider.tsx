@@ -4,18 +4,34 @@
 // the Marketplace / Auction switch: an inset pill track with one solid accent
 // segment whose indicator slides to the active label.
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 export type FeedbackKind = 'bug' | 'suggestion';
 
+export type FeedbackKindLabelKey = 'reportBug' | 'makeSuggestion';
+
 export const FEEDBACK_KIND_OPTIONS: ReadonlyArray<{
   value: FeedbackKind;
-  label: string;
+  labelKey: FeedbackKindLabelKey;
 }> = [
-  { value: 'bug', label: 'Report a bug' },
-  { value: 'suggestion', label: 'Make a Suggestion' },
+  { value: 'bug', labelKey: 'reportBug' },
+  { value: 'suggestion', labelKey: 'makeSuggestion' },
 ];
 
-export function feedbackKindTitle(kind: FeedbackKind): string {
+export function feedbackKindLabelKey(kind: FeedbackKind): FeedbackKindLabelKey {
+  return kind === 'suggestion' ? 'makeSuggestion' : 'reportBug';
+}
+
+/**
+ * Localized title for a feedback kind. Callers render the `BugReport`
+ * translator in; the optional argument keeps the original English fallback
+ * available to any legacy non-component caller.
+ */
+export function feedbackKindTitle(
+  kind: FeedbackKind,
+  t?: (key: FeedbackKindLabelKey) => string,
+): string {
+  if (t) return t(feedbackKindLabelKey(kind));
   return kind === 'suggestion' ? 'Make a Suggestion' : 'Report a bug';
 }
 
@@ -30,6 +46,7 @@ export function FeedbackKindSlider({
   value: FeedbackKind;
   onChange: (next: FeedbackKind) => void;
 }) {
+  const t = useTranslations('BugReport');
   const activeIndex = Math.max(
     0,
     FEEDBACK_KIND_OPTIONS.findIndex((option) => option.value === value),
@@ -57,7 +74,7 @@ export function FeedbackKindSlider({
   return (
     <div
       role="group"
-      aria-label="Feedback type"
+      aria-label={t('feedbackType')}
       style={{
         position: 'relative',
         display: 'flex',
@@ -119,7 +136,7 @@ export function FeedbackKindSlider({
               cursor: 'pointer',
             }}
           >
-            {option.label}
+            {t(option.labelKey)}
           </button>
         );
       })}

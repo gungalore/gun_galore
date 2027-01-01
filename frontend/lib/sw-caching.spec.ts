@@ -74,7 +74,6 @@ describe('private paths are never cached', () => {
       '/messages',
       '/notifications',
       '/documents',
-      '/cart',
       '/settings',
       '/profile',
       '/dashboard',
@@ -96,6 +95,9 @@ describe('private paths are never cached', () => {
     for (const path of [
       '/gate',
       '/kyc/verify',
+      // Public for signed-out viewing since the cart-flow change, but still
+      // browser-local order state on a shared device — never cache it.
+      '/cart',
       '/checkout/listing1',
       '/checkout/offer/offer1',
       '/sign-in',

@@ -5,6 +5,8 @@ import { AcceptedOfferCartButton } from './accepted-offer-cart-button';
 import type { AcceptedOfferCartSource } from '@/lib/offer-cart';
 import { getCart, replaceCartLine, type CartItem } from '@/lib/cart-store';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 const future = () => new Date(Date.now() + 3_600_000).toISOString();
 
 function offer(overrides: Partial<AcceptedOfferCartSource> = {}): AcceptedOfferCartSource {

@@ -1,0 +1,65 @@
+[
+  {
+    "name": "continue saves language/theme/default page",
+    "state": {
+      "href": "/af?listingType=AUCTION",
+      "lang": "af-ZA",
+      "theme": "dark",
+      "storedTheme": "dark",
+      "marked": "1",
+      "dialog": false
+    },
+    "cookies": {
+      "NEXT_LOCALE": "af",
+      "gg_surface": "auction"
+    },
+    "afterReload": {
+      "href": "/af?listingType=AUCTION",
+      "dialog": false
+    },
+    "returning": {
+      "href": "/af?listingType=AUCTION",
+      "dialog": false
+    },
+    "ok": true
+  },
+  {
+    "name": "English deep link keeps query and hash; anonymous start page kept",
+    "titleBefore": "Kies jou voorkeure",
+    "state": {
+      "href": "/brands?x=1#top",
+      "lang": "en-ZA",
+      "marked": "1",
+      "dialog": false
+    },
+    "cookies": {
+      "NEXT_LOCALE": "en",
+      "gg_surface": "community"
+    },
+    "landing": "/community",
+    "ok": true
+  },
+  {
+    "name": "skip only marks the chooser seen",
+    "state": {
+      "href": "/af",
+      "lang": "af-ZA",
+      "marked": "1",
+      "dialog": false
+    },
+    "reloaded": {
+      "dialog": false,
+      "lang": "af-ZA"
+    },
+    "landing": {
+      "href": "/",
+      "lang": "en-ZA",
+      "dialog": false
+    },
+    "cookies": {
+      "NEXT_LOCALE": null,
+      "gg_surface": null
+    },
+    "ok": true
+  }
+]

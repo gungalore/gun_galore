@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createTranslator } from 'use-intl/core';
 import {
   buildSections,
   chipCounts,
@@ -8,11 +9,16 @@ import {
   firearmName,
   firearmSubline,
   matchesQuery,
+  pageLabel,
   placeRow,
   renewByIso,
   trainingName,
 } from './document-centre-sections';
-import { CredentialKind, CredentialRow } from './licence-centre-api';
+import {
+  CredentialKind,
+  CredentialRow,
+  type LcHelpersTranslator,
+} from './licence-centre-api';
 
 // ────────────────────────────────────────────────────────────────────
 // The four ways a grouped list can lose a document, and the order it puts
@@ -559,5 +565,92 @@ describe('a paired document counts once, everywhere', () => {
     const [front] = pairs(1);
     const alone = { ...front, otherSide: { id: 'gone', title: null } };
     expect(section([alone], 'training').total).toBe(1);
+  });
+});
+
+describe('Afrikaans helper output', () => {
+  // Only the keys these cases read, inline: specs must not import the
+  // messages/fragments catalogue. English remains the default with no
+  // translator, which the cases above pin.
+  const t = createTranslator({
+    locale: 'af',
+    namespace: 'LcHelpers',
+    messages: {
+      LcHelpers: {
+        sectionsCategoryRifleCarbine: 'Geweer en karabyn',
+        sectionsCategoryShotgun: 'Haelgeweer',
+        sectionsPageStatement: 'Uitslaeverslag',
+        sectionsPageCertificate: 'Sertifikaat',
+        sectionsSectionNumber: 'Artikel {number}',
+        sectionsPurpose13: 'selfverdediging',
+        sectionsSubSelfLoading: 'selflaaiend',
+        sectionsSubRenewBy: 'hernuwing teen {date}, dien SAPS 517(g) saam in',
+        sectionsSubFollowsLicence: 'Volg op jou {title}-lisensie',
+        sectionsSubAlso: 'ook {categories}',
+        sectionsSubWorkedOut: 'vir jou bereken',
+        sectionsListAnd: ' en ',
+        sectionsUnitLicence:
+          '{count, plural, one {# lisensie} other {# lisensies}}',
+        sectionsSummaryRenewalDue:
+          '{count, plural, one {# hernuwing verskuldig} other {# hernuwings verskuldig}}',
+      },
+    },
+  }) as unknown as LcHelpersTranslator;
+
+  it('keeps page names and groups English while localising summaries', () => {
+    const front = row({
+      kind: 'PROFICIENCY',
+      details: { document_side: 'front' },
+    });
+    const back = row({
+      kind: 'PROFICIENCY',
+      details: { document_side: 'back' },
+    });
+    expect(pageLabel(back, t)).toBe('Statement of results');
+    expect(pageLabel(front, t)).toBe('Certificate');
+    expect(pageLabel(front)).toBe('Certificate');
+
+    const named = buildSections({
+      rows: [row({ category: 'rifle-carbine', state: 'expiring' })],
+      translate: t,
+    }).find((s) => s.section.id === 'firearms')!;
+    expect(named.groups.map((g) => g.label)).toEqual(['Rifle and carbine']);
+    expect(named.summary).toBe('1 lisensie · 1 hernuwing verskuldig');
+    expect(named.localized).toBe(true);
+  });
+
+  it('localises the competency sub-line join/help but keeps category terms English', () => {
+    expect(
+      competencySubline(
+        row({
+          kind: 'COMPETENCY_CERTIFICATE',
+          covers: ['rifle-carbine', 'shotgun'],
+          follows: { id: 'x', title: 'Sako 85' },
+          dateSource: 'derived',
+        }),
+        t,
+      ),
+    ).toEqual([
+      'Volg op jou Sako 85-lisensie',
+      'ook shotgun',
+      'vir jou bereken',
+    ]);
+  });
+
+  it('keeps firearm section/descriptor terms English while localising the renewal line and date', () => {
+    const parts = firearmSubline(
+      row({
+        details: { section: 'Section 13' },
+        selfLoading: true,
+        renewalDue: true,
+        expiresOn: '2027-01-04',
+      }),
+      t,
+      'af',
+    );
+    expect(parts[0]).toBe('Section 13 · self-defence');
+    expect(parts[1]).toBe('self-loading');
+    expect(parts[2]).toContain('hernuwing teen');
+    expect(parts[2]).toContain('SAPS 517(g)');
   });
 });

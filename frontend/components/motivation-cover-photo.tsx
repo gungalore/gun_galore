@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   motivationsApi,
   type CoverChoice,
@@ -39,6 +40,7 @@ export default function MotivationCoverPhoto({
   motivationId: string;
   onChanged?: () => void;
 }) {
+  const t = useTranslations('MotivationUi');
   const { getToken } = useAuth();
   const [state, setState] = useState<CoverPhotoState | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -93,7 +95,7 @@ export default function MotivationCoverPhoto({
       await load();
       onChanged?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save that.');
+      setError(e instanceof Error ? e.message : t('coverPhotoCouldNotSave'));
     } finally {
       setBusy(false);
     }
@@ -112,7 +114,7 @@ export default function MotivationCoverPhoto({
       setError(
         e instanceof Error
           ? e.message
-          : 'We could not use that photograph. Please try another one.',
+          : t('coverPhotoCouldNotUse'),
       );
     } finally {
       setBusy(false);
@@ -128,7 +130,7 @@ export default function MotivationCoverPhoto({
       await load();
       onChanged?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not remove that.');
+      setError(e instanceof Error ? e.message : t('coverPhotoCouldNotRemove'));
     } finally {
       setBusy(false);
     }
@@ -143,25 +145,25 @@ export default function MotivationCoverPhoto({
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-base font-medium">Photograph on the cover</h3>
+        <h3 className="text-base font-medium">{t('coverPhotoHeading')}</h3>
         <p className="text-xs text-[var(--text-secondary)]">
           {state.firearmLine
-            ? `Captioned “${state.firearmLine}”`
-            : 'Optional'}
+            ? t('coverPhotoCaptioned', { firearmLine: state.firearmLine })
+            : t('coverPhotoOptional')}
         </p>
       </div>
 
       <p className="mt-1 text-sm text-[var(--text-secondary)]">
         {nothingFound
-          ? 'We could not find a photograph of this model, so the cover will print without one. You can add your own.'
+          ? t('coverPhotoNothingFound')
           : printing === 'own'
-            ? 'Your own photograph will print on the cover.'
+            ? t('coverPhotoOwnWillPrint')
             : printing === 'none'
-              ? 'The cover will print without a photograph.'
+              ? t('coverPhotoNoPhotoPrint')
               : // ⚠️ SAY WHOSE PICTURE IT IS. It is a photograph of the MODEL,
                 // not of their firearm, and somebody approving it for a police
                 // document should not have to guess which.
-                'We found a photograph of this model. It is a stock picture of the type, not of your own firearm.'}
+                t('coverPhotoStockFound')}
       </p>
 
       {error && (
@@ -180,8 +182,10 @@ export default function MotivationCoverPhoto({
             src={imageUrl}
             alt={
               state.firearmLine
-                ? `Cover photograph: ${state.firearmLine}`
-                : 'Cover photograph'
+                ? t('coverPhotoAltCaptioned', {
+                    firearmLine: state.firearmLine,
+                  })
+                : t('coverPhotoAlt')
             }
             // The frame's own proportions. Everything the trim tool produces
             // is already exactly this shape; a stock photograph off Commons
@@ -192,8 +196,9 @@ export default function MotivationCoverPhoto({
           />
           {state.stock && printing === 'stock' && state.stock.source && (
             <figcaption className="mt-1 text-xs text-[var(--text-secondary)]">
-              Source: {state.stock.source.replace(/^File:/, '')} · Wikimedia
-              Commons
+              {t('coverPhotoSource', {
+                source: state.stock.source.replace(/^File:/, ''),
+              })}
             </figcaption>
           )}
         </figure>
@@ -223,7 +228,7 @@ export default function MotivationCoverPhoto({
             onClick={() => choose('STOCK')}
             className="rounded border border-[var(--border)] px-3 py-1.5 text-sm disabled:opacity-50"
           >
-            Use the one we found
+            {t('coverPhotoUseFound')}
           </button>
         )}
         <button
@@ -232,7 +237,9 @@ export default function MotivationCoverPhoto({
           onClick={() => fileRef.current?.click()}
           className="rounded border border-[var(--border)] px-3 py-1.5 text-sm disabled:opacity-50"
         >
-          {state.hasOwn ? 'Replace my photograph' : 'Upload my own photograph'}
+          {state.hasOwn
+            ? t('coverPhotoReplaceMine')
+            : t('coverPhotoUploadMine')}
         </button>
         {state.hasOwn && (
           <button
@@ -241,7 +248,7 @@ export default function MotivationCoverPhoto({
             onClick={remove}
             className="rounded border border-[var(--border)] px-3 py-1.5 text-sm disabled:opacity-50"
           >
-            Remove mine
+            {t('coverPhotoRemoveMine')}
           </button>
         )}
         {printing !== 'none' && (
@@ -251,7 +258,7 @@ export default function MotivationCoverPhoto({
             onClick={() => choose('NONE')}
             className="rounded px-3 py-1.5 text-sm text-[var(--text-secondary)] underline disabled:opacity-50"
           >
-            No photograph
+            {t('coverPhotoNoPhoto')}
           </button>
         )}
         {state.choice === 'NONE' && (
@@ -261,7 +268,7 @@ export default function MotivationCoverPhoto({
             onClick={() => choose(state.hasOwn ? 'OWN' : 'STOCK')}
             className="rounded border border-[var(--border)] px-3 py-1.5 text-sm disabled:opacity-50"
           >
-            Put the photograph back
+            {t('coverPhotoPutBack')}
           </button>
         )}
       </div>
@@ -281,9 +288,7 @@ export default function MotivationCoverPhoto({
       />
 
       <p className="mt-2 text-xs text-[var(--text-secondary)]">
-        You set the trim yourself, and the frame on the cover takes the shape
-        you choose. A photograph of your own firearm is fine — the cover
-        already names its make, model and serial.
+        {t('coverPhotoTrimNote')}
       </p>
     </div>
   );

@@ -1,10 +1,12 @@
-﻿// UX-1a — "Only N left" low-stock urgency chip.
+// UX-1a — "Only N left" low-stock urgency chip.
 //
 // Rendered ONLY for inventory-tracked listings at ≤5 sellable units. The
 // CALLER owns the threshold guard so the chip can never fake scarcity on a
 // listing that isn't genuinely low (fake urgency = CPA s41 risk). Styling
 // mirrors the auction "urgent" time chip (red tint + red border) so the two
 // scarcity signals read consistently across the grid.
+
+import { useTranslations } from 'next-intl';
 
 export function UrgencyChip({
   left,
@@ -13,6 +15,7 @@ export function UrgencyChip({
   left: number;
   className?: string;
 }) {
+  const t = useTranslations('UrgencyChip');
   return (
     <span
       className={
@@ -29,7 +32,7 @@ export function UrgencyChip({
         whiteSpace: 'nowrap',
       }}
     >
-      Only {left} left
+      {t('onlyLeft', { left })}
     </span>
   );
 }

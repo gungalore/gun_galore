@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslations } from 'next-intl';
 
 // Fully-verified sellers get a pulsing green glow around their avatar on the
 // listing detail page. Holding the pointer still over the avatar or the glow
@@ -32,6 +33,7 @@ export function SellerVerificationRing({
     | null;
   children: ReactNode;
 }) {
+  const t = useTranslations('ListingDetail');
   const verified =
     !!verification &&
     verification.phoneVerified &&
@@ -89,7 +91,7 @@ export function SellerVerificationRing({
       }}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
-      aria-label="Fully verified seller"
+      aria-label={t('verify.fullyVerifiedSeller')}
     >
       <span aria-hidden className="gg-verify-glow ao-verify-pulse" />
       <span style={{ position: 'relative', zIndex: 1, display: 'inline-flex' }}>
@@ -105,7 +107,7 @@ export function SellerVerificationRing({
             role="tooltip"
             style={{ left: tip.x, top: tip.y }}
           >
-            Seller fully verified
+            {t('verify.sellerFullyVerified')}
           </span>,
           document.body,
         )}

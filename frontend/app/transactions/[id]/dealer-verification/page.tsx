@@ -18,6 +18,7 @@
 
 import { useState, useEffect, FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../../lib/auth';
 import { DownloadSaps534Button } from '../download-saps534-button';
 import { processImage } from '@/lib/process-image';
@@ -31,43 +32,6 @@ interface SlotConfig {
   what: string;
   tips: string[];
 }
-
-const SLOTS: SlotConfig[] = [
-  {
-    key: 'saps534',
-    title: 'SAP 534 form',
-    what: "The completed SAP 534 (Transfer of Firearm Ownership) form, stamped by the dealer. Upload a clear photo or a PDF scan.",
-    tips: [
-      'BLOCK LETTERS only — cursive or mixed-case slows the process down.',
-      'The dealer stamp must show the business name, company registration number, address, contact number and SAPS dealer licence number.',
-      'The firearm details in Section D (make, model, calibre, serial) must match the listing.',
-      'A PDF scan of the stamped form works too — or a clear photo.',
-      'Capture the full page edge-to-edge with all fields readable.',
-    ],
-  },
-  {
-    key: 'stockRegister',
-    title: 'Last line of the dealer\'s stock register',
-    what: "Only the dealer's most recent entry — yours. No other customer details should be visible.",
-    tips: [
-      'Ask the dealer to flip to the page showing your entry as the last line.',
-      'Cover the lines ABOVE your entry with a piece of paper if needed — privacy of other customers matters.',
-      "Your entry's row number, date, firearm make/model and serial must all be readable.",
-      'A photo of just one line is perfect — no need to capture the whole page.',
-    ],
-  },
-  {
-    key: 'firearmSerial',
-    title: 'Firearm with serial number visible',
-    what: 'The firearm next to a small piece of paper showing the order reference below.',
-    tips: [
-      'Write the order reference (shown above) clearly on a piece of paper.',
-      'Place it next to the firearm so both the serial AND the reference appear in one photo.',
-      'This proves the photo was taken FOR THIS order — recycled photos will be rejected.',
-      'The serial number must be in focus and readable.',
-    ],
-  },
-];
 
 interface VerificationResult {
   status:
@@ -123,6 +87,45 @@ export default function DealerVerificationPage() {
   const { id } = useParams<{ id: string }>();
   const { getToken } = useAuth();
   const router = useRouter();
+  const t = useTranslations('TxDealer');
+  const tShared = useTranslations('SharedHelperLabels');
+
+  const slots: SlotConfig[] = [
+    {
+      key: 'saps534',
+      title: t('saps534Title'),
+      what: t('saps534What'),
+      tips: [
+        t('saps534TipBlockLetters'),
+        t('saps534TipStamp'),
+        t('saps534TipFirearmDetails'),
+        t('saps534TipPdf'),
+        t('saps534TipFullPage'),
+      ],
+    },
+    {
+      key: 'stockRegister',
+      title: t('stockRegisterTitle'),
+      what: t('stockRegisterWhat'),
+      tips: [
+        t('stockRegisterTipFlipPage'),
+        t('stockRegisterTipCoverLines'),
+        t('stockRegisterTipReadable'),
+        t('stockRegisterTipOneLine'),
+      ],
+    },
+    {
+      key: 'firearmSerial',
+      title: t('firearmSerialTitle'),
+      what: t('firearmSerialWhat'),
+      tips: [
+        t('firearmSerialTipWriteRef'),
+        t('firearmSerialTipNextToFirearm'),
+        t('firearmSerialTipProof'),
+        t('firearmSerialTipFocus'),
+      ],
+    },
+  ];
 
   const orderRef = id ? id.slice(-8).toUpperCase() : '';
   const [files, setFiles] = useState<Record<string, FileState | null>>({
@@ -188,7 +191,7 @@ export default function DealerVerificationPage() {
       },
     }));
     try {
-      const processed = await processImage(rawFile);
+      const processed = await processImage(rawFile, tShared);
       const previewUrl = URL.createObjectURL(processed);
       setFiles((prev) => {
         // Revoke the previous previewUrl for this slot if it existed.
@@ -211,7 +214,8 @@ export default function DealerVerificationPage() {
           file: rawFile,
           previewUrl: '',
           processing: false,
-          error: err instanceof Error ? err.message : 'Could not process this photo',
+          error:
+            err instanceof Error ? err.message : t('couldNotProcessThisPhoto'),
         },
       }));
     }
@@ -266,11 +270,14 @@ export default function DealerVerificationPage() {
         | VerificationResult
         | { message?: string };
       if (!res.ok) {
-        throw new Error((body as { message?: string }).message ?? `Error ${res.status}`);
+        throw new Error(
+          (body as { message?: string }).message ??
+            t('errorHttp', { status: res.status }),
+        );
       }
       setResult(body as VerificationResult);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      setError(err instanceof Error ? err.message : t('uploadFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -284,7 +291,7 @@ export default function DealerVerificationPage() {
           className="fg-page-title fg-page-title--compact mb-4"
           style={{ color: 'var(--text-primary)' }}
         >
-          Dealer verification
+          {t('dealerVerification')}
         </h1>
         <VerificationResultPanel
           result={result}
@@ -308,13 +315,14 @@ export default function DealerVerificationPage() {
         className="text-xs mb-2"
         style={{ color: 'var(--text-tertiary)' }}
       >
-        Order reference: <code style={{ fontFamily: 'monospace' }}>{orderRef}</code>
+        {t('orderReference')}{' '}
+        <code style={{ fontFamily: 'monospace' }}>{orderRef}</code>
       </p>
       <h1
         className="fg-page-title fg-page-title--compact mb-4"
         style={{ color: 'var(--text-primary)' }}
       >
-        Confirm firearm received by dealer
+        {t('confirmFirearmReceived')}
       </h1>
 
       {/* Workflow callout — tells seller to leave the app, use the
@@ -330,15 +338,19 @@ export default function DealerVerificationPage() {
           className="text-sm mb-2"
           style={{ color: 'var(--text-primary)', fontWeight: 500 }}
         >
-          Before you upload
+          {t('beforeYouUpload')}
         </p>
         <ol
           className="text-sm space-y-1"
           style={{ color: 'var(--text-secondary)', paddingLeft: 18 }}
         >
-          <li>Close this page and open your phone&apos;s camera.</li>
-          <li>Take the 3 photos described below.</li>
-          <li>Come back here and tap each <strong>Upload from gallery</strong> button.</li>
+          <li>{t('beforeUploadStep1')}</li>
+          <li>{t('beforeUploadStep2')}</li>
+          <li>
+            {t.rich('beforeUploadStep3', {
+              strong: (chunks) => <strong>{chunks}</strong>,
+            })}
+          </li>
         </ol>
       </div>
 
@@ -355,11 +367,11 @@ export default function DealerVerificationPage() {
           className="text-sm"
           style={{ color: 'var(--text-primary)' }}
         >
-          <strong style={{ color: 'var(--red)' }}>BLOCK LETTERS REQUIRED.</strong>{' '}
-          Our verification bot reads the SAPS 534 automatically. Unclear,
-          cursive, or mixed-case handwriting will be queued for human review,
-          adding up to 48 hours before your payout is released. Ask the dealer
-          to fill the form in capital letters.
+          {t.rich('blockLettersWarning', {
+            strong: (chunks) => (
+              <strong style={{ color: 'var(--red)' }}>{chunks}</strong>
+            ),
+          })}
         </p>
       </div>
 
@@ -371,10 +383,10 @@ export default function DealerVerificationPage() {
           style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
         >
           <p className="text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-            Need the pre-filled form?
+            {t('needPrefilledFormTitle')}
           </p>
           <p className="text-xs mb-3" style={{ color: 'var(--text-secondary)' }}>
-            Download the SAPS 534 we pre-filled with your particulars and the firearm details. Complete anything blank in BLOCK LETTERS, have the dealer stamp it, then upload the stamped copy below.
+            {t('needPrefilledFormBody')}
           </p>
           <DownloadSaps534Button transactionId={id} />
         </div>
@@ -393,21 +405,21 @@ export default function DealerVerificationPage() {
           className="text-sm cursor-pointer"
           style={{ color: 'var(--text-secondary)' }}
         >
-          What our verification bot checks ↓
+          {t('whatVerificationBotChecks')}
         </summary>
         <ul
           className="text-xs mt-3 space-y-1"
           style={{ color: 'var(--text-tertiary)', paddingLeft: 18 }}
         >
-          <li>SAPS 534 — all fields filled, block letters, dealer stamp/signature, dealer licence visible and matches our record</li>
-          <li>Stock register — last line only (no other customers), serial matches the listing, entry number readable</li>
-          <li>Firearm — serial in focus and matches, order reference visible in the same photo</li>
-          <li>Cross-check — the serial number is consistent across all three photos</li>
+          <li>{t('botCheckSaps534')}</li>
+          <li>{t('botCheckStockRegister')}</li>
+          <li>{t('botCheckFirearm')}</li>
+          <li>{t('botCheckCrossCheck')}</li>
         </ul>
       </details>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        {SLOTS.map((slot) => (
+        {slots.map((slot) => (
           <Slot
             key={slot.key}
             config={slot}
@@ -440,12 +452,10 @@ export default function DealerVerificationPage() {
             className="text-sm font-medium"
             style={{ color: 'var(--text-primary)' }}
           >
-            Where the firearm is now booked in
+            {t('whereFirearmBookedTitle')}
           </p>
           <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            We send these to the buyer as soon as verification approves
-            — they need to know where to contact you to arrange the
-            inter-dealer transfer onwards. All three are required.
+            {t('whereFirearmBookedBody')}
           </p>
 
           <div>
@@ -453,13 +463,13 @@ export default function DealerVerificationPage() {
               className="text-xs uppercase tracking-wider mb-1 block"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              Dealer name *
+              {t('dealerNameLabel')}
             </label>
             <input
               type="text"
               value={dealerName}
               onChange={(e) => setDealerName(e.target.value)}
-              placeholder="e.g. Safari & Outdoor Centurion"
+              placeholder={t('dealerNamePlaceholder')}
               maxLength={120}
               style={{
                 width: '100%',
@@ -479,12 +489,12 @@ export default function DealerVerificationPage() {
               className="text-xs uppercase tracking-wider mb-1 block"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              Dealer address *
+              {t('dealerAddressLabel')}
             </label>
             <textarea
               value={dealerAddress}
               onChange={(e) => setDealerAddress(e.target.value)}
-              placeholder="Street, suburb, city, postal code"
+              placeholder={t('dealerAddressPlaceholder')}
               maxLength={300}
               rows={2}
               style={{
@@ -507,7 +517,7 @@ export default function DealerVerificationPage() {
               className="text-xs uppercase tracking-wider mb-1 block"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              Dealer phone *
+              {t('dealerPhoneLabel')}
             </label>
             <input
               type="tel"
@@ -537,13 +547,13 @@ export default function DealerVerificationPage() {
             className="text-xs uppercase tracking-wider mb-1 block"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Stock register entry number (optional)
+            {t('stockRegisterEntryLabel')}
           </label>
           <input
             type="text"
             value={registerRef}
             onChange={(e) => setRegisterRef(e.target.value)}
-            placeholder="e.g. 2024-03-127"
+            placeholder={t('stockRegisterEntryPlaceholder')}
             maxLength={40}
             style={{
               width: '100%',
@@ -557,7 +567,7 @@ export default function DealerVerificationPage() {
             }}
           />
           <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
-            The row number from the dealer&apos;s stock register. Helps cross-check.
+            {t('stockRegisterEntryHint')}
           </p>
         </div>
 
@@ -587,7 +597,7 @@ export default function DealerVerificationPage() {
               cursor: 'pointer',
             }}
           >
-            Cancel
+            {t('cancel')}
           </button>
           <button
             type="submit"
@@ -600,7 +610,9 @@ export default function DealerVerificationPage() {
               cursor: allReady && !submitting ? 'pointer' : 'not-allowed',
             }}
           >
-            {submitting ? 'Uploading + scanning…' : 'Submit for verification'}
+            {submitting
+              ? t('uploadingAndScanning')
+              : t('submitForVerification')}
           </button>
         </div>
       </form>
@@ -623,6 +635,8 @@ function Slot({
   onRemove: () => void;
   onScan?: (files: File[]) => void | Promise<void>;
 }) {
+  const t = useTranslations('TxDealer');
+
   return (
     <div
       className="rounded-[8px] p-4"
@@ -644,8 +658,8 @@ function Slot({
         className="text-xs mb-3 space-y-0.5"
         style={{ color: 'var(--text-tertiary)', paddingLeft: 16 }}
       >
-        {config.tips.map((t, i) => (
-          <li key={i}>· {t}</li>
+        {config.tips.map((tip, i) => (
+          <li key={i}>· {tip}</li>
         ))}
       </ul>
 
@@ -684,7 +698,7 @@ function Slot({
               {state.file.name} · {(state.file.size / 1024).toFixed(0)} KB
             </p>
             <p className="text-xs" style={{ color: 'var(--success)' }}>
-              ✓ ready
+              {t('ready')}
             </p>
           </div>
           <button
@@ -698,12 +712,12 @@ function Slot({
               cursor: 'pointer',
             }}
           >
-            Replace
+            {t('replace')}
           </button>
         </div>
       ) : state?.processing ? (
         <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-          Processing photo (compressing + converting)…
+          {t('processingPhoto')}
         </p>
       ) : (
         <>
@@ -711,12 +725,12 @@ function Slot({
             {onScan && (
               <ScanButton
                 shape="a4"
-                title="Scan the SAP 534"
-                subtitle="Keep the whole form in frame and make every field readable."
+                title={t('scanTitle')}
+                subtitle={t('scanSubtitle')}
                 skipChoose
                 onFiles={onScan}
                 fallback={null}
-                label="Scan with camera"
+                label={t('scanLabel')}
               />
             )}
             <label
@@ -727,7 +741,7 @@ function Slot({
                 border: '0.5px solid var(--border)',
               }}
             >
-              Upload from gallery
+              {t('uploadFromGallery')}
               <input
                 type="file"
                 accept={config.key === 'saps534' ? 'image/*,application/pdf' : 'image/*'}
@@ -761,6 +775,7 @@ function VerificationResultPanel({
   onReshoot: () => void;
   onBack: () => void;
 }) {
+  const t = useTranslations('TxDealer');
   const headerColour =
     result.status === 'APPROVED'
       ? 'var(--success)'
@@ -769,10 +784,10 @@ function VerificationResultPanel({
         : 'var(--warning)';
   const headerLabel =
     result.status === 'APPROVED'
-      ? '✓ Verified — payout will be released'
+      ? t('statusVerified')
       : result.status === 'REJECTED'
-        ? '✕ Photos rejected — please reshoot'
-        : '⏳ Sent for human review';
+        ? t('statusRejected')
+        : t('statusPendingReview');
 
   return (
     <div
@@ -792,7 +807,7 @@ function VerificationResultPanel({
       {result.findings && (
         <>
           <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)' }}>
-            Overall confidence:{' '}
+            {t('overallConfidence')}{' '}
             <strong style={{ color: 'var(--text-primary)' }}>
               {result.findings.overall_confidence}%
             </strong>
@@ -808,7 +823,8 @@ function VerificationResultPanel({
                 color: 'var(--text-secondary)',
               }}
             >
-              <strong>Bot summary:</strong> {result.findings.recommendation_reason}
+              <strong>{t('botSummary')}</strong>{' '}
+              {result.findings.recommendation_reason}
             </p>
           )}
         </>
@@ -819,9 +835,9 @@ function VerificationResultPanel({
           className="text-sm mt-4"
           style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
         >
-          Your submission is being reviewed by our team. We aim to confirm
-          within <strong>48 hours</strong>. You will receive an email and SMS
-          once the verification completes.
+          {t.rich('pendingReviewBody', {
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
         </p>
       )}
 
@@ -837,7 +853,7 @@ function VerificationResultPanel({
             cursor: 'pointer',
           }}
         >
-          Back to order
+          {t('backToOrder')}
         </button>
         {result.status === 'REJECTED' && (
           <button
@@ -851,7 +867,7 @@ function VerificationResultPanel({
               cursor: 'pointer',
             }}
           >
-            Reshoot and try again
+            {t('reshootAndTryAgain')}
           </button>
         )}
       </div>
@@ -860,35 +876,36 @@ function VerificationResultPanel({
 }
 
 function FindingsBreakdown({ findings }: { findings: VerificationFindings }) {
+  const t = useTranslations('TxDealer');
   const groups: { title: string; rows: { label: string; score: number }[] }[] = [
     {
-      title: 'SAPS 534 form',
+      title: t('groupSaps534'),
       rows: [
-        { label: 'All fields filled', score: findings.saps534.all_fields_filled },
-        { label: 'Dealer stamp / signature', score: findings.saps534.dealer_stamp_or_signature },
-        { label: 'Block letters', score: findings.saps534.block_letters },
-        { label: 'Dealer licence matches our record', score: findings.saps534.dealer_licence_visible },
+        { label: t('rowAllFieldsFilled'), score: findings.saps534.all_fields_filled },
+        { label: t('rowDealerStamp'), score: findings.saps534.dealer_stamp_or_signature },
+        { label: t('rowBlockLetters'), score: findings.saps534.block_letters },
+        { label: t('rowDealerLicence'), score: findings.saps534.dealer_licence_visible },
       ],
     },
     {
-      title: 'Stock register',
+      title: t('groupStockRegister'),
       rows: [
-        { label: 'Only your line visible', score: findings.stockRegister.last_line_only },
-        { label: 'Serial matches listing', score: findings.stockRegister.serial_matches_listing },
+        { label: t('rowOnlyYourLine'), score: findings.stockRegister.last_line_only },
+        { label: t('rowSerialMatches'), score: findings.stockRegister.serial_matches_listing },
       ],
     },
     {
-      title: 'Firearm',
+      title: t('groupFirearm'),
       rows: [
-        { label: 'Serial legible', score: findings.firearm.serial_legible },
-        { label: 'Matches listing', score: findings.firearm.serial_matches_listing },
-        { label: 'Order reference visible', score: findings.firearm.order_reference_visible },
+        { label: t('rowSerialLegible'), score: findings.firearm.serial_legible },
+        { label: t('rowMatchesListing'), score: findings.firearm.serial_matches_listing },
+        { label: t('rowOrderReference'), score: findings.firearm.order_reference_visible },
       ],
     },
     {
-      title: 'Cross-check',
+      title: t('groupCrossCheck'),
       rows: [
-        { label: 'Serial consistent across all 3 photos', score: findings.serial_consistency_across_photos },
+        { label: t('rowSerialConsistent'), score: findings.serial_consistency_across_photos },
       ],
     },
   ];

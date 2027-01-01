@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { aimBox } from '@/lib/scan/aim';
 import { DocShape, holdHint } from '@/lib/scan/shapes';
@@ -58,6 +59,8 @@ export default function AimFrame({
   locked?: boolean;
   alwaysGreen?: boolean;
 }) {
+  const t = useTranslations('ScanUi');
+  const ts = useTranslations('ScanEngine');
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ width: 0, height: 0 });
 
@@ -80,7 +83,7 @@ export default function AimFrame({
   // rectangle. A sixth of the shorter side, with a floor for tiny screens.
   const arm = box ? Math.max(22, Math.min(box.width, box.height) / 6) : 0;
   const colour = alwaysGreen || locked ? GREEN : RED;
-  const hold = holdHint(shape);
+  const hold = holdHint(shape, ts);
 
   return (
     <div ref={ref} aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
@@ -145,7 +148,7 @@ export default function AimFrame({
               color: '#fff',
             }}
           >
-            Hold the phone {hold}
+            {t('aimFrameHoldPhone', { hold })}
           </span>
         </p>
       )}

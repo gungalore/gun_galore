@@ -20,14 +20,14 @@
  *
  * ⚠️ COPY. Operator ruling 2026-09-02: nothing on this surface names where a
  * figure comes from. The vocabulary is start charge / max charge / "the
- * maximum" for COAL, and the safety line is the SAFETY_LINE constant rather
- * than copy retyped here.
+ * maximum" for COAL, and the safety line is the shared contractSafetyLine
+ * message rather than copy retyped here.
  */
 
 import { useId, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 import {
-  SAFETY_LINE,
   bulletLabel as projectileLabel,
   type LogDraft,
   type LogSheetProps,
@@ -116,10 +116,11 @@ export function parseDecimal(s: string): number {
  * reassure anyone about.
  */
 function ReadsAs({ typed, value, unit }: { typed: string; value: number; unit: string }) {
+  const t = useTranslations('BenchPickers');
   if (!typed.includes(',') || !Number.isFinite(value)) return null;
   return (
     <span className="num" style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
-      reads as {value} {unit}
+      {t('logSheetReadsAs', { value: String(value), unit })}
     </span>
   );
 }
@@ -136,6 +137,8 @@ export default function LogSheet({
   onClose,
   onSave,
 }: LogSheetProps) {
+  const t = useTranslations('BenchPickers');
+  const core = useTranslations('BenchCore');
   const uid = useId();
   const titleId = `${uid}-title`;
   const phone = usePhone();
@@ -143,7 +146,7 @@ export default function LogSheet({
 
   /* The bullet as one string, because that is how the log stores it: the row's
      maker and type, plus the weight of the group the row was found under. */
-  const bulletLabel = projectileLabel(row, weightGr);
+  const bulletLabel = projectileLabel(row, weightGr, core('contractBulletFallback'));
   /* The phone's single read-only line, quoted from Pwa.dc.html. */
   const loadLabel = `${cartridge.name} · ${row.powder} · ${bulletLabel}`;
 
@@ -177,7 +180,14 @@ export default function LogSheet({
   const flags: Flag[] = [];
   if (coalMm !== null && Number.isFinite(coalMm) && cartridge.maxLengthMm != null) {
     const check = coalCheck(coalMm, cartridge.maxLengthMm);
-    if (check.bad) flags.push({ t: check.t, warn: true });
+    if (check.bad) {
+      flags.push({
+        t: check.over
+          ? t('logSheetCoalOverMax')
+          : t('logSheetCoalDiff', { diff: check.diff.toFixed(2) }),
+        warn: true,
+      });
+    }
   }
   if (Number.isFinite(chargeGr)) {
     /**
@@ -194,13 +204,22 @@ export default function LogSheet({
      */
     if (chargeGr > row.maxGr * 1.5 && row.maxGr > 0) {
       flags.push({
-        t: `CHECK THIS CHARGE · ${(chargeGr / row.maxGr).toFixed(1)}× the max`,
+        t: t('logSheetCheckCharge', {
+          multiple: (chargeGr / row.maxGr).toFixed(1),
+        }),
         warn: true,
       });
     }
-    if (chargeGr > row.maxGr) flags.push({ t: `ABOVE MAX ${row.maxGr.toFixed(1)}`, warn: true });
+    if (chargeGr > row.maxGr)
+      flags.push({
+        t: t('logSheetAboveMax', { max: row.maxGr.toFixed(1) }),
+        warn: true,
+      });
     else if (chargeGr < row.startGr)
-      flags.push({ t: `BELOW START ${row.startGr.toFixed(1)}`, warn: false });
+      flags.push({
+        t: t('logSheetBelowStart', { start: row.startGr.toFixed(1) }),
+        warn: false,
+      });
   }
   const warned = flags.some((f) => f.warn);
 
@@ -237,7 +256,7 @@ export default function LogSheet({
         className="num"
         style={{ fontSize: 11, color: 'var(--text-tertiary)' }}
       >
-        the maximum is {fmtLength(cartridge.maxLengthMm, units)}
+        {t('logSheetCoalMaximum', { length: fmtLength(cartridge.maxLengthMm, units) })}
       </span>
     );
 
@@ -275,14 +294,18 @@ export default function LogSheet({
         >
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2 id={titleId} className="head" style={{ fontSize: phone ? 18 : 20, margin: 0 }}>
-              Log this load
+              {t('logSheetTitle')}
             </h2>
             <p style={{ fontSize: 12, color: 'var(--text-tertiary)', margin: '2px 0 0' }}>
-              Based on the start charge of {row.startGr.toFixed(1)} gr. Your entry stays in your
-              own log.
+              {t('logSheetSubtitle', { start: row.startGr.toFixed(1) })}
             </p>
           </div>
-          <IconX onClick={onClose} label="Close" size={size} glyph={phone ? 18 : 16} />
+          <IconX
+            onClick={onClose}
+            label={t('logSheetClose')}
+            size={size}
+            glyph={phone ? 18 : 16}
+          />
         </div>
 
         <div
@@ -300,19 +323,19 @@ export default function LogSheet({
             /* Two cells wide. A wrapper places it, rather than a class in
                bench.css — that file is not this cluster's to edit. */
             <div style={{ gridColumn: 'span 2', minWidth: 0 }}>
-              <Field label="Load" value={loadLabel} readOnly size={size} />
+              <Field label={t('logSheetLoad')} value={loadLabel} readOnly size={size} />
             </div>
           ) : (
             <>
-              <Field label="Cartridge" value={cartridge.name} readOnly size={size} />
-              <Field label="Bullet" value={bulletLabel} readOnly size={size} />
-              <Field label="Powder" value={row.powder} readOnly size={size} />
+              <Field label={t('logSheetCartridge')} value={cartridge.name} readOnly size={size} />
+              <Field label={t('logSheetBullet')} value={bulletLabel} readOnly size={size} />
+              <Field label={t('logSheetPowder')} value={row.powder} readOnly size={size} />
             </>
           )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
             <Field
-              label="Charge, gr"
+              label={t('logSheetChargeGr')}
               value={charge}
               onChange={setCharge}
               numeric
@@ -326,7 +349,7 @@ export default function LogSheet({
               takes a label and a value and nothing else. */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
             <Field
-              label="COAL, mm"
+              label={t('logSheetCoalMm')}
               value={coal}
               onChange={setCoal}
               numeric
@@ -338,25 +361,25 @@ export default function LogSheet({
           </div>
 
           <Field
-            label="Primer"
+            label={t('logSheetPrimer')}
             value={primer}
             onChange={setPrimer}
-            placeholder="e.g. CCI BR-2"
+            placeholder={t('logSheetPrimerPlaceholder')}
             size={size}
           />
           <Field
-            label="Case"
+            label={t('logSheetCase')}
             value={caseLabel}
             onChange={setCaseLabel}
-            placeholder="e.g. Lapua, 3rd firing"
+            placeholder={t('logSheetCasePlaceholder')}
             size={size}
           />
           <div style={phone ? { gridColumn: 'span 2', minWidth: 0 } : { minWidth: 0 }}>
             <Field
-              label="Date"
+              label={t('logSheetDate')}
               value={shotAt}
               onChange={setShotAt}
-              placeholder="YYYY-MM-DD"
+              placeholder={t('logSheetDatePlaceholder')}
               numeric
               inputMode="numeric"
               size={size}
@@ -386,7 +409,7 @@ export default function LogSheet({
               charge or a seating depth is outside the window. */}
           {warned && (
             <p style={{ fontSize: 11.5, color: 'var(--text-secondary)', margin: 0 }}>
-              {SAFETY_LINE}
+              {core('contractSafetyLine')}
             </p>
           )}
         </div>
@@ -410,7 +433,7 @@ export default function LogSheet({
           // home indicator sits over the bottom ~34px.
           <div style={{ padding: '10px 16px calc(28px + env(safe-area-inset-bottom))' }}>
             <Btn type="submit" red size={size} disabled={!canSave} style={{ width: '100%' }}>
-              {saving ? 'Saving…' : 'Save to load log'}
+              {saving ? t('logSheetSaving') : t('logSheetSave')}
             </Btn>
             <p
               style={{
@@ -420,7 +443,7 @@ export default function LogSheet({
                 textAlign: 'center',
               }}
             >
-              Results (velocity, group) are added after the range.
+              {t('logSheetResultsNote')}
             </p>
           </div>
         ) : (
@@ -434,11 +457,11 @@ export default function LogSheet({
             }}
           >
             <Btn type="submit" red disabled={!canSave}>
-              {saving ? 'Saving…' : 'Save to load log'}
+              {saving ? t('logSheetSaving') : t('logSheetSave')}
             </Btn>
-            <Btn onClick={onClose}>Cancel</Btn>
+            <Btn onClick={onClose}>{t('logSheetCancel')}</Btn>
             <span style={{ marginLeft: 'auto', fontSize: 11.5, color: 'var(--text-tertiary)' }}>
-              Results (velocity, group) are added after the range.
+              {t('logSheetResultsNote')}
             </span>
           </div>
         )}

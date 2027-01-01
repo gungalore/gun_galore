@@ -27,6 +27,7 @@
 // parsed address + fresh coordinates.
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useFocusTrap } from '@/lib/use-focus-trap';
 import {
   AddressAutocomplete,
@@ -43,6 +44,19 @@ const API_URL =
   process.env.INTERNAL_API_URL ??
   process.env.NEXT_PUBLIC_API_URL ??
   'http://localhost:3001/api';
+
+// Keep the enum values as-is; the displayed province names come from AddressUi.
+const PROVINCE_LABEL_KEYS: Record<string, string> = {
+  EASTERN_CAPE: 'provinceEasternCape',
+  FREE_STATE: 'provinceFreeState',
+  GAUTENG: 'provinceGauteng',
+  KWAZULU_NATAL: 'provinceKwaZuluNatal',
+  LIMPOPO: 'provinceLimpopo',
+  MPUMALANGA: 'provinceMpumalanga',
+  NORTH_WEST: 'provinceNorthWest',
+  NORTHERN_CAPE: 'provinceNorthernCape',
+  WESTERN_CAPE: 'provinceWesternCape',
+};
 
 export interface DeliveryAddressDialogProps {
   /** Control that opened the drawer. Focus returns there on close. */
@@ -136,6 +150,7 @@ export function DeliveryAddressDialog({
   onClose,
   idPrefix = 'delivery-address-dialog',
 }: DeliveryAddressDialogProps) {
+  const t = useTranslations('AddressUi');
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
 
@@ -205,9 +220,7 @@ export function DeliveryAddressDialog({
       } catch {
         if (cancelled) return;
         setAddresses([]);
-        setLoadError(
-          'We couldn’t load your saved addresses. You can still add a new one.',
-        );
+        setLoadError(t('loadError'));
       }
     })();
     return () => {
@@ -310,11 +323,11 @@ export function DeliveryAddressDialog({
   // routed on, so they are required there (the cart / print flows never
   // needed them).
   const missing = [
-    !form.street.trim() && 'street address',
-    !form.suburb.trim() && 'suburb',
-    !form.city.trim() && 'city',
-    !form.postalCode.trim() && 'postal code',
-    !form.province && 'province',
+    !form.street.trim() && t('missingStreet'),
+    !form.suburb.trim() && t('missingSuburb'),
+    !form.city.trim() && t('missingCity'),
+    !form.postalCode.trim() && t('missingPostalCode'),
+    !form.province && t('missingProvince'),
   ].filter((v): v is string => Boolean(v));
   const missingCoords = requireCoords && (lat == null || lng == null);
   const canSave = !saving && missing.length === 0 && !missingCoords;
@@ -362,7 +375,7 @@ export function DeliveryAddressDialog({
           ? data?.message.join(', ')
           : data?.message;
         throw new Error(
-          message || `We couldn’t save that address (${res.status}).`,
+          message || t('saveErrorWithStatus', { status: res.status }),
         );
       }
       // Refresh the book so the list is the server's truth, then select the
@@ -391,7 +404,7 @@ export function DeliveryAddressDialog({
       setSaveError(
         err instanceof Error
           ? err.message
-          : 'We couldn’t save that address. Please try again.',
+          : t('saveError'),
       );
     } finally {
       setSaving(false);
@@ -418,7 +431,9 @@ export function DeliveryAddressDialog({
         const message = Array.isArray(data?.message)
           ? data.message.join(', ')
           : data?.message;
-        throw new Error(message || `We couldn’t delete that address (${res.status}).`);
+        throw new Error(
+          message || t('deleteErrorWithStatus', { status: res.status }),
+        );
       }
       const rows = await readBook();
       setAddresses(rows);
@@ -433,7 +448,7 @@ export function DeliveryAddressDialog({
       setActionError(
         err instanceof Error
           ? err.message
-          : 'We couldn’t delete that address. Please try again.',
+          : t('deleteError'),
       );
     } finally {
       setDeleting(false);
@@ -479,7 +494,7 @@ export function DeliveryAddressDialog({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Select Delivery Address"
+        aria-label={t('selectDeliveryAddress')}
         tabIndex={-1}
         className={[
           'fixed z-[81] inset-0 flex flex-col bg-[var(--bg-card)] outline-none',
@@ -503,17 +518,17 @@ export function DeliveryAddressDialog({
                 style={{ color: 'var(--text-primary)', fontWeight: 600 }}
               >
                 {view === 'list'
-                  ? 'Select Delivery Address'
+                  ? t('selectDeliveryAddress')
                   : editing
-                    ? 'Edit Address'
-                    : 'Add Address'}
+                    ? t('editAddressTitle')
+                    : t('addAddressTitle')}
               </h2>
               {view === 'list' ? (
                 <p
                   className="m-0 mt-1 text-xs"
                   style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
                 >
-                  Choose where this order should be delivered.
+                  {t('chooseDeliveryIntro')}
                 </p>
               ) : (
                 canSaveToBook && (
@@ -531,7 +546,7 @@ export function DeliveryAddressDialog({
                       fontSize: 'inherit',
                     }}
                   >
-                    ‹ Back
+                    {t('back')}
                   </button>
                 )
               )}
@@ -540,7 +555,7 @@ export function DeliveryAddressDialog({
               type="button"
               onClick={requestClose}
               disabled={saving || deleting}
-              aria-label="Close"
+              aria-label={t('close')}
               className="shrink-0 rounded-[6px] px-2 py-1 text-lg leading-none"
               style={{
                 background: 'transparent',
@@ -563,13 +578,13 @@ export function DeliveryAddressDialog({
                   fontWeight: 600,
                 }}
               >
-                Delivery Addresses
+                {t('deliveryAddresses')}
               </p>
               <button
                 type="button"
                 onClick={openAddForm}
                 disabled={saving || deleting}
-                aria-label="Add a new address"
+                aria-label={t('addNewAddressAria')}
                 className="rounded-[6px] px-3 py-1.5 text-xs"
                 style={{
                   background: 'transparent',
@@ -579,7 +594,7 @@ export function DeliveryAddressDialog({
                   cursor: saving || deleting ? 'not-allowed' : 'pointer',
                 }}
               >
-                + Add
+                {t('add')}
               </button>
             </div>
           )}
@@ -594,12 +609,11 @@ export function DeliveryAddressDialog({
                   className="m-0 text-xs"
                   style={{ color: 'var(--text-tertiary)', lineHeight: 1.55 }}
                 >
-                  Saved addresses aren’t available on this secure checkout
-                  link. Enter the address for this delivery below.
+                  {t('savedUnavailable')}
                 </p>
               ) : addresses === null ? (
                 <p className="m-0 text-sm" style={{ color: 'var(--text-tertiary)' }}>
-                  Loading your saved addresses…
+                  {t('loadingSaved')}
                 </p>
               ) : loadError ? (
                 <p
@@ -621,17 +635,17 @@ export function DeliveryAddressDialog({
                       fontSize: 'inherit',
                     }}
                   >
-                    Try again
+                    {t('tryAgain')}
                   </button>
                 </p>
               ) : addresses.length === 0 ? (
                 <p className="m-0 text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  You don’t have any saved addresses yet.
+                  {t('noSavedAddresses')}
                 </p>
               ) : (
                 <div
                   role="radiogroup"
-                  aria-label="Saved addresses"
+                  aria-label={t('savedAddressesAria')}
                   className="space-y-2"
                 >
                   {addresses.map((a) => {
@@ -680,7 +694,7 @@ export function DeliveryAddressDialog({
                                   className="text-xs"
                                   style={{ color: 'var(--text-tertiary)' }}
                                 >
-                                  Default
+                                  {t('defaultBadge')}
                                 </span>
                               )}
                             </div>
@@ -700,7 +714,12 @@ export function DeliveryAddressDialog({
                             >
                               {addressLocality(a)}
                               {a.province
-                                ? ` · ${PROVINCE_LABELS[a.province] ?? a.province}`
+                                ? ` · ${
+                                    PROVINCE_LABEL_KEYS[a.province]
+                                      ? t(PROVINCE_LABEL_KEYS[a.province])
+                                      : (PROVINCE_LABELS[a.province] ??
+                                        a.province)
+                                  }`
                                 : ''}
                             </p>
                             {recipient &&
@@ -726,14 +745,16 @@ export function DeliveryAddressDialog({
                               className="text-[11px]"
                               style={{ color: 'var(--text-tertiary)' }}
                             >
-                              Edit from your profile
+                              {t('editFromProfile')}
                             </span>
                           )}
                           <button
                             type="button"
                             onClick={() => openEditForm(a)}
                             disabled={saving || deleting}
-                            aria-label={`Edit ${a.label ?? addressOneLine(a)}`}
+                            aria-label={t('editAria', {
+                              address: a.label ?? addressOneLine(a),
+                            })}
                             className="text-xs"
                             style={{
                               background: 'transparent',
@@ -745,7 +766,7 @@ export function DeliveryAddressDialog({
                               textDecoration: 'underline',
                             }}
                           >
-                            Edit
+                            {t('edit')}
                           </button>
                           {!isProfile &&
                             (confirmDeleteId === a.id ? (
@@ -754,7 +775,7 @@ export function DeliveryAddressDialog({
                                   className="text-[11px]"
                                   style={{ color: 'var(--text-secondary)' }}
                                 >
-                                  Delete this address?
+                                  {t('deleteConfirm')}
                                 </span>
                                 <button
                                   type="button"
@@ -771,7 +792,7 @@ export function DeliveryAddressDialog({
                                     textDecoration: 'underline',
                                   }}
                                 >
-                                  {deleting ? 'Deleting…' : 'Delete'}
+                                  {deleting ? t('deleting') : t('delete')}
                                 </button>
                                 <button
                                   type="button"
@@ -786,7 +807,7 @@ export function DeliveryAddressDialog({
                                     cursor: deleting ? 'not-allowed' : 'pointer',
                                   }}
                                 >
-                                  Cancel
+                                  {t('cancel')}
                                 </button>
                               </>
                             ) : (
@@ -794,7 +815,9 @@ export function DeliveryAddressDialog({
                                 type="button"
                                 onClick={() => setConfirmDeleteId(a.id)}
                                 disabled={saving || deleting}
-                                aria-label={`Delete ${a.label ?? addressOneLine(a)}`}
+                                aria-label={t('deleteAria', {
+                                  address: a.label ?? addressOneLine(a),
+                                })}
                                 className="text-xs"
                                 style={{
                                   background: 'transparent',
@@ -804,7 +827,7 @@ export function DeliveryAddressDialog({
                                   cursor: saving || deleting ? 'not-allowed' : 'pointer',
                                 }}
                               >
-                                Delete
+                                {t('delete')}
                               </button>
                             ))}
                         </div>
@@ -829,8 +852,9 @@ export function DeliveryAddressDialog({
                   className="m-0 mt-3 text-xs"
                   style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
                 >
-                  Need somewhere else? Use <strong>+ Add</strong> to save a new
-                  delivery address.
+                  {t.rich('needAnother', {
+                    add: (chunks) => <strong>{chunks}</strong>,
+                  })}
                 </p>
               )}
             </>
@@ -841,8 +865,7 @@ export function DeliveryAddressDialog({
                   className="m-0 mb-3 text-xs"
                   style={{ color: 'var(--text-tertiary)', lineHeight: 1.55 }}
                 >
-                  Saved addresses aren’t available on this secure checkout
-                  link. Enter the address for this delivery below.
+                  {t('savedUnavailable')}
                 </p>
               )}
 
@@ -881,13 +904,13 @@ export function DeliveryAddressDialog({
                   className="mt-3 block text-xs"
                   style={{ color: 'var(--text-secondary)' }}
                 >
-                  Label (optional)
+                  {t('labelOptional')}
                   <input
                     type="text"
                     value={label}
                     maxLength={40}
                     onChange={(e) => setLabel(e.target.value)}
-                    placeholder="e.g. Home, Work"
+                    placeholder={t('labelPlaceholder')}
                     className="mt-1 block w-full rounded-[6px] px-3 py-2 text-sm"
                     style={{
                       background: 'var(--field-bg)',
@@ -909,7 +932,7 @@ export function DeliveryAddressDialog({
                     onChange={(e) => setIsDefault(e.target.checked)}
                     style={{ marginTop: 2 }}
                   />
-                  <span>Set as default delivery address</span>
+                  <span>{t('setDefault')}</span>
                 </label>
               )}
 
@@ -918,7 +941,7 @@ export function DeliveryAddressDialog({
                   className="m-0 mt-3 text-xs"
                   style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
                 >
-                  Still needed: {missing.join(', ')}.
+                  {t('stillNeeded', { fields: missing.join(', ') })}
                 </p>
               )}
               {missingCoords && (
@@ -926,9 +949,7 @@ export function DeliveryAddressDialog({
                   className="m-0 mt-2 text-xs"
                   style={{ color: 'var(--warning)', lineHeight: 1.5 }}
                 >
-                  Pick your address from the suggestions so we can capture
-                  coordinates — door delivery needs them to price and route the
-                  parcel.
+                  {t('missingCoords')}
                 </p>
               )}
 
@@ -966,7 +987,7 @@ export function DeliveryAddressDialog({
                   type="button"
                   onClick={openAddForm}
                   disabled={saving || deleting}
-                  aria-label="Add another delivery address"
+                  aria-label={t('addAnotherAria')}
                   className="w-full rounded-[6px] px-4 py-2.5 text-sm"
                   style={{
                     background: 'transparent',
@@ -976,7 +997,7 @@ export function DeliveryAddressDialog({
                     cursor: saving || deleting ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  + Add a new address
+                  {t('addNewAddress')}
                 </button>
               )}
               <button
@@ -994,7 +1015,7 @@ export function DeliveryAddressDialog({
                   cursor: canContinue ? 'pointer' : 'not-allowed',
                 }}
               >
-                Continue
+                {t('continue')}
               </button>
             </div>
           ) : canSaveToBook ? (
@@ -1013,7 +1034,11 @@ export function DeliveryAddressDialog({
                 cursor: canSave ? 'pointer' : 'not-allowed',
               }}
             >
-              {saving ? 'Saving…' : editing ? 'Save changes' : 'Save address'}
+              {saving
+                ? t('saving')
+                : editing
+                  ? t('saveChanges')
+                  : t('saveAddress')}
             </button>
           ) : (
             <button
@@ -1031,7 +1056,7 @@ export function DeliveryAddressDialog({
                 cursor: canSave ? 'pointer' : 'not-allowed',
               }}
             >
-              Use this address
+              {t('useThisAddress')}
             </button>
           )}
         </div>

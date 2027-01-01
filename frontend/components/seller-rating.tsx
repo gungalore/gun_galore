@@ -12,6 +12,7 @@
 // the existing seller-profile + reviews rendering.
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 const AMBER = 'var(--warning)';
 
@@ -27,13 +28,12 @@ export function SellerRating({
   href?: string;
   compact?: boolean;
 }) {
+  const t = useTranslations('SellerRating');
   if (rating == null || !count) return null;
 
   const rounded = Math.max(0, Math.min(5, Math.round(rating)));
   const stars = '★'.repeat(rounded) + '☆'.repeat(5 - rounded);
-  const ariaLabel = `Seller rating ${rating.toFixed(1)} out of 5, ${count} review${
-    count === 1 ? '' : 's'
-  }`;
+  const ariaLabel = t('aria', { rating: rating.toFixed(1), count });
 
   if (compact) {
     return (
@@ -59,8 +59,7 @@ export function SellerRating({
         {stars}
       </span>
       <span style={{ color: 'var(--text-secondary)' }}>
-        Seller rating {rating.toFixed(1)} · {count} review
-        {count === 1 ? '' : 's'}
+        {t('label', { rating: rating.toFixed(1), count })}
       </span>
     </span>
   );

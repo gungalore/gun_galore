@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { createTranslator } from 'next-intl';
 import { authErrorMessage } from './auth-error';
+import afMessages from '@/messages/af.json';
 
 const FALLBACK = 'Something went wrong. Please try again.';
 
@@ -12,6 +14,20 @@ function res(status: number, headers: Record<string, string> = {}) {
 }
 
 describe('authErrorMessage', () => {
+  it('uses the supplied Afrikaans translator for rate limits and server faults', () => {
+    const t = createTranslator({
+      locale: 'af',
+      messages: afMessages,
+      namespace: 'Auth',
+    });
+    expect(
+      authErrorMessage(res(429, { 'Retry-After': '45' }), {}, FALLBACK, t),
+    ).toBe('Te veel pogings. Probeer weer oor ’n minuut.');
+    expect(authErrorMessage(res(500), {}, FALLBACK, t)).toBe(
+      'Iets het aan ons kant foutgegaan. Probeer asseblief binnekort weer.',
+    );
+  });
+
   // ⚠️ THE CASE THIS FILE EXISTS FOR. A member filled in the whole sign-up
   // form and got "ThrottlerException: Too Many Requests" in red.
   it('never shows the framework rate-limit string', () => {

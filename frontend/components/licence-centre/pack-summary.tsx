@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 // ────────────────────────────────────────────────────────────────────
 // "WHAT SAPS NEEDS" — what the pack carries, and what to take in person.
 //
@@ -34,36 +36,33 @@ export default function PackSummary({
   needs,
   outstanding,
 }: PackSummaryProps) {
+  const t = useTranslations('LicencePack');
   const isRenewal = licenceType === 'S24_RENEWAL';
   const waiting = (outstanding ?? 0) > 0;
 
   return (
     <div>
       <p className="m-0 text-[13.5px] leading-[1.45] text-[var(--text-secondary)]">
-        Your pack is your motivation, with a copy of every document we hold
-        printed behind it as a lettered annexure.{' '}
-        {isRenewal
-          ? 'A renewal is lodged on the SAPS 518(a) your DFO issues — the motivation goes with it as it stands.'
-          : 'The application form itself is the blank your DFO gives you; it must be signed in front of them, not beforehand.'}
+        {t('summaryIntroMain')}{' '}
+        {isRenewal ? t('summaryIntroRenewal') : t('summaryIntroOther')}
       </p>
 
       {waiting ? (
         <p className="m-0 mt-2 text-[13px] leading-[1.45] text-[var(--gold-strong)]">
           {outstanding === 1
-            ? 'One answer is still outstanding above.'
-            : `${outstanding} answers are still outstanding above.`}{' '}
-          Finish those before you generate the pack.
+            ? t('summaryOutstandingOne')
+            : t('summaryOutstandingMany', { count: outstanding ?? 0 })}{' '}
+          {t('summaryFinishThose')}
         </p>
       ) : null}
 
       {needs.length ? (
         <div className="mt-4">
           <p className="m-0 mb-1 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
-            What to take to the DFO
+            {t('summaryWhatToTake')}
           </p>
           <p className="m-0 mb-2 text-[12.5px] leading-[1.4] text-[var(--text-secondary)]">
-            We print a copy of everything we hold into your pack. Take the
-            originals with you — the DFO will want to see them.
+            {t('summaryTakeIntro')}
           </p>
           <ul className="m-0 list-none p-0">
             {needs.map((n) => (
@@ -83,7 +82,7 @@ export default function PackSummary({
                   {n.label}
                   {n.have ? (
                     <span className="ml-[6px] text-[11px] text-[var(--success)]">
-                      copy in your pack — bring the original
+                      {t('summaryCopyInPack')}
                     </span>
                   ) : null}
                   {/*
@@ -94,12 +93,12 @@ export default function PackSummary({
                   */}
                   {n.tier === 'expected' && !n.have ? (
                     <span className="ml-[6px] text-[11px] text-[var(--gold-strong)]">
-                      they will ask for this
+                      {t('summaryDfoWillAsk')}
                     </span>
                   ) : null}
                   {n.tier === 'strengthens' && !n.have ? (
                     <span className="ml-[6px] text-[11px] text-[var(--text-tertiary)]">
-                      helps, not required
+                      {t('summaryHelpsNotRequired')}
                     </span>
                   ) : null}
                 </span>

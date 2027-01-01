@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { serverAuth as auth } from '../../../lib/auth-server';
 import { apiFetch } from '@/lib/api';
 import { viewerFetch } from '@/lib/api-viewer';
@@ -15,9 +16,6 @@ import { AddToCartButton } from '@/components/add-to-cart-button';
 import { BuyNowCta } from '@/components/buy-now-cta';
 import {
   formatPrice,
-  CONDITION_LABELS,
-  TIER_LABELS,
-  LISTING_TYPE_LABELS,
   discountPercent,
 } from '@/lib/utils';
 import { vicinityLabel } from '@/lib/vicinity';
@@ -54,7 +52,41 @@ import { UrgencyChip } from '@/components/urgency-chip';
 import { SellerRating } from '@/components/seller-rating';
 import { ListingDescription } from '@/components/listing-description';
 import { Breadcrumbs, type Crumb } from '@/components/breadcrumbs';
+import { StickyBuyBarGate } from './sticky-buy-bar-gate';
 import './listing-detail.css';
+
+// Reuse the shared catalogue labels for the raw enum values so the detail
+// page, listing cards and filters always show the same words.
+const CONDITION_KEYS: Record<
+  string,
+  'conditionNew' | 'conditionLikeNew' | 'conditionGood' | 'conditionFair' | 'conditionPoor'
+> = {
+  NEW: 'conditionNew',
+  LIKE_NEW: 'conditionLikeNew',
+  GOOD: 'conditionGood',
+  FAIR: 'conditionFair',
+  POOR: 'conditionPoor',
+};
+
+const LISTING_TYPE_KEYS: Record<
+  string,
+  'listingTypeMarketplace' | 'listingTypeAuction' | 'listingTypeTakeAShot'
+> = {
+  BUY_NOW: 'listingTypeMarketplace',
+  AUCTION: 'listingTypeAuction',
+  TAKE_A_SHOT: 'listingTypeTakeAShot',
+};
+
+const TIER_KEYS: Record<
+  string,
+  'tierNew' | 'tierEstablished' | 'tierTrusted' | 'tierTopSeller' | 'tierDealer'
+> = {
+  NEW: 'tierNew',
+  ESTABLISHED: 'tierEstablished',
+  TRUSTED: 'tierTrusted',
+  TOP_SELLER: 'tierTopSeller',
+  DEALER: 'tierDealer',
+};
 
 function straightLineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const toRad = (degrees: number) => (degrees * Math.PI) / 180;
@@ -82,16 +114,20 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const t = await getTranslations('ListingDetail');
   // viewerFetch forwards the member token for owner-aware fields. Anonymous
   // visitors and crawlers get the public projection and the real title here.
   const listing = await viewerFetch<Listing>(`/listings/${id}`).catch(
     () => null,
   );
-  if (!listing) return { title: 'Listing not found' };
+  if (!listing) return { title: t('page.notFound') };
   const url = `/listings/${id}`;
 
   const title = listing.title;
-  const ogTitle = `${listing.title} — ${BRAND_NAME}`;
+  const ogTitle = t('page.ogTitle', {
+    title: listing.title,
+    brand: BRAND_NAME,
+  });
   const description = listing.description.slice(0, 160);
   const primary =
     listing.images?.find((i) => i.isPrimary) ?? listing.images?.[0];
@@ -109,35 +145,16 @@ export async function generateMetadata({
   };
 }
 
-// Board review — reference-row "Listed…" line. createdAt already ships on
-// the listing but nothing rendered it. A raw day-count keeps climbing
-// forever ("listed 47 days ago" reads worse than a date), so relative
-// phrasing only covers the first few weeks; older listings fall back to an
-// absolute date in the same en-ZA format app/account/page.tsx's fmtDate uses.
-function listedAgoLabel(createdAt: string): string {
-  const created = new Date(createdAt);
-  if (Number.isNaN(created.getTime())) return '';
-  const days = Math.floor((Date.now() - created.getTime()) / 86_400_000);
-  if (days <= 0) return 'Listed today';
-  if (days === 1) return 'Listed 1 day ago';
-  if (days < 14) return `Listed ${days} days ago`;
-  if (days < 28) {
-    const weeks = Math.floor(days / 7);
-    return `Listed ${weeks} week${weeks === 1 ? '' : 's'} ago`;
-  }
-  return `Listed ${created.toLocaleDateString('en-ZA', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })}`;
-}
-
 export default async function ListingDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const t = await getTranslations('ListingDetail');
+  const tListing = await getTranslations('ListingCard');
+  const tFilters = await getTranslations('Filters');
+  const tAccount = await getTranslations('Account');
 
   // Forward the caller's Clerk session token to the (owner-aware) detail
   // endpoint. The seller viewing their own listing gets the extra fields the
@@ -191,7 +208,7 @@ export default async function ListingDetailPage({
             listing.images?.find((i) => i.isPrimary)?.url ??
             listing.images?.[0]?.url,
           sellerId: sellerUserId,
-          sellerUsername: listing.seller.username ?? 'Seller',
+          sellerUsername: listing.seller.username ?? t('page.sellerFallback'),
           isFirearm: listing.isFirearm,
           shippingMethods: listing.shippingMethods,
           listingType: listing.listingType,
@@ -296,8 +313,30 @@ export default async function ListingDetailPage({
   const isCollectionOnly =
     listing.collectionOnly || offeredShipping.includes('COLLECTION');
 
-  // Board review — reference-row "Listed…" line (see listedAgoLabel above).
-  const listedLabel = listedAgoLabel(listing.createdAt);
+  // Board review — reference-row "Listed…" line. createdAt already ships on
+  // the listing but nothing rendered it. A raw day-count keeps climbing
+  // forever ("listed 47 days ago" reads worse than a date), so relative
+  // phrasing only covers the first few weeks; older listings fall back to an
+  // absolute date in the same en-ZA format app/account/page.tsx's fmtDate uses.
+  const listedLabel = (() => {
+    const created = new Date(listing.createdAt);
+    if (Number.isNaN(created.getTime())) return '';
+    const days = Math.floor((Date.now() - created.getTime()) / 86_400_000);
+    if (days <= 0) return t('page.listedToday');
+    if (days === 1) return t('page.listedOneDayAgo');
+    if (days < 14) return t('page.listedDaysAgo', { count: days });
+    if (days < 28) {
+      const weeks = Math.floor(days / 7);
+      return t('page.listedWeeksAgo', { count: weeks });
+    }
+    return t('page.listedOnDate', {
+      date: created.toLocaleDateString('en-ZA', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+    });
+  })();
 
   // Other ACTIVE BUY_NOW listings from the same seller, for "More listings from
   // this seller". One browse read scoped to the seller; the section self-hides
@@ -335,20 +374,28 @@ export default async function ListingDetailPage({
   // The bar stays DUMB for auctions: the live figure comes from the polled
   // auction state, not listing.price (which is only the starting bid), so it
   // shows a label and scrolls to the panel rather than quoting a stale number.
+  const listingTypeLabel = tFilters(
+    LISTING_TYPE_KEYS[listing.listingType] ?? 'listingTypeMarketplace',
+  );
   const buyBarPrice =
     listing.listingType === 'AUCTION'
-      ? 'Live auction'
+      ? t('page.liveAuction')
       : listing.price != null
         ? formatPrice(listing.price)
-        : LISTING_TYPE_LABELS[listing.listingType];
+        : listingTypeLabel;
   const buyBarLabel =
     listing.listingType === 'BUY_NOW'
-      ? 'Buy on Marketplace'
+      ? t('page.buyOnMarketplace')
       : listing.listingType === 'TAKE_A_SHOT'
-        ? 'Make an offer'
+        ? tListing('makeOffer')
         : listing.listingType === 'AUCTION'
-          ? 'Place a bid'
-          : 'Propose a swap';
+          ? t('page.placeABid')
+          : t('page.proposeSwap');
+
+  // Human label for the raw condition enum, shared with the cards/filters.
+  const conditionLabel = CONDITION_KEYS[listing.condition]
+    ? tListing(CONDITION_KEYS[listing.condition])
+    : listing.condition;
 
   // UX-7 — compare-at ("was") price discount, BUY_NOW only. Display-only.
   const compareAtPct =
@@ -408,7 +455,7 @@ export default async function ListingDetailPage({
   // the same field the category chip further down already links through, so
   // there's no risk of pointing the crawler (or a click) at a slug we made up.
   const breadcrumbTrail: Crumb[] = [
-    { label: 'Home', href: '/' },
+    { label: t('page.home'), href: '/' },
     { label: listing.category.name, href: `/category/${listing.category.slug}` },
     { label: listing.title },
   ];
@@ -431,11 +478,13 @@ export default async function ListingDetailPage({
       if (raw === undefined || raw === null || raw === '') continue;
       let display: string;
       if (def.type === 'BOOLEAN') {
-        display = raw ? 'Yes' : 'No';
+        display = raw ? t('page.specYes') : t('page.specNo');
       } else if (def.type === 'NUMBER') {
         const n = typeof raw === 'number' ? raw : Number(raw);
         if (!Number.isFinite(n)) continue;
-        display = def.unit ? `${n} ${def.unit}` : `${n}`;
+        display = def.unit
+          ? t('page.specValueWithUnit', { value: n, unit: def.unit })
+          : `${n}`;
       } else {
         // SELECT / TEXT — render the string as-is.
         display = String(raw);
@@ -519,7 +568,7 @@ export default async function ListingDetailPage({
                 ? (listing.currentBid ?? listing.price ?? null)
                 : (listing.price ?? null)
             }
-            condition={CONDITION_LABELS[listing.condition] ?? null}
+            condition={conditionLabel ?? null}
             imageUrl={
               listing.images?.find((i) => i.isPrimary)?.url ??
               listing.images?.[0]?.url ??
@@ -528,7 +577,7 @@ export default async function ListingDetailPage({
           />
           <ShareListingButton
             title={listing.title}
-            text={`Check out this listing on ALL Outdoor: ${listing.title}`}
+            text={t('page.shareText', { title: listing.title })}
           />
         </div>
       </div>
@@ -571,8 +620,7 @@ export default async function ListingDetailPage({
               className="text-xs mt-2"
               style={{ color: 'var(--warning)', lineHeight: 1.5 }}
             >
-              Your video is under review and is hidden from buyers until it is
-              approved (up to 24 hours).
+              {t('page.videoPendingReview')}
             </p>
           )}
 
@@ -591,7 +639,7 @@ export default async function ListingDetailPage({
               Make/Model/Calibre are NOT rendered to buyers per spec — the
               fields live on Listing for search/filtering only. */}
           <div className="ld-card ld-reading-card mb-4 text-sm">
-            <p className="ld-card-heading">Description</p>
+            <p className="ld-card-heading">{t('page.description')}</p>
             <ListingDescription text={listing.description} />
           </div>
 
@@ -601,7 +649,9 @@ export default async function ListingDetailPage({
               already ordered by the definition order (leaf-first). */}
           {specRows.length > 0 || licenceExpiryLabel ? (
             <div className="ld-card ld-reading-card mb-4 text-sm">
-              <p className="ld-card-heading">Specifications</p>
+              <p className="ld-card-heading">
+                {tFilters('specifications')}
+              </p>
               <dl className="grid grid-cols-1 gap-y-1.5">
                 {specRows.map((row) => (
                   <div
@@ -622,7 +672,7 @@ export default async function ListingDetailPage({
                 {licenceExpiryLabel && (
                   <div className="flex items-baseline justify-between gap-4">
                     <dt style={{ color: 'var(--text-tertiary)' }}>
-                      Licence expiry
+                      {t('page.licenceExpiry')}
                     </dt>
                     <dd
                       className="text-right"
@@ -678,7 +728,7 @@ export default async function ListingDetailPage({
                 "private collection", no timing or outcome claim. */}
             {listing.isFirearm && (
               <span
-                title="This firearm moves through a SAPS-licensed dealer — not courier."
+                title={t('page.dealerTransferTitle')}
                 className="text-xs px-2 py-0.5 rounded-[3px] inline-flex items-center gap-1"
                 style={{
                   background: 'var(--gold-wash)',
@@ -700,7 +750,7 @@ export default async function ListingDetailPage({
                   <path d="M12 21c-4-1.5-8-5-8-11V5l8-3 8 3v5c0 6-4 9.5-8 11z" />
                   <path d="M9 12l2 2 4-4" />
                 </svg>
-                Dealer Stock
+                {t('page.dealerStock')}
               </span>
             )}
             {/* Category chip — links to the category landing page so the
@@ -725,7 +775,7 @@ export default async function ListingDetailPage({
                 which is exactly how "Good" becomes a dispute. */}
             <Link
               href="/condition-guide"
-              title="What do these condition grades mean?"
+              title={t('page.conditionGradesHelp')}
               className="text-xs px-2 py-0.5 rounded-[3px]"
               style={{
                 background: 'var(--bg-inset)',
@@ -734,7 +784,7 @@ export default async function ListingDetailPage({
                 textDecoration: 'none',
               }}
             >
-              {CONDITION_LABELS[listing.condition]}
+              {conditionLabel}
               <span aria-hidden> ⓘ</span>
             </Link>
             {/* Private-only badge — trailers / caravans are collected in
@@ -748,7 +798,7 @@ export default async function ListingDetailPage({
                   border: '0.5px solid var(--warning-wash)',
                 }}
               >
-                Private
+                {t('page.private')}
               </span>
             )}
             {/* P5.4 — the SELLER'S own "tested & working" claim, never a Gun
@@ -756,7 +806,7 @@ export default async function ListingDetailPage({
                 attests:" and the tooltip makes the source explicit. */}
             {listing.testedWorkingAttestedAt && (
               <span
-                title="This is the seller's own statement, not a ALL Outdoor test or guarantee."
+                title={t('page.attestedTitle')}
                 className="text-xs px-2 py-0.5 rounded-[3px]"
                 style={{
                   background: 'var(--success-wash)',
@@ -764,7 +814,7 @@ export default async function ListingDetailPage({
                   border: '0.5px solid var(--success-line)',
                 }}
               >
-                Seller attests: tested &amp; working
+                {t('page.attestedBadge')}
               </span>
             )}
             <span style={{ display: 'inline-flex', alignItems: 'center' }}>
@@ -776,14 +826,14 @@ export default async function ListingDetailPage({
                   border: '0.5px solid var(--border)',
                 }}
               >
-                {LISTING_TYPE_LABELS[listing.listingType]}
+                {listingTypeLabel}
               </span>
-              <HelpTip title="Listing type" side="bottom">
+              <HelpTip title={t('page.listingType')} side="bottom">
                 {listing.listingType === 'BUY_NOW'
-                  ? 'Marketplace: pay the listed price plus delivery at checkout. No bidding, no negotiation.'
+                  ? t('page.typeHelpMarketplace')
                   : listing.listingType === 'AUCTION'
-                    ? 'Auction: timed bidding with proxy bids and snipe protection. The highest bid at close wins, provided the reserve is met.'
-                    : 'Take a Shot: make an offer below the listed price. The seller can accept, counter once, or decline. You get 48 hours to act on a counter.'}
+                    ? t('page.typeHelpAuction')
+                    : t('page.typeHelpTakeAShot')}
               </HelpTip>
             </span>
           </div>
@@ -828,11 +878,10 @@ export default async function ListingDetailPage({
                     className="text-sm px-2 py-0.5 rounded-[4px]"
                     style={{ background: 'var(--red-wash)', color: 'var(--action-secondary-ink)', fontWeight: 600 }}
                   >
-                    {compareAtPct}% off
+                    {t('page.percentOff', { percent: compareAtPct })}
                   </span>
-                  <HelpTip title="Original price">
-                    Original price stated by the seller — ALL Outdoor does not
-                    verify it.
+                  <HelpTip title={t('page.originalPrice')}>
+                    {t('page.originalPriceHelp')}
                   </HelpTip>
                 </span>
               )}
@@ -842,8 +891,10 @@ export default async function ListingDetailPage({
           )}
 
           {/* CTA — wrapped so the sticky mobile buy bar (UX-28) has a stable
-              in-page anchor to scroll to for the non-checkout listing types.
-              scrollMarginTop clears the sticky top nav on landing. */}
+              in-page anchor to scroll to for the non-checkout listing types,
+              and so its visibility can be observed: the bar only renders while
+              this block is out of view. scrollMarginTop clears the sticky top
+              nav on landing. */}
           <div id="buy-panel" className="gg-anchor-buy">
           {listing.status === 'ACTIVE' && listing.listingType === 'BUY_NOW' ? (
             isOwnListing ? (
@@ -871,13 +922,13 @@ export default async function ListingDetailPage({
                   className="text-sm"
                   style={{ color: 'var(--text-primary)', fontWeight: 600 }}
                 >
-                  You have an unfinished payment for this item
+                  {t('page.unpaidTitle')}
                 </p>
                 <p
                   className="text-xs mt-1 mb-3"
                   style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
                 >
-                  It wasn&apos;t completed. Resume it to avoid paying twice.
+                  {t('page.unpaidBody')}
                 </p>
                 <Link
                   href={`/checkout/resume/${unpaidCheckout.transactionId}`}
@@ -889,7 +940,7 @@ export default async function ListingDetailPage({
                     textDecoration: 'none',
                   }}
                 >
-                  Resume payment
+                  {t('page.resumePayment')}
                 </Link>
               </div>
             ) : heldCheckout ? (
@@ -907,8 +958,7 @@ export default async function ListingDetailPage({
                   className="text-xs"
                   style={{ color: 'var(--text-secondary)' }}
                 >
-                  This item is reserved for you — finish checkout before the
-                  clock runs out.
+                  {t('page.reserved')}
                 </span>
                 <Link
                   href={`/checkout/${listing.id}`}
@@ -920,7 +970,7 @@ export default async function ListingDetailPage({
                     textDecoration: 'none',
                   }}
                 >
-                  Finish checkout
+                  {t('page.finishCheckout')}
                 </Link>
               </div>
             ) : trackedSellable !== null && trackedSellable <= 0 ? (
@@ -937,15 +987,14 @@ export default async function ListingDetailPage({
                       fontWeight: 500,
                     }}
                   >
-                    Sold out
+                    {t('page.soldOut')}
                   </div>
                   <div className="mb-3">
                     <p
                       className="text-xs"
                       style={{ color: 'var(--text-tertiary)', lineHeight: 1.4 }}
                     >
-                      Every unit has sold. Add it to your wishlist and
-                      we&apos;ll alert you if it comes back.
+                      {t('page.soldOutBody')}
                     </p>
                   </div>
                 </>
@@ -962,7 +1011,7 @@ export default async function ListingDetailPage({
                       className="text-sm mb-2"
                       style={{ color: 'var(--text-secondary)' }}
                     >
-                      {`${trackedSellable} in stock`}
+                      {t('page.inStock', { count: trackedSellable })}
                     </p>
                   )}
                 {/* Board review — Buy CTA typography. Display face (League Spartan)
@@ -982,7 +1031,9 @@ export default async function ListingDetailPage({
                     textDecoration: 'none',
                   }}
                 >
-                  Buy on Marketplace — {formatPrice(listing.price!)}
+                  {t('page.buyOnMarketplacePrice', {
+                    price: formatPrice(listing.price!),
+                  })}
                 </BuyNowCta>
                 {/* Add to cart — firearms, goods AND collection-only/Private
                     BUY_NOW lines are all valid cart lines now; the cart groups
@@ -995,17 +1046,14 @@ export default async function ListingDetailPage({
                     className="text-xs mb-3"
                     style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
                   >
-                    Private — you&apos;ll collect in person from the seller at
-                    checkout.
+                    {t('page.collectionOnlyHelp')}
                   </p>
                 ) : null}
                 <p
                   className="text-[11px] mb-3"
                   style={{ color: 'var(--text-tertiary)', lineHeight: 1.4 }}
                 >
-                  Secure checkout — payment is held until you confirm receipt.
-                  If you don&apos;t confirm or raise a dispute within 48 hours
-                  of delivery, it is released to the seller automatically.
+                  {t('page.secureCheckout')}
                 </p>
               </>
               )
@@ -1048,12 +1096,14 @@ export default async function ListingDetailPage({
               }}
             >
               <p className="font-medium mb-1" style={{ color: 'var(--red)' }}>
-                {hasUnpaidCheckout ? 'Payment not confirmed yet' : 'Checkout in progress'}
+                {hasUnpaidCheckout
+                  ? t('page.paymentNotConfirmed')
+                  : t('page.checkoutInProgress')}
               </p>
               <p className="text-xs mb-3" style={{ color: 'var(--text-secondary)' }}>
                 {hasUnpaidCheckout
-                  ? 'If you completed payment, do not pay again. Resume the existing attempt or check My Orders.'
-                  : 'You still hold this item. Continue checkout before the reservation expires.'}
+                  ? t('page.paymentNotConfirmedBody')
+                  : t('page.checkoutInProgressBody')}
               </p>
               <Link
                 href={
@@ -1068,7 +1118,9 @@ export default async function ListingDetailPage({
                   textDecoration: 'none',
                 }}
               >
-                {hasUnpaidCheckout ? 'Resume payment' : 'Continue checkout'}
+                {hasUnpaidCheckout
+                  ? t('page.resumePayment')
+                  : t('page.continueCheckout')}
               </Link>
             </div>
           ) : listing.status !== 'ACTIVE' ? (
@@ -1080,7 +1132,9 @@ export default async function ListingDetailPage({
                 color: 'var(--text-tertiary)',
               }}
             >
-              {listing.status === 'SOLD' ? 'Sold' : 'Not available'}
+              {listing.status === 'SOLD'
+                ? t('page.sold')
+                : t('page.notAvailable')}
             </div>
           ) : null}
 
@@ -1137,7 +1191,7 @@ export default async function ListingDetailPage({
               stacked two separate paragraphs with a gap each). */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-4">
             <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              {vicinityLabel(listing)}
+              {vicinityLabel(listing, tFilters)}
             </span>
             <span
               aria-hidden
@@ -1172,14 +1226,14 @@ export default async function ListingDetailPage({
                   marginRight: 6,
                 }}
               >
-                Dealer Stock
+                {t('page.dealerStock')}
               </span>
               <span style={{ color: 'var(--text-primary)' }}>
                 {listing.plannedDealerLocation}
               </span>
               {dealerDistanceKm != null && (
                 <span className="ml-2" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                  ≈{dealerDistanceKm} km from you
+                  {t('page.kmFromYou', { km: dealerDistanceKm })}
                 </span>
               )}
             </div>
@@ -1213,7 +1267,7 @@ export default async function ListingDetailPage({
                     are still in the payload for internal flows (KYC,
                     order chips) but the listing surface is username-only. */}
                 <p className="ld-seller-name">
-                  {listing.seller.username ?? 'Anonymous seller'}
+                  {listing.seller.username ?? t('page.anonymousSeller')}
                   {/* Phase E1 — GG+ pill + verified-expert badge. The
                       badge tooltip surfaces the public rationale the
                       admin entered at grant time. */}
@@ -1229,22 +1283,19 @@ export default async function ListingDetailPage({
                   />
                 </p>
                 <p className="ld-meta">
-                  {listing.seller.totalSales} sale
-                  {listing.seller.totalSales !== 1 ? 's' : ''}
+                  {t('page.sellerSales', {
+                    count: listing.seller.totalSales,
+                  })}
                 </p>
               </div>
               <span style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
                 <span className="ld-tier">
-                  {TIER_LABELS[listing.seller.sellerTier]}
+                  {TIER_KEYS[listing.seller.sellerTier]
+                    ? tAccount(TIER_KEYS[listing.seller.sellerTier])
+                    : listing.seller.sellerTier}
                 </span>
-                <HelpTip title="Seller tier" side="left">
-                  Tiers reflect the seller&apos;s track record on All
-                  Outdoor: completed sales, buyer ratings, delivery and
-                  dispatch reliability, listing quality, and how long
-                  they&apos;ve been a member. New sellers start at New
-                  Seller; Established, Trusted and Top Seller are earned as
-                  that record builds. Buyer protection applies to every
-                  sale, whatever the tier.
+                <HelpTip title={t('page.sellerTier')} side="left">
+                  {t('page.sellerTierHelp')}
                 </HelpTip>
               </span>
             </div>
@@ -1283,7 +1334,8 @@ export default async function ListingDetailPage({
                 letterSpacing: '0.04em',
               }}
             >
-              {listing.referenceNumber ?? `#${listing.id.slice(-8)}`}
+              {listing.referenceNumber ??
+                t('page.referenceFallback', { id: listing.id.slice(-8) })}
             </p>
             {/* Board review — "listed N days ago" was previously nowhere on
                 the page despite createdAt already being on the payload. */}
@@ -1306,6 +1358,12 @@ export default async function ListingDetailPage({
       </PageReveal>
 
       {/* ── UX-28 · sticky mobile buy bar ──────────────────────────────
+          Single-primary-CTA rule: this bar is a SHORTCUT back to #buy-panel,
+          never a second CTA beside it. StickyBuyBarGate observes the inline
+          block and mounts the bar only while that block is out of view; hide
+          it again as soon as the block returns. showBuyBar keeps the existing
+          listing-state guards (active only, not sold out, owner edit only).
+
           Rendered inside <main> ON PURPOSE. <main> is position:relative
           z-index:1, i.e. its own stacking context, so nothing in here can
           out-paint anything mounted in the root layout whatever z-index we
@@ -1319,7 +1377,7 @@ export default async function ListingDetailPage({
           inside the PageReveal wrapper gets its own stacking context and
           z-index alone would not be enough. */}
       {showBuyBar && (
-        <>
+        <StickyBuyBarGate targetId="buy-panel">
           <style
             dangerouslySetInnerHTML={{
               __html: [
@@ -1392,7 +1450,7 @@ export default async function ListingDetailPage({
                   textDecoration: 'none',
                 }}
               >
-                Edit listing
+                {t('common.editListing')}
               </Link>
             ) : listing.listingType === 'BUY_NOW' ? (
               <BuyNowCta
@@ -1426,7 +1484,7 @@ export default async function ListingDetailPage({
               </a>
             )}
           </div>
-        </>
+        </StickyBuyBarGate>
       )}
       </main>
 
@@ -1440,7 +1498,7 @@ export default async function ListingDetailPage({
       */}
       {showsMoreFromSeller(moreFromSellerListings, listing.id) ? (
         <section
-          aria-label="More listings from this seller"
+          aria-label={t('page.moreFromSeller')}
           className="mt-8 max-w-[var(--page-max)] mx-auto px-4"
         >
           <div className="flex items-baseline justify-between gap-3">
@@ -1448,21 +1506,21 @@ export default async function ListingDetailPage({
               className="m-0 font-[family-name:var(--font-head)] text-[17px] font-medium"
               style={{ color: 'var(--text-primary)' }}
             >
-              More listings from this seller
+              {t('page.moreFromSeller')}
             </h2>
             <Link
               href={`/sellers/${sellerUserId}`}
               className="text-xs"
               style={{ color: 'var(--red)' }}
             >
-              View all
+              {tAccount('viewAll')}
             </Link>
           </div>
           <p
             className="mt-1 mb-3 text-xs"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Save on shipping when you buy more from this seller.
+            {t('page.saveOnShipping')}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {moreFromSellerListings.map((item) => (
@@ -1474,7 +1532,10 @@ export default async function ListingDetailPage({
 
       {/* Cross-sell — "Complete your kit", also below the height-locked main. */}
       <div className="max-w-[var(--page-max)] mx-auto px-4">
-        <CrossSellRow listingId={listing.id} title="Complete your kit" />
+        <CrossSellRow
+          listingId={listing.id}
+          title={t('page.completeYourKit')}
+        />
       </div>
 
       {/* Spacer so the last content on the page can always be scrolled clear of

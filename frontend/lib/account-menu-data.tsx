@@ -193,13 +193,49 @@ const TrackerIcon: IconC = () => (
 );
 
 // ── Structure ────────────────────────────────────────────────────────
+export type AccountMenuKey =
+  | 'inbox'
+  | 'notifications'
+  | 'messages'
+  | 'buying'
+  | 'orders'
+  | 'offersMade'
+  | 'bids'
+  | 'wishlist'
+  | 'savedSearches'
+  | 'shipping'
+  | 'armory'
+  | 'paperWorkVault'
+  | 'motivationWriter'
+  | 'reloadingTool'
+  | 'applicationTracker'
+  | 'selling'
+  | 'listings'
+  | 'sales'
+  | 'earnings'
+  | 'offersReceived'
+  | 'account'
+  | 'dashboard'
+  | 'profile'
+  | 'startPage'
+  | 'settings'
+  | 'community'
+  | 'communityFeed'
+  | 'feedPreferences'
+  | 'help'
+  | 'supportTickets'
+  | 'complaints'
+  | 'faq'
+  | 'howSellingWorks'
+  | 'reportBug';
+
 export interface AccountMenuItem {
   href: string;
-  label: string;
+  labelKey: AccountMenuKey;
   Icon: IconC;
 }
 export interface AccountMenuGroup {
-  title: string;
+  titleKey: AccountMenuKey;
   items: AccountMenuItem[];
 }
 
@@ -216,29 +252,29 @@ export const ACCOUNT_GROUPS: AccountMenuGroup[] = [
   {
     // The two surfaces that carry something waiting for the member. They sit
     // above every browsing destination so the inbox is never below the fold.
-    title: 'Inbox',
+    titleKey: 'inbox',
     items: [
-      { href: '/notifications', label: 'Notifications', Icon: BellIcon },
-      { href: '/messages', label: 'Messages', Icon: InboxIcon },
+      { href: '/notifications', labelKey: 'notifications', Icon: BellIcon },
+      { href: '/messages', labelKey: 'messages', Icon: InboxIcon },
     ],
   },
   {
-    title: 'Buying',
+    titleKey: 'buying',
     items: [
-      { href: '/my/orders', label: 'Orders', Icon: OrdersIcon },
-      { href: '/my/offers', label: 'Offers made', Icon: TagIcon },
-      { href: '/my/bids', label: 'Bids', Icon: GavelIcon },
+      { href: '/my/orders', labelKey: 'orders', Icon: OrdersIcon },
+      { href: '/my/offers', labelKey: 'offersMade', Icon: TagIcon },
+      { href: '/my/bids', labelKey: 'bids', Icon: GavelIcon },
       // Swaps live under Buying (both parties "shop" the other's item).
-      { href: '/wishlist', label: 'Wishlist', Icon: HeartIcon },
-      { href: '/saved-searches', label: 'Saved searches', Icon: SearchAlertIcon },
+      { href: '/wishlist', labelKey: 'wishlist', Icon: HeartIcon },
+      { href: '/saved-searches', labelKey: 'savedSearches', Icon: SearchAlertIcon },
     ],
   },
   {
     // Spans both directions — incoming (bought) + outgoing (sold) shipments
     // and firearm hand-off — so it sits between Buying and Selling.
-    title: 'Shipping',
+    titleKey: 'shipping',
     items: [
-      { href: '/shipping', label: 'Shipping', Icon: TruckIcon },
+      { href: '/shipping', labelKey: 'shipping', Icon: TruckIcon },
     ],
   },
   {
@@ -270,53 +306,53 @@ export const ACCOUNT_GROUPS: AccountMenuGroup[] = [
     // Hrefs and icons are unchanged — this is copy only. The group is now also
     // what renders as the Armory tile on the landing page, via findAccountItem
     // below.
-    title: 'Armory',
+    titleKey: 'armory',
     items: [
-      { href: '/documents', label: 'Paper Work Vault', Icon: ShieldDocIcon },
-      { href: '/licence-centre/applications', label: 'Motivation Writer', Icon: DocIcon },
-      { href: '/bench', label: 'Reloading Tool', Icon: CartridgeIcon },
+      { href: '/documents', labelKey: 'paperWorkVault', Icon: ShieldDocIcon },
+      { href: '/licence-centre/applications', labelKey: 'motivationWriter', Icon: DocIcon },
+      { href: '/bench', labelKey: 'reloadingTool', Icon: CartridgeIcon },
       // ⚠️ LAST, AND THE ORDER IS THE POINT. The three above are things we do
       // FOR the member; this one reports on what SAPS is doing with the
       // application those three produced, so it reads after them. It is also
       // not a substitute for the DFO — see the empty state's copy — and
       // nothing here may imply SAPS affiliation.
-      { href: '/licence-centre/tracking', label: 'Application Tracker', Icon: TrackerIcon },
+      { href: '/licence-centre/tracking', labelKey: 'applicationTracker', Icon: TrackerIcon },
     ],
   },
   {
-    title: 'Selling',
+    titleKey: 'selling',
     items: [
-      { href: '/my/listings', label: 'Listings', Icon: StoreIcon },
-      { href: '/my/sales', label: 'Sales', Icon: ReceiptIcon },
-      { href: '/my/earnings', label: 'Earnings', Icon: WalletIcon },
-      { href: '/offers/received', label: 'Offers received', Icon: InboxIcon },
+      { href: '/my/listings', labelKey: 'listings', Icon: StoreIcon },
+      { href: '/my/sales', labelKey: 'sales', Icon: ReceiptIcon },
+      { href: '/my/earnings', labelKey: 'earnings', Icon: WalletIcon },
+      { href: '/offers/received', labelKey: 'offersReceived', Icon: InboxIcon },
     ],
   },
   {
-    title: 'Account',
+    titleKey: 'account',
     items: [
-      { href: '/dashboard', label: 'Dashboard', Icon: DashboardIcon },
-      { href: '/profile', label: 'Profile', Icon: UserIcon },
+      { href: '/dashboard', labelKey: 'dashboard', Icon: DashboardIcon },
+      { href: '/profile', labelKey: 'profile', Icon: UserIcon },
       // Straight to the card that decides which surface "/" opens on. It lives
       // on /account next to the Theme control (operator, 2026-12-02), so this
       // is an anchor, not a separate page.
-      { href: '/account#start-page', label: 'Start page', Icon: SettingsIcon },
-      { href: '/settings', label: 'Settings', Icon: SettingsIcon },
+      { href: '/account#start-page', labelKey: 'startPage', Icon: SettingsIcon },
+      { href: '/settings', labelKey: 'settings', Icon: SettingsIcon },
     ],
   },
   {
-    title: 'Community',
+    titleKey: 'community',
     items: [
-      { href: '/community', label: 'Community feed', Icon: CommunityIcon },
-      { href: '/community/settings', label: 'Feed preferences', Icon: SettingsIcon },
+      { href: '/community', labelKey: 'communityFeed', Icon: CommunityIcon },
+      { href: '/community/settings', labelKey: 'feedPreferences', Icon: SettingsIcon },
     ],
   },
   // Shared with the /account hub (which used to hard-code its own copy —
   // the exact drift the single-source file exists to prevent).
   {
-    title: 'Help',
+    titleKey: 'help',
     items: [
-      { href: '/support', label: 'Support & tickets', Icon: HelpIcon },
+      { href: '/support', labelKey: 'supportTickets', Icon: HelpIcon },
       // The member's own dispute cases. It is a distinct surface from
       // Support (a formal case with a CO reference that can hold a payout),
       // and complaint_status_changed notifications deep-link here — without
@@ -327,10 +363,10 @@ export const ACCOUNT_GROUPS: AccountMenuGroup[] = [
       // row used to land a member who had just been told "your case moved" on
       // a policy document with no way to see the case. The procedure page is
       // still one click away from the history page's intro line.
-      { href: '/account/complaints', label: 'Complaints', Icon: FlagIcon },
-      { href: '/faq', label: 'FAQ', Icon: FaqIcon },
-      { href: '/how-selling-works', label: 'How selling works', Icon: BookIcon },
-      { href: '/report-a-bug', label: 'Report a bug', Icon: BugIcon },
+      { href: '/account/complaints', labelKey: 'complaints', Icon: FlagIcon },
+      { href: '/faq', labelKey: 'faq', Icon: FaqIcon },
+      { href: '/how-selling-works', labelKey: 'howSellingWorks', Icon: BookIcon },
+      { href: '/report-a-bug', labelKey: 'reportBug', Icon: BugIcon },
     ],
   },
 ];

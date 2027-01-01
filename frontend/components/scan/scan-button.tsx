@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { DocShape } from '@/lib/scan/shapes';
 import type { DocumentScannerProps } from './document-scanner';
@@ -139,11 +140,13 @@ export default function ScanButton({
   onFiles,
   fallback,
   disabled = false,
-  label = 'Take a photo',
+  label: labelProp,
   compact = false,
   autoStart = false,
   onClosed,
 }: ScanButtonProps) {
+  const t = useTranslations('ScanUi');
+  const label = labelProp ?? t('scanButtonTakePhoto');
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState(false);
   /**
@@ -238,8 +241,8 @@ export default function ScanButton({
           type="button"
           disabled={disabled}
           onClick={() => setPhone(true)}
-          aria-label={`Use my phone camera for ${title}`}
-          title="Use my phone camera"
+          aria-label={t('scanButtonUsePhoneCameraFor', { title })}
+          title={t('scanButtonUsePhoneCamera')}
           className={
             compact
               ? 'gg-datecell inline-flex h-11 w-11 items-center justify-center rounded border disabled:opacity-50'
@@ -252,7 +255,7 @@ export default function ScanButton({
           }}
         >
           <PhoneIcon />
-          {!compact && 'Use my phone camera'}
+          {!compact && t('scanButtonUsePhoneCamera')}
         </button>
       )}
 

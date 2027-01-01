@@ -4,6 +4,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { PhotoGrid } from './photo-grid';
 import type { ValuationImageView } from '../../lib/valuation-api';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 const images: ValuationImageView[] = [
   { id: 'a', url: 'https://x/a.jpg', viewTag: null, source: 'DESKTOP' },
   { id: 'b', url: 'https://x/b.jpg', viewTag: 'LABEL_OR_STAMP', source: 'PHONE' },

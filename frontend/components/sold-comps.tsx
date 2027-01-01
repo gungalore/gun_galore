@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { SoldComps } from '@/lib/types';
 
 // P5.6 — "recently sold for…" price-comps strip. POPIA-safe: renders only the
@@ -16,6 +17,7 @@ export function SoldCompsStrip({
   comps: SoldComps | null;
   scopeName: string;
 }) {
+  const t = useTranslations('SharedWidgets');
   if (
     !comps ||
     comps.low == null ||
@@ -30,28 +32,31 @@ export function SoldCompsStrip({
   return (
     <section className="mt-6 fg-card fg-card--compact fg-sold-comps">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
-        <h2 className="fg-section-title fg-sold-comps-title">Recently sold</h2>
+        <h2 className="fg-section-title fg-sold-comps-title">
+          {t('soldCompsRecentlySold')}
+        </h2>
         <span className="fg-meta-xs">
-          Based on {comps.count.toLocaleString('en-ZA')} recent sale
-          {comps.count !== 1 ? 's' : ''}
+          {t('soldCompsBasedOnSales', { count: comps.count })}
         </span>
       </div>
       <p className="fg-sold-comps-body">
-        Similar {scopeName.toLowerCase()} items{' '}
+        {t('soldCompsSimilar', { scopeName: scopeName.toLowerCase() })}{' '}
         {rangeIsFlat ? (
           <>
-            sold for around{' '}
+            {t('soldCompsSoldForAround')}{' '}
             <strong>{rand(comps.median)}</strong>.
           </>
         ) : (
           <>
-            sold for <strong>{rand(comps.low)}–{rand(comps.high)}</strong>
-            , typically around <strong>{rand(comps.median)}</strong>.
+            {t('soldCompsSoldFor')}{' '}
+            <strong>{rand(comps.low)}–{rand(comps.high)}</strong>
+            {t('soldCompsTypicallyAround')}{' '}
+            <strong>{rand(comps.median)}</strong>.
           </>
         )}
       </p>
       <p className="fg-sold-comps-note">
-        A guide only — actual prices vary with condition, age and demand.
+        {t('soldCompsNote')}
       </p>
     </section>
   );

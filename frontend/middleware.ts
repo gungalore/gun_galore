@@ -11,6 +11,16 @@ import {
   resolveStartSurface,
   START_SURFACE_COOKIE,
 } from './lib/start-surface';
+import {
+  LOCALE_COOKIE,
+  LOCALE_COOKIE_MAX_AGE_SECONDS,
+  hasAfrikaansPrefix,
+  isLocaleLocalizablePath,
+  localizePath,
+  normalizeLocale,
+  stripLocalePrefix,
+  type Locale,
+} from './i18n/config';
 
 // ─────────────────────────────────────────────────────────────────────
 // ROUTE ACCESS. The 18+ entrance gate was removed on 2026-12-16 so the
@@ -104,7 +114,7 @@ const isComingSoonBypassRoute = createRouteMatcher([
 
 const COMING_SOON_COOKIE = 'gg-preview';
 
-export default async function middleware(request: NextRequest) {
+async function handleRequest(request: NextRequest, locale: Locale) {
   const url = request.nextUrl;
 
   // ── Coming-soon gate (runs BEFORE the age gate) ───────────────────
@@ -138,7 +148,7 @@ export default async function middleware(request: NextRequest) {
   // The old entrance banner/age gate is retired. Anyone following an old
   // /gate bookmark or shared link lands on the storefront instead.
   if (url.pathname === '/gate') {
-    return NextResponse.redirect(new URL('/', publicBase(request)), 308);
+    return NextResponse.redirect(new URL(localizePath('/', locale), publicBase(request)), 308);
   }
 
   // ── Credential flows bypass BOTH walls ─────────────────────────────
@@ -164,15 +174,74 @@ export default async function middleware(request: NextRequest) {
     // A declared visitor is NOT signed in. Private data and actions need the
     // account, so send them straight to sign-in with a return path — the same
     // behaviour as before the gate existed.
-    const signInUrl = new URL('/sign-in', publicBase(request));
-    const currentPath = url.pathname + url.search;
+    const signInUrl = new URL(localizePath('/sign-in', locale), publicBase(request));
+    const currentPath = localizePath(url.pathname, locale) + url.search;
     signInUrl.searchParams.set('redirect_url', currentPath);
     return NextResponse.redirect(signInUrl);
   }
 
   // Public content (including every storefront/listing route) is open. The
   // start-surface preference still applies to a bare "/".
-  return maybeStartSurface(request);
+  return maybeStartSurface(request, locale);
+}
+
+export default async function middleware(request: NextRequest) {
+  const original = request.nextUrl.clone();
+  const originalPath = original.pathname;
+  const cookieLocale = normalizeLocale(request.cookies.get(LOCALE_COOKIE)?.value);
+  const prefixed = hasAfrikaansPrefix(originalPath);
+
+  // English pages remain unprefixed. Once a visitor has chosen Afrikaans, an
+  // unprefixed customer page moves to its /af equivalent. Legal/admin/API and
+  // other non-localised routes are deliberately excluded.
+  if (!prefixed && cookieLocale === 'af' && isLocaleLocalizablePath(originalPath)) {
+    const target = original.clone();
+    target.pathname = localizePath(originalPath, 'af');
+    return NextResponse.redirect(target);
+  }
+
+  if (prefixed) {
+    const stripped = stripLocalePrefix(originalPath);
+    if (!isLocaleLocalizablePath(originalPath)) {
+      const target = original.clone();
+      target.pathname = stripped;
+      return NextResponse.redirect(target);
+    }
+    // Make the existing route guard, auth redirects and start-surface logic
+    // see the real page path, while the browser keeps /af/... in its URL.
+    request.nextUrl.pathname = stripped;
+  }
+
+  const locale: Locale = prefixed ? 'af' : 'en';
+  const response = await handleRequest(request, locale);
+  if (response) {
+    return prefixed ? withAfrikaansCookie(response) : response;
+  }
+
+  const headers = new Headers(request.headers);
+  headers.set('x-ao-locale', prefixed ? 'af' : 'en');
+
+  if (prefixed) {
+    const internal = new URL(original.toString());
+    internal.pathname = stripLocalePrefix(originalPath);
+    return withAfrikaansCookie(
+      NextResponse.rewrite(internal, { request: { headers } }),
+    );
+  }
+  return NextResponse.next({ request: { headers } });
+}
+
+// An explicit /af URL is a language choice. Persist it so the existing
+// unprefixed internal links keep the visitor in Afrikaans through the
+// middleware redirect, even when they arrived from a shared /af link without
+// having used the language picker yet.
+function withAfrikaansCookie(response: NextResponse): NextResponse {
+  response.cookies.set(LOCALE_COOKIE, 'af', {
+    path: '/',
+    maxAge: LOCALE_COOKIE_MAX_AGE_SECONDS,
+    sameSite: 'lax',
+  });
+  return response;
 }
 
 /**
@@ -181,7 +250,7 @@ export default async function middleware(request: NextRequest) {
  * ⚠️ ONLY A BARE "/" IS REDIRECTED — see resolveStartSurface. The thing being
  * overridden is "the site's default landing", not "any visit to /".
  */
-function maybeStartSurface(request: NextRequest) {
+function maybeStartSurface(request: NextRequest, locale: Locale) {
   const url = request.nextUrl;
   const target = resolveStartSurface(
     url.pathname,
@@ -189,7 +258,9 @@ function maybeStartSurface(request: NextRequest) {
     request.cookies.get(START_SURFACE_COOKIE)?.value,
   );
   if (!target) return;
-  return NextResponse.redirect(new URL(target, publicBase(request)));
+  return NextResponse.redirect(
+    new URL(localizePath(target, locale), publicBase(request)),
+  );
 }
 
 // ⚠️ wasm AND ort ARE IN THE EXCLUSION LIST FOR A REASON. Without them the

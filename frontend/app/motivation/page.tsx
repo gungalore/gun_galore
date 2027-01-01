@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { BRAND_NAME } from '@/lib/brand';
 import { Logo } from '@/components/brand/Logo';
 import { ActionBox } from '@/components/action-box';
@@ -10,36 +11,39 @@ import { ActionBoxLink } from '@/components/action-box-link';
 // restricted product vocabulary and imagery; the detailed application lives
 // behind auth at /licence-centre/applications. Do not add a crawler/user-agent
 // branch here — the page is genuinely neutral for every visitor.
-export const metadata: Metadata = {
-  title: 'SAPS licence application motivation',
-  description:
-    'Prepare the supporting motivation document for your SAPS licence application. Sign in to use your profile and documents, then review and submit.',
-  alternates: { canonical: '/motivation' },
-  openGraph: {
-    title: `SAPS licence application motivation | ${BRAND_NAME}`,
-    description:
-      'Prepare the supporting motivation document for your SAPS licence application in one guided place.',
-    type: 'website',
-    url: '/motivation',
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('SmallSurfaces');
+  return {
+    title: t('motivationMetaTitle'),
+    description: t('motivationMetaDescription'),
+    alternates: { canonical: '/motivation' },
+    openGraph: {
+      title: t('motivationOgTitle', { brand: BRAND_NAME }),
+      description: t('motivationOgDescription'),
+      type: 'website',
+      url: '/motivation',
+    },
+  };
+}
 
 const STEPS = [
   {
-    title: 'Sign in',
-    body: 'Use your account so the application can draw on the profile and documents you already have.',
+    titleKey: 'motivationStepSignInTitle',
+    bodyKey: 'motivationStepSignInBody',
   },
   {
-    title: 'Work through the application',
-    body: 'Answer the guided questions and add the supporting documents the application needs.',
+    titleKey: 'motivationStepApplicationTitle',
+    bodyKey: 'motivationStepApplicationBody',
   },
   {
-    title: 'Review and submit',
-    body: 'Check the prepared document, then choose how you want to receive the finished pack.',
+    titleKey: 'motivationStepReviewTitle',
+    bodyKey: 'motivationStepReviewBody',
   },
-];
+] as const;
 
-export default function MotivationPage() {
+export default async function MotivationPage() {
+  const t = await getTranslations('SmallSurfaces');
+
   return (
     <>
       <header
@@ -58,30 +62,28 @@ export default function MotivationPage() {
         className="text-[11px] font-semibold uppercase tracking-[0.18em]"
         style={{ color: 'var(--text-tertiary)' }}
       >
-        Licence applications
+        {t('motivationEyebrow')}
       </p>
       <h1
         className="fg-page-title mt-2 max-w-[720px]"
         style={{ color: 'var(--text-primary)' }}
       >
-        Prepare the supporting motivation for your SAPS licence application.
+        {t('motivationHeading')}
       </h1>
       <p
         className="mt-3 max-w-[680px] text-[15px] leading-relaxed"
         style={{ color: 'var(--text-secondary)' }}
       >
-        One guided place for the application document, your supporting papers
-        and the final pack. Sign in when you start so the application can use
-        your profile and the documents already in your account.
+        {t('motivationIntro')}
       </p>
 
       <div className="mt-6 max-w-[560px]">
         <ActionBox
-          title="Start your application"
-          description="You will be asked to sign in or create an account. New accounts start with a short profile; returning members continue with their saved details."
+          title={t('motivationActionTitle')}
+          description={t('motivationActionDescription')}
           action={
             <ActionBoxLink href="/licence-centre/applications">
-              Start my application
+              {t('motivationActionCta')}
             </ActionBoxLink>
           }
         />
@@ -93,12 +95,12 @@ export default function MotivationPage() {
           className="text-[15px] font-semibold"
           style={{ color: 'var(--text-primary)' }}
         >
-          How it works
+          {t('motivationHowItWorks')}
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {STEPS.map((step, index) => (
             <div
-              key={step.title}
+              key={step.titleKey}
               style={{
                 background: 'var(--bg-card)',
                 border: '0.5px solid var(--border)',
@@ -110,19 +112,19 @@ export default function MotivationPage() {
                 className="text-[11px] font-semibold uppercase tracking-[0.12em]"
                 style={{ color: 'var(--text-tertiary)' }}
               >
-                Step {index + 1}
+                {t('motivationStepLabel', { number: index + 1 })}
               </p>
               <h3
                 className="mt-1 text-[14px] font-semibold"
                 style={{ color: 'var(--text-primary)' }}
               >
-                {step.title}
+                {t(step.titleKey)}
               </h3>
               <p
                 className="mt-1 text-[13px] leading-relaxed"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                {step.body}
+                {t(step.bodyKey)}
               </p>
             </div>
           ))}
@@ -130,9 +132,7 @@ export default function MotivationPage() {
       </section>
 
       <p className="mt-8 text-[12px] leading-relaxed" style={{ color: 'var(--text-tertiary)' }}>
-        Your profile and documents stay in your account. The application
-        document is prepared for you to review; it is not a guarantee of any
-        outcome and is not legal advice.
+        {t('motivationDisclaimer')}
       </p>
       </main>
     </>

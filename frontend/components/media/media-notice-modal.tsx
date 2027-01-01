@@ -1,5 +1,19 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
+const NOTICE_KEYS: Record<string, string> = {
+  'A photo needs a closer look.': 'closerLook',
+  'Sign in again to check this photo.': 'signInPhoto',
+  'A photo shows live ammunition. Remove or replace it before publishing.': 'liveAmmo',
+  'We automatically blurred a detail in a photo. Remove or replace that photo if the blur is wrong.': 'blurredPhoto',
+  'We automatically blurred a detail. Our team will check the rest before the listing goes live.': 'blurredReview',
+  'We could not mask a photo detail automatically. Our team will check this photo before the listing goes live.': 'couldNotMask',
+  'We could not check this photo.': 'couldNotCheckPhoto',
+  'Sign in again to check this video.': 'signInVideo',
+  'We could not check this video.': 'couldNotCheckVideo',
+};
+
 export function MediaNoticeModal({
   title,
   body,
@@ -9,6 +23,9 @@ export function MediaNoticeModal({
   body: string;
   onClose: () => void;
 }) {
+  const t = useTranslations('ListingPreview');
+  const reviewT = useTranslations('MediaReview');
+  const noticeKey = NOTICE_KEYS[body.trim()];
   return (
     <div
       style={{
@@ -39,7 +56,7 @@ export function MediaNoticeModal({
           {title}
         </h2>
         <p className="text-sm mb-5" style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          {body}
+          {noticeKey ? reviewT(noticeKey) : body}
         </p>
         <button
           type="button"
@@ -47,7 +64,7 @@ export function MediaNoticeModal({
           className="w-full px-4 py-2.5 rounded-[6px] text-sm"
           style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', fontWeight: 500 }}
         >
-          Got it
+          {t('gotIt')}
         </button>
       </div>
     </div>

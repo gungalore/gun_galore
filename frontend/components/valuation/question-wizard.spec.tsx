@@ -4,6 +4,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { QuestionWizard } from './question-wizard';
 import type { ServedQuestion } from '../../lib/valuation-api';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 const questions: ServedQuestion[] = [
   {
     id: 'q1',

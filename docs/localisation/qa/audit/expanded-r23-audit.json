@@ -1,0 +1,176 @@
+{
+  "generatedAt": "2026-12-29T10:21:04.230Z",
+  "pagesChecked": 10,
+  "missingMessageErrors": [],
+  "consoleErrors": [
+    {
+      "page": "http://localhost:3000/af/licence-centre/print/book/not-a-real-token",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "page": "http://localhost:3000/af/licence-centre/tracking",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "page": "http://localhost:3000/af/licence-centre/tracking",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "page": "http://localhost:3000/af/licence-centre/tracking",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "page": "http://localhost:3000/af/licence-centre/tracking/cmuhk8pqd000dmwmx3jx7e4pf",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "page": "http://localhost:3000/af/licence-centre/tracking/cmuhk8pqd000dmwmx3jx7e4pf",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "page": "http://localhost:3000/af/licence-centre/tracking/cmuhk8pqd000dmwmx3jx7e4pf",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    }
+  ],
+  "results": [
+    {
+      "name": "print-book-invalid-af",
+      "route": "/af/licence-centre/print/book/not-a-real-token",
+      "url": "http://localhost:3000/af/licence-centre/print/book/not-a-real-token",
+      "lang": "af-ZA",
+      "h1": "Bespreking nie voltooi nie",
+      "text": "ALL OUTDOOR · DRUK EN AFLEWER Bespreking nie voltooi nie Hierdie besprekingskakel is nie meer geldig nie. Probeer weer As dit aanhou misluk, is die bestelling steeds betaal en sigbaar in die Balie onder Bedryf → Motiverings → Druk en aflewering. ALL Outdoor",
+      "checks": {
+        "text": "ALL OUTDOOR · DRUK EN AFLEWER Bespreking nie voltooi nie Hierdie besprekingskakel is nie meer geldig nie. Probeer weer As dit aanhou misluk, is die bestelling steeds betaal en sigbaar in die Balie onder Bedryf → Motiverings → Druk en aflewering. ALL Outdoor"
+      }
+    },
+    {
+      "name": "licence-interview-af",
+      "route": "/af/licence-centre/cmw4jckma00062smxocxmzwrk/interview",
+      "url": "http://localhost:3000/af/licence-centre/cmw4jckma00062smxocxmzwrk/interview",
+      "lang": "af-ZA",
+      "h1": "Kom ons bou jou motivering",
+      "text": "SECTION 15 — OCCASIONAL HUNTER / SPORT SHOOTER · BEGELEIDE ONDERHOUD Kom ons bou jou motivering Section 15 is the occasional hunter or occasional sports person. Sê my watter een pas by hierdie aansoek, dan vra ek die vrae wat daarby hoort. ALREADY IN YOUR FILE Firearm: Shotgun Break action Beretta 686 Silver Pigeon · Calibre: 12 Gauge · Purpose: I will use it for both hunting and sport shooting. · Association: 400001 · Discipline: Clay pigeon shooting · Quarry: Common quail, Egyptian goose, Helmeted guineafowl · Home: Townhouse or complex The firearm you are applying for Stap 1 van 3 · 6/7 beantwoord What is the exact cartridge stamped on your Beretta 686 Silver Pigeon barrel?OPSIONEEL Kies die presiese patroon — die gestempelde naam is wat die regte tekening- en afmetingsblad kies. As dit nie gelys is nie, tik wat op die boks of die loop staan. Slaan hierdie een oor Terug Tik op ’n antwoord om voort te gaan. Gaan voort Voeg ’n dokument vir dié stap by Opsioneel Jou antwoorde word soos jy aangaan gestoor.",
+      "checks": {
+        "englishSectionTerm": true,
+        "englishTopicTitle": true,
+        "englishBriefFacts": true,
+        "afInstructions": true,
+        "noAfTerminology": true,
+        "text": "SECTION 15 — OCCASIONAL HUNTER / SPORT SHOOTER · BEGELEIDE ONDERHOUD Kom ons bou jou motivering Section 15 is the occasional hunter or occasional sports person. Sê my watter een pas by hierdie aansoek, dan vra ek die vrae wat daarby hoort. ALREADY IN YOUR FILE Firearm: Shotgun Break action Beretta 686 Silver Pigeon · Calibre: 12 Gauge · Purpose: I will use it for both hunting and sport shooting. · Association: 400001 · Discipline: Clay pigeon shooting · Quarry: Common quail, Egyptian goose, Helmeted guineafowl · Home: Townhouse or complex The firearm you are applying for Stap 1 van 3 · 6/7 beantwoord What is the exact cartridge stamped on your Beretta 686 Silver Pigeon barrel?OPSIONEEL Kies die presiese patroon — die gestempelde naam is wat die regte tekening- en afmetingsblad kies. As dit nie gelys is nie, tik wat op die boks of die loop staan. Slaan hierdie een oor Terug Tik op ’n antwoord om voort te gaan. Gaan voort Voeg ’n dokument vir dié stap by Opsioneel Jou antwoorde word soos jy aangaan gestoor."
+      }
+    },
+    {
+      "name": "licence-start-af",
+      "route": "/af/licence-centre/cmw4jckma00062smxocxmzwrk/start",
+      "url": "http://localhost:3000/af/licence-centre/cmw4jckma00062smxocxmzwrk/interview",
+      "lang": "af-ZA",
+      "h1": "Kom ons bou jou motivering",
+      "text": "SECTION 15 — OCCASIONAL HUNTER / SPORT SHOOTER · BEGELEIDE ONDERHOUD Kom ons bou jou motivering Section 15 is the occasional hunter or occasional sports person. Sê my watter een pas by hierdie aansoek, dan vra ek die vrae wat daarby hoort. ALREADY IN YOUR FILE Firearm: Shotgun Break action Beretta 686 Silver Pigeon · Calibre: 12 Gauge · Purpose: I will use it for both hunting and sport shooting. · Association: 400001 · Discipline: Clay pigeon shooting · Quarry: Common quail, Egyptian goose, Helmeted guineafowl · Home: Townhouse or complex The firearm you are applying for Stap 1 van 3 · 6/7 beantwoord What is the exact cartridge stamped on your Beretta 686 Silver Pigeon barrel?OPSIONEEL Kies die presiese patroon — die gestempelde naam is wat die regte tekening- en afmetingsblad kies. As dit nie gelys is nie, tik wat op die boks of die loop staan. Slaan hierdie een oor Terug Tik op ’n antwoord om voort te gaan. Gaan voort Voeg ’n dokument vir dié stap by Opsioneel Jou antwoorde word soos jy aangaan gestoor.",
+      "checks": {
+        "englishSectionTerm": true,
+        "englishTopicTitle": true,
+        "englishBriefFacts": true,
+        "afInstructions": true,
+        "noAfTerminology": true,
+        "text": "SECTION 15 — OCCASIONAL HUNTER / SPORT SHOOTER · BEGELEIDE ONDERHOUD Kom ons bou jou motivering Section 15 is the occasional hunter or occasional sports person. Sê my watter een pas by hierdie aansoek, dan vra ek die vrae wat daarby hoort. ALREADY IN YOUR FILE Firearm: Shotgun Break action Beretta 686 Silver Pigeon · Calibre: 12 Gauge · Purpose: I will use it for both hunting and sport shooting. · Association: 400001 · Discipline: Clay pigeon shooting · Quarry: Common quail, Egyptian goose, Helmeted guineafowl · Home: Townhouse or complex The firearm you are applying for Stap 1 van 3 · 6/7 beantwoord What is the exact cartridge stamped on your Beretta 686 Silver Pigeon barrel?OPSIONEEL Kies die presiese patroon — die gestempelde naam is wat die regte tekening- en afmetingsblad kies. As dit nie gelys is nie, tik wat op die boks of die loop staan. Slaan hierdie een oor Terug Tik op ’n antwoord om voort te gaan. Gaan voort Voeg ’n dokument vir dié stap by Opsioneel Jou antwoorde word soos jy aangaan gestoor."
+      }
+    },
+    {
+      "name": "licence-review-af",
+      "route": "/af/licence-centre/cmw4jckma00062smxocxmzwrk",
+      "url": "http://localhost:3000/af/licence-centre/cmw4jckma00062smxocxmzwrk",
+      "lang": "af-ZA",
+      "h1": "Kontroleer jou antwoorde",
+      "text": "BETA Dit is ’n beta-produk Die Motiveringskrywer is nuut en word nog gehard. As iets foutgaan — ’n knoppie wat niks doen nie, ’n antwoord wat nie wil stoor nie, ’n dokument wat verkeerd gelees word — sê dit asseblief dadelik vir ons. Maak Rapporteer ’n fout vanaf jou rekeningkieslys (of die Rapporteer-oortjie in die onderste balk op jou foon) dadelik oop. Jou verslag bereik ondersteuning met jou gebruikersnaam en die presiese stappe wat jy gedoen het, sodat dit vinnig reggestel kan word. Verstaan — begin my aansoek ← Terug na jou aansoeke Kontroleer jou antwoorde Beretta 686 Silver Pigeon 12 Gauge — Section 15 · MO000074 Alles waaruit ons die motivering sal skryf, op een plek. Verander enigiets wat verkeerd is — dit stoor soos jy aangaan. Verg jou aandag 2 opgestelde antwoorde om te kontroleer — hieronder gemerk “Vir jou opgestel — kontroleer dit”. The firearm 8 antwoorde Wys You 12 antwoorde Wys Competency and proficiency 3 antwoorde Wys Firearms you own 114 antwoorde · 2 om te kontroleer Wys Premises and storage 12 antwoorde Wys Your case 4 antwoorde Wys Declarations 1 antwoord Wys ’n Slegs-motivering-konsep het geen dokumente nodig nie. Gaan voort om te skryf Ons skryf die motivering uit hierdie antwoorde. Jy kan hulle steeds op die volgende skerm verander. Terug na die onderhoud",
+      "checks": {
+        "englishSectionTitles": true,
+        "text": "BETA Dit is ’n beta-produk Die Motiveringskrywer is nuut en word nog gehard. As iets foutgaan — ’n knoppie wat niks doen nie, ’n antwoord wat nie wil stoor nie, ’n dokument wat verkeerd gelees word — sê dit asseblief dadelik vir ons. Maak Rapporteer ’n fout vanaf jou rekeningkieslys (of die Rapporteer-oortjie in die onderste balk op jou foon) dadelik oop. Jou verslag bereik ondersteuning met jou gebruikersnaam en die presiese stappe wat jy gedoen het, sodat dit vinnig reggestel kan word. Verstaan — begin my aansoek ← Terug na jou aansoeke Kontroleer jou antwoorde Beretta 686 Silver Pigeon 12 Gauge — Section 15 · MO000074 Alles waaruit ons die motivering sal skryf, op een plek. Verander enigiets wat verkeerd is — dit stoor soos jy aangaan. Verg jou aandag 2 opgestelde antwoorde om te kontroleer — hieronder gemerk “Vir jou opgestel — kontroleer dit”. The firearm 8 antwoorde Wys You 12 antwoorde Wys Competency and proficiency 3 antwoorde Wys Firearms you own 114 antwoorde · 2 om te kontroleer Wys Premises and storage 12 antwoorde Wys Your case 4 antwoorde Wys Declarations 1 antwoord Wys ’n Slegs-motivering-konsep het geen dokumente nodig nie. Gaan voort om te skryf Ons skryf die motivering uit hierdie antwoorde. Jy kan hulle steeds op die volgende skerm verander. Terug na die onderhoud"
+      }
+    },
+    {
+      "name": "licence-pack-af",
+      "route": "/af/licence-centre/cmw4jckma00062smxocxmzwrk/pack",
+      "url": "http://localhost:3000/af/licence-centre/cmw4jckma00062smxocxmzwrk/pack",
+      "lang": "af-ZA",
+      "h1": "Jou pakket",
+      "text": "← Terug na jou aansoeke Jou pakket Beretta 686 Silver Pigeon 12 Gauge — Section 15 · MO000074 Laai af Bekyk Bekyk maak die PDF in ’n nuwe oortjie oop. Laai af stoor dieselfde lêer — die een wat jy na die stasie neem. Wat SAPS nodig het Jou pakket is jou motivering, met ’n kopie van elke dokument wat ons hou daaragter gedruk as ’n beletterde aanhangsel. Die aansoekvorm self is die leë vorm wat jou DFO vir jou gee; dit moet voor hulle geteken word, nie vooraf nie. WAT OM NA DIE DFO TE NEEM Ons druk ’n kopie van alles wat ons hou in jou pakket. Neem die oorspronklikes saam — die DFO sal dit wil sien. A copy of your IDkopie in jou pakket — bring die oorspronklike Your SAPS competency certificate or printoutkopie in jou pakket — bring die oorspronklike Proof of your address Photographs of your safe A firearm licence you already holdkopie in jou pakket — bring die oorspronklike Your proficiency or training certificatekopie in jou pakket — bring die oorspronklike Where this firearm is coming fromhulle sal dit vra Your record of shooting activitieshelp, nie verpligtend nie",
+      "checks": {
+        "englishChecklist": true,
+        "noAfChecklist": true,
+        "englishSectionSuffix": true,
+        "text": "← Terug na jou aansoeke Jou pakket Beretta 686 Silver Pigeon 12 Gauge — Section 15 · MO000074 Laai af Bekyk Bekyk maak die PDF in ’n nuwe oortjie oop. Laai af stoor dieselfde lêer — die een wat jy na die stasie neem. Wat SAPS nodig het Jou pakket is jou motivering, met ’n kopie van elke dokument wat ons hou daaragter gedruk as ’n beletterde aanhangsel. Die aansoekvorm self is die leë vorm wat jou DFO vir jou gee; dit moet voor hulle geteken word, nie vooraf nie. WAT OM NA DIE DFO TE NEEM Ons druk ’n kopie van alles wat ons hou in jou pakket. Neem die oorspronklikes saam — die DFO sal dit wil sien. A copy of your IDkopie in jou pakket — bring die oorspronklike Your SAPS competency certificate or printoutkopie in jou pakket — bring die oorspronklike Proof of your address Photographs of your safe A firearm licence you already holdkopie in jou pakket — bring die oorspronklike Your proficiency or training certificatekopie in jou pakket — bring die oorspronklike Where this firearm is coming fromhulle sal dit vra Your record of shooting activitieshelp, nie verpligtend nie"
+      }
+    },
+    {
+      "name": "licence-profile-af",
+      "route": "/af/licence-centre/profile",
+      "url": "http://localhost:3000/af/licence-centre/profile",
+      "lang": "af-ZA",
+      "h1": "Jou lisensieprofiel",
+      "text": "LISENSIESENTRUM Jou lisensieprofiel Dit is die feite wat tussen aansoeke dieselfde bly — jou besonderhede, jou kluis, jou perseel en jou vereniging. Verander een hier en elke toekomstige motivering begin daarmee reeds ingevul. Jou lisensies, bevoegdhede, opleiding en endossemente woon in die Dokumentesentrum. Besonderhede waarvoor ’n polisie vorm vra — posadres, eggenoot se besonderhede, werkgeweradres — word nie vir die motivering benodig nie en word nie hier onthou nie. Jou bestaande vuurwapens word een keer gevra en saam met die aansoek onthou. 14 besonderhede onthou About you Full name, as it appears on your ID SA ID number Residential address Waar die vuurwapen gehou sal word. Occupation What kind of home is it Nie beantwoord nie House Townhouse or complex Flat Cottage Smallholding Farm Caravan Shack Hostel Other Die vorm vra dit, en dit het ook betrekking op berging. Employer Los leeg as jy op jou eie werk of nie werk nie. Cellphone number Vooraf ingevul uit jou rekening — verander dit hier as die vorm 'n ander nommer moet wys. Your premises What encloses the property Nie beantwoord nie Walled Palisade fence Electric fence on the wall Wire or mesh fence Nothing enclosing it How people get in Nie beantwoord nie Remote-controlled gate Manual gate Estate or complex boom Guarded entrance No gate Is there an alarm? Nie beantwoord nie Yes No Who monitors it Die moniteringsmaatskappy, as dit gemonitor word eerder as net 'n sirene. Do you have armed response? Nie beantwoord nie Yes No Your safe and storage Do you have the prescribed safe? Nie beantwoord nie Yes No What kind Nie beantwoord nie Handgun safe Rifle safe Strongroom Other device Is it mounted? Nie beantwoord nie Yes No Mounted to Nie beantwoord nie Wall Floor Both Who can open it Nie beantwoord nie Only me Me and one other person in the household Item 70 vra dit, en 'n motivering wat dit beantwoord lees beter as een wat dit nie doen nie. Anything else about how it is stored Opsioneel. Ons skryf dit uit jou antwoorde hierbo — voeg enigiets by wat hulle nie dek nie. Dedicated status Your accredited association Membership number Member of that association since Die dag toe jy by die vereniging aangesluit het — wat vir die meeste lede vroeër is as die dag toe die toegewyde status self toegeken is. Dedicated status held since Die dag toe jou vereniging die toegewyde status toegeken het. Jou status loop saam met jou lidmaatskap: dit eindig wanneer die lidmaatskap eindig, op die \"geldig tot\"-datum hieronder. Your association membership is valid until Die \"geldig tot\" op jou toegewyde-status-sertifikaat of brief van goeie standing, wanneer die dokument een druk. Jou toegewyde status eindig op dieselfde datum — as die lidmaatskap verval, verval die status ook. Laai die sertifikaat of brief op en ons lees dit vir jou. Stoor profiel Terug na aansoeke",
+      "checks": {
+        "englishLabels": true,
+        "englishChoices": true,
+        "afHelp": true,
+        "noAfLabels": true,
+        "text": "LISENSIESENTRUM Jou lisensieprofiel Dit is die feite wat tussen aansoeke dieselfde bly — jou besonderhede, jou kluis, jou perseel en jou vereniging. Verander een hier en elke toekomstige motivering begin daarmee reeds ingevul. Jou lisensies, bevoegdhede, opleiding en endossemente woon in die Dokumentesentrum. Besonderhede waarvoor ’n polisie vorm vra — posadres, eggenoot se besonderhede, werkgeweradres — word nie vir die motivering benodig nie en word nie hier onthou nie. Jou bestaande vuurwapens word een keer gevra en saam met die aansoek onthou. 14 besonderhede onthou About you Full name, as it appears on your ID SA ID number Residential address Waar die vuurwapen gehou sal word. Occupation What kind of home is it Nie beantwoord nie House Townhouse or complex Flat Cottage Smallholding Farm Caravan Shack Hostel Other Die vorm vra dit, en dit het ook betrekking op berging. Employer Los leeg as jy op jou eie werk of nie werk nie. Cellphone number Vooraf ingevul uit jou rekening — verander dit hier as die vorm 'n ander nommer moet wys. Your premises What encloses the property Nie beantwoord nie Walled Palisade fence Electric fence on the wall Wire or mesh fence Nothing enclosing it How people get in Nie beantwoord nie Remote-controlled gate Manual gate Estate or complex boom Guarded entrance No gate Is there an alarm? Nie beantwoord nie Yes No Who monitors it Die moniteringsmaatskappy, as dit gemonitor word eerder as net 'n sirene. Do you have armed response? Nie beantwoord nie Yes No Your safe and storage Do you have the prescribed safe? Nie beantwoord nie Yes No What kind Nie beantwoord nie Handgun safe Rifle safe Strongroom Other device Is it mounted? Nie beantwoord nie Yes No Mounted to Nie beantwoord nie Wall Floor Both Who can open it Nie beantwoord nie Only me Me a"
+      }
+    },
+    {
+      "name": "licence-document-centre-af",
+      "route": "/af/licence-centre",
+      "url": "http://localhost:3000/af/licence-centre",
+      "lang": "af-ZA",
+      "h1": "Dokumentesentrum",
+      "text": "Tuis / Rekening / Dokumentesentrum Dokumentesentrum Hou jou lisensies, sertifikate en ondersteunende papierwerk op een plek, en ons sê vir jou wanneer ’n hernuwing op hande is. Jou gestoorde dokumente en besonderhede word outomaties gebruik wanneer jy ’n nuwe Motivering skep — jy hoef dit nie weer op te laai nie. Dit is alles op ons eie bediener geënkripteer. 0 hernuwings op hande 0 datums om na te gaan In ’n motivering · 10 Laai op Skandeer met foon Your firearms 6 lisensies 6 Competency 3 sertifikate 3 Training certificates 4 sertifikate 4 About you 1 dokument 1 Dedicated status and associations 1 dokument 1 Safe and storage Toe, oop op ’n kier, boute, en die installasiesertifikaat. 0 Evidence for your motivations Foto’s en papierwerk wat ’n motivering ondersteun: ’n jag, tyd op die baan, ’n boer se toestemmingsbrief. Sê vir ons wat elkeen is en ons liasseer dit vir jou. 0 Anything else Enigiets wat jy saam met die res wil hou. 0 BESONDERHEDE GLOCK 9MM PAR (9X19MM) Firearm licence Section 16 Issued 20 Aug. 2025 Expires 19 Aug. 2035 Date confirmed By you Reminders On Added 1 Nov. 2026 USED IN MO000074 \\u2014 Annexure D Verander die datum Draai links Draai regs Bekyk Skakel herinnerings af Verwyder VOLTOOIDE MOTIVERINGS · 1 Beretta 686 Silver Pigeon 12 Gauge — Section 15 MO000074 → Jou lisensie-aansoeke → Ons stuur herinnerings uit hoflikheid. Tydig hernu bly jou verantwoordelikheid, en die dokument soos gedruk geld altyd — as ’n datum hier nie by jou dokument pas nie, verander dit hier.",
+      "checks": {
+        "englishSectionSuffix": true,
+        "noAfSectionSuffix": true,
+        "text": "Tuis / Rekening / Dokumentesentrum Dokumentesentrum Hou jou lisensies, sertifikate en ondersteunende papierwerk op een plek, en ons sê vir jou wanneer ’n hernuwing op hande is. Jou gestoorde dokumente en besonderhede word outomaties gebruik wanneer jy ’n nuwe Motivering skep — jy hoef dit nie weer op te laai nie. Dit is alles op ons eie bediener geënkripteer. 0 hernuwings op hande 0 datums om na te gaan In ’n motivering · 10 Laai op Skandeer met foon Your firearms 6 lisensies 6 Competency 3 sertifikate 3 Training certificates 4 sertifikate 4 About you 1 dokument 1 Dedicated status and associations 1 dokument 1 Safe and storage Toe, oop op ’n kier, boute, en die installasiesertifikaat. 0 Evidence for your motivations Foto’s en papierwerk wat ’n motivering ondersteun: ’n jag, tyd op die baan, ’n boer se toestemmingsbrief. Sê vir ons wat elkeen is en ons liasseer dit vir jou. 0 Anything else Enigiets wat jy saam met die res wil hou. 0 BESONDERHEDE GLOCK 9MM PAR (9X19MM) Firearm licence Section 16 Issued 20 Aug. 2025 Expires 19 Aug. 2035 Date confirmed By you Reminders On Added 1 Nov. 2026 USED IN MO000074 \\u2014 Annexure D Verander die datum Draai links Draai regs Bekyk Skakel herinnerings af Verwyder VOLTOOIDE MOTIVERINGS · 1 Beretta 686 Silver Pigeon 12 Gauge — Section 15 MO000074 → Jou lisensie-aansoeke → Ons stuur herinnerings uit hoflikheid. Tydig hernu bly jou verantwoordelikheid, en die dokument soos gedruk geld altyd — as ’n datum hier nie by jou dokument pas nie, verander dit hier."
+      }
+    },
+    {
+      "name": "licence-applications-af",
+      "route": "/af/licence-centre/applications",
+      "url": "http://localhost:3000/af/licence-centre/applications",
+      "lang": "af-ZA",
+      "h1": "Lisensie-aansoeke",
+      "text": "Lisensie-aansoeke Hersien jou onthou lisensieprofiel → VOLTOOI Beretta 686 Silver Pigeon 12 Gauge — Section 15 MO000074 Gereed Laai af Verwyder BEGIN NOG EEN Self-defence Section 13 Een vuurwapen — ’n handwapen, of ’n haelgeweer wat nie ten volle of semi-outomaties is nie. Self-defence, restricted firearm Section 14 ’n Semi-outomatiese geweer of haelgeweer vir selfverdediging. Jy moet wys dat ’n artikel 13-vuurwapen nie voldoende beskerming sou bied nie. Een op ’n slag, en dit loop vir twee jaar. Occasional hunting or sport-shooting Section 15 Vir iemand wat jag of skiet, sonder toegewyde status. Dedicated hunting or sport-shooting Section 16 Geendosseer deur ’n geakkrediteerde jag- of sportskietvereniging. Renewing an existing licence Section 24 Die doel het nie verander nie — jy hernu wat jy het.",
+      "checks": {
+        "englishSectionSuffix": true,
+        "noAfSectionSuffix": true,
+        "text": "Lisensie-aansoeke Hersien jou onthou lisensieprofiel → VOLTOOI Beretta 686 Silver Pigeon 12 Gauge — Section 15 MO000074 Gereed Laai af Verwyder BEGIN NOG EEN Self-defence Section 13 Een vuurwapen — ’n handwapen, of ’n haelgeweer wat nie ten volle of semi-outomaties is nie. Self-defence, restricted firearm Section 14 ’n Semi-outomatiese geweer of haelgeweer vir selfverdediging. Jy moet wys dat ’n artikel 13-vuurwapen nie voldoende beskerming sou bied nie. Een op ’n slag, en dit loop vir twee jaar. Occasional hunting or sport-shooting Section 15 Vir iemand wat jag of skiet, sonder toegewyde status. Dedicated hunting or sport-shooting Section 16 Geendosseer deur ’n geakkrediteerde jag- of sportskietvereniging. Renewing an existing licence Section 24 Die doel het nie verander nie — jy hernu wat jy het."
+      }
+    },
+    {
+      "name": "licence-tracking-af",
+      "route": "/af/licence-centre/tracking",
+      "url": "http://localhost:3000/af/licence-centre/tracking",
+      "lang": "af-ZA",
+      "h1": "Aansoekvolger",
+      "text": "Aansoekvolger Stoor jou aansoekverwysing en ons vra SAPS se openbare statusnavraag daaroor, hou rekord van wat dit sê, en laat jou weet wanneer die antwoord verander. Jy kan enige tyd steeds by jou DFO opvolg — hulle weet meer as die navraag. ThrottlerException: Too Many Requests Jy volg nog niks nie. Voeg ’n aansoek hieronder by en ons begin dit dophou. Volg ’n aansoek What are you tracking? Competency Firearm licence Renewal Reference Die verwysing op jou aansoekkwitansie, of in die SMS van jou DFO. Dit is waarop die SAPS-navraag soek, so jou DFO kan dit bevestig as jy nie seker is nie. Date you lodged it Opsioneel. Dit word net gebruik om jou geskiedenis uit te lê, en ons stuur dit nooit aan SAPS nie. Name it Opsioneel. ’n Lys verwysingsnommers is moeilik om te lees, so dit is waarmee die kaart getitel word. Begin volg ALL Outdoor is nie aan die Suid-Afrikaanse Polisiediens geaffilieer nie. Ons lees die statusnavraag wat SAPS publiseer en teken aan wat dit antwoord; ons kan nie ’n aansoek verander nie, en niks op hierdie bladsy is ’n beslissing nie.",
+      "checks": {
+        "englishFieldLabels": true,
+        "englishKindOptions": true,
+        "afHelp": true,
+        "noAfLabels": true,
+        "text": "Aansoekvolger Stoor jou aansoekverwysing en ons vra SAPS se openbare statusnavraag daaroor, hou rekord van wat dit sê, en laat jou weet wanneer die antwoord verander. Jy kan enige tyd steeds by jou DFO opvolg — hulle weet meer as die navraag. ThrottlerException: Too Many Requests Jy volg nog niks nie. Voeg ’n aansoek hieronder by en ons begin dit dophou. Volg ’n aansoek What are you tracking? Competency Firearm licence Renewal Reference Die verwysing op jou aansoekkwitansie, of in die SMS van jou DFO. Dit is waarop die SAPS-navraag soek, so jou DFO kan dit bevestig as jy nie seker is nie. Date you lodged it Opsioneel. Dit word net gebruik om jou geskiedenis uit te lê, en ons stuur dit nooit aan SAPS nie. Name it Opsioneel. ’n Lys verwysingsnommers is moeilik om te lees, so dit is waarmee die kaart getitel word. Begin volg ALL Outdoor is nie aan die Suid-Afrikaanse Polisiediens geaffilieer nie. Ons lees die statusnavraag wat SAPS publiseer en teken aan wat dit antwoord; ons kan nie ’n aansoek verander nie, en niks op hierdie bladsy is ’n beslissing nie."
+      }
+    },
+    {
+      "name": "licence-tracking-detail-af",
+      "route": "/af/licence-centre/tracking/cmuhk8pqd000dmwmx3jx7e4pf",
+      "url": "http://localhost:3000/af/licence-centre/tracking/cmuhk8pqd000dmwmx3jx7e4pf",
+      "lang": "af-ZA",
+      "h1": "AR",
+      "text": "Gevolgde aansoeke AR Approved 10166477 · Firearm licence Kyk nou Ons het laas gevra 26 Sept 2026, 00:56 APPLICATION LICENCE APPLICATION NO. 10166477 MAKE GLOCK CALIBRE 9MM PAR (9X19MM) SERIAL SAPS PRINTS ZABA01892 STATUS DATE 20 Aug 2025 SAPS DATA AS AT 25 Sept 2026 YOU LODGED IT 20 Jul 2023 \"SAPS-data soos op\" is wanneer die Diens sy eie rekords laas opgedateer het. Dit is nie wanneer ons laas gevra het nie. 1 258 dae sedert jy dit ingedien het op 20 Jul 2023. IN SAPS SE EIE WOORDE The licence / competency was approved. Volgende stap: You will be notified by the DFO when the card is ready for collection. WAAR DIT STAAN Approved DIE GEWONE PAD Payment received SAPS het die aansoekfooi teen jou verwysing aangeteken. Sent to CFR Jou DFO het die aansoek na die Sentrale Vuurwapenregister aangestuur. Received at CFR Die Sentrale Vuurwapenregister het die aansoek op sy boeke. In preparation Die lêer word voorberei vir ’n besluitnemingsbeampte om te oorweeg. In circulation Die lêer beweeg tussen die kantore wat dit moet goedkeur. For consideration ’n Besluitnemingsbeampte oorweeg die aansoek. Approved JY IS HIER Die aansoek is toegestaan. Die kaart moet nog gedruk en na jou DFO gestuur word. Card printed Die kaart is vervaardig en is op pad na jou DFO. Card ready for collection Jou DFO het die kaart. Neem jou ID en jou verwysing saam wanneer jy dit afhaal. Dit is die orde wat hierdie gewoonlik volg. SAPS kan ’n stadium oorslaan, een herhaal, of met een antwoord wat ons nog nie gesien het nie — en ons is nie SAPS nie, so dit is nie ’n beslissing oor jou aansoek nie. GESKIEDENIS SAPS-NAVRAAG 26 Sept 2026, 00:56 Approved 762 dae nadat jy dit ingedien het The licence / competency was approved. GLOCK · 9MM PAR (9X19MM) · ZABA01892 Volgende: You will be notified by the DFO when the card is ready for collection. Status date 20 Aug 2025 JY 20 Jul 2023 Jy het hierdie aansoek ingedien. Die SAPS-navraag antwoord net met die huidige status, so ons kan jou niks wys van voor die eerste keer wat jy hier gekontroleer het nie. Voeg iets by wat jy gedoen het By die DFO ingehandig, onderhoud bespreek, DFO gebel. Dit gaan op jou eie tydlyn gemerk as joune — ons stuur dit nooit na SAPS nie. What happened Status Opsioneel, en net vir jou — dit is jou eie nota, nie iets wat SAPS gesê het nie. What happens next When Los dit vir eers leeg. Jy kan iets in die verlede dateer as jy dit later opskryf. Voeg by my tydlyn ALL Outdoor is nie aan die Suid-Afrikaanse Polisiediens geaffilieer nie. Ons lees die statusnavraag wat SAPS publiseer en teken aan wat dit antwoord; jou DFO kan jou meer vertel as wat dit kan.",
+      "checks": {
+        "englishFactLabels": true,
+        "englishStages": true,
+        "afHelp": true,
+        "text": "Gevolgde aansoeke AR Approved 10166477 · Firearm licence Kyk nou Ons het laas gevra 26 Sept 2026, 00:56 APPLICATION LICENCE APPLICATION NO. 10166477 MAKE GLOCK CALIBRE 9MM PAR (9X19MM) SERIAL SAPS PRINTS ZABA01892 STATUS DATE 20 Aug 2025 SAPS DATA AS AT 25 Sept 2026 YOU LODGED IT 20 Jul 2023 \"SAPS-data soos op\" is wanneer die Diens sy eie rekords laas opgedateer het. Dit is nie wanneer ons laas gevra het nie. 1 258 dae sedert jy dit ingedien het op 20 Jul 2023. IN SAPS SE EIE WOORDE The licence / competency was approved. Volgende stap: You will be notified by the DFO when the card is ready for collection. WAAR DIT STAAN Approved DIE GEWONE PAD Payment received SAPS het die aansoekfooi teen jou verwysing aangeteken. Sent to CFR Jou DFO het die aansoek na die Sentrale Vuurwapenregister aangestuur. Received at CFR Die Sentrale Vuurwapenregister het die aansoek op sy boeke. In preparation Die lêer word voorberei vir ’n besluitnemingsbeampte om te oorweeg. In circulation Die lêer beweeg tussen die kantore wat dit moet goedkeur. For consideration ’n Besluitnemingsbeampte oorweeg die aansoek. Approved JY IS HIER Die aansoek is toegestaan. Die kaart moet nog gedruk en na jou DFO gestuur word. Card printed Die kaart is vervaardig en is op pad na jou DFO. Card ready for collection Jou DFO het die kaart. Neem jou ID en jou verwysing saam wanneer jy dit afhaal. Dit is die orde wat hierdie gewoonlik volg. SAPS kan ’n stadium oorslaan, een herhaal, of met een antwoord wat ons nog nie gesien het nie — en ons is nie SAPS nie, so dit is nie ’n beslissing oor jou aansoek nie. GESKIEDENIS SAPS-NAVRAAG 26 Sept 2026, 00:56 Approved 762 dae nadat jy dit ingedien het The licence / competency was approved. GLOCK · 9MM PAR (9X19MM) · ZABA01892 Volgende: You will be notified by the DFO when the "
+      }
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { BRAND_NAME } from '../../../../lib/brand';
 import { PostDetailClient } from '../../../../components/community/post-detail-client';
 
@@ -15,13 +16,14 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   await params;
+  const t = await getTranslations('CommunityManage');
   return {
-    title: 'Community post',
-    description: `A post on ${BRAND_NAME}.`,
+    title: t('communityPost'),
+    description: t('postMetaDescription', { brand: BRAND_NAME }),
     robots: { index: false, follow: false },
     openGraph: {
-      title: `A post on ${BRAND_NAME}`,
-      description: 'Members share hunts, catches, camps, hikes and builds.',
+      title: t('postMetaTitle', { brand: BRAND_NAME }),
+      description: t('postMetaShareDescription'),
       images: ['/og-default.jpg'],
     },
   };
@@ -38,6 +40,7 @@ export default async function CommunityPostPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const t = await getTranslations('CommunityManage');
 
   return (
     <main
@@ -49,7 +52,7 @@ export default async function CommunityPostPage({
         className="gg-press inline-block text-[13px] mb-4"
         style={{ color: 'var(--text-tertiary)' }}
       >
-        ← Back to the feed
+        {t('backToFeed')}
       </Link>
       <PostDetailClient id={id} />
     </main>

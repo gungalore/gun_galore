@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 import PrintDelivery from './print-delivery';
 import { motivationsApi } from '@/lib/motivations-api';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 vi.mock('@/lib/motivations-api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/motivations-api')>();
   return {

@@ -7,10 +7,12 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslations } from 'next-intl';
 import { useUser } from '@/lib/auth';
 import { PostComposer } from './post-composer';
 
 export function CreatePostButton() {
+  const t = useTranslations('CommunityThread');
   const { isLoaded, isSignedIn } = useUser();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -32,7 +34,7 @@ export function CreatePostButton() {
           cursor: 'pointer',
         }}
       >
-        Create Post
+        {t('createPost')}
       </button>
 
       {open &&
@@ -41,7 +43,7 @@ export function CreatePostButton() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Create post"
+            aria-label={t('createPostDialog')}
             onClick={() => setOpen(false)}
             className="fixed inset-0 z-[1000] flex items-start justify-center p-4 overflow-y-auto"
             style={{ background: 'rgba(0,0,0,0.55)' }}

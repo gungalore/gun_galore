@@ -4,6 +4,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { DeliveryOptionsPicker } from './delivery-options-picker';
 import { formatPrice } from '@/lib/utils';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // Phase C — Takealot-style delivery date cards. ONE POST /shipping/delivery-
 // options call feeds the whole picker; these specs pin the card promises
 // (Fastest/Cheapest date labels), the Pargo group, and the loading / error /

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../lib/auth';
 import type { Me } from '@/lib/types';
 
@@ -26,6 +27,7 @@ function fillColour(p: number): string {
 
 export function DashboardProfileProgress() {
   const { isLoaded, isSignedIn, getToken } = useAuth();
+  const t = useTranslations('Dashboard');
   const [me, setMe] = useState<Me | null>(null);
 
   useEffect(() => {
@@ -61,13 +63,15 @@ export function DashboardProfileProgress() {
         className="text-xl font-medium"
         style={{ color: 'var(--text-primary)', margin: 0 }}
       >
-        {name ? `Hi, ${name}` : 'My Dashboard'}
+        {name
+          ? t('profileProgress.greeting', { name })
+          : t('profileProgress.fallbackTitle')}
       </h1>
 
       {me && percent < 100 ? (
         <Link
           href="/profile/edit"
-          aria-label={`Profile ${percent}% complete — click to finish setting up`}
+          aria-label={t('profileProgress.completionAria', { percent })}
           style={{
             display: 'block',
             textDecoration: 'none',
@@ -84,10 +88,10 @@ export function DashboardProfileProgress() {
             }}
           >
             <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              Complete your profile
-              {missingCount
-                ? ` — ${missingCount} thing${missingCount === 1 ? '' : 's'} left`
-                : ''}
+              {t('profileProgress.completeProfile')}
+              {missingCount ? (
+                <> {t('profileProgress.missingItems', { count: missingCount })}</>
+              ) : null}
             </span>
             <span
               className="text-xs"

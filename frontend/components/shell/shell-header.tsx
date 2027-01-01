@@ -20,20 +20,53 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { LiveSearch } from '@/components/live-search';
 import { useCart } from '@/lib/cart-store';
 import { useWishlist } from '@/lib/use-wishlist';
-import { pushTitleFor } from '@/lib/shell-routes';
+import { homeSearchHref, isPwaMenuRoute, pushTitleFor } from '@/lib/shell-routes';
 import { ShellStepRow } from '@/components/shell/shell-step';
 import { ViewModeToggle } from '@/components/view-mode-toggle';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Logo } from '@/components/brand/Logo';
+import { PwaMenuTrigger, PwaSearchLink } from '@/components/pwa/pwa-menu-trigger';
+import { BRAND_NAME } from '@/lib/brand';
+import { stripLocalePrefix } from '@/i18n/config';
 
 // Routes that get the ROOT header. Everything else gets PUSH.
 // `/community` is a main screen, not a pushed detail. It keeps the ROOT header
 // (logo, Marketplace/Auction switch, cart) and the search row so the member can
 // still search and switch buying surfaces from the feed (operator, 2026-11-24).
 const ROOT_PATHS = new Set(['/', '/account', '/community']);
+
+const PUSH_TITLE_KEYS: Record<string, string> = {
+  'Sell an item': 'sellItem',
+  Checkout: 'checkout',
+  Cart: 'cart',
+  'Paper Work Vault': 'paperWorkVault',
+  'Motivation Centre': 'motivationCentre',
+  'Reloading Tool': 'reloadingTool',
+  'Licence Centre': 'licenceCentre',
+  'Motivation Writer': 'motivationWriter',
+  'Application Tracker': 'applicationTracker',
+  Notifications: 'notifications',
+  Offers: 'offers',
+  Bids: 'bids',
+  'My listings': 'myListings',
+  Sales: 'sales',
+  Earnings: 'earnings',
+  'Saved searches': 'savedSearches',
+  Community: 'community',
+  Deliveries: 'deliveries',
+  Profile: 'profile',
+  Settings: 'settings',
+  Messages: 'messages',
+  'Seller dashboard': 'sellerDashboard',
+  Support: 'support',
+  FAQ: 'faq',
+  Verification: 'verification',
+  Scan: 'scan',
+};
 
 // Routes that carry the search row under the header.
 function hasSearchRow(pathname: string): boolean {
@@ -148,12 +181,17 @@ function TapTarget({
 /** Cart icon + badge, shared by both header archetypes — ROOT's own slot and
  *  PUSH's trailing slot (every push route now carries it; see PushHeader). */
 function CartLink() {
+  const t = useTranslations('ShellHeader');
   const items = useCart();
   const cartCount = items.reduce((sum, i) => sum + (i.quantity ?? 1), 0);
   return (
     <TapTarget
       href="/cart"
-      aria-label={cartCount === 0 ? 'Cart, empty' : `Cart, ${cartCount} items`}
+      aria-label={
+        cartCount === 0
+          ? t('cartEmpty')
+          : t('cartWithItems', { cartCount })
+      }
       badge={cartCount}
     >
       <IconCart />
@@ -161,7 +199,8 @@ function CartLink() {
   );
 }
 
-function RootHeader() {
+function RootHeader({ showMenu }: { showMenu: boolean }) {
+  const t = useTranslations('ShellHeader');
   const { count: savedCount } = useWishlist();
 
   return (
@@ -181,7 +220,7 @@ function RootHeader() {
           The accessible name is still "ALL Outdoor". */}
       <Link
         href="/"
-        aria-label="ALL Outdoor"
+        aria-label={BRAND_NAME}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -228,7 +267,11 @@ function RootHeader() {
             so it is the cheapest thing to lose on a small screen. See the
             .gg-header-wishlist rule in globals.css. */}
         <span className="gg-header-wishlist" style={{ display: 'contents' }}>
-          <TapTarget href="/wishlist" aria-label={`Wishlist, ${savedCount} saved`} badge={savedCount}>
+          <TapTarget
+            href="/wishlist"
+            aria-label={t('wishlistSaved', { savedCount })}
+            badge={savedCount}
+          >
             <IconHeart />
           </TapTarget>
         </span>
@@ -237,14 +280,31 @@ function RootHeader() {
             Account on every root screen, including /community, so a second
             account target in the top-right was redundant. */}
       </span>
+      {/* Mobile/standalone only (the whole header is .gg-shell-chrome): the
+          single Menu sheet used to hang off a floating launcher that replaced
+          the bottom dock. The dock is restored, so the sheet is opened from
+          here instead and there is exactly one bottom navigation surface. */}
+      {showMenu && <PwaMenuTrigger />}
     </div>
   );
 }
 
-function PushHeader({ pathname }: { pathname: string }) {
+function PushHeader({
+  pathname,
+  showMenu,
+  searchHref,
+}: {
+  pathname: string;
+  showMenu: boolean;
+  searchHref: string;
+}) {
+  const t = useTranslations('ShellHeader');
+  const tTitles = useTranslations('PushTitles');
   const router = useRouter();
   const mapped = pushTitleFor(pathname);
-  const [title, setTitle] = useState<string | null>(mapped);
+  const mappedKey = mapped ? PUSH_TITLE_KEYS[mapped] : undefined;
+  const mappedTitle = mappedKey ? tTitles(mappedKey) : mapped;
+  const [title, setTitle] = useState<string | null>(mappedTitle);
 
   // Where the route table has no entry — a listing, a seller profile — the page
   // has already told the browser its name through Next's metadata. Taking the
@@ -252,13 +312,13 @@ function PushHeader({ pathname }: { pathname: string }) {
   // Outdoor" into "Blue bait" without every page having to push a title into a
   // context. Runs after paint, so the mapped value (or nothing) renders first.
   useEffect(() => {
-    if (mapped) {
-      setTitle(mapped);
+    if (mappedTitle) {
+      setTitle(mappedTitle);
       return;
     }
     const derived = document.title.split('—')[0]?.trim();
     setTitle(derived && derived.length > 0 ? derived : null);
-  }, [mapped, pathname]);
+  }, [mappedTitle, pathname]);
 
   return (
     <div
@@ -288,7 +348,7 @@ function PushHeader({ pathname }: { pathname: string }) {
           if (window.history.length > 1) router.back();
           else router.push('/');
         }}
-        aria-label="Back"
+        aria-label={t('back')}
         className="gg-press"
         style={{
           width: 44,
@@ -328,6 +388,18 @@ function PushHeader({ pathname }: { pathname: string }) {
       {/* Theme — the ROOT header has no room for this (the switch, wishlist,
           cart and avatar already fill it), so a push screen carries the icon
           and /account carries the labelled three-way control. */}
+      {/* Search + More are mobile/standalone chrome (the header itself is
+          hidden on browser desktop). Search jumps to the home search field
+          with the field focused; More opens the shared Menu sheet. Both are
+          only shown where the sheet is available (same isPwaMenuRoute
+          allowlist as the dock), so focused flows like checkout keep a lone
+          Back + title header. */}
+      {showMenu && (
+        <>
+          <PwaSearchLink href={searchHref} />
+          <PwaMenuTrigger />
+        </>
+      )}
       <span data-standalone-hide className="inline-flex">
         <ThemeToggle />
       </span>
@@ -345,6 +417,7 @@ function PushHeader({ pathname }: { pathname: string }) {
 }
 
 function SearchRow() {
+  const t = useTranslations('ShellHeader');
   return (
     <div
       className="fg-shell-search-row"
@@ -368,8 +441,8 @@ function SearchRow() {
           "/category/*". */}
       <button
         type="button"
-        aria-label="Shop by category"
-        title="Shop by category"
+        aria-label={t('shopByCategory')}
+        title={t('shopByCategory')}
         data-standalone-hide
         onClick={() => {
           window.dispatchEvent(new Event('gg:open-shop-sheet'));
@@ -406,8 +479,13 @@ function SearchRow() {
 }
 
 export function ShellHeader() {
-  const pathname = usePathname() ?? '/';
+  const rawPathname = usePathname() ?? '/';
+  const pathname = stripLocalePrefix(rawPathname);
   const isRoot = ROOT_PATHS.has(pathname);
+  // The Menu sheet and the bottom dock share one allowlist. Only routes on it
+  // get the new mobile header controls; focused flows keep Back + title.
+  const showMenu = isPwaMenuRoute(pathname);
+  const searchHref = homeSearchHref(rawPathname);
 
   // ⚠️ DELIBERATELY NOT useSearchParams(). Reading it here put this whole
   // header behind the Suspense boundary in app-shell.tsx, and on a statically
@@ -451,7 +529,15 @@ export function ShellHeader() {
           boxSizing: 'content-box',
         }}
       >
-        {isRoot ? <RootHeader /> : <PushHeader pathname={pathname} />}
+        {isRoot ? (
+          <RootHeader showMenu={showMenu} />
+        ) : (
+          <PushHeader
+            pathname={pathname}
+            showMenu={showMenu}
+            searchHref={searchHref}
+          />
+        )}
       </div>
       {showSearch && <SearchRow />}
       {/* Row two on a wizard. Renders only when the page below has published a

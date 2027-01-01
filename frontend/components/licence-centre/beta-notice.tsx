@@ -21,6 +21,7 @@
 // ────────────────────────────────────────────────────────────────────
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/auth';
 import { motivationsApi } from '@/lib/motivations-api';
 
@@ -28,6 +29,7 @@ const seenKey = (motivationId: string) =>
   `gg:motivation-beta-seen:${motivationId}`;
 
 export default function BetaNotice({ motivationId }: { motivationId: string }) {
+  const t = useTranslations('LicenceInterview');
   const { getToken } = useAuth();
   const [open, setOpen] = useState(false);
 
@@ -61,7 +63,7 @@ export default function BetaNotice({ motivationId }: { motivationId: string }) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Beta notice"
+      aria-label={t('betaNoticeAria')}
       onClick={dismiss}
       className="fixed inset-0 z-[1000] flex items-end justify-center p-4 sm:items-center"
       style={{ background: 'rgba(0,0,0,0.55)' }}
@@ -79,23 +81,20 @@ export default function BetaNotice({ motivationId }: { motivationId: string }) {
           className="m-0 text-[11px] font-medium uppercase tracking-[.09em]"
           style={{ color: 'var(--gold-strong)' }}
         >
-          Beta
+          {t('betaNoticeEyebrow')}
         </p>
         <h2
           className="m-0 mt-1 font-[family-name:var(--font-head)] text-[20px] font-medium leading-[1.2] text-[var(--text-primary)]"
         >
-          This is a beta product
+          {t('betaNoticeHeading')}
         </h2>
         <p className="m-0 mt-2 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
-          The Motivation Writer is new, and it is still being hardened. If
-          anything glitches — a button that does nothing, an answer that will
-          not save, a document that reads wrong — please tell us immediately.
+          {t('betaNoticeIntro')}
         </p>
         <p className="m-0 mt-2 text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
-          Open <strong>Report a bug</strong> from your account menu (or the
-          Report tab in the bottom bar on your phone) straight away. Your report
-          reaches support with your username and the exact steps you took, so it
-          can be fixed quickly.
+          {t.rich('betaNoticeReport', {
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
         </p>
         <button
           type="button"
@@ -103,7 +102,7 @@ export default function BetaNotice({ motivationId }: { motivationId: string }) {
           className="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-[var(--r-sm)] px-4 text-[14.5px] font-medium text-white"
           style={{ background: 'var(--action-primary-bg)' }}
         >
-          Got it — start my application
+          {t('betaNoticeDismiss')}
         </button>
       </div>
     </div>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   CaptureState,
   deleteCapturePhoto,
@@ -16,6 +17,7 @@ import { PhotoGrid } from '../../../components/valuation/photo-grid';
  * desktop. Polls the session so a desktop delete is reflected here.
  */
 export default function PhoneCapturePage() {
+  const t = useTranslations('SmallSurfaces');
   const params = useParams<{ token: string }>();
   const token = params?.token ?? '';
   const [state, setState] = useState<CaptureState | null>(null);
@@ -48,7 +50,7 @@ export default function PhoneCapturePage() {
       await uploadCapturePhoto(token, compressed);
       await refresh();
     } catch {
-      setError('That photo could not be uploaded. Please try again.');
+      setError(t('captureUploadError'));
     } finally {
       setBusy(false);
     }
@@ -60,7 +62,7 @@ export default function PhoneCapturePage() {
       await deleteCapturePhoto(token, photoId);
       await refresh();
     } catch {
-      setError('Could not remove that photo.');
+      setError(t('captureDeleteError'));
     } finally {
       setBusyId(null);
     }
@@ -71,10 +73,10 @@ export default function PhoneCapturePage() {
       <main className="fg-auth fg-task">
         <div className="fg-auth-card fg-auth-card--center fg-state-card">
           <h1 className="mb-2">
-            This link has expired
+            {t('captureExpiredTitle')}
           </h1>
           <p className="fg-state-body">
-            Ask the desktop to show a new code.
+            {t('captureExpiredBody')}
           </p>
         </div>
       </main>
@@ -84,10 +86,10 @@ export default function PhoneCapturePage() {
   return (
     <main className="fg-task min-h-dvh px-4 py-6" style={{ maxWidth: 520, margin: '0 auto' }}>
       <h1 className="text-lg font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
-        Add photos
+        {t('captureHeading')}
       </h1>
       <p className="text-sm mb-4" style={{ color: 'var(--text-secondary)' }}>
-        Photos appear on your computer instantly.
+        {t('captureSubtitle')}
       </p>
 
       {error && (
@@ -115,13 +117,15 @@ export default function PhoneCapturePage() {
         className="fg-button w-full mb-4"
         style={{ minHeight: 52 }}
       >
-        {busy ? 'Uploading...' : 'Take or choose a photo'}
+        {busy ? t('captureUploading') : t('captureTakePhoto')}
       </button>
 
       <div className="flex items-center justify-between mb-2">
-        <span className="text-sm" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Photos</span>
+        <span className="text-sm" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+          {t('capturePhotosHeading')}
+        </span>
         <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-          {state?.photoCount ?? 0} of 8
+          {t('capturePhotoCount', { count: state?.photoCount ?? 0 })}
         </span>
       </div>
       <PhotoGrid

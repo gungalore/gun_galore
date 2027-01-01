@@ -7,6 +7,8 @@ import GuestPrompt, { GUEST_PROMPT, GUEST_SIGN_IN_HREF } from './GuestPrompt';
 import { EMPTY_OFF } from './contract';
 import type { BenchView } from '@/lib/bench/api';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 /**
  * THE BENCH — what a signed-out visitor is told, and what is not drawn.
  *

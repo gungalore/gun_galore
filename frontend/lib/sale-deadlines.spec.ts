@@ -37,9 +37,9 @@ function item(over: Partial<SaleDeadlineItem> = {}): SaleDeadlineItem {
 
 describe('sale deadline countdown formatting', () => {
   it('shows overdue clearly at and below zero', () => {
-    expect(formatCountdown(0)).toBe('Overdue — finalising…');
-    expect(formatCountdown(-1)).toBe('Overdue — finalising…');
-    expect(formatCountdown(-DAY)).toBe('Overdue — finalising…');
+    expect(formatCountdown(0)).toBe('Overdue — finalising the outcome');
+    expect(formatCountdown(-1)).toBe('Overdue — finalising the outcome');
+    expect(formatCountdown(-DAY)).toBe('Overdue — finalising the outcome');
   });
 
   it('formats seconds and minutes under an hour as mm:ss', () => {
@@ -85,7 +85,7 @@ describe('sale deadline countdown formatting', () => {
       'Offer response window: 5 minutes 5 seconds remaining. Deadline 25 Dec 2026, 14:34 SAST.',
     );
     expect(formatAccessibleDeadline(soon, -1)).toBe(
-      'Offer response window: overdue, finalising. Deadline was 25 Dec 2026, 14:34 SAST.',
+      'Offer response window: overdue, finalising the outcome. Deadline was 25 Dec 2026, 14:34 SAST.',
     );
   });
 

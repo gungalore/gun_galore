@@ -1,37 +1,37 @@
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { Logo } from '@/components/brand/Logo';
 
 // Catches every unmatched route. Brand-styled, dark theme, no Clerk
 // calls (so it renders even for signed-out users hitting bad URLs).
 
-export const metadata = {
-  title: 'Page not found — ALL Outdoor',
-};
+export async function generateMetadata() {
+  const t = await getTranslations('NotFoundPage');
+  return { title: t('metadataTitle') };
+}
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getTranslations('NotFoundPage');
   return (
     <main className="fg-auth">
       <div className="fg-auth-card fg-auth-card--center fg-state-card">
         <Logo height={40} priority className="fg-state-brand" />
-        <p className="fg-eyebrow">
-          404 — Page not found
-        </p>
+        <p className="fg-eyebrow">{t('eyebrow')}</p>
         <h1 className="fg-page-title fg-page-title--compact">
-          That page doesn&apos;t exist
+          {t('heading')}
         </h1>
         <p className="fg-state-body">
-          The URL might be mistyped, or the listing might have sold.
-          Try one of these:
+          {t('body')}
         </p>
         <div className="fg-state-actions">
           <Link href="/" className="fg-button">
-            Browse the store
+            {t('browseStore')}
           </Link>
           <Link
             href="/?listingType=AUCTION"
             className="fg-button fg-button--quiet"
           >
-            Auctions
+            {t('auctions')}
           </Link>
         </div>
       </div>

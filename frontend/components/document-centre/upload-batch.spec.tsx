@@ -11,6 +11,10 @@ import UploadBatch, {
 } from './upload-batch';
 import type { IdentifyVerdict } from '@/lib/licence-centre-api';
 
+vi.mock('next-intl', async () =>
+  (await import('./test-intl')).createDocCentreModuleMock(),
+);
+
 // jsdom has no object-URL API; the strip's unmount revokes the URLs the caller
 // owns, so the stub is what lets that cleanup path run rather than throwing.
 beforeAll(() => {

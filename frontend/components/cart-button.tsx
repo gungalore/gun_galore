@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { useCart } from '@/lib/cart-store';
+import { useTranslations } from 'next-intl';
 
 // Cart entry point for the nav header. Always visible (like Takealot) so the
 // cart is a permanent, findable destination; the count badge only appears once
 // there's something in it. The cart itself is single-seller (Phase 8b).
 export function CartButton() {
+  const t = useTranslations('Cart');
   const items = useCart();
   // UNITS, not lines. Now that a cart line can hold a quantity, counting rows
   // would show "1" for a cart holding three of something — the badge exists to
@@ -15,7 +17,7 @@ export function CartButton() {
   return (
     <Link
       href="/cart"
-      aria-label={n === 0 ? 'Cart, empty' : `Cart, ${n} item${n === 1 ? '' : 's'}`}
+      aria-label={n === 0 ? t('empty') : t('items', { count: n })}
       className="relative inline-flex items-center justify-center"
       // 44x44 is the Apple HIG / WCAG 2.5.5 minimum for a touch target, and
       // this is a primary control on every page of a phone-first site. The

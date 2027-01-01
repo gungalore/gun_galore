@@ -1,8 +1,9 @@
 # Installed PWA — app shell and offline policy
 
-This document describes the installed-app experience added in December 2026.
-It applies to standalone display mode only; the browser desktop and mobile site
-keep their existing navigation and Field Guide styling.
+This document describes the installed-app experience added in December 2026 and
+the mobile shell shared with browser mobile (<768px) after the 2027-01-01
+mobile-design pass. Browser desktop keeps its public navigation and Field Guide
+styling.
 
 ## Standalone detection and boundaries
 
@@ -16,50 +17,68 @@ keep their existing navigation and Field Guide styling.
 - Permissions, payment rails, auth gates, server APIs and data shapes are not
   changed by the standalone presentation.
 
-## Single-button navigation
+## Persistent tab navigation + More sheet
 
-`components/pwa/pwa-menu-nav.tsx` replaces the five-tab bottom row in the
-installed app **and in browser mobile (<768px)** after the 2026-12-21 browser
-audit. The five-tab `BottomTabBar` stays mounted but CSS-hidden as a legacy
-fallback; it is no longer visible in any mode.
+The **five-tab `BottomTabBar` is the visible primary navigation again** in the
+installed app and in browser mobile (<768px), on routes allowed by
+`isPwaMenuRoute()`. The single centred Menu launcher introduced on 2026-12-21
+was retired on 2027-01-01 after a mobile-design audit: hidden primary navigation
+failed the “visible, one-tap, labelled” standard. The menu sheet survives as
+**More**, a secondary surface opened from a header trigger.
 
-- **Launcher:** one centred bottom dock button (`Menu`) with a 56px target. In
-  standalone it is an in-flow flex sibling of the scrolling pane; on browser
-  mobile it is fixed above the safe-area inset with matching bottom padding on
-  the document, so content and keyboards are not hidden.
-- **Eligibility:** `isPwaMenuRoute()` in `lib/shell-routes.ts` is an explicit
-  allowlist of normal destinations. Checkout, sell/edit wizards, auth,
-  verification, token actions, admin, chromeless pages and unknown paths fail
-  closed (Back/title chrome remains where the shell still renders).
-- **Sheet:** `PwaMenuSheet` is an accessible bottom sheet with focus trap,
-  initial focus, focus return, Escape/backdrop/handle dismissal, safe-area
+- **Tabs:** Home, Messages, Sell (raised centre), Orders and Account. Icons and
+  11px labels are always visible, targets are at least 44px, the row is 62px
+  plus a 1.5px top rule (`--pwa-dock-h: 63.5px` plus safe-area inset), and the
+  active tab is marked with `aria-current="page"`. `activeTabForPath()` in
+  `lib/shell-routes.ts` maps browse routes (including listing detail) to Home
+  and account-owned routes (notifications, settings, profile, wishlist, etc.)
+  to Account, so the current location is visible even on nested pages. Account
+  carries the unresolved-alerts badge.
+- **Eligibility:** the dock and header controls use the explicit
+  `isPwaMenuRoute()` allowlist. Checkout, sell/edit wizards, auth, verification,
+  token actions, admin, chromeless pages and unknown paths fail closed
+  (Back/title chrome remains where the shell still renders).
+- **Placement:** in standalone the dock is an in-flow flex sibling of the
+  scrolling pane; on browser mobile it is fixed above the safe-area inset with
+  matching bottom padding on the document. Desktop hides it. No display-mode
+  JavaScript branch is added — the same server HTML is CSS-gated.
+- **More sheet:** `PwaMenuSheet` is still an accessible bottom sheet with focus
+  trap, initial focus, focus return, Escape/backdrop/handle dismissal, safe-area
   padding, reduced-motion handling, and the same-URL history entry that lets
-  Android Back close the sheet without leaving the page.
-- **Contents:** account/sign-in row; six primary tiles (Marketplace, Auctions,
-  Sell, Messages, Orders, Community); shortcuts (Home, Account, Saved, Cart,
-  Notifications); and the existing Report a bug / Suggest a feature sheet.
-  Active destination is marked with `aria-current`.
-- **Quiet chrome:** in standalone and browser mobile the header keeps only the
-  brand emblem plus search (ROOT) or Back + title (PUSH). Mode switch,
-  wishlist/cart/theme icons and the category shortcut stay in the desktop
-  header; their destinations are in the menu on mobile/app. The always-on
-  second-row member-tools rail was removed from AppShell in all modes (Armory
-  and Motivation tools remain under Account; motivation remains in the home
-  hero/footer). The floating bug button is hidden in standalone and browser
-  mobile, and remains on desktop; the menu carries the utilities.
+  Android Back close the sheet without leaving the page. It is opened by the
+  header More button via the shared pwa-menu event/trigger helpers. Its contents
+  are unchanged (account/sign-in row; six labelled tiles; shortcuts; Report a
+  bug / Suggest a feature); the active destination keeps `aria-current`.
+- **Search:** ROOT pages keep the visible search row on `/`, `/community` and
+  `/category/*` (still non-sticky on mobile web). PUSH headers now carry a
+  Search action and the More sheet carries a Search shortcut; both navigate to
+  the home search with `?focus=search` (or dispatch `gg:focus-search`) and
+  `LiveSearch` focuses the field and strips the one-shot marker.
+- **Quiet chrome:** in standalone and browser mobile ROOT headers keep the
+  emblem (plus Search on supported root pages and a More button); PUSH headers
+  keep Back + title plus the More/Search actions where the allowlist permits.
+  Mode switch, wishlist/cart/theme icons and category shortcut stay in the
+  desktop header. The always-on second-row member-tools rail remains removed
+  from AppShell in all modes (Armory and Motivation tools remain under Account;
+  motivation remains in the home hero/footer). The floating bug button is
+  hidden in standalone and browser mobile and remains on desktop; the More
+  sheet carries the utilities.
 - **Counts:** `components/shell/alerts-badge.tsx` owns the one active-count poll
-  and home-screen Badging API mirror. Both `BottomTabBar` (legacy hidden) and
-  `PwaMenuNav` (standalone + browser mobile) read that provider, so there is no duplicate poll.
-  Saved/Cart counts come from the existing wishlist/cart stores.
-- **Listing detail:** the route's fixed buy bar is lifted above the dock in
-  standalone and browser mobile via `--pwa-dock-h` so the launcher remains reachable.
+  and home-screen Badging API mirror read by the tabs and sheet. Saved/Cart
+  counts come from the existing wishlist/cart stores.
+- **Listing detail:** the route's inline purchase block is the primary CTA
+  until it scrolls out of view; only then does the fixed buy bar appear, lifted
+  above the dock via `--pwa-dock-h`. Add to cart is an outlined secondary
+  control, and auction/offer variants keep one filled primary action.
 
 ## App-first home and continuity
 
 - `components/pwa/pwa-home-dashboard.tsx` is rendered at the top of `/` and
   hidden by CSS in browser mode. In standalone it replaces the editorial Hero
-  with quick actions, a safe “continue where you left off” link, and existing
-  account alert/count summaries when signed in.
+  with a Continue card (when a safe last route exists), three quick actions
+  (Sell / Messages / Orders), one Browse marketplace link, and a single “Needs
+  attention” row only when unresolved alerts exist. The old six-tile grid and
+  multi-row activity counts were removed for breathing room.
 - `lib/pwa-last-route.ts` accepts only ordinary in-app browsing routes. It
   rejects checkout, listing-new/edit/result, auth, verification, token and
   internal routes. `PwaContinuity` restores that route on a cold bare-`/`
@@ -75,7 +94,7 @@ fallback; it is no longer visible in any mode.
   Browse, Sell and Auctions; it adds My orders, Messages and Saved items.
   `orientation` is `any` so installed tablets can rotate.
 - Browser install discovery: `components/install-discovery.tsx` adds a quiet
-  Get the app control to the Account card and to the Menu sheet on browser
+  compact Get the app row to Account Preferences and to the More sheet on browser
   mobile (`InstallMenuAction`); the old tools-rail component is kept but no
   longer mounted after the rail removal. Both visible entries hide when
   installed/standalone. The passive install strip is suppressed where the Menu
@@ -86,9 +105,13 @@ fallback; it is no longer visible in any mode.
 - `components/push-first-launch-prompt.tsx` no longer opens on first paint.
   `lib/push-intent.ts` gates it to confirmed high-intent routes (order
   complete/detail, listing result, seller offer/sale) or an explicit
-  `gg:push-intent` event. Existing push payloads have no semantic action kind,
-  so OS default click/deep-link behaviour is kept rather than inventing
-  notification action buttons.
+  `gg:push-intent` event. Push preferences in `/settings` add quiet hours
+  (default 22:00–07:00 in the member's timezone), BUYER/SELLER/ACCOUNT push
+  categories and the non-urgent daily cap; the backend gate, quiet-hours digest
+  queue and click analytics are documented in `docs/project-reference.md`.
+  `usePush` sends the detected timezone with subscribe/resubscribe. The service
+  worker forwards a flat `clickUrl`/`clickToken` by firing a non-blocking
+  beacon to the public click endpoint before focusing/opening the deep link.
 
 ## Secure offline shelf
 
@@ -108,7 +131,14 @@ fallback; it is no longer visible in any mode.
   user removes them; no account-scoped fields are stored. Do not add private
   data to this store without a clear-on-sign-out design.
 - The sell wizard's deliberately removed localStorage draft mirroring was not
-  reintroduced.
+  reintroduced. It is now a **server-side draft** (`GET/PUT/DELETE
+  /listings/drafts/me` plus staged image endpoints), with all listing photos
+  and firearm serial/licence proofs staged as `ListingDraftMedia` and restored
+  after a reload. The draft and every staged picture are permanently deleted
+  **5 days after the last draft activity** — asset-first in Cloudinary, rows
+  kept for retry if a delete fails. Publishing promotes the pictures to the
+  listing and deletes only the draft rows. Video is still re-added at publish.
+  See `docs/project-reference.md` → “Sell-form server draft”.
 
 ## Verification notes
 

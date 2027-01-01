@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
+import enMessages from '@/messages/en.json';
 
 const state = vi.hoisted(() => ({
   progress: null as null | {
@@ -39,6 +41,14 @@ vi.mock('@/lib/auth', () => ({
 
 import { ProfileAvatarMenu } from './profile-avatar-menu';
 
+function withEnglish(ui: ReactNode) {
+  return (
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      {ui}
+    </NextIntlClientProvider>
+  );
+}
+
 beforeEach(() => {
   state.progress = {
     percent: 60,
@@ -66,7 +76,9 @@ afterEach(() => {
 
 describe('ProfileAvatarMenu profile cloud', () => {
   it('shows completeness and outstanding payout details during an active sale, plus the photo link', async () => {
-    render(<ProfileAvatarMenu displayName="alex" imageUrl={null} />);
+    render(
+      withEnglish(<ProfileAvatarMenu displayName="alex" imageUrl={null} />),
+    );
 
     fireEvent.mouseEnter(screen.getByRole('link', { name: 'Your account' }));
 
@@ -83,7 +95,9 @@ describe('ProfileAvatarMenu profile cloud', () => {
 
   it('omits the percentage when no sale is awaiting payout, but keeps the photo link', async () => {
     state.progress = { percent: 100, missing: [], shape: 'buyer' };
-    render(<ProfileAvatarMenu displayName="alex" imageUrl={null} />);
+    render(
+      withEnglish(<ProfileAvatarMenu displayName="alex" imageUrl={null} />),
+    );
 
     fireEvent.mouseEnter(screen.getByRole('link', { name: 'Your account' }));
 

@@ -1,17 +1,11 @@
-// Root loading state — shown on initial /, /marketplace, /listings/...
-// navigation while the RSC fetch resolves. Matches the homepage grid
-// layout so the swap to real content doesn't shift everything.
+// Root loading state — shown while an RSC fetch resolves on routes that do
+// not define their own loading.tsx. Search/hero placeholders plus the
+// home/browse listing grid, so the swap to real content stays quiet.
 
-import { SkeletonGrid } from '@/components/skeleton';
+import { getRouteLoadingLabel } from '@/components/skeletons/loading-label';
+import { HomeRouteSkeleton } from '@/components/skeletons/route-skeletons';
 
-export default function Loading() {
-  return (
-    <main className="max-w-[var(--page-max)] mx-auto px-4 py-6">
-      <div
-        className="mb-6 rounded-[6px] h-10 animate-pulse"
-        style={{ background: 'var(--bg-card)' }}
-      />
-      <SkeletonGrid count={8} />
-    </main>
-  );
+export default async function Loading() {
+  const label = await getRouteLoadingLabel();
+  return <HomeRouteSkeleton label={label} />;
 }

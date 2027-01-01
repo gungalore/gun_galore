@@ -28,6 +28,7 @@
 // gives an explicit, discoverable way out (mirrors /offline's Remove).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useStandalone } from '@/lib/use-standalone';
 import {
   buildOfflineSnapshot,
@@ -50,16 +51,22 @@ export interface OfflineSaveButtonProps {
   imageUrl: string | null;
 }
 
-function failureMessage(reason: OfflineShelfFailureReason): string {
+function failureMessage(
+  reason: OfflineShelfFailureReason,
+):
+  | 'offline.storageFull'
+  | 'offline.unsupported'
+  | 'offline.invalid'
+  | 'offline.saveFailed' {
   switch (reason) {
     case 'quota':
-      return 'Storage is full — remove a saved listing or clear the shelf, then try again.';
+      return 'offline.storageFull';
     case 'unsupported':
-      return 'Offline saving is not available in this browser.';
+      return 'offline.unsupported';
     case 'invalid':
-      return 'This listing could not be saved. Try again.';
+      return 'offline.invalid';
     default:
-      return 'Could not save this listing. Try again.';
+      return 'offline.saveFailed';
   }
 }
 
@@ -98,6 +105,7 @@ export function OfflineSaveButton({
   condition,
   imageUrl,
 }: OfflineSaveButtonProps) {
+  const t = useTranslations('ListingDetail');
   const standalone = useStandalone();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -172,9 +180,9 @@ export function OfflineSaveButton({
       const result = await saveOfflineSnapshot(summary);
       if (result.ok) {
         setSaved(true);
-        showToast('Saved for offline');
+        showToast(t('offline.savedForOfflineToast'));
       } else {
-        showToast(failureMessage(result.reason));
+        showToast(t(failureMessage(result.reason)));
       }
     } finally {
       setBusy(false);
@@ -189,9 +197,9 @@ export function OfflineSaveButton({
       const removed = await removeOfflineSnapshot(listingId);
       if (removed) {
         setSaved(false);
-        showToast('Removed from your offline shelf');
+        showToast(t('offline.removedToast'));
       } else {
-        showToast('Could not remove this listing. Try again.');
+        showToast(t('offline.removeFailed'));
       }
     } finally {
       setBusy(false);
@@ -201,7 +209,11 @@ export function OfflineSaveButton({
   // Browser tab / server render: no control at all (installed app only).
   if (!standalone) return null;
 
-  const label = busy ? 'Working…' : saved ? 'Saved offline' : 'Save for offline';
+  const label = busy
+    ? t('offline.working')
+    : saved
+      ? t('offline.savedOffline')
+      : t('offline.saveForOffline');
 
   return (
     <span className="pwa-save" data-testid="offline-save">
@@ -220,10 +232,10 @@ export function OfflineSaveButton({
           type="button"
           className="pwa-save-remove"
           disabled={busy}
-          aria-label={`Remove ${title} from offline shelf`}
+          aria-label={t('offline.removeAria', { title })}
           onClick={handleRemove}
         >
-          Remove
+          {t('offline.remove')}
         </button>
       )}
       {toast && (

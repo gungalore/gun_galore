@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import Link from 'next/link';
 import type { MotivationSummary } from '@/lib/motivations-api';
 import { motivationsApi } from '@/lib/motivations-api';
@@ -28,16 +29,16 @@ import DeleteApplication from '@/components/licence-pack/delete-application';
 // backend/src/motivations/motivation-title.ts.
 // ────────────────────────────────────────────────────────────────────
 
-const STATUS_WORDS: Record<string, string> = {
-  DRAFT: 'In progress',
-  GENERATING: 'Being written',
-  NEEDS_MORE_INFO: 'Needs more from you',
-  COMPLETED: 'Ready',
+const STATUS_WORD_KEYS: Record<string, string> = {
+  DRAFT: 'applicationRowStatusDraft',
+  GENERATING: 'applicationRowStatusGenerating',
+  NEEDS_MORE_INFO: 'applicationRowStatusNeedsMoreInfo',
+  COMPLETED: 'applicationRowStatusCompleted',
   // ⚠️ NO FAILURE WORDING. A run that failed is rebuilt silently; the only row
   // that could carry this status is a legacy one, and telling the member it
   // "could not be written" is exactly what the operator ruled out.
-  FAILED: 'Being finished',
-  ABANDONED: 'Put aside',
+  FAILED: 'applicationRowStatusFailed',
+  ABANDONED: 'applicationRowStatusAbandoned',
 };
 
 export default function ApplicationRow({
@@ -49,6 +50,7 @@ export default function ApplicationRow({
   token: () => Promise<string | null>;
   onChanged: () => void;
 }) {
+  const t = useTrackerT();
   const resumeInterview =
     row.status === 'DRAFT' &&
     row.intakeMode === 'INTERVIEW' &&
@@ -103,11 +105,13 @@ export default function ApplicationRow({
         >
           <span className="min-w-0">
             <span className="block text-[14.5px] font-medium leading-[1.3] text-[var(--text-primary)]">
-              {row.title ?? licenceLabel(row.licenceType)}
+              {row.title ?? licenceLabel(row.licenceType, t)}
             </span>
             <span className="mt-[2px] block font-mono text-[12px] text-[var(--text-tertiary)]">
               {row.referenceNumber}
-              {row.outputMode === 'PRINT_READY' ? ' · Print-ready' : ''}
+              {row.outputMode === 'PRINT_READY'
+                ? ` ${t('applicationRowPrintReady')}`
+                : ''}
             </span>
           </span>
           <span className="flex flex-shrink-0 flex-col items-end gap-1 text-[12px] text-[var(--text-tertiary)]">
@@ -125,11 +129,15 @@ export default function ApplicationRow({
                   color: 'var(--gold-strong)',
                 }}
               >
-                Payment due
+                {t('applicationRowPaymentDue')}
               </span>
             ) : null}
             <span>
-              {row.retrying ? 'Being written' : (STATUS_WORDS[row.status] ?? row.status)}
+              {row.retrying
+                ? t('applicationRowBeingWritten')
+                : STATUS_WORD_KEYS[row.status]
+                  ? t(STATUS_WORD_KEYS[row.status])
+                  : row.status}
             </span>
           </span>
         </Link>
@@ -141,18 +149,22 @@ export default function ApplicationRow({
             className="flex min-h-[44px] flex-shrink-0 items-center gap-1.5 border-l border-[var(--border-divider)] px-3 text-[12.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-inset)] disabled:opacity-60"
             title={
               downloadError
-                ? 'Could not download — open the pack and try again.'
-                : 'Download the PDF'
+                ? t('applicationRowDownloadError')
+                : t('applicationRowDownloadTitle')
             }
           >
-            {downloading ? 'Preparing…' : downloadError ? 'Retry' : 'Download'}
+            {downloading
+              ? t('applicationRowPreparing')
+              : downloadError
+                ? t('applicationRowRetry')
+                : t('applicationRowDownload')}
           </button>
         ) : null}
         <DeleteApplication
           token={token}
           motivationId={row.id}
           reference={row.referenceNumber}
-          label="Delete"
+          label={t('applicationRowDelete')}
           onDeleted={onChanged}
           className="flex min-h-[44px] flex-shrink-0 items-center gap-1.5 border-l border-[var(--border-divider)] px-3.5 text-[12.5px] font-medium text-[var(--red)] hover:bg-[var(--red-wash)]"
         />

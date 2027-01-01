@@ -1,10 +1,12 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth, useUser } from '../lib/auth';
 import { Me } from '@/lib/types';
 import { useScrollLock } from '@/lib/use-scroll-lock';
+import { BRAND_NAME } from '@/lib/brand';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -58,14 +60,14 @@ const EXCLUDED_PREFIXES = [
 // Compact human labels for the `missing` keys (subset shown in the dialog).
 // Defensive Partial<> — an unknown key added server-side before this
 // bundle redeploys must never crash the dialog.
-const MISSING_LABEL: Partial<Record<string, string>> = {
-  name: 'Your name',
-  phone: 'A verified phone number',
-  address: 'Your delivery / pickup address',
-  banking: 'Banking details (refunds & payouts)',
-  identity: 'Your SA ID & date of birth',
-  verification: 'Identity verification',
-};
+const MISSING_KEYS = {
+  name: 'missingName',
+  phone: 'missingPhone',
+  address: 'missingAddress',
+  banking: 'missingBanking',
+  identity: 'missingIdentity',
+  verification: 'missingVerification',
+} as const;
 
 function snoozeActive(userId: string): boolean {
   try {
@@ -117,6 +119,7 @@ function fillColour(percent: number): string {
 }
 
 export function ProfileSetupPrompt() {
+  const t = useTranslations('ProfileSetupPrompt');
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const { user } = useUser();
   const pathname = usePathname();
@@ -212,8 +215,11 @@ export function ProfileSetupPrompt() {
 
   const { percent, missing } = me.profileCompleteness;
   const topMissing = missing
-    .map((k) => MISSING_LABEL[k])
-    .filter((v): v is string => !!v)
+    .map((k) => {
+      const key = MISSING_KEYS[k as keyof typeof MISSING_KEYS];
+      return key ? t(key) : null;
+    })
+    .filter((label): label is string => !!label)
     .slice(0, 3);
   const firstName = me.firstName?.trim();
 
@@ -261,7 +267,7 @@ export function ProfileSetupPrompt() {
         <button
           type="button"
           onClick={dismiss}
-          aria-label="Dismiss"
+          aria-label={t('dismiss')}
           style={{
             position: 'absolute',
             top: 14,
@@ -292,7 +298,7 @@ export function ProfileSetupPrompt() {
             margin: 0,
           }}
         >
-          Welcome to ALL Outdoor
+          {t('welcome', { brand: BRAND_NAME })}
         </p>
         <h2
           id="gg-profile-setup-title"
@@ -304,7 +310,9 @@ export function ProfileSetupPrompt() {
             letterSpacing: '-0.01em',
           }}
         >
-          {firstName ? `Let's finish your profile, ${firstName}` : "Let's finish your profile"}
+          {firstName
+            ? t('headingWithName', { firstName })
+            : t('heading')}
         </h2>
         <p
           style={{
@@ -314,8 +322,7 @@ export function ProfileSetupPrompt() {
             margin: 0,
           }}
         >
-          A complete profile means faster checkout, and everything's ready the
-          moment you buy or sell. It only takes a minute.
+          {t('lead')}
         </p>
 
         {/* Progress bar */}
@@ -336,7 +343,7 @@ export function ProfileSetupPrompt() {
                 fontWeight: 600,
               }}
             >
-              Profile completeness
+              {t('completeness')}
             </span>
             <span
               style={{
@@ -354,7 +361,7 @@ export function ProfileSetupPrompt() {
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={`Profile ${percent}% complete`}
+            aria-label={t('progressAria', { percent })}
             style={{
               height: 8,
               borderRadius: 999,
@@ -385,7 +392,7 @@ export function ProfileSetupPrompt() {
                 margin: '0 0 8px',
               }}
             >
-              Still to add:
+              {t('stillToAdd')}
             </p>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {topMissing.map((label) => (
@@ -442,7 +449,7 @@ export function ProfileSetupPrompt() {
               cursor: 'pointer',
             }}
           >
-            Complete my profile →
+            {t('completeCta')}
           </button>
           <button
             type="button"
@@ -458,7 +465,7 @@ export function ProfileSetupPrompt() {
               cursor: 'pointer',
             }}
           >
-            Maybe later
+            {t('maybeLater')}
           </button>
         </div>
       </div>

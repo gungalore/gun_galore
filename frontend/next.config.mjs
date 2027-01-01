@@ -1,4 +1,7 @@
 import withSerwistInit from '@serwist/next';
+import createNextIntlPlugin from 'next-intl/plugin';
+
+const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
 const localApiProxy = process.env.LOCAL_API_PROXY === 'true';
 
@@ -275,4 +278,4 @@ const withSerwist = withSerwistInit({
     process.env.NEXT_PUBLIC_DISABLE_PWA === 'true',
 });
 
-export default withSerwist(nextConfig);
+export default withNextIntl(withSerwist(nextConfig));

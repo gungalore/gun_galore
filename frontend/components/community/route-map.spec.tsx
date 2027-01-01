@@ -5,6 +5,15 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { FeedRoute, FeedRoutePoint } from '../../lib/community-api';
 import { maptilerStyleUrl, maptilerTerrainUrl } from '../../lib/route-map-config';
 
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const messages = (await import('@/messages/en.json')).default as unknown as import('use-intl/core').AbstractIntlMessages;
+  return {
+    useTranslations: (namespace: string) =>
+      createTranslator({ locale: 'en', messages, namespace }),
+  };
+});
+
 /**
  * ⚠️ NO REAL WEBGL IN JSDOM. The map module is replaced wholesale with a fake
  * that records construction, sources, layers, terrain and camera calls. The

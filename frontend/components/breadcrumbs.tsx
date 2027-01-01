@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { SITE_URL } from '@/lib/brand';
 
 // Breadcrumbs — one component, every surface that has a place in a hierarchy.
@@ -38,6 +41,7 @@ export function Breadcrumbs({
   trail: Crumb[];
   className?: string;
 }) {
+  const t = useTranslations('ListingWidgets');
   // One crumb is just the page's own name, which the heading already says.
   if (trail.length < 2) return null;
 
@@ -56,7 +60,7 @@ export function Breadcrumbs({
   return (
     <>
       <nav
-        aria-label="Breadcrumb"
+        aria-label={t('breadcrumbs.aria')}
         className={`hidden md:flex flex-wrap items-center gap-1.5 text-sm ${className}`}
         style={{ color: 'var(--text-tertiary)' }}
       >

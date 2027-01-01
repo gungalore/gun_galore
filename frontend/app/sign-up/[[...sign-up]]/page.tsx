@@ -12,11 +12,13 @@
 //
 // Delivery address is captured at first checkout (both seller + buyer give it,
 // so it can be passed to the courier for the waybill).
+import { getTranslations } from 'next-intl/server';
 import SignUpForm from './sign-up-form';
 
-export const metadata = {
-  title: 'Create your account — ALL Outdoor',
-};
+export async function generateMetadata() {
+  const t = await getTranslations('SignUp');
+  return { title: t('title') };
+}
 
 export default function SignUpPage() {
   return (

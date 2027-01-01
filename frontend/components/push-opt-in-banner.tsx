@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // PushOptInBanner — slim card mounted at the top of /notifications.
 // Surfaces the "Enable push" CTA for signed-in users on supported
@@ -15,6 +15,7 @@
 // that would silently fail.
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useUser } from '../lib/auth';
 import { usePush } from '@/lib/use-push';
 
@@ -51,6 +52,7 @@ function markDismissed() {
 }
 
 export function PushOptInBanner() {
+  const t = useTranslations('SharedForms');
   const { isSignedIn } = useUser();
   const push = usePush();
   const [dismissed, setDismissed] = useState(false);
@@ -74,7 +76,7 @@ export function PushOptInBanner() {
     return (
       <div
         role="region"
-        aria-label="Install hint"
+        aria-label={t('push.installHintAria')}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -89,8 +91,7 @@ export function PushOptInBanner() {
         }}
       >
         <span style={{ flex: 1 }}>
-          Install ALL Outdoor to your home screen first, then enable
-          push notifications from this page.
+          {t('push.installHint')}
         </span>
         <button
           type="button"
@@ -98,7 +99,7 @@ export function PushOptInBanner() {
             markDismissed();
             setDismissed(true);
           }}
-          aria-label="Dismiss"
+          aria-label={t('push.dismiss')}
           style={{
             background: 'transparent',
             border: 'none',
@@ -123,11 +124,9 @@ export function PushOptInBanner() {
       // Either permission denied or backend failed. Permission state
       // already updated in the hook. Surface a friendlier reason.
       if (push.permission === 'denied') {
-        setHint(
-          "You'll need to enable notifications in your browser settings — they were blocked.",
-        );
+        setHint(t('push.blockedHint'));
       } else {
-        setHint("Couldn't enable push right now. Try again in a moment.");
+        setHint(t('push.enableFailed'));
       }
     }
   }
@@ -135,7 +134,7 @@ export function PushOptInBanner() {
   return (
     <div
       role="region"
-      aria-label="Push notifications"
+      aria-label={t('push.regionAria')}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -185,7 +184,7 @@ export function PushOptInBanner() {
             color: 'var(--text-primary)',
           }}
         >
-          Get notified instantly
+          {t('push.title')}
         </p>
         <p
           style={{
@@ -195,8 +194,7 @@ export function PushOptInBanner() {
             lineHeight: 1.4,
           }}
         >
-          {hint ??
-            'New offers, outbids and sales reach you the moment they happen.'}
+          {hint ?? t('push.description')}
         </p>
       </div>
       <button
@@ -215,7 +213,7 @@ export function PushOptInBanner() {
           flexShrink: 0,
         }}
       >
-        {push.busy ? 'Enabling…' : 'Enable'}
+        {push.busy ? t('push.enabling') : t('push.enable')}
       </button>
       <button
         type="button"
@@ -223,7 +221,7 @@ export function PushOptInBanner() {
           markDismissed();
           setDismissed(true);
         }}
-        aria-label="Dismiss for 14 days"
+        aria-label={t('push.dismissForDays')}
         style={{
           background: 'transparent',
           border: 'none',
@@ -246,6 +244,7 @@ export function PushOptInBanner() {
 // (saves a row) when the conditions for showing the toggle aren't
 // met (no VAPID, not signed in, not supported).
 export function PushToggleRow() {
+  const t = useTranslations('SharedForms');
   const { isSignedIn } = useUser();
   const push = usePush();
 
@@ -289,7 +288,7 @@ export function PushToggleRow() {
           cursor: push.busy ? 'wait' : 'pointer',
         }}
       >
-        <span style={{ minWidth: 0 }}>Push notifications</span>
+        <span style={{ minWidth: 0 }}>{t('push.toggleLabel')}</span>
         <span
           style={{
             fontSize: 12,
@@ -297,7 +296,11 @@ export function PushToggleRow() {
             fontWeight: push.enabled ? 600 : 400,
           }}
         >
-          {push.busy ? '…' : push.enabled ? 'Enabled' : 'Off'}
+          {push.busy
+            ? '…'
+            : push.enabled
+              ? t('push.enabled')
+              : t('push.off')}
         </span>
       </button>
     </li>

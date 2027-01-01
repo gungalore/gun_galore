@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import ScanButton from '@/components/scan/scan-button';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
@@ -26,20 +27,14 @@ function editsFor(outcome: DocumentAddOutcome | undefined) {
   return out;
 }
 
-const UNIT_STANDARD_LABELS: Record<string, string> = {
-  '117705': 'Knowledge of the Firearms Control Act',
-  '119649': 'Handgun proficiency',
-  '119650': 'Self-loading rifle proficiency',
-  '119651': 'Manually operated rifle proficiency',
-  '119652': 'Shotgun proficiency',
-  '243200': 'Muzzle-loader proficiency',
+const UNIT_STANDARD_KEYS: Record<string, string> = {
+  '117705': 'docAddUnit117705',
+  '119649': 'docAddUnit119649',
+  '119650': 'docAddUnit119650',
+  '119651': 'docAddUnit119651',
+  '119652': 'docAddUnit119652',
+  '243200': 'docAddUnit243200',
 };
-
-function unitStandardsText(codes: readonly string[] | undefined) {
-  return (codes ?? [])
-    .map((code) => `${code} — ${UNIT_STANDARD_LABELS[code] ?? 'Unit standard'}`)
-    .join(' · ');
-}
 
 /**
  * Upload and Scan, side by side, on every intake surface.
@@ -95,6 +90,15 @@ export default function DocumentAddButtons({
   unavailableMessage?: string;
   onNotify?: () => void;
 }) {
+  const t = useTranslations('LicencePack');
+  const unitStandardLabel = (code: string) => {
+    const key = UNIT_STANDARD_KEYS[code];
+    return key ? t(key) : t('docAddUnitStandard');
+  };
+  const unitStandardsText = (codes: readonly string[] | undefined) =>
+    (codes ?? [])
+      .map((code) => `${code} — ${unitStandardLabel(code)}`)
+      .join(' · ');
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [scanning, setScanning] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -256,7 +260,7 @@ export default function DocumentAddButtons({
           <path d="M12 16V4M7.5 8.5 12 4l4.5 4.5" />
           <path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16" />
         </svg>
-        Upload
+        {t('docAddUpload')}
       </button>
 
       <button
@@ -281,14 +285,13 @@ export default function DocumentAddButtons({
           <rect x="6" y="2" width="12" height="20" rx="2.5" />
           <path d="M11 18.5h2" />
         </svg>
-        Scan
+        {t('docAddScan')}
       </button>
 
       {unavailable ? (
         <div className="mt-2 w-full rounded-lg border px-3 py-2 text-[12px] leading-5 text-[var(--text-secondary)]" style={{ borderColor: 'var(--border)', background: 'var(--bg-inset)' }}>
           <p className="m-0">
-            {unavailableMessage ??
-              'Document uploads are paused while the document engine is under maintenance.'}
+            {unavailableMessage ?? t('docAddUploadsPaused')}
           </p>
           {onNotify ? (
             <button
@@ -296,7 +299,7 @@ export default function DocumentAddButtons({
               onClick={onNotify}
               className="mt-1 font-medium text-[var(--red)] underline"
             >
-              Email me when it is available so I can re-upload
+              {t('docAddEmailWhenAvailable')}
             </button>
           ) : null}
         </div>
@@ -306,7 +309,7 @@ export default function DocumentAddButtons({
         <ScanButton
           autoStart
           onClosed={() => setScanning(false)}
-          title="Photograph a document"
+          title={t('docAddPhotographDocument')}
           handoff={{ dest: 'motivation', motivationId }}
           onHandoffArrived={(count) => {
             /**
@@ -321,10 +324,10 @@ export default function DocumentAddButtons({
                 if (!Array.isArray(result) || !result.length) {
                   setOutcomes([
                     {
-                      file: 'Phone scan',
-                      label: 'Document received',
+                      file: t('docAddPhoneScan'),
+                      label: t('docAddDocumentReceived'),
                       fields: [],
-                      note: `${count ?? 0} file${count === 1 ? '' : 's'} sent from your phone`,
+                      note: t('docAddFilesFromPhone', { count: count ?? 0 }),
                     },
                   ]);
                   return;
@@ -341,7 +344,7 @@ export default function DocumentAddButtons({
               } catch (err) {
                 setOutcomes([
                   {
-                    file: 'Phone scan',
+                    file: t('docAddPhoneScan'),
                     error: (err as Error).message,
                   },
                 ]);
@@ -350,10 +353,10 @@ export default function DocumentAddButtons({
           }}
           onFiles={handOff}
           disabled={busy}
-          label="Scan"
+          label={t('docAddScan')}
           fallback={
             <span className="text-[12px] leading-5 text-[var(--text-secondary)]">
-              The scanner is unavailable here. Use Upload instead.
+              {t('docAddScannerUnavailable')}
             </span>
           }
         />
@@ -365,9 +368,12 @@ export default function DocumentAddButtons({
           aria-live="polite"
           className="mt-2 text-[12.5px] leading-5 text-[var(--text-secondary)]"
         >
-          Reading {Math.min(processingDone + 1, processingCount)} of{' '}
-          {processingCount} document{processingCount === 1 ? '' : 's'}
-          {processingFile ? ` — ${processingFile}` : '…'}
+          {t('docAddReading', {
+            done: Math.min(processingDone + 1, processingCount),
+            total: processingCount,
+            hasFile: processingFile ? 'yes' : 'no',
+            file: processingFile ?? '',
+          })}
         </p>
       ) : null}
 
@@ -381,7 +387,7 @@ export default function DocumentAddButtons({
           aria-live="polite"
         >
           <p className="m-0 text-[12.5px] font-medium text-[var(--text-primary)]">
-            What we found
+            {t('docAddWhatWeFound')}
           </p>
           <ul className="mt-1 list-disc pl-5 text-[12px] leading-5">
             {outcomes.map((outcome, index) => (
@@ -399,23 +405,31 @@ export default function DocumentAddButtons({
                   </>
                 ) : (
                   <>
-                    <strong>{outcome.label ?? outcome.kind ?? 'Document'}</strong>
-                    {outcome.unitStandards?.length
-                      ? ` — ${unitStandardsText(outcome.unitStandards)}`
-                      : null}
+                    <strong>{outcome.label ?? outcome.kind ?? t('docAddDocument')}</strong>
+                    {outcome.unitStandards?.length ? (
+                      <> {t('docAddUnitStandardsSuffix', { standards: unitStandardsText(outcome.unitStandards) })}</>
+                    ) : null}
                     {outcome.answersQuestion === false
                       ? outcome.fields?.length
-                        ? ` — does not answer this question, but filled: ${outcome.fields
-                            .slice(0, 4)
-                            .map((field) => `${field.label}: ${field.value}`)
-                            .join(' · ')}`
-                        : ' — does not answer this question, and added no new facts'
+                        ? (
+                            <> {t('docAddNotAnswerFilled', {
+                              fields: outcome.fields
+                                .slice(0, 4)
+                                .map((field) => `${field.label}: ${field.value}`)
+                                .join(' · '),
+                            })}</>
+                          )
+                        : <> {t('docAddNotAnswerNothing')}</>
                       : outcome.fields?.length
-                        ? ` — ${outcome.fields
-                            .slice(0, 4)
-                            .map((field) => `${field.label}: ${field.value}`)
-                            .join(' · ')}`
-                        : ' — filed, no new fields found'}
+                        ? (
+                            <> {t('docAddFilled', {
+                              fields: outcome.fields
+                                .slice(0, 4)
+                                .map((field) => `${field.label}: ${field.value}`)
+                                .join(' · '),
+                            })}</>
+                          )
+                        : <> {t('docAddFiledNothing')}</>}
                     {outcome.note ? ` (${outcome.note})` : ''}
                   </>
                 )}
@@ -430,7 +444,7 @@ export default function DocumentAddButtons({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3"
           role="dialog"
           aria-modal="true"
-          aria-label="Review the document you uploaded"
+          aria-label={t('docAddReviewDialogLabel')}
         >
           <div
             className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border shadow-2xl"
@@ -445,7 +459,7 @@ export default function DocumentAddButtons({
             >
               <div>
                 <p className="m-0 text-[11px] uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-                  Review document {reviewIndex + 1} of {reviewQueue.length}
+                  {t('docAddReviewOf', { index: reviewIndex + 1, count: reviewQueue.length })}
                 </p>
                 <p className="m-0 text-[15px] font-medium text-[var(--text-primary)]">
                   {currentReview.label ?? currentReview.kind ?? currentReview.file}
@@ -464,7 +478,7 @@ export default function DocumentAddButtons({
                   color: 'var(--text-primary)',
                 }}
               >
-                Close
+                {t('docAddClose')}
               </button>
             </div>
 
@@ -493,15 +507,14 @@ export default function DocumentAddButtons({
                   )
                 ) : (
                   <p className="text-[12.5px] text-[var(--text-secondary)]">
-                    {previewError ?? 'Loading the document…'}
+                    {previewError ?? t('docAddLoadingDocument')}
                   </p>
                 )}
               </div>
 
               <div className="min-h-0 overflow-auto p-4">
                 <p className="m-0 text-[13px] leading-5 text-[var(--text-secondary)]">
-                  Check what we read. Correct anything that is wrong before you
-                  continue.
+                  {t('docAddCheckWhatWeRead')}
                 </p>
                 {currentReview.unitStandards?.length ? (
                   <div
@@ -512,13 +525,13 @@ export default function DocumentAddButtons({
                     }}
                   >
                     <p className="m-0 text-[12px] font-medium text-[var(--text-primary)]">
-                      Recognised proficiency
+                      {t('docAddRecognisedProficiency')}
                     </p>
                     <ul className="mt-1 list-disc pl-5 text-[12px] leading-5 text-[var(--text-secondary)]">
                       {currentReview.unitStandards.map((code) => (
                         <li key={code}>
                           <strong>{code}</strong> —{' '}
-                          {UNIT_STANDARD_LABELS[code] ?? 'Unit standard'}
+                          {unitStandardLabel(code)}
                         </li>
                       ))}
                     </ul>
@@ -552,8 +565,8 @@ export default function DocumentAddButtons({
                 ) : (
                   <p className="mt-3 rounded-lg border px-3 py-3 text-[12.5px] leading-5 text-[var(--text-secondary)]" style={{ borderColor: 'var(--border)', background: 'var(--bg-inset)' }}>
                     {currentReview.kind === 'PROFICIENCY_CERTIFICATE'
-                      ? 'This is a proficiency or training certificate. We check its unit standards against your application, but it does not fill a licence question on its own.'
-                      : 'We could not read any fields from this document. It is still attached to your application.'}
+                      ? t('docAddProficiencyNote')
+                      : t('docAddNoFieldsNote')}
                   </p>
                 )}
 
@@ -572,10 +585,10 @@ export default function DocumentAddButtons({
                     style={{ background: 'var(--action-primary-bg)' }}
                   >
                     {savingReview
-                      ? 'Saving…'
+                      ? t('docAddSaving')
                       : reviewIndex + 1 < reviewQueue.length
-                        ? 'Done — next document'
-                        : 'Done'}
+                        ? t('docAddDoneNext')
+                        : t('docAddDone')}
                   </button>
                 </div>
               </div>

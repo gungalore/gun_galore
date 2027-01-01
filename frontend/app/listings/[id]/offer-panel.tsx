@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, FormEvent } from 'react';
+import { useTranslations } from 'next-intl';
 import { useUser, useAuth, SignInButton } from '../../../lib/auth';
 import { OfferPriceLine } from '@/components/offer-price-line';
 import { AcceptedOfferCartButton } from '@/components/accepted-offer-cart-button';
@@ -13,6 +14,12 @@ const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL 
 // sync — the buyer-facing "N of 5" counter is worthless if it drifts from
 // the constant the submit endpoint actually enforces.
 const MAX_OFFER_ATTEMPTS = 1;
+
+const CLOSED_LABEL_KEYS = {
+  REJECTED: 'offer.closedRejected',
+  WITHDRAWN: 'offer.closedWithdrawn',
+  EXPIRED: 'offer.closedExpired',
+} as const;
 
 // Only the fields this panel renders. Deliberately a local shape rather than
 // lib/types' Offer: that one has no attemptCount, which is the whole point of
@@ -63,14 +70,27 @@ function rand(cents: number) {
 // Relative deadline for the PENDING / COUNTERED / ACCEPTED windows. Computed
 // on the client only (this whole panel renders after a fetch), so there's no
 // SSR clock to mismatch against.
-function timeLeft(iso: string): { text: string; urgent: boolean } | null {
+type OfferTimeLeft = {
+  key: 'offer.timeExpired' | 'offer.timeHoursMinutes' | 'offer.timeMinutes';
+  values: { hours: number; mins: number };
+  urgent: boolean;
+};
+
+function timeLeft(iso: string): OfferTimeLeft | null {
   const ms = new Date(iso).getTime() - Date.now();
   if (Number.isNaN(ms)) return null;
-  if (ms <= 0) return { text: 'expired', urgent: true };
+  if (ms <= 0) {
+    return {
+      key: 'offer.timeExpired',
+      values: { hours: 0, mins: 0 },
+      urgent: true,
+    };
+  }
   const hours = Math.floor(ms / 3_600_000);
   const mins = Math.floor((ms % 3_600_000) / 60_000);
   return {
-    text: hours >= 1 ? `${hours}h ${mins}m left` : `${mins}m left`,
+    key: hours >= 1 ? 'offer.timeHoursMinutes' : 'offer.timeMinutes',
+    values: { hours, mins },
     urgent: hours < 6,
   };
 }
@@ -111,6 +131,7 @@ export default function OfferPanel({
    */
   availableQuantity?: number;
 }) {
+  const t = useTranslations('ListingDetail');
   const { user, isLoaded } = useUser();
   const { getToken } = useAuth();
   const [amount, setAmount] = useState('');
@@ -238,10 +259,15 @@ export default function OfferPanel({
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message ?? `Error ${res.status}`);
+      if (!res.ok) {
+        throw new Error(
+          data.message ??
+            t('common.errorStatus', { status: res.status }),
+        );
+      }
       await loadMine();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed');
+      setError(err instanceof Error ? err.message : t('offer.actionFailed'));
     } finally {
       setActing(false);
     }
@@ -251,7 +277,7 @@ export default function OfferPanel({
     e.preventDefault();
     const cents = Math.round(parseFloat(amount) * 100);
     if (!cents || cents < 100) {
-      setError('Minimum offer is R 1.00');
+      setError(t('offer.minOffer'));
       return;
     }
     // ⚠️ MIRRORS THE SERVER, DOES NOT REPLACE IT. offers.service.ts refuses
@@ -262,8 +288,8 @@ export default function OfferPanel({
     if (cents < minAllowedOffer) {
       setError(
         isAuction && auctionHighBid !== null && auctionHighBid >= minOffer
-          ? `Offers on this auction must be at least the current high bid of ${rand(auctionHighBid)}.`
-          : `Offers can be at most 30% below the asking price — the lowest here is ${rand(minAllowedOffer)}.`,
+          ? t('offer.minOfferAuction', { amount: rand(auctionHighBid) })
+          : t('offer.minOfferFloor', { amount: rand(minAllowedOffer) }),
       );
       return;
     }
@@ -272,8 +298,8 @@ export default function OfferPanel({
     if (quantity > maxQuantity) {
       setError(
         maxQuantity === 1
-          ? 'This listing has one item available.'
-          : `Only ${maxQuantity} available — lower the quantity.`,
+          ? t('offer.oneItemAvailable')
+          : t('offer.onlyAvailable', { count: maxQuantity }),
       );
       return;
     }
@@ -287,7 +313,12 @@ export default function OfferPanel({
         body: JSON.stringify({ listingId, offerAmount: cents, quantity, buyerNote: note || undefined }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message ?? `Error ${res.status}`);
+      if (!res.ok) {
+        throw new Error(
+          data.message ??
+            t('common.errorStatus', { status: res.status }),
+        );
+      }
       setDone(true);
       setShowForm(false);
       setAutoDeclined(!!data.autoDeclined);
@@ -296,7 +327,9 @@ export default function OfferPanel({
       // "try again" path) renders real state instead of the blank form.
       void loadMine();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to submit offer');
+      setError(
+        err instanceof Error ? err.message : t('offer.failedSubmit'),
+      );
       setSubmitting(false);
     }
   }
@@ -330,7 +363,7 @@ export default function OfferPanel({
                   }
             }
           >
-            Sign in to make an offer
+            {t('offer.signInToOffer')}
           </button>
         </SignInButton>
       </div>
@@ -348,9 +381,7 @@ export default function OfferPanel({
           className="rounded-[6px] px-4 py-3 mb-2 text-sm text-center"
           style={{ background: 'var(--warning)14', border: '0.5px solid var(--warning)', color: 'var(--warning)' }}
         >
-          This offer was below the seller&apos;s minimum and was declined
-          automatically. You can try a higher offer — attempts are limited, so
-          make it count.
+          {t('offer.autoDeclined')}
         </div>
         <button
           type="button"
@@ -369,7 +400,7 @@ export default function OfferPanel({
             cursor: 'pointer',
           }}
         >
-          Try a higher offer
+          {t('offer.tryHigherOffer')}
         </button>
       </div>
     );
@@ -390,10 +421,13 @@ export default function OfferPanel({
         }
       >
         {meetsAutoAccept
-          ? 'Offer submitted — it meets the seller’s asking price, so they’ve been pinged to confirm. '
-          : 'Offer submitted — the seller has 48 hours to respond. '}
-        View it in{' '}
-        <a href="/my/offers" style={{ color: 'var(--red)' }}>My Offers</a>.
+          ? t('offer.submittedMeetsAsking')
+          : t('offer.submittedSeller48h')}{' '}
+        {t('offer.viewItIn')}{' '}
+        <a href="/my/offers" style={{ color: 'var(--red)' }}>
+          {t('offer.myOffers')}
+        </a>
+        .
       </div>
     );
   }
@@ -408,7 +442,7 @@ export default function OfferPanel({
           color: 'var(--text-tertiary)',
         }}
       >
-        Checking your offers…
+        {t('offer.checkingOffers')}
       </div>
     );
   }
@@ -435,11 +469,9 @@ export default function OfferPanel({
   if (mine && !showForm) {
     const used = mine.attemptCount;
     const spent = used >= MAX_OFFER_ATTEMPTS;
-    const closedLabel: Record<string, string> = {
-      REJECTED: 'The seller declined your offer of',
-      WITHDRAWN: 'You withdrew your offer of',
-      EXPIRED: 'Your offer expired without a response —',
-    };
+    const closedKey =
+      CLOSED_LABEL_KEYS[mine.status as keyof typeof CLOSED_LABEL_KEYS] ??
+      'offer.lastOffer';
     return (
       <div className="mb-5">
         <div
@@ -452,7 +484,7 @@ export default function OfferPanel({
           }}
         >
           <p>
-            {closedLabel[mine.status] ?? 'Your last offer:'}{' '}
+            {t(closedKey)}{' '}
             <strong style={{ color: 'var(--text-primary)' }}>
               <OfferPriceLine unitAmount={mine.offerAmount} quantity={mine.quantity ?? 1} />
             </strong>
@@ -460,17 +492,16 @@ export default function OfferPanel({
           </p>
           {mine.sellerNote && (
             <p className="mt-1 italic" style={{ color: 'var(--text-tertiary)' }}>
-              Seller: &ldquo;{mine.sellerNote}&rdquo;
+              {t('offer.sellerQuote', { note: mine.sellerNote })}
             </p>
           )}
           <p className="text-xs mt-2" style={{ color: 'var(--text-tertiary)' }}>
-            That was your offer on this listing — each buyer gets one.
+            {t('offer.offerOnListingNote')}
           </p>
         </div>
         {spent ? (
           <p className="text-xs" style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
-            That&apos;s all {MAX_OFFER_ATTEMPTS} attempts used — you can&apos;t
-            make another offer on this listing.
+            {t('offer.noAttemptsLeft', { max: MAX_OFFER_ATTEMPTS })}
           </p>
         ) : (
           <button
@@ -483,7 +514,7 @@ export default function OfferPanel({
               cursor: 'pointer',
             }}
           >
-            Make another offer
+            {t('offer.makeAnotherOffer')}
           </button>
         )}
       </div>
@@ -507,7 +538,7 @@ export default function OfferPanel({
             cursor: 'pointer',
           }}
         >
-          Rather make an offer?
+          {t('offer.ratherMakeOffer')}
         </button>
       </div>
     );
@@ -523,16 +554,18 @@ export default function OfferPanel({
             backend/src/offers/offers.service.ts — MAX_OFFER_ATTEMPTS = 5,
             OFFER_TTL_HOURS = 48, COUNTER_TTL_HOURS = 24, and one counter per
             offer. Keep the numbers in sync if those constants change. */}
-        <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Take a Shot</span>
-        {' '}— name your price. You get ONE offer on this listing, so make it
-        a reasonable one. The seller has 48 hours to accept, decline, or
-        counter once, and you then get 24 hours to answer that counter.
+        <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>
+          {t('offer.shotTitle')}
+        </span>{' '}
+        {t('offer.shotIntro')}
         {mine && (
           <>
             {' '}
             <span style={{ color: 'var(--text-secondary)' }}>
-              You&apos;ve used {mine.attemptCount} of {MAX_OFFER_ATTEMPTS} so
-              far.
+              {t('offer.attemptsUsed', {
+                used: mine.attemptCount,
+                max: MAX_OFFER_ATTEMPTS,
+              })}
             </span>
           </>
         )}
@@ -540,7 +573,7 @@ export default function OfferPanel({
 
       <div>
         <label className="block text-xs mb-1" style={{ color: 'var(--text-tertiary)' }}>
-          Your offer (ZAR per item)
+          {t('offer.offerAmountLabel')}
         </label>
         <div className="relative">
           <span
@@ -572,13 +605,13 @@ export default function OfferPanel({
         {showQuantity && (
           <div className="flex items-center gap-2 mt-2">
             <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              Quantity
+              {t('offer.quantity')}
             </span>
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
               disabled={quantity <= 1}
-              aria-label="Decrease quantity"
+              aria-label={t('offer.decreaseQuantity')}
               className="w-8 h-8 rounded-[6px] text-sm"
               style={{
                 background: 'var(--bg-inset)',
@@ -601,7 +634,7 @@ export default function OfferPanel({
               type="button"
               onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
               disabled={quantity >= maxQuantity}
-              aria-label="Increase quantity"
+              aria-label={t('offer.increaseQuantity')}
               className="w-8 h-8 rounded-[6px] text-sm"
               style={{
                 background: 'var(--bg-inset)',
@@ -614,7 +647,7 @@ export default function OfferPanel({
               +
             </button>
             <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              {maxQuantity} available
+              {t('offer.available', { count: maxQuantity })}
             </span>
           </div>
         )}
@@ -623,7 +656,7 @@ export default function OfferPanel({
             item, so a 2-unit offer must say R 160, not R 80. */}
         {showQuantity && validOfferCents !== null && (
           <p className="text-xs mt-1.5" style={{ color: 'var(--text-secondary)' }}>
-            You&apos;re offering{' '}
+            {t('offer.youreOffering')}{' '}
             <OfferPriceLine unitAmount={validOfferCents} quantity={quantity} />.
           </p>
         )}
@@ -632,21 +665,23 @@ export default function OfferPanel({
             the server, without advertising the minimum here. */}
         {isAuction && auctionHighBid !== null ? (
           <p className="text-xs mt-1.5" style={{ color: 'var(--text-tertiary)' }}>
-            Minimum offer: {rand(minAllowedOffer)} — at least the current highest bid.
+            {t('offer.minimumOfferAuction', {
+              amount: rand(minAllowedOffer),
+            })}
           </p>
         ) : null}
       </div>
 
       <div>
         <label className="block text-xs mb-1" style={{ color: 'var(--text-tertiary)' }}>
-          Note to seller (optional)
+          {t('offer.noteToSeller')}
         </label>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={500}
           rows={2}
-          placeholder="e.g. Local pickup preferred"
+          placeholder={t('offer.notePlaceholder')}
           className="w-full px-3 py-2 rounded-[6px] text-sm resize-none"
           style={{
             background: 'var(--field-bg)',
@@ -655,7 +690,7 @@ export default function OfferPanel({
           }}
         />
         <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
-          No phone numbers, emails, or social handles.
+          {t('offer.noteContactWarning')}
         </p>
       </div>
 
@@ -666,11 +701,28 @@ export default function OfferPanel({
         disabled={submitting}
         className="w-full py-3 rounded-[6px] text-sm font-medium"
         style={{
-          background: submitting ? 'var(--bg-inset)' : 'var(--action-primary-bg)',
-          color: submitting ? 'var(--text-tertiary)' : '#fff',
+          // When this panel sits beside a page primary (Marketplace / Place a
+          // bid), the offer form is an alternate path: its submit is outlined
+          // so the listing state keeps exactly one filled primary. A legacy
+          // TAKE_A_SHOT listing has no other action, so the submit stays the
+          // page's filled primary there.
+          background: submitting
+            ? 'var(--bg-inset)'
+            : secondary
+              ? 'transparent'
+              : 'var(--action-primary-bg)',
+          color: submitting
+            ? 'var(--text-tertiary)'
+            : secondary
+              ? 'var(--text-primary)'
+              : '#fff',
+          border:
+            secondary && !submitting
+              ? '1.5px solid var(--border-visible)'
+              : 'none',
         }}
       >
-        {submitting ? 'Submitting…' : 'Submit Offer'}
+        {submitting ? t('offer.submitting') : t('offer.submitOffer')}
       </button>
     </form>
   );
@@ -696,7 +748,9 @@ function ExistingOfferCard({
   onAcceptCounter: () => void;
   onRejectCounter: () => void;
 }) {
+  const t = useTranslations('ListingDetail');
   const left = timeLeft(offer.expiresAt);
+  const leftText = left ? t(left.key, left.values) : '';
   const quantity = offer.quantity ?? 1;
   const counterUnit = offer.counterAmount ?? 0;
   const settledTotal = settledOfferTotal(offer);
@@ -723,10 +777,10 @@ function ExistingOfferCard({
       }}
     >
       <p className="text-xs uppercase" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
-        Your offer
+        {t('offer.yourOffer')}
       </p>
       <p className="mt-1">
-        You offered{' '}
+        {t('offer.youOffered')}{' '}
         <strong style={{ color: 'var(--text-primary)' }}>
           <OfferPriceLine unitAmount={offer.offerAmount} quantity={quantity} />
         </strong>
@@ -736,12 +790,12 @@ function ExistingOfferCard({
       {offer.status === 'PENDING' && (
         <>
           <p className="mt-1">
-            Waiting on the seller — they can accept, decline, or counter once.
+            {t('offer.waitingOnSeller')}
             {left && (
               <>
                 {' '}
                 <span style={{ color: left.urgent ? 'var(--warning)' : 'var(--text-tertiary)' }}>
-                  ({left.text} to respond)
+                  {t('offer.expiresIn', { time: leftText })}
                 </span>
               </>
             )}
@@ -753,7 +807,7 @@ function ExistingOfferCard({
             className="block w-full mt-3 py-2.5 rounded-[6px] text-sm text-center"
             style={secondary}
           >
-            {acting ? 'Working…' : 'Withdraw offer'}
+            {acting ? t('offer.working') : t('offer.withdrawOffer')}
           </button>
         </>
       )}
@@ -761,24 +815,23 @@ function ExistingOfferCard({
       {offer.status === 'COUNTERED' && (
         <>
           <p className="mt-1">
-            The seller countered at{' '}
+            {t('offer.counteredAt')}{' '}
             <strong style={{ color: 'var(--info)' }}>
               <OfferPriceLine unitAmount={counterUnit} quantity={quantity} />
             </strong>
-            . Accept or decline — sellers only get one counter, so this is
-            final.
+            {t('offer.counteredFinal')}
             {left && (
               <>
                 {' '}
                 <span style={{ color: left.urgent ? 'var(--warning)' : 'var(--text-tertiary)' }}>
-                  ({left.text} to answer — after that the counter lapses.)
+                  {t('offer.counterDeadline', { time: leftText })}
                 </span>
               </>
             )}
           </p>
           {offer.sellerNote && (
             <p className="mt-1 italic text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              Seller: &ldquo;{offer.sellerNote}&rdquo;
+              {t('offer.sellerQuote', { note: offer.sellerNote })}
             </p>
           )}
           <div className="flex gap-2 mt-3">
@@ -795,7 +848,7 @@ function ExistingOfferCard({
                 opacity: acting ? 0.6 : 1,
               }}
             >
-              Accept {formatPrice(counterUnit * quantity)}
+              {t('offer.accept')} {formatPrice(counterUnit * quantity)}
             </button>
             <button
               type="button"
@@ -804,7 +857,7 @@ function ExistingOfferCard({
               className="flex-1 py-2.5 rounded-[6px] text-sm"
               style={secondary}
             >
-              Decline
+              {t('offer.decline')}
             </button>
           </div>
         </>
@@ -813,13 +866,12 @@ function ExistingOfferCard({
       {offer.status === 'ACCEPTED' && (
         <>
           <p className="mt-1" style={{ color: 'var(--success)' }}>
-            Accepted at {formatPrice(settledTotal)}.
+            {t('offer.acceptedAt', { price: formatPrice(settledTotal) })}
             {left && (
               <>
                 {' '}
                 <span style={{ color: left.urgent ? 'var(--warning)' : 'var(--text-tertiary)' }}>
-                  ({left.text} to complete checkout — after that the offer
-                  expires and the listing goes back on sale.)
+                  {t('offer.acceptedDeadline', { time: leftText })}
                 </span>
               </>
             )}
@@ -834,7 +886,9 @@ function ExistingOfferCard({
               textDecoration: 'none',
             }}
           >
-            Complete checkout — {formatPrice(settledTotal)}
+            {t('offer.completeCheckoutWithPrice', {
+              price: formatPrice(settledTotal),
+            })}
           </a>
           {offer.listing.listingType === 'BUY_NOW' && (
             <AcceptedOfferCartButton offer={offer as Parameters<typeof AcceptedOfferCartButton>[0]['offer']} />
@@ -844,9 +898,10 @@ function ExistingOfferCard({
 
       {offer.status === 'CONVERTED' && (
         <p className="mt-1">
-          Purchased at {formatPrice(settledTotal)} — track it in{' '}
+          {t('offer.purchasedAt', { price: formatPrice(settledTotal) })}{' '}
+          {t('offer.trackItIn')}{' '}
           <a href="/my/orders" style={{ color: 'var(--red)' }}>
-            My Orders
+            {t('offer.myOrders')}
           </a>
           .
         </p>
@@ -859,9 +914,9 @@ function ExistingOfferCard({
       )}
 
       <p className="text-xs mt-3" style={{ color: 'var(--text-tertiary)' }}>
-        Full history in{' '}
+        {t('offer.fullHistoryIn')}{' '}
         <a href="/my/offers" style={{ color: 'var(--red)' }}>
-          My Offers
+          {t('offer.myOffers')}
         </a>
         .
       </p>

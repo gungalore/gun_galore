@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Category } from '@/lib/types';
 import { CategoryPicker } from './category-picker';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 const category = (partial: Partial<Category> & Pick<Category, 'id' | 'name' | 'parentId'>) =>
   ({
     slug: partial.id,

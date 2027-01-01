@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslations } from 'next-intl';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 
 export interface LightboxImage {
@@ -35,6 +36,7 @@ export function ImageLightbox({
   /** Called with the image index the user was on, so the caller can sync. */
   onClose: (index: number) => void;
 }) {
+  const t = useTranslations('ListingWidgets');
   const ZOOM_SCALE = 2;
   const count = images.length;
   const [idx, setIdx] = useState(
@@ -161,7 +163,9 @@ export function ImageLightbox({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={title ? `${title} — photo viewer` : 'Photo viewer'}
+      aria-label={
+        title ? t('lightbox.titleAria', { title }) : t('lightbox.viewerAria')
+      }
       onClick={close}
       style={{
         position: 'fixed',
@@ -179,7 +183,7 @@ export function ImageLightbox({
           e.stopPropagation();
           close();
         }}
-        aria-label="Close photo viewer"
+        aria-label={t('lightbox.close')}
         style={{
           ...squareButton,
           position: 'absolute',
@@ -201,7 +205,7 @@ export function ImageLightbox({
         }}
       >
         <span aria-hidden="true">←</span>
-        Back
+        {t('lightbox.back')}
       </button>
 
       {count > 1 && (
@@ -241,7 +245,7 @@ export function ImageLightbox({
               setIdx((i) => (i - 1 + count) % count);
               setZoomed(false);
             }}
-            aria-label="Previous photo"
+            aria-label={t('lightbox.previous')}
             style={{
               ...squareButton,
               position: 'absolute',
@@ -266,7 +270,7 @@ export function ImageLightbox({
               setIdx((i) => (i + 1) % count);
               setZoomed(false);
             }}
-            aria-label="Next photo"
+            aria-label={t('lightbox.next')}
             style={{
               ...squareButton,
               position: 'absolute',
@@ -399,7 +403,11 @@ export function ImageLightbox({
         <img
           ref={imgRef}
           src={active.url}
-          alt={title ? `${title} — photo ${idx + 1}` : `Photo ${idx + 1}`}
+          alt={
+            title
+              ? t('lightbox.photoAltTitled', { title, number: idx + 1 })
+              : t('lightbox.photoAlt', { number: idx + 1 })
+          }
           style={{
             maxWidth: '90vw',
             maxHeight: '85vh',
@@ -447,10 +455,10 @@ export function ImageLightbox({
             }
           `}</style>
           <span className="gg-lightbox-hint-mouse">
-            Click to zoom 2× · drag to pan · ← → to navigate · Esc to close
+            {t('lightbox.hintMouse')}
           </span>
           <span className="gg-lightbox-hint-touch">
-            Swipe for next or previous · tap to zoom 2×
+            {t('lightbox.hintTouch')}
           </span>
         </div>
       )}
@@ -481,7 +489,7 @@ export function ImageLightbox({
                 setIdx(i);
                 setZoomed(false);
               }}
-              aria-label={`Jump to photo ${i + 1}`}
+              aria-label={t('lightbox.jumpToPhoto', { number: i + 1 })}
               aria-current={i === idx ? 'true' : undefined}
               style={{
                 width: 56,

@@ -10,6 +10,15 @@ import {
 } from '@testing-library/react';
 import type { FeedPost } from '../../lib/community-api';
 
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const messages = (await import('@/messages/en.json')).default as unknown as import('use-intl/core').AbstractIntlMessages;
+  return {
+    useTranslations: (namespace: string) =>
+      createTranslator({ locale: 'en', messages, namespace }),
+  };
+});
+
 // Signed-in by default; the guest test flips this to prove the declared
 // signed-out read path (no token, no preferences, sign-in prompt).
 const authState = vi.hoisted(() => ({ signedIn: true }));

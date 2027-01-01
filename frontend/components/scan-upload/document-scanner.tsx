@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useTranslations } from 'next-intl';
 import { createPortal } from 'react-dom';
 import { NullDetector, type Detector } from '@/lib/scan-upload/pipeline/detector';
 import { WorkerDetector } from '@/lib/scan-upload/pipeline/worker-detector';
@@ -63,6 +64,7 @@ export interface UploadScannerExtras {
  * so a host page's click-outside logic leaves it alone.
  */
 export function UploadScanner(props: DocumentScannerProps & UploadScannerExtras): ReactElement | null {
+  const t = useTranslations('ScanUi');
   const { title, subtitle, onDone, onClose, shape, autoStart, documentName, detector: detectorProp, initialFiles, onPagesReady, onPageProcessed } = props;
   const detector = useMemo(() => detectorProp ?? new NullDetector(), [detectorProp]);
   const [step, setStep] = useState<Step>({ kind: 'start' });
@@ -153,9 +155,10 @@ export function UploadScanner(props: DocumentScannerProps & UploadScannerExtras)
       files.push(new File([blob], 'scan.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
     }
     const shapes = new Set(pages.map((p) => p.page.shape));
-    const recognised = shapes.size === 1 && shapes.has('card') ? 'Licence card' : shapes.size === 1 && shapes.has('a4') ? 'A4 document' : 'Scan';
-    await onDone(nameFiles(files, documentName ?? (title === 'Scan a document' ? recognised : title)));
-  }, [documentName, onDone, onPagesReady, title]);
+    const recognised = shapes.size === 1 && shapes.has('card') ? t('uploadScannerLicenceCard') : shapes.size === 1 && shapes.has('a4') ? t('uploadScannerA4Document') : t('uploadScannerScanName');
+    const genericTitle = t('uploadScannerScanADocument');
+    await onDone(nameFiles(files, documentName ?? (title === 'Scan a document' || title === genericTitle ? recognised : title)));
+  }, [documentName, onDone, onPagesReady, t, title]);
 
   // Lock page scroll behind the overlay; let go of scratch canvases when the scanner closes.
   useEffect(() => {
@@ -199,7 +202,7 @@ export function UploadScanner(props: DocumentScannerProps & UploadScannerExtras)
       screen = <ProcessingScreen />;
       break;
     case 'sealing':
-      screen = <ProcessingScreen label="Keeping this page" />;
+      screen = <ProcessingScreen label={t('uploadScannerKeepingPage')} />;
       break;
     case 'unsupported':
       screen = <UnsupportedScreen onPick={openPicker} onClose={accepted.length ? () => setStep({ kind: 'pages' }) : onClose} />;

@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { serverAuth as auth } from '../../../lib/auth-server';
 import { apiFetch } from '@/lib/api';
 import { Listing, CheckoutHold } from '@/lib/types';
@@ -51,9 +52,12 @@ export async function generateMetadata({
   // Forward the buyer's session token — members-only stock (firearms) is
   // 404'd to anonymous callers, and this SSR fetch carries no cookie jar.
   const { token } = await auth();
+  const t = await getTranslations('CheckoutFlow');
   const listing = await loadCheckoutListing(listingId, actionToken, token);
-  if (!listing) return { title: 'Checkout — ALL Outdoor' };
-  return { title: `Buy ${listing.title} — ALL Outdoor` };
+  if (!listing) return { title: t('checkoutPage.metadataCheckout') };
+  return {
+    title: t('checkoutPage.metadataBuy', { title: listing.title }),
+  };
 }
 
 export default async function CheckoutPage({
@@ -65,6 +69,7 @@ export default async function CheckoutPage({
 }) {
   const { listingId } = await params;
   const { t: actionToken, from } = await searchParams;
+  const t = await getTranslations('CheckoutFlow');
 
   // Members-only stock (firearms) 404s for anonymous callers, so the buyer's
   // session token MUST be forwarded or every firearm Marketplace dead-ends on
@@ -157,7 +162,9 @@ export default async function CheckoutPage({
   const backHref =
     from === 'cart' && !actionToken ? '/cart' : `/listings/${listing.id}`;
   const backLabel =
-    from === 'cart' && !actionToken ? 'Back to cart' : 'Back to listing';
+    from === 'cart' && !actionToken
+      ? t('checkoutPage.backToCart')
+      : t('common.backToListing');
 
   return (
     <main className="gg-fg-checkout max-w-[var(--content-max)] mx-auto px-4 py-6">
@@ -173,10 +180,10 @@ export default async function CheckoutPage({
         className="fg-page-title fg-page-title--compact mb-2"
         style={{ color: 'var(--text-primary)' }}
       >
-        Checkout
+        {t('checkoutPage.title')}
       </h1>
       <p className="gg-fg-lead text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
-        Review how your item arrives, then pay securely.
+        {t('checkoutPage.lead')}
       </p>
 
       <CheckoutProgress current={1} />

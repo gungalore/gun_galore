@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { type ReportInput, buildReport, copyText } from '@/lib/scan/diagnostic-report';
 import { T, primaryBtn, quietBtn } from '../scan-theme';
@@ -50,8 +51,10 @@ export default function DiagnosticsPanel({
    */
   onCopyLive?: () => ReportInput;
 }) {
+  const t = useTranslations('ScanUi');
+  const ts = useTranslations('ScanEngine');
   const [copied, setCopied] = useState<'idle' | 'ok' | 'failed'>('idle');
-  const text = useMemo(() => buildReport(report), [report]);
+  const text = useMemo(() => buildReport(report, ts), [report, ts]);
 
   return (
     <div
@@ -78,12 +81,12 @@ export default function DiagnosticsPanel({
         }}
       >
         <span style={{ fontFamily: T.head, fontSize: 16, fontWeight: 600 }}>
-          Scanner diagnostics
+          {t('diagnosticsPanelTitle')}
         </span>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close diagnostics"
+          aria-label={t('diagnosticsPanelCloseLabel')}
           style={{
             width: T.tap,
             height: T.tap,
@@ -143,9 +146,7 @@ export default function DiagnosticsPanel({
             color: T.onDarkMuted,
           }}
         >
-          Identity numbers, serials and email addresses are masked. Unit
-          standard codes are kept — they identify a training course, not a
-          person.
+          {t('diagnosticsPanelMaskNote')}
         </div>
         {onCycleLens && (lenses?.length ?? 0) > 1 && (
           <button
@@ -161,14 +162,14 @@ export default function DiagnosticsPanel({
               fontSize: 13,
             }}
           >
-            Try the next lens ({lenses?.length} rear)
+            {t('diagnosticsPanelNextLens', { count: lenses?.length ?? 0 })}
           </button>
         )}
         <div style={{ display: 'flex', gap: 10 }}>
           <button
             type="button"
             onClick={async () => {
-              const fresh = onCopyLive ? buildReport(onCopyLive()) : text;
+              const fresh = onCopyLive ? buildReport(onCopyLive(), ts) : text;
               const ok = await copyText(fresh);
               setCopied(ok ? 'ok' : 'failed');
               setTimeout(() => setCopied('idle'), 2500);
@@ -180,10 +181,10 @@ export default function DiagnosticsPanel({
             }}
           >
             {copied === 'ok'
-              ? 'Copied'
+              ? t('diagnosticsPanelCopied')
               : copied === 'failed'
-                ? 'Could not copy — select the text above'
-                : 'Copy the whole report'}
+                ? t('diagnosticsPanelCopyFailed')
+                : t('diagnosticsPanelCopy')}
           </button>
           <button
             type="button"
@@ -197,7 +198,7 @@ export default function DiagnosticsPanel({
               color: T.onDark,
             }}
           >
-            Close
+            {t('diagnosticsPanelClose')}
           </button>
         </div>
       </div>

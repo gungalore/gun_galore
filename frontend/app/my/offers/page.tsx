@@ -2,6 +2,7 @@ import { serverAuth as auth } from '../../../lib/auth-server';
 import { redirect } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { Offer } from '@/lib/types';
 import { formatPrice } from '@/lib/utils';
 import { OfferPriceLine } from '@/components/offer-price-line';
@@ -12,17 +13,20 @@ import { PageReveal } from '@/components/page-reveal';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
-const STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  PENDING:   { label: 'Awaiting seller', color: 'var(--warning)' },
-  COUNTERED: { label: 'Counter received', color: 'var(--info)' },
-  ACCEPTED:  { label: 'Accepted — checkout now', color: 'var(--success)' },
-  REJECTED:  { label: 'Rejected', color: 'var(--text-tertiary)' },
-  WITHDRAWN: { label: 'Withdrawn', color: 'var(--text-tertiary)' },
-  EXPIRED:   { label: 'Expired', color: 'var(--text-tertiary)' },
-  CONVERTED: { label: 'Purchased', color: 'var(--success)' },
+type OffersT = (key: string, values?: Record<string, string | number>) => string;
+
+const STATUS_META: Record<string, { labelKey: string; color: string }> = {
+  PENDING:   { labelKey: 'statusPending', color: 'var(--warning)' },
+  COUNTERED: { labelKey: 'statusCountered', color: 'var(--info)' },
+  ACCEPTED:  { labelKey: 'statusAccepted', color: 'var(--success)' },
+  REJECTED:  { labelKey: 'statusRejected', color: 'var(--text-tertiary)' },
+  WITHDRAWN: { labelKey: 'statusWithdrawn', color: 'var(--text-tertiary)' },
+  EXPIRED:   { labelKey: 'statusExpired', color: 'var(--text-tertiary)' },
+  CONVERTED: { labelKey: 'statusConverted', color: 'var(--success)' },
 };
 
 export default async function MyOffersPage() {
+  const t = await getTranslations('MyOffers');
   const { userId, getToken } = await auth();
   if (!userId) redirect('/sign-in?redirect_url=/my/offers');
 
@@ -40,7 +44,7 @@ export default async function MyOffersPage() {
     <main className="fg-member max-w-[760px] mx-auto px-4 py-8">
       <PageReveal variant="slide-up">
       <h1 data-reveal className="fg-page-title fg-page-title--compact mb-6" style={{ color: 'var(--text-primary)' }}>
-        My Offers
+        {t('title')}
       </h1>
 
       {active.length === 0 && closed.length === 0 && (
@@ -56,15 +60,13 @@ export default async function MyOffersPage() {
             className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
-            No offers yet
+            {t('noOffers')}
           </p>
           <p
             className="fg-m-state-body text-sm mb-5"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Offers let you name your own price on a Buy Now or auction
-            listing. The seller can accept, counter once, or decline — you get
-            24 hours to act on a counter.
+            {t('emptyBody')}
           </p>
           {/* ⚠️ NOT `?listingType=TAKE_A_SHOT` ANY MORE. That listing type is
               retired (AGENTS.md), so the empty state's only call to action
@@ -82,7 +84,7 @@ export default async function MyOffersPage() {
                 textDecoration: 'none',
               }}
             >
-              Browse Buy Now listings
+              {t('browseBuyNow')}
             </Link>
             <Link
               href="/?listingType=AUCTION"
@@ -94,7 +96,7 @@ export default async function MyOffersPage() {
                 textDecoration: 'none',
               }}
             >
-              Browse auctions
+              {t('browseAuctions')}
             </Link>
           </div>
         </div>
@@ -103,10 +105,10 @@ export default async function MyOffersPage() {
       {active.length > 0 && (
         <section data-reveal className="mb-8">
           <h2 className="fg-m-card-title text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
-            Active
+            {t('active')}
           </h2>
           <div className="space-y-3">
-            {active.map((offer) => <OfferCard key={offer.id} offer={offer} />)}
+            {active.map((offer) => <OfferCard key={offer.id} offer={offer} t={t} />)}
           </div>
         </section>
       )}
@@ -114,10 +116,10 @@ export default async function MyOffersPage() {
       {closed.length > 0 && (
         <section data-reveal>
           <h2 className="fg-m-card-title text-xs uppercase mb-3" style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}>
-            Closed
+            {t('closed')}
           </h2>
           <div className="space-y-3">
-            {closed.map((offer) => <OfferCard key={offer.id} offer={offer} />)}
+            {closed.map((offer) => <OfferCard key={offer.id} offer={offer} t={t} />)}
           </div>
         </section>
       )}
@@ -126,9 +128,9 @@ export default async function MyOffersPage() {
   );
 }
 
-function OfferCard({ offer }: { offer: Offer }) {
+function OfferCard({ offer, t }: { offer: Offer; t: OffersT }) {
   const img = offer.listing.images.find((i) => i.isPrimary) ?? offer.listing.images[0];
-  const st = STATUS_LABEL[offer.status] ?? { label: offer.status, color: 'var(--text-tertiary)' };
+  const st = STATUS_META[offer.status] ?? { labelKey: '', color: 'var(--text-tertiary)' };
   // Offer.offerAmount/counterAmount are PER-ITEM; the button and the buyer's
   // settled figure must be quantity × the agreed unit price.
   const settled = settledOfferTotal(offer);
@@ -162,10 +164,10 @@ function OfferCard({ offer }: { offer: Offer }) {
             letterSpacing: '0.06em',
           }}
         >
-          {isActive ? 'Active' : 'Closed'}
+          {isActive ? t('active') : t('closed')}
         </span>
         <span className="fg-m-pill" style={{ color: st.color }}>
-          {st.label}
+          {st.labelKey ? t(st.labelKey) : offer.status}
         </span>
       </div>
       <div className="flex gap-3">
@@ -178,7 +180,7 @@ function OfferCard({ offer }: { offer: Offer }) {
             className="w-16 h-16 flex-shrink-0 rounded-[4px] flex items-center justify-center text-xs"
             style={{ background: 'var(--bg-inset)', color: 'var(--text-tertiary)' }}
           >
-            No photo
+            {t('noPhoto')}
           </div>
         )}
         <div className="flex-1 min-w-0">
@@ -191,17 +193,17 @@ function OfferCard({ offer }: { offer: Offer }) {
           </Link>
           <div className="mt-1 flex items-center gap-2 flex-wrap">
             <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              Your offer: <OfferPriceLine unitAmount={offer.offerAmount} quantity={offer.quantity} />
+              {t('yourOffer')} <OfferPriceLine unitAmount={offer.offerAmount} quantity={offer.quantity} />
             </span>
             {offer.counterAmount && (
               <span className="text-xs" style={{ color: 'var(--info)' }}>
-                Counter: <OfferPriceLine unitAmount={offer.counterAmount} quantity={offer.quantity} />
+                {t('counterLabel')} <OfferPriceLine unitAmount={offer.counterAmount} quantity={offer.quantity} />
               </span>
             )}
           </div>
           {offer.sellerNote && (
             <p className="text-xs mt-1 italic" style={{ color: 'var(--text-tertiary)' }}>
-              Seller: &ldquo;{offer.sellerNote}&rdquo;
+              {t('sellerNote', { note: offer.sellerNote })}
             </p>
           )}
         </div>
@@ -212,13 +214,13 @@ function OfferCard({ offer }: { offer: Offer }) {
         <div className="mt-3 pt-3" style={{ borderTop: '0.5px solid var(--border)' }}>
           {/* Counters die in 24h (COUNTER_TTL_HOURS) — show the deadline so
               buyers don't let a live deal quietly lapse. */}
-          <ExpiryCountdown expiresAt={offer.expiresAt} mode="respond" />
+          <ExpiryCountdown expiresAt={offer.expiresAt} mode="respond" t={t} />
           <p className="text-xs mb-2" style={{ color: 'var(--text-secondary)' }}>
-            Seller countered at{' '}
+            {t('sellerCounteredAt')}{' '}
             <strong>
               <OfferPriceLine unitAmount={offer.counterAmount!} quantity={offer.quantity} />
             </strong>
-            . Accept or decline — this is final.
+            {t('finalSuffix')}
           </p>
           <OfferActions offerId={offer.id} action="counter" />
         </div>
@@ -232,13 +234,13 @@ function OfferCard({ offer }: { offer: Offer }) {
               swept to EXPIRED by the offers cron and the listing
               returns to the marketplace. Buyer was missing this
               countdown before this notice was added. */}
-          <ExpiryCountdown expiresAt={offer.expiresAt} />
+          <ExpiryCountdown expiresAt={offer.expiresAt} t={t} />
           <a
             href={`/checkout/offer/${offer.id}`}
             className="fg-button w-full"
             style={{ background: 'var(--action-primary-bg)', color: '#fff', fontWeight: 500, textDecoration: 'none' }}
           >
-            Complete Checkout — {formatPrice(settled)}
+            {t('completeCheckout', { amount: formatPrice(settled) })}
           </a>
           {offer.listing.listingType === 'BUY_NOW' && (
             <AcceptedOfferCartButton offer={offer} />
@@ -263,11 +265,13 @@ function OfferCard({ offer }: { offer: Offer }) {
 function ExpiryCountdown({
   expiresAt,
   mode = 'pay',
+  t,
 }: {
   expiresAt: string;
   // 'pay' — accepted offer awaiting checkout; 'respond' — a counter the
   // buyer must accept/decline. Same urgency ramp, different verbs.
   mode?: 'pay' | 'respond';
+  t: OffersT;
 }) {
   const ms = new Date(expiresAt).getTime() - Date.now();
   if (ms <= 0) {
@@ -280,7 +284,7 @@ function ExpiryCountdown({
           color: 'var(--red)',
         }}
       >
-        Expired — the seller may have relisted this item.
+        {t('expiredRelisted')}
       </p>
     );
   }
@@ -293,12 +297,14 @@ function ExpiryCountdown({
     : isWarning
       ? { bg: 'var(--warning-wash)', border: 'var(--warning-wash)', label: 'var(--warning)' }
       : { bg: 'var(--bg-inset)', border: 'var(--border)', label: 'var(--text-secondary)' };
-  const verb = mode === 'respond' ? 'left to respond' : 'left to pay';
-  const left = hours >= 1 ? `${hours}h ${minutes}m ${verb}` : `${minutes}m ${verb}`;
+  const verb = mode === 'respond' ? t('leftToRespond') : t('leftToPay');
+  const left = hours >= 1
+    ? t('hoursMinutesVerb', { hours, minutes, verb })
+    : t('minutesVerb', { minutes, verb });
   const consequence =
     mode === 'respond'
-      ? "if you don't answer, the counter expires and the deal is off."
-      : "if you don't pay in time, the offer expires and the listing goes back on sale.";
+      ? t('consequenceRespond')
+      : t('consequencePay');
   return (
     <p
       className="fg-m-chip text-xs mb-2 px-2 py-1 rounded"

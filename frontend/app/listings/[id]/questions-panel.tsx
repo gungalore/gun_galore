@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { SignInButton, useAuth, useUser } from '../../../lib/auth';
 
 const API_URL =
@@ -39,6 +40,7 @@ export function QuestionsPanel({
   listingId: string;
   sellerId: string;
 }) {
+  const t = useTranslations('ListingDetail');
   const { isSignedIn, getToken } = useAuth();
   const { user } = useUser();
   const router = useRouter();
@@ -134,7 +136,7 @@ export function QuestionsPanel({
       if (!res.ok) {
         setToast({
           tone: 'err',
-          text: data.message ?? 'Could not send your question.',
+          text: data.message ?? t('questions.sendError'),
         });
         return;
       }
@@ -159,10 +161,10 @@ export function QuestionsPanel({
       }
       setToast({
         tone: 'ok',
-        text: 'Question sent — open Messages to continue the conversation.',
+        text: t('questions.sentToast'),
       });
     } catch {
-      setToast({ tone: 'err', text: 'Network error — please retry.' });
+      setToast({ tone: 'err', text: t('questions.networkError') });
     } finally {
       setSending(false);
     }
@@ -191,12 +193,14 @@ export function QuestionsPanel({
         <summary className="ld-summary">
           <span className="min-w-0">
             <h2 id="ask-seller-heading" className="ld-disclosure-title">
-              {isOwner ? 'Buyer questions' : 'Ask the Seller a question'}
+              {isOwner
+                ? t('questions.buyerQuestions')
+                : t('questions.askTitle')}
             </h2>
             <span className="ld-disclosure-caption">
               {isOwner
-                ? 'Buyer conversations about this listing.'
-                : 'Private conversation — replies stay in Messages.'}
+                ? t('questions.buyerConversationsCaption')
+                : t('questions.privateCaption')}
             </span>
           </span>
           <svg
@@ -221,14 +225,19 @@ export function QuestionsPanel({
             {isOwner ? (
               <div className="text-xs" style={{ lineHeight: 1.6 }}>
                 {loading ? (
-                  <p style={{ color: 'var(--text-tertiary)' }}>Loading...</p>
+                  <p style={{ color: 'var(--text-tertiary)' }}>
+                    {t('questions.loading')}
+                  </p>
                 ) : sellerInbox && sellerInbox.open > 0 ? (
                   <>
                     <p style={{ color: 'var(--warning)', fontWeight: 600 }}>
-                      {sellerInbox.open} buyer conversation
-                      {sellerInbox.open === 1 ? '' : 's'} on this listing
+                      {t('questions.buyerConversations', {
+                        count: sellerInbox.open,
+                      })}
                       {sellerInbox.unread > 0
-                        ? ` | ${sellerInbox.unread} unread message${sellerInbox.unread === 1 ? '' : 's'}`
+                        ? ` ${t('questions.unreadSuffix', {
+                            count: sellerInbox.unread,
+                          })}`
                         : ''}
                     </p>
                     <Link
@@ -241,22 +250,20 @@ export function QuestionsPanel({
                         textDecoration: 'none',
                       }}
                     >
-                      Reply from Messages -&gt;
+                      {t('questions.replyFromMessages')}
                     </Link>
                     <p
                       className="mt-2"
                       style={{ color: 'var(--text-tertiary)' }}
                     >
-                      You can attach photos or a video when you reply. Buyers
-                      can only send text.
+                      {t('questions.replyMediaNote')}
                     </p>
                   </>
                 ) : (
                   <p style={{ color: 'var(--text-tertiary)' }}>
-                    No buyer messages yet. Conversations arrive here and in
-                    your{' '}
+                    {t('questions.noBuyerMessagesPrefix')}{' '}
                     <Link href="/messages" style={{ color: 'var(--red)' }}>
-                      Messages
+                      {t('questions.messagesLink')}
                     </Link>
                     .
                   </p>
@@ -268,8 +275,7 @@ export function QuestionsPanel({
                   className="text-xs mb-3"
                   style={{ color: 'var(--text-tertiary)', lineHeight: 1.6 }}
                 >
-                  Ask the Seller anything about this item. The conversation is
-                  private and continues in Messages.
+                  {t('questions.guestPrompt')}
                 </p>
                 <SignInButton mode="modal">
                   <button
@@ -283,7 +289,7 @@ export function QuestionsPanel({
                       cursor: 'pointer',
                     }}
                   >
-                    Sign in to ask the Seller
+                    {t('questions.signInToAsk')}
                   </button>
                 </SignInButton>
               </div>
@@ -294,8 +300,7 @@ export function QuestionsPanel({
                     className="text-xs mb-2"
                     style={{ color: 'var(--red)' }}
                   >
-                    We could not check your private conversations just now.
-                    Refresh to try again.
+                    {t('questions.checkFailed')}
                   </p>
                 )}
 
@@ -304,7 +309,7 @@ export function QuestionsPanel({
                     className="text-xs"
                     style={{ color: 'var(--text-tertiary)' }}
                   >
-                    Loading...
+                    {t('questions.loading')}
                   </p>
                 ) : thread ? (
                   <div>
@@ -315,8 +320,7 @@ export function QuestionsPanel({
                         lineHeight: 1.6,
                       }}
                     >
-                      You already have a private conversation with the Seller
-                      about this listing.
+                      {t('questions.existingConversation')}
                     </p>
                     <Link
                       href={`/messages?inquiry=${encodeURIComponent(thread.id)}#inquiries`}
@@ -328,14 +332,13 @@ export function QuestionsPanel({
                         textDecoration: 'none',
                       }}
                     >
-                      Open conversation in Messages
+                      {t('questions.openConversation')}
                     </Link>
                     <p
                       className="mt-2 text-[11px]"
                       style={{ color: 'var(--text-tertiary)' }}
                     >
-                      The full conversation — including any photos or video the
-                      Seller sent — is in Messages.
+                      {t('questions.fullConversationNote')}
                     </p>
                   </div>
                 ) : (
@@ -347,9 +350,7 @@ export function QuestionsPanel({
                         lineHeight: 1.6,
                       }}
                     >
-                      Ask the Seller anything about this item. The conversation
-                      stays private in Messages — if the Seller answers, a
-                      cleaned-up version may appear in FAQ about item.
+                      {t('questions.askPrompt')}
                     </p>
 
                     {/* The backend answered a first send from the public FAQ
@@ -372,7 +373,7 @@ export function QuestionsPanel({
                             fontWeight: 600,
                           }}
                         >
-                          Already answered in FAQ about item
+                          {t('questions.answeredInFaq')}
                         </p>
                         <p
                           className="text-xs mt-1 whitespace-pre-wrap"
@@ -392,7 +393,7 @@ export function QuestionsPanel({
                               textDecoration: 'underline',
                             }}
                           >
-                            See the full answer
+                            {t('questions.seeFullAnswer')}
                           </a>
                           <button
                             type="button"
@@ -407,7 +408,7 @@ export function QuestionsPanel({
                               opacity: sending ? 0.5 : 1,
                             }}
                           >
-                            Ask the Seller anyway
+                            {t('questions.askAnyway')}
                           </button>
                         </div>
                       </div>
@@ -419,7 +420,7 @@ export function QuestionsPanel({
                     <textarea
                       rows={2}
                       maxLength={2000}
-                      placeholder="Ask the Seller a question — no phone numbers, emails or links."
+                      placeholder={t('questions.placeholder')}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                       className="w-full rounded-[6px] px-3 py-2 text-sm resize-y"
@@ -436,8 +437,8 @@ export function QuestionsPanel({
                         className="text-[11px]"
                         style={{ color: 'var(--text-tertiary)' }}
                       >
-                        {draft.length}/2000 | contact details are removed
-                        automatically
+                        {draft.length}
+                        {t('questions.counterSuffix')}
                       </span>
                       <button
                         type="button"
@@ -457,7 +458,9 @@ export function QuestionsPanel({
                           border: 'none',
                         }}
                       >
-                        {sending ? 'Sending...' : 'Send question'}
+                        {sending
+                          ? t('questions.sending')
+                          : t('questions.sendQuestion')}
                       </button>
                     </div>
                     {toast && (

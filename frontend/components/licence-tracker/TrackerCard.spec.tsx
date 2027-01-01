@@ -24,6 +24,52 @@ vi.mock('next/link', () => ({
   ),
 }));
 
+vi.mock('next-intl', () => {
+  const messages: Record<string, string> = {
+    trackerApiKindFirearmLicence: 'Firearm licence',
+    trackerApiStatusUnread: 'No status read yet',
+    trackerBadgeNoRecords: 'SAPS has no record yet',
+    trackerBadgeError: 'We could not read it',
+    trackerBadgeAsking: 'Asking SAPS…',
+    trackerCardSinceLodged: 'since you lodged it',
+    trackerCardCheckAria: 'Check {name} with SAPS now',
+    trackerCardChecking: 'Checking…',
+    trackerCardCheckNow: 'Check now',
+    trackerCardHistoryAria: 'See the history of {name}',
+    trackerCardViewHistory: 'View history',
+    trackerCardFactApplication: 'Application',
+    trackerCardFactMake: 'Make',
+    trackerCardFactCalibre: 'Calibre',
+    trackerCardFactStatusDate: 'Status date',
+    trackerCardSerialSaps: 'SAPS prints the serial as',
+    trackerCardSerialSavedWith: ', but this tracker was saved with',
+    trackerCardNoRecord:
+      'SAPS holds no record against this reference yet. That is normal for one just lodged, and it is not a refusal.',
+    trackerCardReadFailed:
+      'We could not read SAPS on the last check. That does not mean the status moved — it means we could not see it.',
+    trackerCardDataAsAt: 'SAPS data as at {date}',
+    trackerCardAskingNow: 'Asking SAPS now…',
+    trackerCardNotReadYet: 'SAPS data: not read yet',
+    trackerCardLastAsked: '· we last asked {when}',
+    trackerCardStopConfirm:
+      'Stop asking SAPS about it? What we already recorded stays.',
+    trackerCardKeepTracking: 'Keep tracking',
+    trackerCardStopAria: 'Stop tracking {name}',
+    trackerCardStopping: 'Stopping…',
+    trackerCardStopTracking: 'Stop tracking',
+  };
+  const t = (key: string, values?: Record<string, string | number>) => {
+    if (key === 'trackerApiDays') {
+      const n = Number(values?.days ?? 0);
+      return `${n} ${n === 1 ? 'day' : 'days'}`;
+    }
+    return (messages[key] ?? key).replace(/\{(\w+)\}/g, (_, name) =>
+      String(values?.[name] ?? ''),
+    );
+  };
+  return { useTranslations: () => t };
+});
+
 import TrackerCard from './TrackerCard';
 
 // ────────────────────────────────────────────────────────────────────

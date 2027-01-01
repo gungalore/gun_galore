@@ -4,6 +4,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import SourceActions from './source-actions';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // ────────────────────────────────────────────────────────────────────
 // THE APPLIED-FOR FIREARM'S ROW (2026-10-13).
 //

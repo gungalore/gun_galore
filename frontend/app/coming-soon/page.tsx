@@ -1,5 +1,7 @@
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { Logo } from '@/components/brand/Logo';
-import { SUPPORT_EMAIL } from '@/lib/brand';
+import { BRAND_NAME, SUPPORT_EMAIL } from '@/lib/brand';
 /**
  * Coming-soon gate page.
  *
@@ -16,31 +18,33 @@ import { SUPPORT_EMAIL } from '@/lib/brand';
  * Mobile-first single-screen design — no nav, no footer, no JS.
  */
 
-export const metadata = {
-  title: 'Coming Soon — ALL Outdoor',
-  // Outdoor-first, same framing as the root layout and manifest. This gate
-  // is the ONLY page a gated visitor (or a crawler that hits us while the
-  // gate is on) ever sees, so a "marketplace for firearms" line here quietly
-  // repositioned the whole site back to guns.
-  description:
-    "South Africa's outdoor gear marketplace is launching soon.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('ComingSoon');
+  return {
+    title: t('metaTitle', { brand: BRAND_NAME }),
+    // Outdoor-first, same framing as the root layout and manifest. This gate
+    // is the ONLY page a gated visitor (or a crawler that hits us while the
+    // gate is on) ever sees, so a "marketplace for firearms" line here quietly
+    // repositioned the whole site back to guns.
+    description: t('metaDescription'),
+  };
+}
 
-export default function ComingSoonPage() {
+export default async function ComingSoonPage() {
+  const t = await getTranslations('ComingSoon');
   return (
     <main className="fg-auth">
       <div className="fg-auth-card fg-auth-card--center fg-state-card">
         <Logo variant="emblem" height={88} priority className="fg-state-brand" />
         <h1 className="fg-page-title fg-page-title--compact">
-        Coming Soon
+          {t('heading')}
         </h1>
         <p className="fg-state-body">
-          South Africa&apos;s marketplace for buying and selling outdoor
-          gear is almost ready.
+          {t('body')}
         </p>
         <div className="fg-state-foot">
           <p className="fg-state-small">
-            ALL Outdoor (Pty) Ltd
+            {t('companyName', { brand: BRAND_NAME })}
             <br />
             {SUPPORT_EMAIL}
           </p>

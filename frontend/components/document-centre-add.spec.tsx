@@ -4,6 +4,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import DocumentCentreAdd from './document-centre-add';
 
+vi.mock('next-intl', async () =>
+  (await import('./document-centre/test-intl')).createDocCentreModuleMock(),
+);
+
 // ────────────────────────────────────────────────────────────────────
 // TWO BUTTONS, AND NO TYPE MENU.
 //

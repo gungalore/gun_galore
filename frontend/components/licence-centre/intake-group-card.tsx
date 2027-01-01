@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { IntakeGroup, IntakeQuestion } from '@/lib/motivations-api';
 import DateField from '@/components/date-field';
+import { choiceValueLabel } from './answer-review-row';
 
 export interface GroupAnswer {
   fieldKey: string;
@@ -84,11 +86,11 @@ function signatureOf(group: IntakeGroup): string {
 const OWNED_KEY = /^existing_firearm_(\d+)_(.+)$/;
 
 /** The four labels the operator settled on, in the order they are asked. */
-const OWNED_LABELS: Record<string, string> = {
-  make: 'Make',
-  model: 'Model',
-  calibre: 'Calibre',
-  serial: 'Serial',
+const OWNED_LABEL_KEYS: Record<string, string> = {
+  make: 'intakeGroupCardOwnedMake',
+  model: 'intakeGroupCardOwnedModel',
+  calibre: 'intakeGroupCardOwnedCalibre',
+  serial: 'intakeGroupCardOwnedSerial',
 };
 const OWNED_ORDER = ['make', 'model', 'calibre', 'serial'];
 
@@ -115,13 +117,14 @@ interface OwnedBox {
  * optional question with no answer carries neither.
  */
 function AnsweredMark() {
+  const t = useTranslations('LicenceInterview');
   return (
     <svg
       width="13"
       height="13"
       viewBox="0 0 20 20"
       role="img"
-      aria-label="Answered"
+      aria-label={t('intakeGroupCardAnsweredAria')}
       className="ml-2 inline-block align-[-2px]"
     >
       <path
@@ -137,13 +140,14 @@ function AnsweredMark() {
 }
 
 function NeedsAnswerMark() {
+  const t = useTranslations('LicenceInterview');
   return (
     <svg
       width="13"
       height="13"
       viewBox="0 0 20 20"
       role="img"
-      aria-label="Still needs an answer"
+      aria-label={t('intakeGroupCardNeedsAnswerAria')}
       className="ml-2 inline-block align-[-2px]"
     >
       <path
@@ -209,6 +213,7 @@ export default function IntakeGroupCard({
    */
   mode?: 'ask' | 'edit';
 }) {
+  const t = useTranslations('LicenceInterview');
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() =>
     draftsForGroup(group),
   );
@@ -218,6 +223,10 @@ export default function IntakeGroupCard({
   const groupAtSubmit = useRef<IntakeGroup | null>(null);
 
   const first = group.questions[0];
+  const ownedLabel = (field: string) => {
+    const key = OWNED_LABEL_KEYS[field];
+    return key ? t(key) : undefined;
+  };
 
   /**
    * ⚠️ COMPARING GROUP IDENTITY, NOT JUST THE KEY. The parent re-renders with
@@ -230,8 +239,8 @@ export default function IntakeGroupCard({
     if (groupAtSubmit.current === null || group === groupAtSubmit.current) return;
     if (group.questions[0]?.fieldKey !== submittedKey.current) return;
     setStuck(true);
-    onStuck?.('We could not save that answer. Try again.');
-  }, [group, first, onStuck]);
+    onStuck?.(t('intakeGroupCardStuckRetry'));
+  }, [group, first, onStuck, t]);
 
   /**
    * A new card means the previous one landed: prefill it from its own saved
@@ -408,7 +417,7 @@ export default function IntakeGroupCard({
           {labelOverride ?? question.label}
           {question.optional ? (
             <span className="ml-2 text-[11px] uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-              Optional
+              {t('intakeGroupCardOptional')}
             </span>
           ) : null}
           {answeredNow ? (
@@ -441,7 +450,7 @@ export default function IntakeGroupCard({
                     color: 'var(--text-primary)',
                   }}
                 >
-                  {choice.label}
+                  {choiceValueLabel(choice.label, t)}
                 </button>
               );
             })}
@@ -474,7 +483,7 @@ export default function IntakeGroupCard({
             onChange={(e) => update(question.fieldKey, { typed: e.target.value })}
             placeholder={
               question.choices.length
-                ? 'Or type your own answer…'
+                ? t('intakeGroupCardOwnAnswerPlaceholder')
                 : question.customPlaceholder
             }
             className="mt-2 min-h-[44px] w-full rounded-lg border px-3 text-[13.5px]"
@@ -524,8 +533,7 @@ export default function IntakeGroupCard({
             className="mb-0 mt-1 text-[12px] leading-5"
             style={{ color: 'var(--warning)' }}
           >
-            Pick a few of these, or add a sentence — who introduced you, what you
-            shoot and how often.
+            {t('intakeGroupCardMinWordsHint')}
           </p>
         ) : null}
 
@@ -536,7 +544,7 @@ export default function IntakeGroupCard({
             onClick={() => submit(question.fieldKey)}
             className="mt-2 text-[12px] text-[var(--text-secondary)] underline"
           >
-            Skip this one
+            {t('intakeGroupCardSkip')}
           </button>
         ) : null}
       </fieldset>
@@ -573,7 +581,7 @@ export default function IntakeGroupCard({
                   color: 'var(--text-primary)',
                 }}
               >
-                {choice.label}
+                {choiceValueLabel(choice.label, t)}
               </button>
             );
           })}
@@ -614,7 +622,7 @@ export default function IntakeGroupCard({
    */
   function compactOwnedField(question: IntakeQuestion) {
     const answeredNow = answerFor(question) !== null;
-    const label = OWNED_LABELS[ownedFieldOf(question)] ?? question.label;
+    const label = ownedLabel(ownedFieldOf(question)) ?? question.label;
     return (
       <>
         <div className="mt-1 flex items-center gap-2">
@@ -635,7 +643,7 @@ export default function IntakeGroupCard({
             onClick={() => submit(question.fieldKey)}
             className="mt-1 text-[11.5px] text-[var(--text-secondary)] underline"
           >
-            Skip this one
+            {t('intakeGroupCardSkip')}
           </button>
         ) : null}
       </>
@@ -656,14 +664,22 @@ export default function IntakeGroupCard({
         </h2>
         <span className="text-[12px] text-[var(--text-tertiary)]">
           {mode === 'edit'
-            ? `Step ${group.index} of ${group.total} · editing`
-            : `Step ${group.index} of ${group.total} · ${group.answered}/${group.totalInGroup} answered`}
+            ? t('intakeGroupCardStepEditing', {
+                index: group.index,
+                total: group.total,
+              })
+            : t('intakeGroupCardStepProgress', {
+                index: group.index,
+                total: group.total,
+                answered: group.answered,
+                totalInGroup: group.totalInGroup,
+              })}
         </span>
       </div>
 
       {stuck ? (
         <p className="mb-0 mt-2 text-[13px] leading-5" style={{ color: 'var(--red)' }}>
-          We could not save that answer. Try again — your answer is still here.
+          {t('intakeGroupCardStuckRetryWithDraft')}
         </p>
       ) : null}
 
@@ -687,7 +703,7 @@ export default function IntakeGroupCard({
                 {question.label}
                 {question.optional ? (
                   <span className="ml-2 text-[11px] uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-                    Optional
+                    {t('intakeGroupCardOptional')}
                   </span>
                 ) : null}
                 {answeredNow ? (
@@ -720,7 +736,7 @@ export default function IntakeGroupCard({
                           color: 'var(--text-primary)',
                         }}
                       >
-                        {choice.label}
+                        {choiceValueLabel(choice.label, t)}
                       </button>
                     );
                   })}
@@ -757,7 +773,7 @@ export default function IntakeGroupCard({
                   }
                   placeholder={
                     question.choices.length
-                      ? 'Or type your own answer…'
+                      ? t('intakeGroupCardOwnAnswerPlaceholder')
                       : question.customPlaceholder
                   }
                   className="mt-2 min-h-[44px] w-full rounded-lg border px-3 text-[13.5px]"
@@ -804,8 +820,7 @@ export default function IntakeGroupCard({
                   className="mb-0 mt-1 text-[12px] leading-5"
                   style={{ color: 'var(--warning)' }}
                 >
-                  Pick a few of these, or add a sentence — who introduced you,
-                  what you shoot and how often.
+                  {t('intakeGroupCardMinWordsHint')}
                 </p>
               ) : null}
 
@@ -816,7 +831,7 @@ export default function IntakeGroupCard({
                   onClick={() => submit(question.fieldKey)}
                   className="mt-2 text-[12px] text-[var(--text-secondary)] underline"
                 >
-                  Skip this one
+                  {t('intakeGroupCardSkip')}
                 </button>
               ) : null}
             </fieldset>
@@ -842,7 +857,7 @@ export default function IntakeGroupCard({
           return (
             <section
               key={box.index}
-              aria-label={`Firearm ${box.index}`}
+              aria-label={t('intakeGroupCardFirearm', { index: box.index })}
               className="rounded-xl border p-3"
               style={{
                 borderColor: 'var(--border)',
@@ -851,15 +866,15 @@ export default function IntakeGroupCard({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[12.5px] font-medium text-[var(--text-primary)]">
-                  Firearm {box.index}
+                  {t('intakeGroupCardFirearm', { index: box.index })}
                 </span>
                 {single ? (
                   <span className="flex items-center gap-2 text-[11px] uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-                    {only.optional ? 'Optional' : null}
+                    {only.optional ? t('intakeGroupCardOptional') : null}
                   </span>
                 ) : (
                   <span className="text-[11px] uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-                    On the licence card
+                    {t('intakeGroupCardOnLicenceCard')}
                   </span>
                 )}
               </div>
@@ -868,14 +883,13 @@ export default function IntakeGroupCard({
               ) : (
                 <>
                   <p className="m-0 mt-1 text-[11.5px] leading-4 text-[var(--text-tertiary)]">
-                    Make, model, calibre and serial as they appear on the licence
-                    card.
+                    {t('intakeGroupCardOwnedHelp')}
                   </p>
                   <div className="mt-2 grid gap-3">
                     {box.questions.map((question) =>
                       questionField(
                         question,
-                        OWNED_LABELS[ownedFieldOf(question)],
+                        ownedLabel(ownedFieldOf(question)),
                         { hideHelp: true },
                       ),
                     )}
@@ -908,17 +922,19 @@ export default function IntakeGroupCard({
                 color: 'var(--text-primary)',
               }}
             >
-              Back
+              {t('intakeGroupCardBack')}
             </button>
           ) : null}
           <span className="text-[12px] text-[var(--text-tertiary)]">
             {mode === 'edit'
-              ? 'Change what you answered earlier; we re-check the rest.'
+              ? t('intakeGroupCardEditNote')
               : answered.length === 0
-                ? 'Tap an answer to carry on.'
+                ? t('intakeGroupCardTapToCarryOn')
                 : missingRequired.length
-                  ? `${missingRequired.length} still to answer — Continue saves what you have.`
-                  : 'Tap Continue to save these answers.'}
+                  ? t('intakeGroupCardStillToAnswer', {
+                      count: missingRequired.length,
+                    })
+                  : t('intakeGroupCardTapContinue')}
           </span>
         </div>
         <button
@@ -928,7 +944,9 @@ export default function IntakeGroupCard({
           className="rounded-lg px-4 py-2 text-[13px] font-medium text-white disabled:opacity-50"
           style={{ background: 'var(--action-primary-bg)' }}
         >
-          {mode === 'edit' ? 'Save changes' : 'Continue'}
+          {mode === 'edit'
+            ? t('intakeGroupCardSaveChanges')
+            : t('intakeGroupCardContinue')}
         </button>
       </div>
     </section>

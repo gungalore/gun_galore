@@ -38,6 +38,15 @@
 // and for the one thing that must be kept in step by hand.
 import { answerValue } from '@/lib/card-placeholder';
 
+/** Translator compatible with next-intl's `getTranslations` / `useTranslations`. */
+export type OwnedFirearmTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+/** The `LicenceTrackerPack` key for a collapsed firearm's heading. */
+export const OWNED_FIREARM_LABEL_KEY = 'ownedFirearmLabel';
+
 /** `existing_firearm_3_frame_serial` → slot "3", column "frame_serial". */
 export const OWNED_FIREARM_KEY = /^existing_firearm_(\d+)_(.+)$/;
 
@@ -147,6 +156,7 @@ export interface OfferRow {
  */
 export function offerRows(
   items: readonly { key: string; label: string; value: string }[],
+  translate?: OwnedFirearmTranslator,
 ): OfferRow[] {
   interface Slot {
     slot: string;
@@ -184,7 +194,9 @@ export function offerRows(
     if (line) {
       rows.push({
         key: `existing_firearm_${entry.slot}`,
-        label: `Firearm ${entry.slot}`,
+        label: translate
+          ? translate(OWNED_FIREARM_LABEL_KEY, { slot: entry.slot })
+          : `Firearm ${entry.slot}`,
         value: line,
         collapsed: true,
       });

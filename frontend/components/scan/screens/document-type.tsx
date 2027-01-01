@@ -1,6 +1,7 @@
 'use client';
 
-import { type DocShape, SHAPES, SHAPE_ORDER, guideAspect, holdHint } from '@/lib/scan/shapes';
+import { useTranslations } from 'next-intl';
+import { type DocShape, SHAPE_ORDER, guideAspect, holdHint, shapeText } from '@/lib/scan/shapes';
 import { T, primaryBtn, quietBtn } from '../scan-theme';
 
 // ────────────────────────────────────────────────────────────────────
@@ -81,6 +82,9 @@ export default function DocumentType({
   onStart: () => void;
   onBack: () => void;
 }) {
+  const t = useTranslations('ScanUi');
+  const ts = useTranslations('ScanEngine');
+  const chosenText = shapeText(shape, ts);
   return (
     <div
       style={{
@@ -106,7 +110,7 @@ export default function DocumentType({
         <button
           type="button"
           onClick={onBack}
-          aria-label="Back"
+          aria-label={t('documentTypeBack')}
           style={{
             width: T.tap,
             height: T.tap,
@@ -133,7 +137,7 @@ export default function DocumentType({
           </svg>
         </button>
         <span style={{ fontFamily: T.head, fontSize: 16, fontWeight: 600 }}>
-          Add a document
+          {t('documentTypeAddDocument')}
         </span>
       </div>
 
@@ -147,7 +151,7 @@ export default function DocumentType({
             textWrap: 'balance',
           }}
         >
-          What are you photographing?
+          {t('documentTypeHeading')}
         </h2>
         <p
           style={{
@@ -157,18 +161,16 @@ export default function DocumentType({
             color: T.ink2,
           }}
         >
-          {picked
-            ? 'We will check the photo is sharp enough to read.'
-            : 'Pick one so we can check the photo is sharp enough to read.'}
+          {picked ? t('documentTypeHintPicked') : t('documentTypeHintUnpicked')}
         </p>
 
         <div
           role="radiogroup"
-          aria-label="What are you photographing?"
+          aria-label={t('documentTypeHeading')}
           style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
         >
           {SHAPE_ORDER.map((k) => {
-            const spec = SHAPES[k];
+            const spec = shapeText(k, ts);
             const on = picked && shape === k;
             return (
               <button
@@ -216,7 +218,7 @@ export default function DocumentType({
                   >
                     {spec.examples}
                   </span>
-                  {on && holdHint(k) ? (
+                  {on && holdHint(k, ts) ? (
                     <span
                       style={{
                         display: 'block',
@@ -226,7 +228,7 @@ export default function DocumentType({
                         fontWeight: 600,
                       }}
                     >
-                      Hold it {holdHint(k)}
+                      {t('documentTypeHoldIt', { hint: holdHint(k, ts) ?? '' })}
                     </span>
                   ) : null}
                 </span>
@@ -281,7 +283,7 @@ export default function DocumentType({
             />
           </span>
           <span style={{ flex: 1, fontSize: 13.5, lineHeight: 1.35 }}>
-            {SHAPES[shape].multiLabel}
+            {chosenText.multiLabel}
           </span>
         </label>
       </div>
@@ -295,7 +297,7 @@ export default function DocumentType({
         }}
       >
         <button type="button" onClick={onBack} style={{ ...quietBtn, flex: 'none', padding: '0 18px' }}>
-          Back
+          {t('documentTypeBack')}
         </button>
         {/* ⚠️ DISABLED UNTIL SOMETHING IS CHOSEN. There is no sizeless shape to
             fall through to any more, so an unanswered chooser would scan
@@ -314,7 +316,7 @@ export default function DocumentType({
             cursor: picked ? 'pointer' : 'default',
           }}
         >
-          Open the camera
+          {t('documentTypeOpenCamera')}
         </button>
       </div>
     </div>

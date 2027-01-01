@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 // Share button — wraps navigator.share() with a clipboard-copy
 // fallback. Used on the listing-detail page next to the Wishlist
@@ -17,6 +17,7 @@
 // page without needing the server to inject a full URL.
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   /** Optional title for the share sheet — defaults to document.title. */
@@ -48,14 +49,15 @@ function IconShare() {
 }
 
 export function ShareListingButton({ title, text, url }: Props) {
+  const t = useTranslations('ListingDetail');
   const [toast, setToast] = useState<string | null>(null);
 
   async function copyToClipboard(value: string) {
     try {
       await navigator.clipboard.writeText(value);
-      setToast('Link copied');
+      setToast(t('share.linkCopied'));
     } catch {
-      setToast('Could not copy link');
+      setToast(t('share.copyFailed'));
     }
     window.setTimeout(() => setToast(null), 2000);
   }
@@ -99,7 +101,7 @@ export function ShareListingButton({ title, text, url }: Props) {
       <button
         type="button"
         onClick={onClick}
-        aria-label="Share listing"
+        aria-label={t('share.shareListingAria')}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -117,7 +119,7 @@ export function ShareListingButton({ title, text, url }: Props) {
         }}
       >
         <IconShare />
-        Share
+        {t('share.share')}
       </button>
       {toast && (
         <span

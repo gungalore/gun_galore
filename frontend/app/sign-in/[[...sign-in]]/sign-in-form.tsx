@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useSession } from '../../../lib/auth';
 import { authErrorMessage } from '@/lib/auth-error';
 
@@ -31,6 +32,7 @@ function safeRedirect(raw: string | null): string {
 }
 
 export function SignInForm() {
+  const t = useTranslations('Auth');
   const params = useSearchParams();
   const { adopt } = useSession();
   const rawRedirect = params.get('redirect_url');
@@ -86,7 +88,8 @@ export function SignInForm() {
           authErrorMessage(
             res,
             data,
-            'Email, username, phone number or password is not right.',
+            t('badCredentials'),
+            t,
           ),
         );
         return;
@@ -104,7 +107,7 @@ export function SignInForm() {
       // cookie that was just set.
       window.location.assign(safeRedirect(params.get('redirect_url')));
     } catch {
-      setError('We could not reach the server. Check your connection.');
+      setError(t('serverUnreachable'));
     } finally {
       setBusy(false);
     }
@@ -114,16 +117,16 @@ export function SignInForm() {
     return (
       <div className="fg-auth-center">
         <p className="fg-step-title">
-          Verify your email address to finish signing in.
+          {t('verifyEmailToFinish')}
         </p>
         <p className="fg-auth-lead">
-          We sent a code to {unverified}.
+          {t('sentCodeTo', { email: unverified })}
         </p>
         <Link
           href={`/verify-email?email=${encodeURIComponent(unverified)}`}
           className="fg-button"
         >
-          Enter the code
+          {t('enterCode')}
         </Link>
       </div>
     );
@@ -132,7 +135,7 @@ export function SignInForm() {
   return (
     <form onSubmit={submit} className="fg-auth-form">
       <label>
-        Email, username or phone number
+        {t('identifierLabel')}
         <input
           type="text"
           autoComplete="username"
@@ -144,7 +147,7 @@ export function SignInForm() {
       </label>
 
       <label>
-        Password
+        {t('password')}
         <input
           type="password"
           autoComplete="current-password"
@@ -166,7 +169,7 @@ export function SignInForm() {
         disabled={busy}
         className="fg-button w-full"
       >
-        {busy ? 'Signing in…' : 'Sign in'}
+        {busy ? t('signingIn') : t('signIn')}
       </button>
 
       <div className="fg-auth-links">
@@ -174,13 +177,13 @@ export function SignInForm() {
           href="/forgot-password"
           className="fg-auth-link"
         >
-          Forgot password?
+          {t('forgotPassword')}
         </Link>
         <Link
           href={signUpHref}
           className="fg-auth-link"
         >
-          Create an account
+          {t('createAccount')}
         </Link>
       </div>
     </form>

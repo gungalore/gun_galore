@@ -1,6 +1,7 @@
-﻿'use client';
+'use client';
 
 import { Logo } from '@/components/brand/Logo';
+import { useTranslations } from 'next-intl';
 
 // ────────────────────────────────────────────────────────────────────
 // THE WAIT, WITH OUR NAME ON IT.
@@ -22,6 +23,7 @@ import { Logo } from '@/components/brand/Logo';
 // ────────────────────────────────────────────────────────────────────
 
 export default function PreparingMotivation() {
+  const t = useTranslations('LicencePack');
   return (
     <div
       role="status"
@@ -30,12 +32,10 @@ export default function PreparingMotivation() {
     >
       <Logo height={30} priority className="mx-auto" />
       <p className="m-0 mt-5 font-[family-name:var(--font-head)] text-[18px] font-medium leading-[1.25] text-[var(--text-primary)]">
-        Preparing your motivation
+        {t('prepTitle')}
       </p>
       <p className="mx-auto mt-2 max-w-[420px] text-[13.5px] leading-[1.5] text-[var(--text-secondary)]">
-        We are writing it from your answers now. This usually takes a minute or
-        two — you can leave this page open, and your pack will appear here the
-        moment it is ready.
+        {t('prepBody')}
       </p>
       <div
         aria-hidden="true"

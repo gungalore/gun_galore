@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/auth';
 import {
   motivationsApi,
@@ -19,6 +20,8 @@ import DocumentAddButtons, {
   type DocumentAddOutcome,
 } from '@/components/motivation/document-add-buttons';
 import { startRedirectFor } from '@/lib/intake-routing';
+import { localizeIntakeState } from '@/lib/licence-copy';
+import { localizeIntakeValues } from '@/lib/intake-values-copy';
 
 const keyOf = (i: IntakeDocumentItem) => `${i.source}:${i.sourceId}`;
 
@@ -28,10 +31,10 @@ const keyOf = (i: IntakeDocumentItem) => `${i.source}:${i.sourceId}`;
  * "ThrottlerException: Too Many Requests" tells somebody nothing they can act
  * on. Everything else keeps its own message.
  */
-function readableError(err: unknown): string {
+function readableError(err: unknown, throttled: string): string {
   const message = err instanceof Error ? err.message : String(err);
   if (/throttl|too many requests|\b429\b/i.test(message)) {
-    return 'Too many attempts in a row — wait a minute, then try again.';
+    return throttled;
   }
   return message;
 }
@@ -72,6 +75,7 @@ function DocumentRow({
   selected: boolean;
   onToggle: () => void;
 }) {
+  const t = useTranslations('LicencePack');
   const locked = item.tick === 'attached' || item.tick === 'required';
   const blocked = item.tick === 'blocked';
   return (
@@ -94,25 +98,25 @@ function DocumentRow({
           </span>
           {item.tick === 'required' ? (
             <span className="hidden" style={{ background: 'var(--action-primary-bg)', color: '#fff' }}>
-              Required
+              {t('startRequired')}
             </span>
           ) : null}
           {item.tick === 'attached' ? (
             <span className="hidden">
-              Already added
+              {t('startAlreadyAdded')}
             </span>
           ) : null}
           {item.tick === 'suggested' ? (
             <span className="hidden">
-              Suggested
+              {t('startSuggested')}
             </span>
           ) : null}
         </span>
         <span className="hidden">
           {item.tickReason ??
             (item.alreadyHere
-              ? 'Already on this application.'
-              : 'Optional — add it if it belongs in your pack.')}
+              ? t('startAlreadyOnApplication')
+              : t('startOptionalAdd'))}
         </span>
       </span>
     </button>
@@ -120,6 +124,10 @@ function DocumentRow({
 }
 
 export default function IntakeStartPage() {
+  const t = useTranslations('LicencePack');
+  const tCopy = useTranslations('LicenceCopy');
+  const tProse = useTranslations('IntakeProse');
+  const tValues = useTranslations('IntakeValues');
   const { getToken } = useAuth();
   const params = useParams<{ id: string }>();
   const id = params?.id ?? '';
@@ -145,15 +153,32 @@ export default function IntakeStartPage() {
   const [pendingOutput, setPendingOutput] =
     useState<MotivationOutputMode | null>(null);
 
+  /**
+   * The label and document copy the server sends is rendered through the
+   * display-boundary catalogue; the raw state stays exactly as fetched for
+   * every routing and gating decision below.
+   */
+  const displayData = useMemo(
+    () =>
+      data
+        ? localizeIntakeState(
+            localizeIntakeValues(data, tCopy, tValues),
+            tCopy,
+            tProse,
+          )
+        : null,
+    [data, tCopy, tProse, tValues],
+  );
+
   const load = useCallback(async () => {
     try {
       const next = await motivationsApi.intake(getToken, id);
       setData(next);
       setError(null);
     } catch (err) {
-      setError(readableError(err));
+      setError(readableError(err, t('startThrottled')));
     }
-  }, [getToken, id]);
+  }, [getToken, id, t]);
 
   useEffect(() => {
     if (id) void load();
@@ -267,7 +292,7 @@ export default function IntakeStartPage() {
         try {
           await motivationsApi.applyExtraction(getToken, id, trusted);
         } catch (err) {
-          setError(readableError(err));
+          setError(readableError(err, t('startThrottled')));
         }
       }
       const next = await motivationsApi.intake(getToken, id);
@@ -285,7 +310,7 @@ export default function IntakeStartPage() {
       const next = await motivationsApi.startIntake(getToken, id, mode);
       setData(next);
     } catch (err) {
-      setError(readableError(err));
+      setError(readableError(err, t('startThrottled')));
     } finally {
       setBusy(false);
     }
@@ -329,7 +354,7 @@ export default function IntakeStartPage() {
       setData(next);
       router.push(`/licence-centre/${id}/interview`);
     } catch (err) {
-      setError(readableError(err));
+      setError(readableError(err, t('startThrottled')));
     } finally {
       setBusy(false);
     }
@@ -338,7 +363,7 @@ export default function IntakeStartPage() {
   async function continueToNext() {
     if (!data || uploading) return;
     if (needsPlace && !placeConfirmed) {
-      setError('Tick the safe-at-this-address confirmation before continuing.');
+      setError(t('startSafeAddressConfirm'));
       return;
     }
     setBusy(true);
@@ -357,7 +382,7 @@ export default function IntakeStartPage() {
         router.push(`/licence-centre/${id}/pack`);
       }
     } catch (err) {
-      setError(readableError(err));
+      setError(readableError(err, t('startThrottled')));
     } finally {
       setBusy(false);
     }
@@ -377,7 +402,7 @@ export default function IntakeStartPage() {
       setData(next);
       router.push(`/licence-centre/${id}/interview`);
     } catch (err) {
-      setError(readableError(err));
+      setError(readableError(err, t('startThrottled')));
     } finally {
       setBusy(false);
     }
@@ -395,7 +420,7 @@ export default function IntakeStartPage() {
       setData(next);
       setSelected(new Set());
     } catch (err) {
-      setError(readableError(err));
+      setError(readableError(err, t('startThrottled')));
     } finally {
       setBusy(false);
     }
@@ -412,7 +437,7 @@ export default function IntakeStartPage() {
   if (!data) {
     return (
       <main className="fg-armory fg-armory--start mx-auto w-full max-w-[720px] px-4 py-8">
-        <p className="text-[13.5px] text-[var(--text-tertiary)]">Loading…</p>
+        <p className="text-[13.5px] text-[var(--text-tertiary)]">{t('startLoading')}</p>
       </main>
     );
   }
@@ -451,33 +476,32 @@ export default function IntakeStartPage() {
               }}
               className="inline-flex min-h-[36px] items-center gap-1.5 text-[13px] font-medium text-[var(--text-secondary)] disabled:opacity-50"
             >
-              <span aria-hidden="true">&#8592;</span> Back
+              <span aria-hidden="true">&#8592;</span> {t('startBack')}
             </button>
           ) : (
             <Link
               href="/licence-centre/applications"
               className="inline-flex min-h-[36px] items-center gap-1.5 text-[13px] font-medium text-[var(--text-secondary)] no-underline"
             >
-              <span aria-hidden="true">&#8592;</span> Back to your applications
+              <span aria-hidden="true">&#8592;</span> {t('startBackToApplications')}
             </Link>
           )}
           <span className="text-[11px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-            Step {step} of 2
+            {t('startStepOf', { step })}
           </span>
         </div>
 
         <p className="mt-3 text-[12px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-          {data.licenceTypeLabel} · {data.referenceNumber}
+          {displayData?.licenceTypeLabel ?? data.licenceTypeLabel} · {data.referenceNumber}
         </p>
 
         {step === 1 ? (
           <>
             <h1 className="mt-1 font-[family-name:var(--font-head)] text-[24px] font-medium tracking-[-0.01em] text-[var(--text-primary)]">
-              What do you need today?
+              {t('startNeedToday')}
             </h1>
             <p className="mt-2 max-w-[58ch] text-[13.5px] leading-6 text-[var(--text-secondary)]">
-              Choose the result. The next step is how you want it — the
-              interview starts once both are chosen.
+              {t('startChooseResultIntro')}
             </p>
 
             <div className="mt-5 space-y-4">
@@ -486,12 +510,10 @@ export default function IntakeStartPage() {
                 style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
               >
                 <h2 className="m-0 font-[family-name:var(--font-head)] text-[18px] font-medium leading-[1.25] text-[var(--text-primary)]">
-                  Motivation letter only
+                  {t('startMotivationOnly')}
                 </h2>
                 <p className="m-0 mt-1 text-[13px] leading-6 text-[var(--text-secondary)]">
-                  The legal motivation on its own — the document you sign and
-                  hand to the DFO. This is where most people start, and it needs
-                  no documents.
+                  {t('startMotivationOnlyBody')}
                 </p>
                 <button
                   type="button"
@@ -500,7 +522,7 @@ export default function IntakeStartPage() {
                   className={primaryButton}
                   style={{ background: 'var(--action-primary-bg)' }}
                 >
-                  Choose Motivation letter only
+                  {t('startChooseMotivationOnly')}
                 </button>
               </section>
 
@@ -509,12 +531,10 @@ export default function IntakeStartPage() {
                 style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
               >
                 <h2 className="m-0 font-[family-name:var(--font-head)] text-[18px] font-medium leading-[1.25] text-[var(--text-primary)]">
-                  Print-ready pack
+                  {t('startPrintReadyPack')}
                 </h2>
                 <p className="m-0 mt-1 text-[13px] leading-6 text-[var(--text-secondary)]">
-                  The same motivation plus every annexure, lettered in the order
-                  the DFO works through, with the document checks done — the pack
-                  you walk in with. It needs your documents uploaded.
+                  {t('startPrintReadyPackBody')}
                 </p>
                 <button
                   type="button"
@@ -523,7 +543,7 @@ export default function IntakeStartPage() {
                   className={primaryButton}
                   style={{ background: 'var(--action-primary-bg)' }}
                 >
-                  Choose Print-ready pack
+                  {t('startChoosePrintReadyPack')}
                 </button>
               </section>
             </div>
@@ -535,12 +555,10 @@ export default function IntakeStartPage() {
               >
                 <div>
                   <p className="m-0 text-[13.5px] font-medium text-[var(--text-primary)]">
-                    We remember {known} detail{known === 1 ? '' : 's'} from your
-                    profile.
+                    {t('startRememberDetails', { count: known })}
                   </p>
                   <p className="m-0 mt-0.5 text-[12px] leading-5 text-[var(--text-secondary)]">
-                    Your safe, premises, association and personal details will be
-                    filled in — check them once and continue.
+                    {t('startRememberDetailsBody')}
                   </p>
                 </div>
                 <a
@@ -548,7 +566,7 @@ export default function IntakeStartPage() {
                   className="rounded-lg border px-3 py-1.5 text-[12.5px] font-medium"
                   style={{ borderColor: 'var(--border)', color: 'var(--text-primary)' }}
                 >
-                  Review profile
+                  {t('startReviewProfile')}
                 </a>
               </div>
             ) : null}
@@ -556,14 +574,18 @@ export default function IntakeStartPage() {
         ) : (
           <>
             <h1 className="mt-1 font-[family-name:var(--font-head)] text-[24px] font-medium tracking-[-0.01em] text-[var(--text-primary)]">
-              How would you like it?
+              {t('startHowWouldYouLikeIt')}
             </h1>
             <p className="mt-2 max-w-[58ch] text-[13.5px] leading-6 text-[var(--text-secondary)]">
-              Both include the PDF in your account. Print and Deliver adds
-              printing, binding and courier delivery to the same payment.
+              {t('startFulfilmentIntro')}
             </p>
             <p className="mt-2 text-[12px] text-[var(--text-tertiary)]">
-              Selected: {pendingOutput === 'PRINT_READY' ? 'Print-ready pack' : 'Motivation letter only'}
+              {t('startSelected', {
+                choice:
+                  pendingOutput === 'PRINT_READY'
+                    ? t('startPrintReadyPack')
+                    : t('startMotivationOnly'),
+              })}
             </p>
 
             <div className="mt-5 space-y-4">
@@ -582,14 +604,13 @@ export default function IntakeStartPage() {
                 style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
               >
                 <h2 className="m-0 font-[family-name:var(--font-head)] text-[18px] font-medium leading-[1.25] text-[var(--text-primary)]">
-                  Print / Download
+                  {t('startPrintDownload')}
                 </h2>
                 <p className="m-0 mt-1 text-[13px] leading-6 text-[var(--text-secondary)]">
-                  The PDF is included and stays in your account. Print it
-                  yourself, at no extra charge.
+                  {t('startPrintDownloadBody')}
                 </p>
                 <p className="m-0 mt-2 text-[12px] font-medium text-[var(--text-tertiary)]">
-                  Included
+                  {t('startIncluded')}
                 </p>
                 <button
                   type="button"
@@ -598,7 +619,7 @@ export default function IntakeStartPage() {
                   className={primaryButton}
                   style={{ background: 'var(--action-primary-bg)' }}
                 >
-                  Choose Print / Download
+                  {t('startChoosePrintDownload')}
                 </button>
               </section>
 
@@ -607,15 +628,13 @@ export default function IntakeStartPage() {
                 style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
               >
                 <h2 className="m-0 font-[family-name:var(--font-head)] text-[18px] font-medium leading-[1.25] text-[var(--text-primary)]">
-                  Print and Deliver (R75)
+                  {t('startPrintAndDeliver')}
                 </h2>
                 <p className="m-0 mt-1 text-[13px] leading-6 text-[var(--text-secondary)]">
-                  We print, bind and courier it to your door. R75 plus the
-                  courier rate, added to the same payment. Your address is
-                  confirmed before you pay.
+                  {t('startPrintAndDeliverBody')}
                 </p>
                 <p className="m-0 mt-2 text-[12px] font-medium text-[var(--text-tertiary)]">
-                  +R75 + delivery
+                  {t('startPrintAndDeliverPrice')}
                 </p>
                 <button
                   type="button"
@@ -624,14 +643,14 @@ export default function IntakeStartPage() {
                   className={primaryButton}
                   style={{ background: 'var(--action-primary-bg)' }}
                 >
-                  Choose Print and Deliver
+                  {t('startChoosePrintAndDeliver')}
                 </button>
               </section>
             </div>
 
             {busy ? (
               <p className="mt-3 text-[12.5px] text-[var(--text-tertiary)]">
-                Starting your interview…
+                {t('startStartingInterview')}
               </p>
             ) : null}
           </>
@@ -652,10 +671,10 @@ export default function IntakeStartPage() {
     <main className="fg-armory fg-armory--start mx-auto w-full max-w-[720px] px-4 py-10">
       <BetaNotice motivationId={id} />
       <p className="text-[12px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-        {data.licenceTypeLabel} — {data.referenceNumber}
+        {displayData?.licenceTypeLabel ?? data.licenceTypeLabel} — {data.referenceNumber}
       </p>
       <h1 className="mt-1 font-[family-name:var(--font-head)] text-[24px] font-medium tracking-[-0.01em] text-[var(--text-primary)]">
-        Ready to start
+        {t('startReadyToStart')}
       </h1>
       <p className="mt-2 text-[13.5px] leading-6 text-[var(--text-secondary)]">
         {/*
@@ -666,13 +685,10 @@ export default function IntakeStartPage() {
           screen flags every drafted answer so it can be checked and changed
           before the motivation is written.
         */}
-        We ask only what your documents do not cover — the facts a certificate,
-        licence card or invoice can answer, we take from the document.
+        {t('startReadyBody1')}
       </p>
       <p className="mt-2 text-[13.5px] leading-6 text-[var(--text-secondary)]">
-        Your personal history — how you came to shooting, your routine, the
-        circumstances you describe — we write for you from your file. You check
-        and change every word before we write the motivation.
+        {t('startReadyBody2')}
       </p>
       <button
         type="button"
@@ -681,7 +697,7 @@ export default function IntakeStartPage() {
         className="mt-6 w-full rounded-xl px-4 py-3 text-[14px] font-medium text-white disabled:opacity-50"
         style={{ background: 'var(--action-primary-bg)' }}
       >
-        {busy ? 'Starting…' : 'Continue to the interview'}
+        {busy ? t('startStarting') : t('startContinueToInterview')}
       </button>
       {error ? (
         <p className="mt-3 text-[13px] text-[var(--red)]">{error}</p>

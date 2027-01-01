@@ -14,11 +14,25 @@
 // Presentation + read only — it never writes to the address book or the order.
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../lib/auth';
 import type { Address } from '@/lib/types';
 import { PROVINCE_LABELS } from '@/lib/utils';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+
+// Keep the enum values as-is; only the displayed province names are localized.
+const PROVINCE_LABEL_KEYS: Record<string, string> = {
+  EASTERN_CAPE: 'provinceEasternCape',
+  FREE_STATE: 'provinceFreeState',
+  GAUTENG: 'provinceGauteng',
+  KWAZULU_NATAL: 'provinceKwaZuluNatal',
+  LIMPOPO: 'provinceLimpopo',
+  MPUMALANGA: 'provinceMpumalanga',
+  NORTH_WEST: 'provinceNorthWest',
+  NORTHERN_CAPE: 'provinceNorthernCape',
+  WESTERN_CAPE: 'provinceWesternCape',
+};
 
 export function SavedAddressPicker({
   onSelect,
@@ -30,6 +44,7 @@ export function SavedAddressPicker({
   onAddNew?: () => void;
   minToShow?: number;
 }) {
+  const t = useTranslations('AddressUi');
   const { getToken, isSignedIn } = useAuth();
   const [addresses, setAddresses] = useState<Address[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -118,7 +133,7 @@ export function SavedAddressPicker({
                 )}
                 {a.isDefault && (
                   <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                    Default
+                    {t('defaultBadge')}
                   </span>
                 )}
               </span>
@@ -127,7 +142,9 @@ export function SavedAddressPicker({
               </span>
               <span className="block text-xs" style={{ color: 'var(--text-tertiary)' }}>
                 {[a.suburb, a.city, a.postalCode].filter(Boolean).join(', ')} ·{' '}
-                {PROVINCE_LABELS[a.province] ?? a.province}
+                {PROVINCE_LABEL_KEYS[a.province]
+                  ? t(PROVINCE_LABEL_KEYS[a.province])
+                  : (PROVINCE_LABELS[a.province] ?? a.province)}
               </span>
             </span>
           </label>
@@ -147,7 +164,7 @@ export function SavedAddressPicker({
             padding: '2px 0',
           }}
         >
-          + Enter a different address
+          {t('savedEnterDifferent')}
         </button>
       )}
     </div>

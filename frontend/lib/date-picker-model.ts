@@ -264,14 +264,24 @@ export const WEEKDAY_INITIAL = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 /**
  * "19 August 2026". Built from the integers, not toLocaleDateString — the same
  * timezone trap applies, and this way a date reads identically on every device.
+ *
+ * The English month names above are the defaults, so existing callers keep
+ * their exact output. A translated caller passes the month names resolved
+ * from the `DatePicker` messages (see DateField and DatePickerSheet).
  */
-export function formatLong(p: Ymd): string {
-  return `${p.d} ${MONTH_LABELS[p.m - 1]} ${p.y}`;
+export function formatLong(
+  p: Ymd,
+  monthLabels: readonly string[] = MONTH_LABELS,
+): string {
+  return `${p.d} ${monthLabels[p.m - 1]} ${p.y}`;
 }
 
 /** "19 Aug 2026", for a trigger button that has to fit on a phone. */
-export function formatShort(p: Ymd): string {
-  return `${p.d} ${MONTH_SHORT[p.m - 1]} ${p.y}`;
+export function formatShort(
+  p: Ymd,
+  monthLabels: readonly string[] = MONTH_SHORT,
+): string {
+  return `${p.d} ${monthLabels[p.m - 1]} ${p.y}`;
 }
 
 // ── typed entry ─────────────────────────────────────────────────────

@@ -1,6 +1,41 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { ValuationImageView } from '../../lib/valuation-api';
+
+const VIEW_TAG_LABEL_KEYS: Record<string, string> = {
+  WHOLE_ITEM: 'viewWholeItem',
+  LABEL_OR_STAMP: 'viewLabelOrStamp',
+  CONDITION: 'viewCondition',
+  INCLUDED: 'viewIncluded',
+  SIDE_PROFILE: 'viewSideProfile',
+  BARREL_STAMP: 'viewBarrelStamp',
+  RECEIVER: 'viewReceiver',
+  OPTIC: 'viewOptic',
+  MUZZLE: 'viewMuzzle',
+  SIDE_A: 'viewSideA',
+  SIDE_B: 'viewSideB',
+  EDGE: 'viewEdge',
+  MAKER_MARK: 'viewMakerMark',
+  HANDLE: 'viewHandle',
+  SHEATH: 'viewSheath',
+  FULL_UNIT: 'viewWholeUnit',
+  MODEL_STAMP: 'viewModelStamp',
+  LENS_FRONT: 'viewLensFront',
+  LENS_REAR: 'viewLensRear',
+  TURRETS: 'viewTurrets',
+  ACCESSORIES: 'viewAccessories',
+  PITCHED: 'viewPitched',
+  LABEL_OR_TAG: 'viewLabelOrTag',
+  FLOOR_SEAMS: 'viewFloorSeams',
+  POLES_ZIPS: 'viewPolesZips',
+  PACKED: 'viewPacked',
+  LABEL_OR_PLATE: 'viewLabelOrPlate',
+  WHOLE_UNIT: 'viewWholeUnit',
+  TENT_AWNING: 'viewTentAwning',
+  ELECTRICAL: 'viewElectrical',
+  WHEELS_BRAKES: 'viewWheelsBrakes',
+};
 
 /**
  * The 8-slot photo grid, shared by the desktop intake and the phone capture
@@ -19,7 +54,13 @@ export function PhotoGrid({
   onDelete: (photoId: string) => void;
   busyId?: string | null;
 }) {
+  const t = useTranslations('ValuationUi');
   const slots = Array.from({ length: maxPhotos }, (_, i) => images[i] ?? null);
+
+  function viewTagLabel(tag: string): string {
+    const labelKey = VIEW_TAG_LABEL_KEYS[tag];
+    return labelKey ? t(labelKey) : tag.replace(/_/g, ' ').toLowerCase();
+  }
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -37,7 +78,11 @@ export function PhotoGrid({
             <>
               <img
                 src={image.url}
-                alt={image.viewTag ? `Item photo, ${image.viewTag}` : `Item photo ${index + 1}`}
+                alt={
+                  image.viewTag
+                    ? t('itemPhotoAltTagged', { viewTag: viewTagLabel(image.viewTag) })
+                    : t('itemPhotoAlt', { number: index + 1 })
+                }
                 className="w-full h-full object-cover"
               />
               {image.viewTag && (
@@ -45,14 +90,14 @@ export function PhotoGrid({
                   className="absolute left-1.5 bottom-1.5 text-[10px] px-1.5 py-0.5 rounded"
                   style={{ background: 'rgba(0,0,0,0.65)', color: '#fff' }}
                 >
-                  {image.viewTag.replace(/_/g, ' ').toLowerCase()}
+                  {viewTagLabel(image.viewTag)}
                 </span>
               )}
               <button
                 type="button"
                 onClick={() => onDelete(image.id)}
                 disabled={busyId === image.id}
-                aria-label={`Remove photo ${index + 1}`}
+                aria-label={t('removePhoto', { number: index + 1 })}
                 className="absolute top-1.5 right-1.5 inline-flex items-center justify-center"
                 style={{
                   width: 24,

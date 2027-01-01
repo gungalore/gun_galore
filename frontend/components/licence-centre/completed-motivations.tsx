@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import type { MotivationSummary } from '@/lib/motivations-api';
 import { licenceLabel } from '@/lib/licence-labels';
 
@@ -26,12 +28,14 @@ export default function CompletedMotivations({
 }: {
   rows: MotivationSummary[];
 }) {
+  const t = useTranslations('LicenceMain');
+  const tLicence = useTrackerT();
   if (!rows.length) return null;
 
   return (
     <section className="mt-8">
       <p className="armory-kicker m-0 mb-2 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
-        Completed motivations · {rows.length}
+        {t('completedMotivationsHeading', { count: rows.length })}
       </p>
       <ul className="m-0 list-none p-0">
         {rows.map((r) => (
@@ -45,7 +49,7 @@ export default function CompletedMotivations({
             >
               <span className="min-w-0">
                 <span className="block text-[14.5px] font-medium leading-[1.3] text-[var(--text-primary)]">
-                  {r.title ?? licenceLabel(r.licenceType)}
+                  {r.title ?? licenceLabel(r.licenceType, tLicence)}
                 </span>
                 <span className="mt-[2px] block font-mono text-[12px] text-[var(--text-tertiary)]">
                   {r.referenceNumber}

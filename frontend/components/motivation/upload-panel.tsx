@@ -10,6 +10,7 @@
 // ────────────────────────────────────────────────────────────────────
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import DocumentEnhancer from '@/components/scan-upload/document-enhancer';
 import ScanButton from '@/components/scan/scan-button';
 import { formatLong, parseIso, todayYmd } from '@/lib/date-picker-model';
@@ -20,6 +21,24 @@ import {
   UploadRow,
 } from '@/lib/motivations-api';
 import { mergeReviewQueue } from '@/lib/document-review-rules';
+import { licenceDocumentLabel, motivationErrorMessage } from '@/lib/licence-copy';
+import { localizeDocumentCaution } from '@/lib/licence-extras-copy';
+
+/** Calendar-order month labels resolved from the DatePicker catalogue. */
+const MONTH_MESSAGE_KEYS = [
+  'datePickerModelMonthJanuary',
+  'datePickerModelMonthFebruary',
+  'datePickerModelMonthMarch',
+  'datePickerModelMonthApril',
+  'datePickerModelMonthMay',
+  'datePickerModelMonthJune',
+  'datePickerModelMonthJuly',
+  'datePickerModelMonthAugust',
+  'datePickerModelMonthSeptember',
+  'datePickerModelMonthOctober',
+  'datePickerModelMonthNovember',
+  'datePickerModelMonthDecember',
+] as const;
 
 /**
  * WHAT A ROW STILL HAS TO SAY FOR ITSELF: when it runs out, and whether the
@@ -50,24 +69,39 @@ export function UploadRowNotes({
    */
   onReplace?: () => void;
 }) {
+  const t = useTranslations('MotivationUi');
+  const tDate = useTranslations('DatePicker');
+  const tExtras = useTranslations('LicenceExtras');
+  const monthLabels = MONTH_MESSAGE_KEYS.map((key) => tDate(key));
   const expires = row.expiresOn ? new Date(row.expiresOn) : null;
   const valid = expires && !Number.isNaN(expires.getTime()) ? expires : null;
   const days = valid
     ? Math.floor((valid.getTime() - Date.now()) / 86_400_000)
     : null;
+  const caution = localizeDocumentCaution(row.caution, tExtras);
   // ⚠️ THE SERVER'S CAUTION WINS. It sees the requirement this document is
   // answering; the date on its own does not. The date-derived line below is
   // only for a row the server said nothing about.
   const tone: 'amber' | 'red' | null =
-    row.caution?.tone ??
+    caution?.tone ??
     (days === null ? null : days < 0 ? 'red' : days < 90 ? 'amber' : null);
   const text =
-    row.caution?.text ??
+    caution?.text ??
     (days === null
       ? null
       : days < 0
-        ? `Expired ${formatLong(parseIso(row.expiresOn!) ?? todayYmd())}`
-        : `Expires ${formatLong(parseIso(row.expiresOn!) ?? todayYmd())}`);
+        ? t('uploadRowExpired', {
+            date: formatLong(
+              parseIso(row.expiresOn!) ?? todayYmd(),
+              monthLabels,
+            ),
+          })
+        : t('uploadRowExpires', {
+            date: formatLong(
+              parseIso(row.expiresOn!) ?? todayYmd(),
+              monthLabels,
+            ),
+          }));
 
   if (!tone && !text && !row.sourceRemovedAt) return null;
 
@@ -94,7 +128,7 @@ export function UploadRowNotes({
       {row.sourceRemovedAt && (
         <span className="mt-0.5 flex flex-wrap items-center gap-2">
           <span style={{ color: 'var(--warning)' }}>
-            Deleted from your Document Centre
+            {t('uploadRowDeletedFromDocumentCentre')}
           </span>
           {onReplace && (
             <button
@@ -102,7 +136,7 @@ export function UploadRowNotes({
               className="min-h-[44px] px-1 underline"
               onClick={onReplace}
             >
-              Replace it
+              {t('uploadRowReplaceIt')}
             </button>
           )}
         </span>
@@ -155,6 +189,8 @@ export default function UploadPanel({
   /** Re-read the pack after a phone sent something straight to the server. */
   onHandoffArrived: () => Promise<void>;
 }) {
+  const t = useTranslations('MotivationUi');
+  const tCopy = useTranslations('LicenceCopy');
   // Empty string until the list arrives, and the file input stays disabled
   // until then — posting an empty kind would 400 with nothing useful to show.
   /**
@@ -201,8 +237,8 @@ export default function UploadPanel({
         failed.push(
           `${file.name}: ${
             ex instanceof MotivationApiError
-              ? ex.message
-              : 'did not upload'
+              ? motivationErrorMessage(ex, tCopy)
+              : t('uploadRowDidNotUpload')
           }`,
         );
       }
@@ -241,10 +277,10 @@ export default function UploadPanel({
           // default. "Different document" between shots lets the aim box
           // change with each one.
           multiDefault
-          title="Photograph a document"
+          title={t('uploadPanelPhotoTitle')}
           onFiles={uploadFiles}
           disabled={busy}
-          label="Photograph documents"
+          label={t('uploadPanelPhotoLabel')}
           handoff={{ dest: 'motivation', motivationId }}
           onHandoffArrived={() => void onHandoffArrived()}
           fallback={
@@ -257,25 +293,24 @@ export default function UploadPanel({
               disabled={busy}
               variant="primary"
               onFiles={uploadFiles}
-              title="Photograph a document"
+              title={t('uploadPanelPhotoTitle')}
               shape="a4"
             >
-              Upload all my documents
+              {t('uploadPanelUploadAll')}
             </DocumentEnhancer>
           }
         />
       </div>
       <p className="mt-2 text-xs text-[var(--text-tertiary-on-card)]">
-        Send the whole pack in one go and we read each document to work out
-        what it is — no need to say which is which. We show you what we made of
-        them afterwards, and one dropdown fixes anything we got wrong. JPG,
-        PNG, WebP or PDF, up to 10 MB each. On an iPhone, choose the photos
-        from your library rather than from Files.
+        {t('uploadPanelHelp')}
       </p>
 
       {progress && (
         <p className="mt-2 text-sm" aria-live="polite">
-          Uploading {progress.done + 1} of {progress.total}…
+          {t('uploadPanelUploading', {
+            done: progress.done + 1,
+            total: progress.total,
+          })}
         </p>
       )}
 
@@ -286,7 +321,7 @@ export default function UploadPanel({
       {filed.length > 0 && (
         <div className="mt-3 rounded border border-[var(--gold-line)] bg-[var(--gold-wash)] p-3">
           <p className="text-sm font-medium">
-            Here is what we made of them — change any that are wrong
+            {t('uploadPanelReviewTitle')}
           </p>
           <ul className="mt-2 space-y-2">
             {filed.map((f) => (
@@ -295,14 +330,14 @@ export default function UploadPanel({
                   {f.name}
                   {!f.confident && (
                     <span className="ml-2 text-xs text-[var(--warning)]">
-                      not sure
+                      {t('uploadPanelNotSure')}
                     </span>
                   )}
                 </span>
                 <select
                   className="rounded border border-[var(--border)] bg-[var(--field-bg)] px-2 py-1 text-sm text-[var(--text-primary)] [&>option]:bg-[var(--field-bg)] [&>option]:text-[var(--text-primary)]"
                   value={f.kind}
-                  aria-label={`Document type for ${f.name}`}
+                  aria-label={t('uploadPanelDocTypeAria', { name: f.name })}
                   onChange={async (e) => {
                     const next = e.target.value;
                     setFiled((cur) =>
@@ -315,7 +350,7 @@ export default function UploadPanel({
                 >
                   {kinds.map((k) => (
                     <option key={k.kind} value={k.kind}>
-                      {k.label}
+                      {licenceDocumentLabel(k.kind, k.label, tCopy)}
                     </option>
                   ))}
                 </select>
@@ -335,8 +370,8 @@ export default function UploadPanel({
             onClick={() => setFiled((cur) => cur.filter((f) => !f.confident))}
           >
             {filed.every((f) => f.confident)
-              ? 'These are right'
-              : 'The ones you are sure about are right'}
+              ? t('uploadPanelTheseRight')
+              : t('uploadPanelSureRight')}
           </button>
         </div>
       )}
@@ -344,20 +379,22 @@ export default function UploadPanel({
 
       <ul className="mt-3 divide-y divide-[var(--border-divider)] rounded border border-[var(--border)]">
         {uploads.length === 0 && (
-          <li className="p-3 text-sm text-[var(--text-tertiary-on-card)]">Nothing added yet.</li>
+          <li className="p-3 text-sm text-[var(--text-tertiary-on-card)]">
+            {t('uploadPanelNothingAdded')}
+          </li>
         )}
         {uploads.map((u) => (
           <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
             <span className="min-w-0 flex-1">
               {u.annexure && (
                 <span className="mr-2 rounded bg-[var(--bg-inset)] px-1.5 py-0.5 text-xs">
-                  Annexure {u.annexure}
+                  {t('uploadPanelAnnexure', { annexure: u.annexure })}
                 </span>
               )}
-              {u.label}
+              {licenceDocumentLabel(u.kind, u.label, tCopy)}
               {!u.available && (
                 <span className="ml-2 text-xs text-[var(--text-tertiary-on-card)]">
-                  (deleted under our retention policy)
+                  {t('uploadPanelDeletedRetention')}
                 </span>
               )}
               {/* ⚠️ WHEN IT RUNS OUT, ON THE ROW. A competency certificate and
@@ -372,10 +409,12 @@ export default function UploadPanel({
                 <button
                   type="button"
                   className="min-h-[44px] px-2 text-xs underline"
-                  aria-label={`View ${u.label}`}
+                  aria-label={t('uploadPanelViewAria', {
+                    label: licenceDocumentLabel(u.kind, u.label, tCopy),
+                  })}
                   onClick={() => void onView(u.id)}
                 >
-                  View
+                  {t('uploadPanelView')}
                 </button>
               )}
               {/* ⚠️ 44px. This was `text-xs underline` with no padding — an
@@ -384,10 +423,12 @@ export default function UploadPanel({
               <button
                 type="button"
                 className="min-h-[44px] px-2 text-xs underline"
-                aria-label={`Remove ${u.label}`}
+                aria-label={t('uploadPanelRemoveAria', {
+                  label: licenceDocumentLabel(u.kind, u.label, tCopy),
+                })}
                 onClick={() => onRemove(u.id)}
               >
-                Remove
+                {t('uploadPanelRemove')}
               </button>
             </span>
           </li>

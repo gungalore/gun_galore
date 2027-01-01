@@ -20,6 +20,7 @@
 // the database). See lib/start-surface.ts.
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 // useSession is the full provider handle: `user` for the stored preference and
 // `refresh` so the Viewer stays in step after a save. `useAuth` deliberately
 // exposes only the drop-in subset (getToken / isSignedIn / userId).
@@ -31,13 +32,14 @@ import {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
-const OPTIONS: { value: Surface; label: string }[] = [
-  { value: 'MARKETPLACE', label: 'Marketplace' },
-  { value: 'AUCTION', label: 'Auction' },
-  { value: 'COMMUNITY', label: 'Community' },
+const OPTIONS: { value: Surface; labelKey: 'pageMarketplace' | 'pageAuction' | 'pageCommunity' }[] = [
+  { value: 'MARKETPLACE', labelKey: 'pageMarketplace' },
+  { value: 'AUCTION', labelKey: 'pageAuction' },
+  { value: 'COMMUNITY', labelKey: 'pageCommunity' },
 ];
 
 export function StartPageChoice() {
+  const t = useTranslations('Preferences');
   const { user, refresh, getToken } = useSession();
   const stored = user?.startSurface ?? null;
   const [value, setValue] = useState<Surface | null>(stored);
@@ -90,56 +92,38 @@ export function StartPageChoice() {
   }
 
   return (
-    <div
-      id="start-page"
-      className="fg-m-card rounded-[10px] p-5 mb-6"
-      style={{
-        background: 'var(--bg-card)',
-        border: '0.5px solid var(--border)',
-      }}
-    >
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div style={{ minWidth: 0 }}>
-          <p className="fg-m-card-title" style={{ margin: 0 }}>
-            Default landing page
-          </p>
-          <p
-            className="text-xs mt-1"
-            style={{ margin: '4px 0 0', color: 'var(--text-tertiary)' }}
-          >
-            What opens when you come to ALL Outdoor.
-          </p>
-        </div>
+    <div id="start-page" className="gg-pref-row">
+      <div className="gg-pref-copy">
+        <p className="gg-pref-label">{t('defaultLandingPage')}</p>
+        <p className="gg-pref-help">{t('whatOpens')}</p>
+      </div>
 
-        <div
-          className="fg-m-segment"
-          role="radiogroup"
-          aria-label="Default landing page"
-          style={{ opacity: saving ? 0.6 : 1 }}
-        >
-          {OPTIONS.map((option) => {
-            const isSelected = selected === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                disabled={saving}
-                onClick={() => void choose(option.value)}
-                className="fg-m-segment-option gg-press"
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
+      <div
+        className="fg-m-segment"
+        role="radiogroup"
+        aria-label={t('defaultLandingPage')}
+        style={{ opacity: saving ? 0.6 : 1 }}
+      >
+        {OPTIONS.map((option) => {
+          const isSelected = selected === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              disabled={saving}
+              onClick={() => void choose(option.value)}
+              className="fg-m-segment-option gg-press"
+            >
+              {t(option.labelKey)}
+            </button>
+          );
+        })}
       </div>
 
       {error && (
-        <p className="text-xs mt-2" style={{ color: 'var(--red)' }}>
-          {error}
-        </p>
+        <p className="gg-pref-error">{error}</p>
       )}
     </div>
   );

@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { SavedAddressPicker } from './saved-address-picker';
 import type { Address } from '@/lib/types';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 vi.mock('../lib/auth', () => ({
   useAuth: () => ({
     getToken: async () => 't',

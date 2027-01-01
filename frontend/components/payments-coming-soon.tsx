@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 // Phase-1 payment gate. Manual EFT pay-in is retired and the card paygate
 // isn't live yet, so every checkout lane lands here instead of a payment
@@ -14,6 +15,7 @@ export function PaymentsComingSoon({
   backHref?: string;
   backLabel?: string;
 }) {
+  const t = useTranslations('CheckoutFlow');
   return (
     <div
       className="rounded-[8px] p-6 text-center"
@@ -23,14 +25,13 @@ export function PaymentsComingSoon({
         className="text-base font-medium mb-2"
         style={{ color: 'var(--text-primary)' }}
       >
-        Card payments are launching soon
+        {t('paymentsComingSoon.title')}
       </h2>
       <p
         className="text-sm mb-6"
         style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}
       >
-        We&apos;re finalising our secure card checkout. You can keep browsing and
-        listing in the meantime.
+        {t('paymentsComingSoon.body')}
       </p>
       <div className="flex flex-wrap gap-3 justify-center">
         {backHref && (
@@ -42,7 +43,7 @@ export function PaymentsComingSoon({
               color: 'var(--text-secondary)',
             }}
           >
-            {backLabel ?? 'Back to listing'}
+            {backLabel ?? t('common.backToListing')}
           </Link>
         )}
         <Link
@@ -50,7 +51,7 @@ export function PaymentsComingSoon({
           className="text-sm px-4 py-2 rounded-[6px]"
           style={{ background: 'var(--action-primary-bg)', color: '#fff', fontWeight: 500 }}
         >
-          Browse the marketplace
+          {t('common.browseMarketplace')}
         </Link>
       </div>
     </div>

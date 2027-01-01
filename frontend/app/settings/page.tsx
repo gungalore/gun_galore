@@ -1,18 +1,22 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 import Link from 'next/link';
 import type { Address } from '@/lib/types';
 import { PROVINCE_LABELS } from '@/lib/utils';
 import { safeJson } from '@/lib/safe-json';
 import { usePush } from '@/lib/use-push';
+import { PushPreferencesPanel } from '@/components/push-preferences';
 import CloseAccountSection from '@/components/close-account';
 import { ParcelMeasuringDiagram } from '@/components/parcel-measuring-diagram';
 import {
   normaliseParcelDraft,
   parcelWarnings,
   parseParcelDraft,
+  type ParcelWarning,
+  type ParsedParcel,
 } from '@/lib/parcel-size';
 
 const API_URL =
@@ -62,12 +66,99 @@ const input: React.CSSProperties = {
   width: '100%',
 };
 
+const PROVINCE_KEYS: Record<string, string> = {
+  EASTERN_CAPE: 'provinces.easternCape',
+  FREE_STATE: 'provinces.freeState',
+  GAUTENG: 'provinces.gauteng',
+  KWAZULU_NATAL: 'provinces.kwaZuluNatal',
+  LIMPOPO: 'provinces.limpopo',
+  MPUMALANGA: 'provinces.mpumalanga',
+  NORTH_WEST: 'provinces.northWest',
+  NORTHERN_CAPE: 'provinces.northernCape',
+  WESTERN_CAPE: 'provinces.westernCape',
+};
+
+type SettingsTranslate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+function formatParcelNumber(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '');
+}
+
+/**
+ * The parcel guardrails in lib/parcel-size.ts are shared with the sell form
+ * and stay English-only for its callers. Build the same wording from the
+ * approved Settings copy here so the measurements warning matches the rest of
+ * the page. The numbers follow the guardrail helper's own formatting.
+ */
+function parcelWarningMessage(
+  warning: ParcelWarning,
+  parsed: ParsedParcel,
+  t: SettingsTranslate,
+): string {
+  if (
+    parsed.weightKg == null ||
+    parsed.lengthCm == null ||
+    parsed.widthCm == null ||
+    parsed.heightCm == null
+  ) {
+    // parcelWarnings() returns nothing for an incomplete draft; this only
+    // guards the type for callers that hand in a partial parsed draft.
+    return warning.message;
+  }
+  const [longest, second, shortest] = [
+    parsed.lengthCm,
+    parsed.widthCm,
+    parsed.heightCm,
+  ].sort((a, b) => b - a);
+  const volumeLitres = (longest * second * shortest) / 1000;
+
+  if (warning.code === 'oversized') {
+    return (
+      t('parcel.warnings.oversizedPrefix', {
+        longest: formatParcelNumber(longest),
+        second: formatParcelNumber(second),
+        shortest: formatParcelNumber(shortest),
+        litres: Math.round(volumeLitres),
+      }) +
+      (longest > 200
+        ? t('parcel.warnings.longestSide', {
+            metres: (longest / 100).toFixed(2),
+          })
+        : '') +
+      t('parcel.warnings.checkUnits') +
+      (longest > 200
+        ? t('parcel.warnings.millimetreHint', {
+            mm: formatParcelNumber(longest),
+            cm: formatParcelNumber(longest / 10),
+          })
+        : '')
+    );
+  }
+  if (warning.code === 'heavy') {
+    return t('parcel.warnings.heavy', {
+      kg: formatParcelNumber(parsed.weightKg),
+    });
+  }
+  return t('parcel.warnings.dense', {
+    kg: formatParcelNumber(parsed.weightKg),
+    litres: Math.max(1, Math.round(volumeLitres)),
+  });
+}
+
 // âš ï¸ There is deliberately no "fallback channel" picker. It used to be here,
 // but no dispatch path ever read the preference, so it promised behaviour
 // that did not exist. Retries are per-channel and wired: the email outbox
 // and the SMS retry cron.
 
 export default function SettingsPage() {
+  const t = useTranslations('Settings');
+  const translate = useCallback<SettingsTranslate>(
+    (key, values) => t(key, values),
+    [t],
+  );
   const { getToken } = useAuth();
   const [loading, setLoading] = useState(true);
   const [emailOn, setEmailOn] = useState(true);
@@ -106,14 +197,16 @@ export default function SettingsPage() {
       });
       if (!res.ok) {
         const e = await safeJson<{ message?: string }>(res, {});
-        throw new Error(e.message ?? `Error ${res.status}`);
+        throw new Error(
+          e.message ?? t('errors.requestFailed', { status: res.status }),
+        );
       }
       // Mutations (PATCH/DELETE) legitimately return an empty 200/204 body â€”
       // a raw res.json() there throws "Unexpected end of JSON input".
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return safeJson<any>(res, {});
     },
-    [getToken],
+    [getToken, t],
   );
 
   const load = useCallback(async () => {
@@ -134,7 +227,7 @@ export default function SettingsPage() {
       setShipSizeConfirmed(false);
       setAddresses(Array.isArray(addrs) ? addrs : []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load settings');
+      setError(e instanceof Error ? e.message : t('errors.load'));
     } finally {
       setLoading(false);
     }
@@ -166,9 +259,7 @@ export default function SettingsPage() {
       !(next.emailEnabled ?? emailOn) &&
       !(next.smsEnabled ?? smsOn)
     ) {
-      setError(
-        'Keep at least one of Email or SMS on so we can reach you about orders and payments.',
-      );
+      setError(t('errors.keepChannel'));
       return;
     }
     setError(null);
@@ -188,7 +279,7 @@ export default function SettingsPage() {
       setEmailOn(prevEmail);
       setSmsOn(prevSms);
       setOffersOn(prevOffers);
-      setError(e instanceof Error ? e.message : 'Could not save preference');
+      setError(e instanceof Error ? e.message : t('errors.savePreference'));
     }
   }
 
@@ -210,8 +301,8 @@ export default function SettingsPage() {
         typeof Notification !== 'undefined' && Notification.permission === 'denied';
       setPushHint(
         denied
-          ? 'Notifications are blocked for this site in your browser settings â€” allow them there, then try again.'
-          : "Couldn't turn push on right now. Try again in a moment.",
+          ? t('notifications.push.blockedHint')
+          : t('notifications.push.enableFailed'),
       );
     }
   }
@@ -224,9 +315,7 @@ export default function SettingsPage() {
       const parsed = parseParcelDraft(ship);
       const warnings = parcelWarnings(parsed);
       if (warnings.length > 0 && !shipSizeConfirmed) {
-        setError(
-          'Check the parcel warnings below and confirm these are the saved packed-parcel measurements.',
-        );
+        setError(t('errors.parcelUnconfirmed'));
         return;
       }
       const normalised = normaliseParcelDraft(ship);
@@ -247,7 +336,9 @@ export default function SettingsPage() {
       });
       setShipSaved(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save parcel defaults');
+      setError(
+        e instanceof Error ? e.message : t('errors.saveParcelDefaults'),
+      );
     } finally {
       setBusy(false);
     }
@@ -279,7 +370,7 @@ export default function SettingsPage() {
       setForm(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save address');
+      setError(e instanceof Error ? e.message : t('errors.saveAddress'));
     } finally {
       setBusy(false);
     }
@@ -293,17 +384,17 @@ export default function SettingsPage() {
       });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not set default');
+      setError(e instanceof Error ? e.message : t('errors.setDefault'));
     }
   }
 
   async function remove(id: string) {
-    if (!confirm('Delete this address?')) return;
+    if (!confirm(t('confirmDeleteAddress'))) return;
     try {
       await authed(`/users/me/addresses/${id}`, { method: 'DELETE' });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not delete address');
+      setError(e instanceof Error ? e.message : t('errors.deleteAddress'));
     }
   }
 
@@ -365,7 +456,8 @@ export default function SettingsPage() {
     </button>
   );
 
-  const shipSizeWarnings = parcelWarnings(parseParcelDraft(ship));
+  const parsedShip = parseParcelDraft(ship);
+  const shipSizeWarnings = parcelWarnings(parsedShip);
 
   return (
     <main className="fg-member max-w-[640px] mx-auto px-4 py-8">
@@ -373,12 +465,12 @@ export default function SettingsPage() {
         className="fg-page-title fg-page-title--compact text-2xl"
         style={{ color: 'var(--text-primary)', fontWeight: 500 }}
       >
-        Account settings
+        {t('title')}
       </h1>
       <p className="fg-m-sub text-sm mt-1 mb-6" style={{ color: 'var(--text-tertiary)' }}>
-        Manage how we reach you and your saved delivery addresses.{' '}
+        {t('lead')}{' '}
         <Link href="/profile/edit" className="fg-m-link" style={{ color: 'var(--red)' }}>
-          Edit profile →
+          {t('editProfile')}
         </Link>
       </p>
 
@@ -390,7 +482,7 @@ export default function SettingsPage() {
 
       {loading ? (
         <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-          Loadingâ€¦
+          {t('loading')}
         </p>
       ) : (
         <>
@@ -400,26 +492,24 @@ export default function SettingsPage() {
               className="fg-m-card-title text-base mb-1"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
-              Notifications
+              {t('notifications.heading')}
             </h2>
             <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
-              We reach you in-app, by SMS and by email only. Important account
-              and order alerts always appear in your in-app inbox. Choose which
-              extra channels you want.
+              {t('notifications.intro')}
             </p>
             <div className="flex items-center justify-between py-2">
               <div>
                 <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
-                  SMS
+                  {t('notifications.sms.title')}
                 </p>
                 <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                  Time-sensitive texts (sale, dispatch, payment).
+                  {t('notifications.sms.help')}
                 </p>
               </div>
               <Toggle
                 on={smsOn}
                 onClick={() => savePrefs({ smsEnabled: !smsOn })}
-                label="SMS notifications"
+                label={t('notifications.sms.toggle')}
               />
             </div>
             <div
@@ -428,16 +518,16 @@ export default function SettingsPage() {
             >
               <div>
                 <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
-                  Email
+                  {t('notifications.email.title')}
                 </p>
                 <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                  Order updates, offers and account emails.
+                  {t('notifications.email.help')}
                 </p>
               </div>
               <Toggle
                 on={emailOn}
                 onClick={() => savePrefs({ emailEnabled: !emailOn })}
-                label="Email notifications"
+                label={t('notifications.email.toggle')}
               />
             </div>
 
@@ -455,17 +545,16 @@ export default function SettingsPage() {
             >
               <div>
                 <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
-                  Take a Shot offers
+                  {t('notifications.offers.title')}
                 </p>
                 <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                  Mutes the alert only â€” offers on your listings still arrive
-                  and still show up in your Offers list.
+                  {t('notifications.offers.help')}
                 </p>
               </div>
               <Toggle
                 on={offersOn}
                 onClick={() => savePrefs({ offersEnabled: !offersOn })}
-                label="Take a Shot offer notifications"
+                label={t('notifications.offers.toggle')}
               />
             </div>
 
@@ -483,45 +572,52 @@ export default function SettingsPage() {
               >
                 <div style={{ minWidth: 0 }}>
                   <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
-                    Push notifications (this device)
+                    {t('notifications.push.title')}
                   </p>
                   <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
                     {pushHint ??
                       (!push.supported
-                        ? "This browser can't do push. On iPhone, install ALL Outdoor to your home screen first."
+                        ? t('notifications.push.unsupported')
                         : push.permission === 'denied'
-                          ? 'Blocked for this site in your browser settings â€” allow notifications there to switch this on.'
-                          : 'Instant alerts on this device for offers, outbids, sales and dispatch.')}
+                          ? t('notifications.push.blocked')
+                          : t('notifications.push.instant'))}
                   </p>
                 </div>
                 {push.supported && push.permission !== 'denied' ? (
                   <Toggle
                     on={push.enabled}
                     onClick={() => void togglePush()}
-                    label="Push notifications on this device"
+                    label={t('notifications.push.toggle')}
                   />
                 ) : (
                   <span
                     className="text-xs"
                     style={{ color: 'var(--text-tertiary)', flexShrink: 0 }}
                   >
-                    Unavailable
+                    {t('notifications.push.unavailable')}
                   </span>
                 )}
               </div>
+            )}
+
+            {/* Account-level push policy (quiet hours, timezone, categories).
+                Device-scoped opt-in above stays the only subscribe path; this
+                block only edits the schedule/category preferences and is shown
+                once the push probe has confirmed the channel exists. It sits
+                inside the existing section so the device toggle still works if
+                the preferences request itself fails. */}
+            {push.ready && push.vapidReady && push.supported && (
+              <PushPreferencesPanel />
             )}
           </section>
 
           {/* â”€â”€â”€ Default parcel size (Phase 6 P6.3) â”€â”€â”€ */}
           <section style={card} className="p-4 mb-6">
             <h2 className="fg-m-card-title text-base mb-1" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-              Default packed parcel size
+              {t('parcel.heading')}
             </h2>
             <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
-              Selling items packed in a similar box? Save those outer-box
-              measurements here and the sell form will show them as a starting
-              point. Use the packed parcel at its widest points, including
-              padding — weight in kg, dimensions in cm, never millimetres.
+              {t('parcel.intro')}
             </p>
             <ParcelMeasuringDiagram
               value={ship}
@@ -543,11 +639,13 @@ export default function SettingsPage() {
                 }}
               >
                 <strong style={{ color: 'var(--text-primary)' }}>
-                  Check these saved measurements
+                  {t('parcel.warningsHeading')}
                 </strong>
                 <ul className="mt-2 space-y-1">
                   {shipSizeWarnings.map((warning) => (
-                    <li key={warning.code}>{warning.message}</li>
+                    <li key={warning.code}>
+                      {parcelWarningMessage(warning, parsedShip, translate)}
+                    </li>
                   ))}
                 </ul>
                 <label className="mt-3 flex items-start gap-2 cursor-pointer" style={{ color: 'var(--text-primary)' }}>
@@ -557,7 +655,7 @@ export default function SettingsPage() {
                     onChange={(e) => setShipSizeConfirmed(e.target.checked)}
                     className="mt-0.5"
                   />
-                  <span>Yes, these are my usual packed-parcel measurements.</span>
+                  <span>{t('parcel.warningsConfirm')}</span>
                 </label>
               </div>
             )}
@@ -574,10 +672,12 @@ export default function SettingsPage() {
                 // and /profile.
                 style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', cursor: 'pointer', opacity: busy ? 0.6 : 1 }}
               >
-                {busy ? 'Savingâ€¦' : 'Save defaults'}
+                {busy ? t('saving') : t('parcel.save')}
               </button>
               {shipSaved && (
-                <span className="text-xs" style={{ color: 'var(--success)' }}>Saved âœ“</span>
+                <span className="text-xs" style={{ color: 'var(--success)' }}>
+                  {t('parcel.saved')}
+                </span>
               )}
             </div>
           </section>
@@ -598,20 +698,18 @@ export default function SettingsPage() {
               className="fg-m-card-title text-base mb-1"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
-              Security
+              {t('security.heading')}
             </h2>
             <p className="text-xs mb-4" style={{ color: 'var(--text-tertiary)' }}>
-              Your password is the only thing protecting your account. Use one
-              you do not use anywhere else â€” especially if you sell, because
-              your account can hold payout details.
+              {t('security.intro')}
             </p>
             <div className="flex items-center justify-between py-2">
               <div>
                 <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
-                  Password
+                  {t('security.passwordTitle')}
                 </p>
                 <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                  Changing it signs you out everywhere else.
+                  {t('security.passwordHelp')}
                 </p>
               </div>
               <a
@@ -623,11 +721,11 @@ export default function SettingsPage() {
                   border: '0.5px solid var(--border)',
                 }}
               >
-                Change
+                {t('security.change')}
               </a>
             </div>
             <p className="text-xs pt-2" style={{ color: 'var(--text-faint)' }}>
-              Two-factor authentication is not available yet.
+              {t('security.twoFactor')}
             </p>
           </section>
 
@@ -638,7 +736,7 @@ export default function SettingsPage() {
                 className="fg-m-card-title text-base"
                 style={{ color: 'var(--text-primary)', fontWeight: 500 }}
               >
-                Saved addresses
+                {t('addresses.heading')}
               </h2>
               {!form && (
                 <button
@@ -647,14 +745,14 @@ export default function SettingsPage() {
                   className="fg-button fg-button--sm"
                   style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none', cursor: 'pointer' }}
                 >
-                  + Add
+                  {t('addresses.add')}
                 </button>
               )}
             </div>
 
             {addresses.length === 0 && !form && (
               <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-                No saved addresses yet. Add one to speed up checkout.
+                {t('addresses.empty')}
               </p>
             )}
 
@@ -678,12 +776,12 @@ export default function SettingsPage() {
                             className="fg-m-badge ml-2 text-xs px-1.5 py-0.5 rounded"
                             style={{ background: 'var(--success)', color: '#fff' }}
                           >
-                            Default
+                            {t('addresses.defaultBadge')}
                           </span>
                         )}
                       </p>
                       <p className="text-xs mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
-                        {[a.building, a.street, a.address2, a.suburb, a.city, a.postalCode, PROVINCE_LABELS[a.province]]
+                        {[a.building, a.street, a.address2, a.suburb, a.city, a.postalCode, PROVINCE_KEYS[a.province] ? t(PROVINCE_KEYS[a.province]) : PROVINCE_LABELS[a.province]]
                           .filter(Boolean)
                           .join(', ')}
                       </p>
@@ -695,7 +793,7 @@ export default function SettingsPage() {
                             className="text-xs"
                             style={{ background: 'none', border: 'none', color: 'var(--red)', cursor: 'pointer', textDecoration: 'underline' }}
                           >
-                            Set default
+                            {t('addresses.setDefault')}
                           </button>
                         )}
                         <button
@@ -717,7 +815,7 @@ export default function SettingsPage() {
                           className="text-xs"
                           style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', textDecoration: 'underline' }}
                         >
-                          Edit
+                          {t('addresses.edit')}
                         </button>
                         {!isProfile && (
                           <button
@@ -726,7 +824,7 @@ export default function SettingsPage() {
                             className="text-xs"
                             style={{ background: 'transparent', border: '1.5px solid var(--danger-edge)', color: 'var(--danger-edge)', cursor: 'pointer', textDecoration: 'underline' }}
                           >
-                            Delete
+                            {t('addresses.delete')}
                           </button>
                         )}
                       </div>
@@ -741,45 +839,44 @@ export default function SettingsPage() {
               <div className="mt-4 flex flex-col gap-2">
                 {form.id === 'profile' ? (
                   <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                    This is the address saved on your profile â€” saving here
-                    updates it there too.
+                    {t('addresses.profileNote')}
                   </p>
                 ) : (
                   <input
                     style={input}
-                    placeholder="Label (e.g. Home, Work)"
+                    placeholder={t('addresses.labelPlaceholder')}
                     value={form.label}
                     onChange={(e) => setForm({ ...form, label: e.target.value })}
                   />
                 )}
                 <input
                   style={input}
-                  placeholder="Complex / building (optional)"
+                  placeholder={t('addresses.buildingPlaceholder')}
                   value={form.building}
                   onChange={(e) => setForm({ ...form, building: e.target.value })}
                 />
                 <input
                   style={input}
-                  placeholder="Street address *"
+                  placeholder={t('addresses.streetPlaceholder')}
                   value={form.street}
                   onChange={(e) => setForm({ ...form, street: e.target.value })}
                 />
                 <input
                   style={input}
-                  placeholder="Address line 2 (optional)"
+                  placeholder={t('addresses.address2Placeholder')}
                   value={form.address2}
                   onChange={(e) => setForm({ ...form, address2: e.target.value })}
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     style={input}
-                    placeholder="Suburb"
+                    placeholder={t('addresses.suburbPlaceholder')}
                     value={form.suburb}
                     onChange={(e) => setForm({ ...form, suburb: e.target.value })}
                   />
                   <input
                     style={input}
-                    placeholder="City *"
+                    placeholder={t('addresses.cityPlaceholder')}
                     value={form.city}
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
                   />
@@ -787,7 +884,7 @@ export default function SettingsPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     style={input}
-                    placeholder="Postal code *"
+                    placeholder={t('addresses.postalCodePlaceholder')}
                     value={form.postalCode}
                     onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
                   />
@@ -796,10 +893,12 @@ export default function SettingsPage() {
                     value={form.province}
                     onChange={(e) => setForm({ ...form, province: e.target.value })}
                   >
-                    <option value="">Province *</option>
+                    <option value="">
+                      {t('addresses.provincePlaceholder')}
+                    </option>
                     {Object.entries(PROVINCE_LABELS).map(([k, v]) => (
                       <option key={k} value={k}>
-                        {v}
+                        {PROVINCE_KEYS[k] ? t(PROVINCE_KEYS[k]) : v}
                       </option>
                     ))}
                   </select>
@@ -819,7 +918,7 @@ export default function SettingsPage() {
                       }
                       style={{ marginTop: 2 }}
                     />
-                    <span>Make this my default delivery address</span>
+                    <span>{t('addresses.makeDefault')}</span>
                   </label>
                 )}
                 <div className="flex gap-2 mt-1">
@@ -830,7 +929,7 @@ export default function SettingsPage() {
                     className="fg-button fg-button--secondary fg-button--sm flex-1 py-2 rounded-[6px] text-sm"
                     style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)', border: '0.5px solid var(--border)', cursor: 'pointer' }}
                   >
-                    Cancel
+                    {t('addresses.cancel')}
                   </button>
                   <button
                     type="button"
@@ -850,7 +949,11 @@ export default function SettingsPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    {busy ? 'Savingâ€¦' : form.id ? 'Save changes' : 'Add address'}
+                    {busy
+                      ? t('saving')
+                      : form.id
+                        ? t('addresses.saveChanges')
+                        : t('addresses.addAddress')}
                   </button>
                 </div>
               </div>

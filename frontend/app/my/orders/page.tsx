@@ -1,6 +1,7 @@
 import { serverAuth as auth } from '../../../lib/auth-server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { PageReveal } from '@/components/page-reveal';
 import { toneColor } from '@/lib/status-labels';
 import { formatPrice } from '@/lib/utils';
@@ -22,6 +23,23 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL ??
   'http://localhost:3001/api';
 
+const ORDER_STATUS_KEYS: Record<
+  string,
+  | 'statusAwaitingPayment'
+  | 'statusPaid'
+  | 'statusPartlyDelivered'
+  | 'statusCompleted'
+  | 'statusCancelled'
+  | 'statusRefunded'
+> = {
+  AWAITING_PAYMENT: 'statusAwaitingPayment',
+  PAID: 'statusPaid',
+  PARTIALLY_FULFILLED: 'statusPartlyDelivered',
+  COMPLETED: 'statusCompleted',
+  CANCELLED: 'statusCancelled',
+  REFUNDED: 'statusRefunded',
+};
+
 /**
  * My Orders — ONE ROW PER ORDER.
  *
@@ -34,6 +52,8 @@ const API_URL =
  * the row copy/counts come from the tested pure helpers in lib/order-list.ts.
  */
 export default async function MyOrdersPage() {
+  const t = await getTranslations('MyOrders');
+  const tHelper = await getTranslations('HelperLabels');
   const { userId, getToken } = await auth();
   if (!userId) redirect('/sign-in?redirect_url=/my/orders');
 
@@ -61,13 +81,13 @@ export default async function MyOrdersPage() {
               fontSize: 22,
             }}
           >
-            My Orders
+            {t('title')}
           </h1>
           {orders.length > 0 && (
             <p className="fg-m-sub text-sm mt-1" style={{ color: 'var(--text-tertiary)' }}>
-              {orders.length} order{orders.length === 1 ? '' : 's'}
+              {t('ordersCount', { count: orders.length })}
               {needsPaymentCount > 0
-                ? ` · ${needsPaymentCount} awaiting payment`
+                ? ` ${t('awaitingPayment', { count: needsPaymentCount })}`
                 : ''}
             </p>
           )}
@@ -86,12 +106,10 @@ export default async function MyOrdersPage() {
               className="fg-m-state-title text-base mb-2"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
-              No orders yet
+              {t('noOrders')}
             </p>
             <p className="fg-m-state-body text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
-              When you buy something on ALL Outdoor, your order — one payment,
-              however many sellers — will show up here with shipping updates
-              and dispatch details.
+              {t('emptyBody')}
             </p>
             <Link
               href="/"
@@ -103,19 +121,28 @@ export default async function MyOrdersPage() {
                 textDecoration: 'none',
               }}
             >
-              Browse the marketplace →
+              {t('browseMarketplace')}
             </Link>
           </div>
         ) : (
           <div data-reveal className="space-y-3">
             {orders.map((order) => {
-              const status = orderListStatus(order);
+              const status = orderListStatus(order, tHelper);
               const color = toneColor(status.tone);
               const imageUrl = orderListImageUrl(order);
               const unitCount = orderListUnitCount(order);
               const sellerCount = orderListSellerCount(order);
               const needsPayment = orderListNeedsPayment(order);
               const href = `/orders/${order.id}`;
+              const statusKey = ORDER_STATUS_KEYS[order.status];
+              const rawPreviewTitle = orderListPreviewTitle(order);
+              const previewTitle =
+                rawPreviewTitle === 'Order'
+                  ? t('fallbackTitle')
+                  : rawPreviewTitle.replace(
+                      / \+(\d+) more$/,
+                      (_match, count: string) => ` +${count} ${t('more')}`,
+                    );
               return (
                 // ⚠️ ONE <Link> per card, no nested interactive element. The
                 // whole row is the target; there is no per-line action here —
@@ -151,7 +178,8 @@ export default async function MyOrdersPage() {
                         className="text-xs mb-0.5"
                         style={{ color: 'var(--text-tertiary)' }}
                       >
-                        Order #{orderListReference(order)}
+                        {t('orderNumber')}
+                        {orderListReference(order)}
                         {order.createdAt
                           ? ` · ${new Date(order.createdAt).toLocaleDateString('en-ZA')}`
                           : ''}
@@ -160,15 +188,15 @@ export default async function MyOrdersPage() {
                         className="font-medium truncate m-0"
                         style={{ color: 'var(--text-primary)' }}
                       >
-                        {orderListPreviewTitle(order)}
+                        {previewTitle}
                       </p>
                       <p
                         className="text-xs mt-0.5"
                         style={{ color: 'var(--text-tertiary)' }}
                       >
-                        {unitCount} item{unitCount === 1 ? '' : 's'}
+                        {t('itemCount', { count: unitCount })}
                         {sellerCount > 1
-                          ? ` · ${sellerCount} sellers ship separately`
+                          ? ` ${t('sellersSeparate', { count: sellerCount })}`
                           : ''}
                       </p>
                       {needsPayment && (
@@ -176,7 +204,7 @@ export default async function MyOrdersPage() {
                           className="text-xs mt-1"
                           style={{ color: 'var(--red)', fontWeight: 500 }}
                         >
-                          Finish paying for this order
+                          {t('finishPaying')}
                         </p>
                       )}
                     </div>
@@ -198,7 +226,7 @@ export default async function MyOrdersPage() {
                           background: `color-mix(in srgb, ${color} 9%, transparent)`,
                         }}
                       >
-                        {status.label}
+                        {statusKey ? t(statusKey) : status.label}
                       </span>
                     </div>
                   </div>
@@ -227,7 +255,7 @@ export default async function MyOrdersPage() {
                             }
                       }
                     >
-                      {needsPayment ? 'Finish payment' : 'View order'}
+                      {needsPayment ? t('finishPayment') : t('viewOrder')}
                     </span>
                   </div>
                 </Link>

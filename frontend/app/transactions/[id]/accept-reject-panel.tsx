@@ -20,20 +20,38 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
 const REJECT_REASONS = [
-  { value: 'SOLD_ELSEWHERE', label: 'I’ve sold this elsewhere' },
-  { value: 'STOCK_ISSUE', label: 'Out of stock / item damaged' },
+  {
+    value: 'SOLD_ELSEWHERE',
+    label: 'I’ve sold this elsewhere',
+    labelKey: 'rejectReasonSoldElsewhere',
+  },
+  {
+    value: 'STOCK_ISSUE',
+    label: 'Out of stock / item damaged',
+    labelKey: 'rejectReasonStockIssue',
+  },
   {
     value: 'CANT_FULFIL_SHIPPING',
     label: 'Can’t fulfil shipping (location / dealer)',
+    labelKey: 'rejectReasonCantFulfilShipping',
   },
-  { value: 'BUYER_SUSPICIOUS', label: 'Buyer seems suspicious' },
-  { value: 'OTHER', label: 'Other (write a reason)' },
+  {
+    value: 'BUYER_SUSPICIOUS',
+    label: 'Buyer seems suspicious',
+    labelKey: 'rejectReasonBuyerSuspicious',
+  },
+  {
+    value: 'OTHER',
+    label: 'Other (write a reason)',
+    labelKey: 'rejectReasonOther',
+  },
 ] as const;
 
 type RejectReasonKey = (typeof REJECT_REASONS)[number]['value'];
@@ -59,6 +77,7 @@ export function AcceptRejectPanel({
   isCollection?: boolean;
   isPrivateArrange?: boolean;
 }) {
+  const t = useTranslations('TxPanels');
   const router = useRouter();
   const { getToken } = useAuth();
   const [view, setView] = useState<View>({ kind: 'idle' });
@@ -93,7 +112,8 @@ export function AcceptRejectPanel({
         const j = (await res.json().catch(() => ({}))) as { message?: string };
         setView({
           kind: 'error',
-          message: j.message ?? `Couldn’t accept (HTTP ${res.status})`,
+          message:
+            j.message ?? t('acceptErrorHttp', { status: res.status }),
         });
         return;
       }
@@ -104,7 +124,7 @@ export function AcceptRejectPanel({
         message:
           err instanceof Error
             ? err.message
-            : 'Network error — try again in a moment.',
+            : t('networkError'),
       });
     }
   }
@@ -119,7 +139,8 @@ export function AcceptRejectPanel({
         const j = (await res.json().catch(() => ({}))) as { message?: string };
         setView({
           kind: 'error',
-          message: j.message ?? `Couldn’t reject (HTTP ${res.status})`,
+          message:
+            j.message ?? t('rejectErrorHttp', { status: res.status }),
         });
         return;
       }
@@ -130,7 +151,7 @@ export function AcceptRejectPanel({
         message:
           err instanceof Error
             ? err.message
-            : 'Network error — try again in a moment.',
+            : t('networkError'),
       });
     }
   }
@@ -144,8 +165,8 @@ export function AcceptRejectPanel({
   // AwaitingAcceptChip.
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNowMs(Date.now()), 60_000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => clearInterval(timer);
   }, []);
 
   const deadlineMs = acceptDeadlineAt
@@ -156,12 +177,14 @@ export function AcceptRejectPanel({
   const hoursLeft = msLeft != null ? Math.floor(msLeft / 3_600_000) : null;
   const expired = msLeft != null && msLeft <= 0;
   const headerText = expired
-    ? 'ACCEPT WINDOW EXPIRED'
+    ? t('acceptWindowExpired')
     : hoursLeft != null
       ? hoursLeft >= 1
-        ? `ACCEPT WITHIN ${hoursLeft}H`
-        : `ACCEPT WITHIN ${Math.max(1, Math.ceil(msLeft! / 60_000))}M`
-      : 'ACTION NEEDED';
+        ? t('acceptWithinHours', { hours: hoursLeft })
+        : t('acceptWithinMinutes', {
+            minutes: Math.max(1, Math.ceil(msLeft! / 60_000)),
+          })
+      : t('actionNeeded');
 
   if (view.kind === 'rejecting') {
     const canSubmit =
@@ -186,17 +209,13 @@ export function AcceptRejectPanel({
           className="text-sm font-medium mb-2"
           style={{ color: 'var(--text-primary)' }}
         >
-          Why are you rejecting?
+          {t('whyRejecting')}
         </p>
         <p
           className="text-xs mb-3"
           style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
         >
-          The buyer will be refunded in full and notified of the reason. Pick
-          honestly — admins see this for trust-safety review. Rejecting a
-          paid sale records a strike against your seller standing (genuine
-          buyer concerns go to admin review instead); three strikes suspends
-          selling on your account.
+          {t('rejectDisclaimer')}
         </p>
         <div className="flex flex-col gap-2 mb-3">
           {REJECT_REASONS.map((r) => (
@@ -229,7 +248,7 @@ export function AcceptRejectPanel({
                 className="text-sm"
                 style={{ color: 'var(--text-primary)' }}
               >
-                {r.label}
+                {t(r.labelKey)}
               </span>
             </label>
           ))}
@@ -244,7 +263,7 @@ export function AcceptRejectPanel({
                 freeText: e.target.value,
               })
             }
-            placeholder="Tell the buyer what happened (min 3 chars)"
+            placeholder={t('rejectOtherPlaceholder')}
             rows={3}
             maxLength={500}
             className="w-full mb-3 p-2 rounded-[6px] text-sm"
@@ -268,7 +287,7 @@ export function AcceptRejectPanel({
               cursor: 'pointer',
             }}
           >
-            Cancel
+            {t('cancel')}
           </button>
           <button
             type="button"
@@ -283,7 +302,7 @@ export function AcceptRejectPanel({
               fontWeight: 500,
             }}
           >
-            Reject + refund buyer
+            {t('rejectRefundBuyer')}
           </button>
         </div>
       </div>
@@ -316,35 +335,31 @@ export function AcceptRejectPanel({
         className="text-sm mb-3"
         style={{ color: 'var(--text-primary)', fontWeight: 500 }}
       >
-        Confirm you can fulfil this sale
+        {t('confirmFulfil')}
       </p>
       <p
         className="text-xs mb-4"
         style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
       >
-        The buyer has paid and the funds are being held by ALL Outdoor. Tap{' '}
-        <strong style={{ color: 'var(--text-primary)' }}>Accept</strong> to
-        commit —{' '}
+        {t.rich('acceptIntro', {
+          strong: (chunks) => (
+            <strong style={{ color: 'var(--text-primary)' }}>{chunks}</strong>
+          ),
+        })}{' '}
         {isPrivateArrange ? (
-          <>
-            then arrange the in-person handover with the buyer. We send you
-            their contact details immediately, and your payment releases when
-            the buyer confirms they received the item.
-          </>
+          t('acceptBranchPrivate')
         ) : isCollection ? (
-          <>
-            then arrange a pickup time with the buyer. There's no courier and
-            no dispatch step; your payment is released once the buyer confirms
-            they've collected the item in person.
-          </>
+          t('acceptBranchCollection')
         ) : (
           <>
-            you’ll then have{' '}
-            <strong style={{ color: 'var(--text-primary)' }}>5 days</strong> to
-            dispatch.{' '}
-            {isDealerTransfer
-              ? 'You can drop the firearm with your dealer in parallel — the SAPS 534 photos upload after dispatch.'
-              : ''}
+            {t.rich('acceptBranchDispatch', {
+              strong: (chunks) => (
+                <strong style={{ color: 'var(--text-primary)' }}>
+                  {chunks}
+                </strong>
+              ),
+            })}
+            {isDealerTransfer ? ` ${t('acceptDealerNote')}` : ''}
           </>
         )}
       </p>
@@ -369,13 +384,13 @@ export function AcceptRejectPanel({
             className="block text-xs mb-1"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Stocking dealer&apos;s email
+            {t('stockingDealerEmail')}
           </span>
           <input
             type="email"
             value={dealerEmail}
             onChange={(e) => setDealerEmail(e.target.value)}
-            placeholder="dealer@example.co.za"
+            placeholder={t('dealerEmailPlaceholder')}
             autoComplete="email"
             className="w-full p-2 rounded-[6px] text-sm"
             style={{
@@ -388,9 +403,7 @@ export function AcceptRejectPanel({
             className="block mt-1 text-[11px]"
             style={{ color: 'var(--text-tertiary)', lineHeight: 1.45 }}
           >
-            We&apos;ll email the dealer a secure form to confirm the firearm is
-            stocked with them. Ask them for the address if you don&apos;t have
-            it.
+            {t('stockingDealerHint')}
           </span>
         </label>
       )}
@@ -417,7 +430,7 @@ export function AcceptRejectPanel({
               : 'pointer',
         }}
       >
-        {isSubmittingAccept ? 'Accepting…' : 'Accept this sale'}
+        {isSubmittingAccept ? t('accepting') : t('acceptThisSale')}
       </button>
       <button
         type="button"
@@ -433,7 +446,7 @@ export function AcceptRejectPanel({
           cursor: isBusy ? 'not-allowed' : 'pointer',
         }}
       >
-        I can’t fulfil — reject + refund buyer
+        {t('cantFulfil')}
       </button>
     </div>
   );

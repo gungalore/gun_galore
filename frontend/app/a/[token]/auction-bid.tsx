@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * Auction outbid SMS-link page. Two-step flow:
@@ -18,6 +18,7 @@
  */
 
 import { useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { BidStepper, bidIncrement, formatRandStrict } from '@/components/bid-stepper';
 import { shouldWarnReserve } from '@/lib/auction-bid-ui';
 
@@ -73,6 +74,7 @@ export function AuctionBidPage({
   token: string;
   payload: AuctionBidPayload;
 }) {
+  const t = useTranslations('ActionTx');
   // ⚠️ ALL HOOKS RUN BEFORE ANY EARLY RETURN. Audit M10: the `ended` guard
   // below used to sit ABOVE this useState, so the first re-render after the
   // clock crossed endTime (e.g. any stepper/choice `setView`) rendered fewer
@@ -97,6 +99,21 @@ export function AuctionBidPage({
 
   const currentBid = payload.auction?.currentBid ?? payload.listing.currentBid ?? 0;
   const minNextBid = payload.auction?.nextMinBid ?? currentBid + bidIncrement(currentBid);
+  const formatRelativeExpiry = (iso: string): string => {
+    const ms = new Date(iso).getTime() - Date.now();
+    if (ms <= 0) return t('endsSoon');
+    const hours = Math.floor(ms / 3_600_000);
+    if (hours >= 24) {
+      const days = Math.floor(hours / 24);
+      return t('endsInDaysHours', { days, hours: hours % 24 });
+    }
+    if (hours >= 1) {
+      const mins = Math.floor((ms - hours * 3_600_000) / 60_000);
+      return t('endsInHoursMinutes', { hours, mins });
+    }
+    const mins = Math.floor(ms / 60_000);
+    return t('endsInMinutes', { mins });
+  };
 
   async function submitBid(mode: 'single' | 'auto', amountCents: number) {
     setView({ kind: 'submitting' });
@@ -115,7 +132,7 @@ export function AuctionBidPage({
         };
         const message = Array.isArray(body.message)
           ? body.message.join(', ')
-          : (body.message ?? `Error ${res.status}`);
+          : (body.message ?? t('errorStatus', { status: res.status }));
         setView({ kind: 'error', message });
         return;
       }
@@ -140,7 +157,7 @@ export function AuctionBidPage({
         message:
           err instanceof Error
             ? err.message
-            : "Couldn't reach ALL Outdoor — try again in a moment.",
+            : t('reachError'),
       });
     }
   }
@@ -161,7 +178,7 @@ export function AuctionBidPage({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Header */}
       <HeaderCard
-        title="You've been outbid"
+        title={t('outbidTitle')}
         subtitle={payload.listing.title}
         greeting={payload.greeting}
       />
@@ -181,9 +198,13 @@ export function AuctionBidPage({
           gap: 10,
         }}
       >
-        <AmountRow label="Current high bid" amountCents={currentBid} primary />
         <AmountRow
-          label="Minimum next bid"
+          label={t('currentHighBid')}
+          amountCents={currentBid}
+          primary
+        />
+        <AmountRow
+          label={t('minimumNextBid')}
           amountCents={minNextBid}
           muted
         />
@@ -195,7 +216,7 @@ export function AuctionBidPage({
               marginTop: 4,
             }}
           >
-            ⚠ Reserve price not yet met. Even if you become the high bidder, the auction won&apos;t close unless the reserve is met by the end time.
+            {t('reserveWarning')}
           </p>
         )}
         {payload.listing.endTime && (
@@ -207,7 +228,9 @@ export function AuctionBidPage({
               marginTop: 4,
             }}
           >
-            Auction ends {formatRelativeExpiry(payload.listing.endTime)}
+            {t('auctionEnds', {
+              time: formatRelativeExpiry(payload.listing.endTime),
+            })}
           </p>
         )}
       </div>
@@ -225,7 +248,7 @@ export function AuctionBidPage({
               })
             }
           >
-            Set auto-bid max →
+            {t('setAutoBidMax')}
           </ActionButton>
           <p
             style={{
@@ -236,7 +259,7 @@ export function AuctionBidPage({
               lineHeight: 1.45,
             }}
           >
-            Recommended. We bid the minimum needed to keep you in front, up to your set max.
+            {t('autoBidRecommended')}
           </p>
 
           <ActionButton
@@ -249,7 +272,7 @@ export function AuctionBidPage({
               })
             }
           >
-            Place a single bid →
+            {t('placeSingleBid')}
           </ActionButton>
           <p
             style={{
@@ -260,7 +283,7 @@ export function AuctionBidPage({
               lineHeight: 1.45,
             }}
           >
-            One bid, no auto-counter. You&apos;ll need to come back if outbid again.
+            {t('singleBidHint')}
           </p>
         </div>
       )}
@@ -288,7 +311,7 @@ export function AuctionBidPage({
             padding: 20,
           }}
         >
-          Placing your bid…
+          {t('placingYourBid')}
         </p>
       )}
     </div>
@@ -312,6 +335,8 @@ function PickerForm({
   onSubmit: () => void;
   onBack: () => void;
 }) {
+  const t = useTranslations('ActionTx');
+  const amount = formatRandStrict(amountCents);
   return (
     <div
       style={{
@@ -332,7 +357,7 @@ function PickerForm({
           textAlign: 'center',
         }}
       >
-        {mode === 'auto' ? 'Your maximum bid' : 'Your one-shot bid'}
+        {mode === 'auto' ? t('yourMaximumBid') : t('yourOneShotBid')}
       </p>
 
       <BidStepper
@@ -351,17 +376,17 @@ function PickerForm({
         }}
       >
         {mode === 'auto'
-          ? `We'll bid the minimum needed to keep you in front, up to ${formatRandStrict(amountCents)}. If someone bids past this max, you'll get another SMS.`
-          : `One-shot bid at ${formatRandStrict(amountCents)} — no auto-counter. If you're outbid again, you'll need to come back.`}
+          ? t('autoBidHint', { amount })
+          : t('oneShotBidHint', { amount })}
       </p>
 
       <ActionButton variant="primary" onClick={onSubmit}>
         {mode === 'auto'
-          ? `Set max at ${formatRandStrict(amountCents)}`
-          : `Bid ${formatRandStrict(amountCents)} now`}
+          ? t('setMaxAt', { amount })
+          : t('bidNow', { amount })}
       </ActionButton>
       <ActionButton variant="ghost" onClick={onBack}>
-        ← Back
+        {t('backArrow')}
       </ActionButton>
     </div>
   );
@@ -374,9 +399,11 @@ function DoneScreen({
   outcome: BidOutcome;
   payload: AuctionBidPayload;
 }) {
+  const t = useTranslations('ActionTx');
+  const locale = useLocale();
   const headline = outcome.youAreHighBidder
-    ? "You're the high bidder"
-    : 'Bid placed — but you were outbid';
+    ? t('highBidderTitle')
+    : t('bidPlacedOutbidTitle');
 
   return (
     <div
@@ -426,7 +453,7 @@ function DoneScreen({
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span>Current high bid:</span>
+          <span>{t('currentHighBidColon')}</span>
           <span
             style={{
               color: 'var(--text-primary)',
@@ -439,7 +466,7 @@ function DoneScreen({
         </div>
         {outcome.mode === 'auto' && (
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span>Your max:</span>
+            <span>{t('yourMaxColon')}</span>
             <span
               style={{
                 color: 'var(--text-primary)',
@@ -464,9 +491,9 @@ function DoneScreen({
             borderRadius: 6,
           }}
         >
-          Someone else has a higher{' '}
-          {outcome.mode === 'auto' ? 'auto-bid max' : 'one-shot bid'}.
-          You&apos;ll get another SMS if you want to raise it.
+          {t('outbidByOther', {
+            bidType: t(outcome.mode === 'auto' ? 'autoBidMax' : 'oneShotBid'),
+          })}
         </p>
       )}
       {outcome.youAreHighBidder && (
@@ -479,7 +506,11 @@ function DoneScreen({
           }}
         >
           {payload.listing.endTime &&
-            `If no one outbids you before ${new Date(payload.listing.endTime).toLocaleString('en-ZA')}, this item is yours.`}
+            t('winBeforeEnd', {
+              endTime: new Date(payload.listing.endTime).toLocaleString(
+                locale === 'af' ? 'af-ZA' : 'en-ZA',
+              ),
+            })}
         </p>
       )}
     </div>
@@ -487,6 +518,7 @@ function DoneScreen({
 }
 
 function AuctionEndedScreen({ payload }: { payload: AuctionBidPayload }) {
+  const t = useTranslations('ActionTx');
   return (
     <div
       style={{
@@ -505,7 +537,7 @@ function AuctionEndedScreen({ payload }: { payload: AuctionBidPayload }) {
           marginBottom: 8,
         }}
       >
-        This auction has ended
+        {t('auctionEndedTitle')}
       </p>
       <p
         style={{
@@ -523,7 +555,7 @@ function AuctionEndedScreen({ payload }: { payload: AuctionBidPayload }) {
           color: 'var(--text-tertiary)',
         }}
       >
-        Sign in to your ALL Outdoor account to see who won and whether the reserve was met.
+        {t('auctionEndedSignIn')}
       </p>
     </div>
   );
@@ -540,6 +572,7 @@ function HeaderCard({
   subtitle: string;
   greeting: string;
 }) {
+  const t = useTranslations('ActionTx');
   return (
     <div
       style={{
@@ -557,7 +590,7 @@ function HeaderCard({
           marginBottom: 4,
         }}
       >
-        Hi {greeting},
+        {t('greeting', { greeting })}
       </p>
       <p
         style={{
@@ -748,6 +781,7 @@ function ErrorPanel({
   message: string;
   onRetry: () => void;
 }) {
+  const t = useTranslations('ActionTx');
   return (
     <div
       style={{
@@ -766,7 +800,7 @@ function ErrorPanel({
           marginBottom: 8,
         }}
       >
-        Couldn&apos;t place that bid
+        {t('bidErrorTitle')}
       </p>
       <p
         style={{
@@ -779,24 +813,8 @@ function ErrorPanel({
         {message}
       </p>
       <ActionButton variant="secondary" onClick={onRetry}>
-        Try again
+        {t('tryAgain')}
       </ActionButton>
     </div>
   );
-}
-
-function formatRelativeExpiry(iso: string): string {
-  const ms = new Date(iso).getTime() - Date.now();
-  if (ms <= 0) return 'soon';
-  const hours = Math.floor(ms / 3_600_000);
-  if (hours >= 24) {
-    const days = Math.floor(hours / 24);
-    return `in ${days}d ${hours % 24}h`;
-  }
-  if (hours >= 1) {
-    const mins = Math.floor((ms - hours * 3_600_000) / 60_000);
-    return `in ${hours}h ${mins}m`;
-  }
-  const mins = Math.floor(ms / 60_000);
-  return `in ${mins}m`;
 }

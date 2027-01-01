@@ -31,6 +31,7 @@
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { BenchCartridgeOption, CartridgePickerProps } from './contract';
 import { IconX, OverlayShell, usePhone } from './primitives';
 import { fold } from '../../lib/fold-text';
@@ -123,6 +124,7 @@ export function CartridgePicker({
   onClose,
   onAdd,
 }: CartridgePickerProps) {
+  const t = useTranslations('BenchPickers');
   const titleId = useId();
   const searchId = useId();
   const phone = usePhone();
@@ -227,11 +229,11 @@ export function CartridgePicker({
           className="head"
           style={{ flex: 1, margin: 0, fontSize: phone ? 18 : 20 }}
         >
-          Add a cartridge
+          {t('cartridgePickerTitle')}
         </h2>
         <IconX
           onClick={onClose}
-          label="Close"
+          label={t('cartridgePickerClose')}
           size={phone ? 'mobile' : 'desktop'}
           glyph={phone ? 18 : 16}
         />
@@ -246,7 +248,7 @@ export function CartridgePicker({
       <div style={{ flex: 'none', padding: phone ? '0 16px 10px' : '0 20px 10px' }}>
         <div className="field">
           <label htmlFor={searchId} className="sr-only">
-            Search cartridges
+            {t('cartridgePickerSearchLabel')}
           </label>
           <input
             id={searchId}
@@ -256,7 +258,7 @@ export function CartridgePicker({
             // Short on purpose: a phone input truncates anything longer, and
             // the punctuation hint below is a nicety, not the fix. The fix is
             // that fold() makes it true whether or not anyone reads it.
-            placeholder="Search cartridges"
+            placeholder={t('cartridgePickerSearchPlaceholder')}
             autoComplete="off"
             data-autofocus
             spellCheck={false}
@@ -320,10 +322,10 @@ export function CartridgePicker({
               typo they never made.
             */}
             {cartridges.length === 0
-              ? 'No cartridges are loaded yet.'
+              ? t('cartridgePickerEmptyLoaded')
               : term.trim()
-                ? 'Nothing matches that name.'
-                : 'No cartridges to show.'}
+                ? t('cartridgePickerEmptyNoMatch')
+                : t('cartridgePickerEmptyNoShow')}
           </div>
         ) : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
@@ -337,7 +339,12 @@ export function CartridgePicker({
               // a fact out of a missing one.
               const n = c.loads;
               const hint =
-                Number.isFinite(n) && n > 0 ? `${n} load${n === 1 ? '' : 's'}` : null;
+                Number.isFinite(n) && n > 0
+                  ? t('cartridgePickerLoadCount', {
+                      count: n,
+                      formatted: String(n),
+                    })
+                  : null;
 
               // Already on the bench: a row, not a control. A disabled button
               // still sits in the accessibility tree as something to press;
@@ -381,7 +388,7 @@ export function CartridgePicker({
                         >
                           <path d="M5 12l5 5 9-10" />
                         </svg>
-                        On your bench
+                        {t('cartridgePickerOnBench')}
                       </span>
                     </div>
                   </li>
@@ -431,15 +438,18 @@ export function CartridgePicker({
         }}
       >
         {phone
-          ? 'Commas, full stops and spaces are ignored: 6,5 and 6.5 find the same cartridge.'
-          : 'Commas, full stops and spaces are ignored while you search, so 6,5 Creedmoor, 6.5 Creedmoor and 65 creedmoor all find the same cartridge.'}
+          ? t('cartridgePickerHintPhone')
+          : t('cartridgePickerHintDesktop')}
       </div>
 
       {/* Filtering never moves focus, so the result count is announced. */}
       <span role="status" aria-live="polite" className="sr-only">
         {loading
-          ? 'Loading cartridges'
-          : `${filtered.length} cartridge${filtered.length === 1 ? '' : 's'}`}
+          ? t('cartridgePickerLoading')
+          : t('cartridgePickerStatusCount', {
+              count: filtered.length,
+              formatted: String(filtered.length),
+            })}
       </span>
     </OverlayShell>
   );

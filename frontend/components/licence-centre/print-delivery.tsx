@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { DeliveryAddressSummary } from '@/components/delivery-address-summary';
 import { DeliveryAddressDialog } from '@/components/delivery-address-dialog';
 import {
@@ -8,6 +9,7 @@ import {
   type ManualAddressValue,
 } from '@/components/manual-address-fields';
 import { formatPrice } from '@/lib/utils';
+import { localizeClientMessage } from '@/lib/licence-copy';
 import type { Address } from '@/lib/types';
 import {
   motivationsApi,
@@ -101,6 +103,8 @@ export default function PrintDelivery({
   onModeChange,
   onSelection,
 }: Props) {
+  const t = useTranslations('LicencePack');
+  const tCopy = useTranslations('LicenceCopy');
   const [address, setAddress] = useState<ManualAddressValue>(emptyManualAddress);
   const [quote, setQuote] = useState<MotivationPrintQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
@@ -228,14 +232,14 @@ export default function PrintDelivery({
         .catch((err) => {
           if (mine !== seq.current) return;
           setQuote(null);
-          setError((err as Error).message);
+          setError(localizeClientMessage((err as Error).message, tCopy));
         })
         .finally(() => {
           if (mine === seq.current) setQuoting(false);
         });
     }, 550);
     return () => window.clearTimeout(timer);
-  }, [apiAddress, mode, motivationId, token]);
+  }, [apiAddress, mode, motivationId, token, tCopy]);
 
   useEffect(() => {
     onSelection({
@@ -287,11 +291,10 @@ export default function PrintDelivery({
       style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
     >
       <h2 className="m-0 font-[family-name:var(--font-head)] text-[18px] font-medium leading-[1.25] text-[var(--text-primary)]">
-        How would you like it?
+        {t('printHowWouldYouLikeIt')}
       </h2>
       <p className="m-0 mt-1 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-        Your PDF is always included. Print and Deliver adds printing and binding
-        (R75) plus courier delivery, all in the same payment.
+        {t('printIntro')}
       </p>
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -309,10 +312,10 @@ export default function PrintDelivery({
           }}
         >
           <span className="block text-[13.5px] font-medium text-[var(--text-primary)]">
-            Print / Download
+            {t('printPrintDownload')}
           </span>
           <span className="mt-0.5 block text-[12px] leading-4 text-[var(--text-secondary)]">
-            Included — print it yourself.
+            {t('printPrintDownloadBody')}
           </span>
         </button>
         <button
@@ -329,10 +332,10 @@ export default function PrintDelivery({
           }}
         >
           <span className="block text-[13.5px] font-medium text-[var(--text-primary)]">
-            Print and Deliver ({formatPrice(feeCents)})
+            {t('printPrintDeliver', { price: formatPrice(feeCents) })}
           </span>
           <span className="mt-0.5 block text-[12px] leading-4 text-[var(--text-secondary)]">
-            We print, bind and courier it.
+            {t('printPrintDeliverBody')}
           </span>
         </button>
       </div>
@@ -341,16 +344,19 @@ export default function PrintDelivery({
         <div className="mt-4">
           {!addressBookLoaded && !hasDeliveryAddress ? (
             <p className="m-0 text-[12px] text-[var(--text-tertiary)]">
-              Loading your address…
+              {t('printLoadingAddress')}
             </p>
           ) : (
             <DeliveryAddressSummary
               label={
-                hasDeliveryAddress ? 'Delivery to' : 'Select Delivery Address'
+                hasDeliveryAddress
+                  ? t('printDeliveryTo')
+                  : t('printSelectDeliveryAddress')
               }
               address={hasDeliveryAddress ? addressLine : ''}
               incomplete={hasDeliveryAddress && addressIncomplete}
-              changeLabel={hasDeliveryAddress ? 'Change' : 'Select'}
+              incompleteMessage={t('printIncompleteAddress')}
+              changeLabel={hasDeliveryAddress ? t('printChange') : t('printSelect')}
               buttonRef={addressTriggerRef}
               onChange={() => setAddressDialogOpen(true)}
             />
@@ -375,28 +381,28 @@ export default function PrintDelivery({
 
           {quoting ? (
             <p className="m-0 mt-2 text-[12px] text-[var(--text-tertiary)]">
-              Pricing delivery…
+              {t('printPricingDelivery')}
             </p>
           ) : quote ? (
             <div className="mt-3 space-y-1 rounded-lg border px-3 py-3 text-[12.5px]" style={{ borderColor: 'var(--border)' }}>
               <div className="flex justify-between gap-3">
-                <span className="text-[var(--text-secondary)]">Motivation</span>
+                <span className="text-[var(--text-secondary)]">{t('printMotivation')}</span>
                 <span>{formatPrice(baseCents)}</span>
               </div>
               <div className="flex justify-between gap-3">
                 <span className="text-[var(--text-secondary)]">
-                  Printing &amp; binding
+                  {t('printPrintingBinding')}
                 </span>
                 <span>{formatPrice(feeCents)}</span>
               </div>
               <div className="flex justify-between gap-3">
                 <span className="text-[var(--text-secondary)]">
-                  Delivery{quote.serviceName ? ` · ${quote.serviceName}` : ''}
+                  {t('printDelivery')}{quote.serviceName ? ` · ${quote.serviceName}` : ''}
                 </span>
                 <span>{formatPrice(quote.shippingCents)}</span>
               </div>
               <div className="mt-1 flex justify-between gap-3 border-t pt-2 text-[13.5px] font-medium" style={{ borderColor: 'var(--border-divider)' }}>
-                <span>Total</span>
+                <span>{t('printTotal')}</span>
                 <span>{formatPrice(quote.totalCents)}</span>
               </div>
             </div>

@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 import { type FeedPost, disputePost } from '../../lib/community-api';
-import { postTypeLabel } from '../../lib/post-types';
+import { postTypeLabelKey } from '../../lib/post-types';
 import { ImageLightbox } from '../image-lightbox';
 import PostDetails from './post-details';
 import { LikedBySheet } from './liked-by-sheet';
@@ -52,19 +53,6 @@ function mapsUrl(location: string, placeId?: string | null): string {
   return placeId ? `${base}&query_place_id=${encodeURIComponent(placeId)}` : base;
 }
 
-function timeAgo(iso: string): string {
-  const then = new Date(iso).getTime();
-  const secs = Math.max(1, Math.floor((Date.now() - then) / 1000));
-  if (secs < 60) return 'just now';
-  const mins = Math.floor(secs / 60);
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString('en-ZA');
-}
-
 export function PostCard({
   post,
   onToggleLike,
@@ -79,6 +67,8 @@ export function PostCard({
   onDeletePost,
   showMuted,
 }: PostCardProps) {
+  const t = useTranslations('CommunityFeed');
+  const typeLabel = (type: string) => t(postTypeLabelKey(type));
   const [revealed, setRevealed] = useState(post.graphicTier === 'NONE');
   const [menuOpen, setMenuOpen] = useState(false);
   const { getToken, userId } = useAuth();
@@ -95,6 +85,19 @@ export function PostCard({
   const isOwn = !!userId && userId === post.author.id;
   const signedIn = !!userId;
 
+  function timeAgo(iso: string): string {
+    const then = new Date(iso).getTime();
+    const secs = Math.max(1, Math.floor((Date.now() - then) / 1000));
+    if (secs < 60) return t('justNow');
+    const mins = Math.floor(secs / 60);
+    if (mins < 60) return t('minutesAgo', { mins });
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return t('hoursAgo', { hours });
+    const days = Math.floor(hours / 24);
+    if (days < 7) return t('daysAgo', { days });
+    return new Date(iso).toLocaleDateString('en-ZA');
+  }
+
   async function submitDispute() {
     const token = await getToken();
     if (!token) return;
@@ -103,7 +106,7 @@ export function PostCard({
       const res = await disputePost(token, post.id, disputeNote);
       setDisputeMsg(res.message);
     } catch {
-      setDisputeMsg('Could not send the dispute. Please try again.');
+      setDisputeMsg(t('disputeError'));
     } finally {
       setDisputing(false);
     }
@@ -131,7 +134,7 @@ export function PostCard({
     const url = `${window.location.origin}/community/p/${post.id}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: post.title ?? 'A post', url });
+        await navigator.share({ title: post.title ?? t('sharePostTitle'), url });
         return;
       }
     } catch {
@@ -196,14 +199,14 @@ export function PostCard({
               className="fg-post-chip text-[12px] px-1.5 py-0.5 rounded"
               style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
             >
-              {postTypeLabel(post.type)}
+              {typeLabel(post.type)}
             </span>
             {post.topic && (
               <span
                 className="fg-post-chip text-[12px] px-1.5 py-0.5 rounded"
                 style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
               >
-                {postTypeLabel(post.topic)}
+                {typeLabel(post.topic)}
               </span>
             )}
             {post.isOfficial && (
@@ -211,7 +214,7 @@ export function PostCard({
                 className="fg-post-chip fg-post-chip--official text-[10px] font-medium px-1.5 py-0.5 rounded"
                 style={{ background: 'var(--red-wash)', color: 'var(--red)' }}
               >
-                Official
+                {t('official')}
               </span>
             )}
             <span
@@ -226,7 +229,7 @@ export function PostCard({
         <div className="relative">
           <button
             type="button"
-            aria-label="Post options"
+            aria-label={t('postOptions')}
             onClick={() => setMenuOpen((v) => !v)}
             className="gg-press fg-icon-button px-2 py-1 rounded"
             style={{
@@ -260,7 +263,7 @@ export function PostCard({
                         onEditPost(post);
                       }}
                     >
-                      Edit post
+                      {t('editPost')}
                     </button>
                   )}
                   {onDeletePost && (
@@ -273,7 +276,7 @@ export function PostCard({
                         onDeletePost(post);
                       }}
                     >
-                      Delete post
+                      {t('deletePost')}
                     </button>
                   )}
                   <div
@@ -290,10 +293,10 @@ export function PostCard({
                 style={{ color: 'var(--text-secondary)' }}
                 onClick={() => {
                   setMenuOpen(false);
-                  onHideType(post.type, postTypeLabel(post.type));
+                  onHideType(post.type, typeLabel(post.type));
                 }}
               >
-                Hide {postTypeLabel(post.type)} posts
+                {t('hidePosts', { type: typeLabel(post.type) })}
               </button>
               <button
                 type="button"
@@ -304,20 +307,20 @@ export function PostCard({
                   onMuteAuthor(post.author);
                 }}
               >
-                Mute {post.author.username}
+                {t('muteAuthor', { username: post.author.username })}
               </button>
-              {post.tags.slice(0, 3).map((t) => (
+              {post.tags.slice(0, 3).map((tag) => (
                 <button
-                  key={t}
+                  key={tag}
                   type="button"
                   className="block w-full text-left px-3 py-2 text-[13px] gg-press"
                   style={{ color: 'var(--text-secondary)' }}
                   onClick={() => {
                     setMenuOpen(false);
-                    onMuteTag(t);
+                    onMuteTag(tag);
                   }}
                 >
-                  Mute #{t}
+                  {t('muteTag', { tag })}
                 </button>
               ))}
               {onReport && (
@@ -330,7 +333,7 @@ export function PostCard({
                     onReport(post);
                   }}
                 >
-                  Report post
+                  {t('reportPost')}
                 </button>
               )}
             </div>
@@ -344,7 +347,7 @@ export function PostCard({
           className="mx-4 mt-3 px-3 py-2 rounded-[6px] text-[12px]"
           style={{ background: 'var(--bg-inset)', color: 'var(--text-tertiary)' }}
         >
-          Shown because you turned off filters — you muted this content.
+          {t('mutedNotice')}
         </div>
       )}
 
@@ -354,26 +357,25 @@ export function PostCard({
           style={{ background: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
         >
           {post.moderationState === 'PROCESSING' && (
-            <span>
-              Processing — this will appear on your feed automatically once it
-              has been checked.
-            </span>
+            <span>{t('moderationProcessing')}</span>
           )}
           {post.moderationState === 'IN_REVIEW' && (
-            <span>In review — a moderator will take a look and follow up.</span>
+            <span>{t('moderationInReview')}</span>
           )}
           {post.moderationState === 'BLOCKED' && (
             <div>
               <div style={{ color: 'var(--red)', fontWeight: 600 }}>
-                Blocked by moderation
+                {t('moderationBlocked')}
               </div>
               {post.moderationReason && (
-                <div className="mt-1">Reason: {post.moderationReason}</div>
+                <div className="mt-1">
+                  {t('moderationReason', { reason: post.moderationReason })}
+                </div>
               )}
               {disputeMsg || post.disputed ? (
                 <div className="mt-2">
                   {disputeMsg ??
-                    'Dispute received — our team will give you feedback within 48 hours.'}
+                    t('disputeReceived')}
                 </div>
               ) : post.canDispute ? (
                 <div className="mt-2 flex flex-col gap-2">
@@ -382,7 +384,7 @@ export function PostCard({
                     onChange={(e) => setDisputeNote(e.target.value)}
                     rows={2}
                     maxLength={1000}
-                    placeholder="Tell us why this should be reviewed…"
+                    placeholder={t('disputePlaceholder')}
                     className="w-full px-2 py-1.5 rounded-[6px] text-[12px] resize-y"
                     style={{
                       background: 'var(--field-bg)',
@@ -397,10 +399,10 @@ export function PostCard({
                     className="gg-press self-start px-3 py-1.5 rounded-[6px] text-[12px] font-medium"
                     style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
                   >
-                    {disputing ? 'Sending…' : 'Dispute this decision'}
+                    {disputing ? t('disputeSending') : t('disputeButton')}
                   </button>
                   <span style={{ color: 'var(--text-tertiary)' }}>
-                    You&apos;ll get feedback within 48 hours.
+                    {t('disputeFeedback')}
                   </span>
                 </div>
               ) : null}
@@ -447,7 +449,7 @@ export function PostCard({
             rel="noopener noreferrer"
             className="gg-press hover:underline inline-flex items-center gap-1 mt-2 text-[12px]"
             style={{ color: 'var(--text-tertiary)' }}
-            aria-label={`Open ${post.location} in maps`}
+            aria-label={t('openInMaps', { location: post.location })}
           >
             <svg
               width="12"
@@ -526,14 +528,14 @@ export function PostCard({
           type="button"
           onClick={() => (signedIn ? onToggleLike(post) : undefined)}
           disabled={!signedIn}
-          title={signedIn ? undefined : 'Sign in to like posts'}
+          title={signedIn ? undefined : t('signInToLike')}
           className="gg-press flex items-center gap-1.5 px-2.5 py-2 rounded text-[13px] font-medium"
           style={{ color: post.liked ? 'var(--red)' : 'var(--text-tertiary)' }}
           aria-pressed={post.liked}
-          aria-label={post.liked ? 'Remove like' : 'Like'}
+          aria-label={post.liked ? t('removeLike') : t('like')}
         >
           <span aria-hidden="true">👍</span>
-          <span>Like</span>
+          <span>{t('like')}</span>
         </button>
         {post.likeCount > 0 ? (
           <button
@@ -544,7 +546,7 @@ export function PostCard({
             }}
             className="gg-press px-1.5 py-2 rounded text-[13px]"
             style={{ color: post.liked ? 'var(--red)' : 'var(--text-tertiary)' }}
-            aria-label={`See who liked this post (${post.likeCount})`}
+            aria-label={t('likersAria', { count: post.likeCount })}
           >
             {post.likeCount}
           </button>
@@ -560,16 +562,16 @@ export function PostCard({
           type="button"
           onClick={() => (signedIn ? onToggleDislike(post) : undefined)}
           disabled={!signedIn}
-          title={signedIn ? undefined : 'Sign in to dislike posts'}
+          title={signedIn ? undefined : t('signInToDislike')}
           className="gg-press flex items-center gap-1.5 px-2.5 py-2 rounded text-[13px] font-medium"
           style={{
             color: post.disliked ? 'var(--red)' : 'var(--text-tertiary)',
           }}
           aria-pressed={post.disliked}
-          aria-label={post.disliked ? 'Remove dislike' : 'Dislike'}
+          aria-label={post.disliked ? t('removeDislike') : t('dislike')}
         >
           <span aria-hidden="true">👎</span>
-          <span>Dislike</span>
+          <span>{t('dislike')}</span>
         </button>
         {post.dislikeCount > 0 ? (
           <button
@@ -582,7 +584,7 @@ export function PostCard({
             style={{
               color: post.disliked ? 'var(--red)' : 'var(--text-tertiary)',
             }}
-            aria-label={`See who disliked this post (${post.dislikeCount})`}
+            aria-label={t('dislikersAria', { count: post.dislikeCount })}
           >
             {post.dislikeCount}
           </button>
@@ -600,7 +602,7 @@ export function PostCard({
           onClick={() => onOpen?.(post)}
           className="gg-press flex items-center gap-1.5 px-3 py-2 rounded text-[13px]"
           style={{ color: 'var(--text-secondary)' }}
-          aria-label={`Comments (${post.commentCount})`}
+          aria-label={t('commentsAria', { count: post.commentCount })}
         >
           💬 {post.commentCount}
         </button>
@@ -610,14 +612,14 @@ export function PostCard({
           className="gg-press flex items-center gap-1.5 px-3 py-2 rounded text-[13px]"
           style={{ color: 'var(--text-tertiary)' }}
         >
-          Share
+          {t('share')}
         </button>
         {!signedIn && (
           <span
             className="w-full text-center text-[11px] mt-1"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Sign in to react, comment or follow.
+            {t('guestReactPrompt')}
           </span>
         )}
       </footer>

@@ -447,7 +447,7 @@ export class SavedSearchesService {
 
     // Informational + swipe-dismissible inbox row (auto-push is skipped for
     // dismissible rows), then an EXPLICIT push so the user still gets the ping.
-    await this.notifications.persist({
+    const notificationId = await this.notifications.persist({
       userId: s.userId,
       category: 'BUYER',
       type: 'saved_search_match',
@@ -460,12 +460,23 @@ export class SavedSearchesService {
       dismissible: true,
     });
     await this.push
-      .sendToUser(s.userId, 'BUYER', {
-        title: 'New match for your saved search',
-        body,
-        url,
-        tag: `saved_search:${s.id}`,
-      })
+      .sendToUser(
+        s.userId,
+        'BUYER',
+        {
+          title: 'New match for your saved search',
+          body,
+          url,
+          tag: `saved_search:${s.id}`,
+        },
+        {
+          // Informational saved-search match: non-urgent, so quiet hours and
+          // the daily cap apply. Linked to the inbox row created above.
+          urgent: false,
+          notificationId: notificationId ?? undefined,
+          kind: 'DIRECT',
+        },
+      )
       .catch(() => {
         // push is best-effort; the inbox row is the durable record
       });

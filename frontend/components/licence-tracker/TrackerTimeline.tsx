@@ -7,8 +7,10 @@ import {
   journey,
   type ElapsedBasis,
   type TrackerEventView,
+  type TrackerTranslator,
 } from '@/lib/licence-tracker-api';
 import TrackerStatusBadge from './TrackerStatusBadge';
+import { useTrackerT } from '@/lib/use-tracker-t';
 
 // ────────────────────────────────────────────────────────────────────
 // WHAT WE HAVE SEEN, NEWEST FIRST, AND WHAT WE CANNOT SEE AT ALL.
@@ -36,7 +38,17 @@ import TrackerStatusBadge from './TrackerStatusBadge';
 
 /** The two streams are named differently on purpose: one is evidence, the
  *  other is the member's own note. */
-function sourceWord(source: TrackerEventView['source']): string {
+function sourceWord(
+  source: TrackerEventView['source'],
+  translate?: TrackerTranslator,
+): string {
+  if (translate) {
+    return translate(
+      source === 'SAPS'
+        ? 'trackerTimelineSourceSaps'
+        : 'trackerTimelineSourceMember',
+    );
+  }
   return source === 'SAPS' ? 'SAPS enquiry' : 'You noted';
 }
 
@@ -50,8 +62,19 @@ function sourceWord(source: TrackerEventView['source']): string {
 export function elapsedWord(
   days: number,
   basis: ElapsedBasis | null,
+  translate?: TrackerTranslator,
 ): string {
-  const span = formatDays(days);
+  const span = formatDays(days, translate);
+  if (translate) {
+    return translate(
+      basis === 'lodged'
+        ? 'trackerTimelineElapsedLodged'
+        : basis === 'seen'
+          ? 'trackerTimelineElapsedSeen'
+          : 'trackerTimelineElapsedSaps',
+      { span },
+    );
+  }
   if (basis === 'lodged') return `${span} after you lodged it`;
   if (basis === 'seen') return `${span} after the previous one we saw`;
   return `${span} after the previous status SAPS printed`;
@@ -79,6 +102,7 @@ function Row({
   elapsed: number | null;
   elapsedBasis: ElapsedBasis | null;
 }) {
+  const t = useTrackerT();
   return (
     <li className="relative border-l border-[var(--border)] pb-4 pl-4 last:pb-0">
       {/* ⚠️ NO `var(--x, var(--y))` IN A TAILWIND ARBITRARY VALUE — the
@@ -103,7 +127,7 @@ function Row({
           measured — an em dash here would read as a step that took no time. */}
       {elapsed !== null && (
         <p className="m-0 mt-0.5 text-[11.5px] text-[var(--text-tertiary)]">
-          {elapsedWord(elapsed, elapsedBasis)}
+          {elapsedWord(elapsed, elapsedBasis, t)}
         </p>
       )}
 
@@ -121,14 +145,14 @@ function Row({
 
       {nextStep && (
         <p className="m-0 mt-1 text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
-          <span className="font-medium">Next: </span>
+          <span className="font-medium">{t('trackerTimelineNext')} </span>
           {nextStep}
         </p>
       )}
 
       {statusDate && (
         <p className="m-0 mt-1 text-[12px] text-[var(--text-tertiary)]">
-          Status date {formatDay(statusDate)}
+          {t('trackerTimelineStatusDate', { date: formatDay(statusDate) })}
         </p>
       )}
     </li>
@@ -144,25 +168,25 @@ export default function TrackerTimeline({
    *  observation, and worded as one. */
   submittedOn: string | null;
 }) {
+  const t = useTrackerT();
   const ordered = journey(events, submittedOn);
 
   return (
     <section className="mt-5">
       <h2 className="m-0 mb-2 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
-        History
+        {t('trackerTimelineHeading')}
       </h2>
 
       {ordered.length === 0 && !submittedOn ? (
         <p className="m-0 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
-          We have not read SAPS for this application yet. When you press Check
-          now, whatever it answers is recorded here.
+          {t('trackerTimelineNotRead')}
         </p>
       ) : (
         <ol className="m-0 list-none p-0">
           {ordered.map(({ event: e, elapsedDays, basis }) => (
             <Row
               key={e.id}
-              source={sourceWord(e.source)}
+              source={sourceWord(e.source, t)}
               when={formatWhen(e.observedAt)}
               status={e.status}
               body={e.statusDescription}
@@ -179,10 +203,10 @@ export default function TrackerTimeline({
 
           {submittedOn && (
             <Row
-              source="You"
+              source={t('trackerTimelineSourceYou')}
               when={formatDay(submittedOn)}
               status={null}
-              body="You lodged this application."
+              body={t('trackerTimelineLodged')}
               nextStep={null}
               statusDate={null}
               firearm={null}
@@ -197,8 +221,7 @@ export default function TrackerTimeline({
       )}
 
       <p className="m-0 mt-3 text-[12px] leading-[1.5] text-[var(--text-tertiary)]">
-        The SAPS enquiry answers with the current status only, so we cannot
-        show you anything from before the first time you checked here.
+        {t('trackerTimelineFootnote')}
       </p>
     </section>
   );

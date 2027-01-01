@@ -1,0 +1,76 @@
+[
+  {
+    "name": "Afrikaans verify-email page and resend state",
+    "initial": {
+      "lang": "af-ZA",
+      "title": "Verifieer jou e-pos — ALL Outdoor",
+      "buttons": [
+        {
+          "text": "Kategorieë",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "Meld aan",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "Verifieer",
+          "disabled": true
+        },
+        {
+          "text": "Stuur ’n nuwe kode",
+          "disabled": false
+        },
+        {
+          "text": "📲Kry die app",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        }
+      ]
+    },
+    "ok": true
+  },
+  {
+    "name": "Afrikaans verify-phone page and SMS code stage",
+    "initial": {
+      "lang": "af-ZA",
+      "title": "Verifieer jou selfoonnommer — ALL Outdoor"
+    },
+    "ok": true
+  },
+  {
+    "name": "English verify-email remains English",
+    "ok": true
+  }
+]

@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import {
   ParcelMeasuringDiagram,
   type ParcelMeasurementsValue,
 } from './parcel-measuring-diagram';
+
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
 
 const empty: ParcelMeasurementsValue = {
   weightKg: '',

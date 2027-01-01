@@ -30,6 +30,8 @@
 // local; there is no undo (the member can just re-save while online).
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { BRAND_NAME } from '@/lib/brand';
 import {
   useCallback,
   useEffect,
@@ -96,11 +98,12 @@ function PhotoPlaceholderIcon() {
   );
 }
 
-function priceLabel(priceCents: number | null): string {
-  return priceCents != null ? formatPrice(priceCents) : 'No fixed price was shown';
+function priceLabel(priceCents: number | null, noFixedPrice: string): string {
+  return priceCents != null ? formatPrice(priceCents) : noFixedPrice;
 }
 
 export function OfflineShelf() {
+  const t = useTranslations('OfflineUi');
   const online = useOnlineStatus();
   const [items, setItems] = useState<OfflineListingSnapshot[] | null>(null);
   const [asOf, setAsOf] = useState<number>(() => Date.now());
@@ -142,9 +145,11 @@ export function OfflineShelf() {
         setItems((prev) =>
           (prev ?? []).filter((row) => row.id !== snapshot.id),
         );
-        setAnnouncement(`Removed ${snapshot.title} from your offline shelf.`);
+        setAnnouncement(
+          t('OfflineShelf_removed', { title: snapshot.title }),
+        );
       } else {
-        setAnnouncement('Could not remove that listing. Try again.');
+        setAnnouncement(t('OfflineShelf_removeFailed'));
       }
     } finally {
       setRemovingId(null);
@@ -158,9 +163,9 @@ export function OfflineShelf() {
       const cleared = await clearOfflineShelf();
       if (cleared) {
         setItems([]);
-        setAnnouncement('Offline shelf cleared.');
+        setAnnouncement(t('OfflineShelf_cleared'));
       } else {
-        setAnnouncement('Could not clear the offline shelf. Try again.');
+        setAnnouncement(t('OfflineShelf_clearFailed'));
       }
     } finally {
       setClearBusy(false);
@@ -178,13 +183,12 @@ export function OfflineShelf() {
     >
       <div className="pwa-shelf-head">
         <div>
-          <p className="pwa-shelf-eyebrow">Saved for offline</p>
+          <p className="pwa-shelf-eyebrow">{t('OfflineShelf_eyebrow')}</p>
           <h2 id="offline-shelf-title" className="pwa-shelf-title">
-            Your offline shelf
+            {t('OfflineShelf_title')}
           </h2>
           <p className="pwa-shelf-lead">
-            Listings you chose to keep on this device. Prices are what you
-            saw when you saved them — check the live listing before you buy.
+            {t('OfflineShelf_lead')}
           </p>
         </div>
         {count > 0 && (
@@ -192,7 +196,7 @@ export function OfflineShelf() {
             {confirmingClear ? (
               <span className="pwa-shelf-confirm">
                 <span className="pwa-shelf-confirm-text">
-                  Clear all {count} saved listing{count === 1 ? '' : 's'}?
+                  {t('OfflineShelf_clearConfirm', { count })}
                 </span>
                 <button
                   type="button"
@@ -200,7 +204,9 @@ export function OfflineShelf() {
                   onClick={handleClear}
                   disabled={clearBusy}
                 >
-                  {clearBusy ? 'Clearing…' : 'Clear shelf'}
+                  {clearBusy
+                    ? t('OfflineShelf_clearing')
+                    : t('OfflineShelf_clearShelf')}
                 </button>
                 <button
                   type="button"
@@ -208,7 +214,7 @@ export function OfflineShelf() {
                   onClick={() => setConfirmingClear(false)}
                   disabled={clearBusy}
                 >
-                  Cancel
+                  {t('OfflineShelf_cancel')}
                 </button>
               </span>
             ) : (
@@ -217,7 +223,7 @@ export function OfflineShelf() {
                 className="pwa-shelf-btn pwa-shelf-btn--quiet"
                 onClick={() => setConfirmingClear(true)}
               >
-                Clear offline shelf
+                {t('OfflineShelf_clearOfflineShelf')}
               </button>
             )}
           </div>
@@ -226,19 +232,22 @@ export function OfflineShelf() {
 
       {items === null ? (
         <p className="pwa-shelf-loading" role="status">
-          Loading your offline shelf…
+          {t('OfflineShelf_loading')}
         </p>
       ) : count === 0 ? (
         <div className="pwa-shelf-empty" data-testid="offline-shelf-empty">
-          <p className="pwa-shelf-empty-title">Nothing saved for offline yet</p>
+          <p className="pwa-shelf-empty-title">
+            {t('OfflineShelf_emptyTitle')}
+          </p>
           <p className="pwa-shelf-empty-body">
-            In the installed ALL Outdoor app, open a listing and tap “Save for
-            offline”. Its title, photo and the price you saw at the time will
-            wait here when you have no signal.
+            {t('OfflineShelf_emptyBody', { brand: BRAND_NAME })}
           </p>
         </div>
       ) : (
-        <ul className="pwa-shelf-list" aria-label="Saved listings">
+        <ul
+          className="pwa-shelf-list"
+          aria-label={t('OfflineShelf_savedListingsAria')}
+        >
           {items.map((snapshot) => {
             const stale = isOfflineSnapshotStale(snapshot.updatedAt, asOf);
             const showPlaceholder =
@@ -249,7 +258,7 @@ export function OfflineShelf() {
                   {showPlaceholder ? (
                     <span className="pwa-shelf-ph" data-testid="shelf-photo-fallback">
                       <PhotoPlaceholderIcon />
-                      <span>Photo not available offline</span>
+                      <span>{t('OfflineShelf_photoUnavailable')}</span>
                     </span>
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element -- a
@@ -274,19 +283,27 @@ export function OfflineShelf() {
                 <div className="pwa-shelf-info">
                   <h3 className="pwa-shelf-name">{snapshot.title}</h3>
                   <p className="pwa-shelf-meta">
-                    {snapshot.condition ?? 'Condition not recorded'}
+                    {snapshot.condition ??
+                      t('OfflineShelf_conditionNotRecorded')}
                   </p>
                   <p className="pwa-shelf-price">
-                    {priceLabel(snapshot.priceCents)}
-                    <span className="pwa-shelf-captured">captured price</span>
+                    {priceLabel(
+                      snapshot.priceCents,
+                      t('OfflineShelf_noFixedPrice'),
+                    )}
+                    <span className="pwa-shelf-captured">
+                      {t('OfflineShelf_capturedPrice')}
+                    </span>
                   </p>
                   <p
                     className={`pwa-shelf-fresh${stale ? ' is-stale' : ''}`}
                   >
-                    {offlineSnapshotAgeLabel(snapshot.updatedAt, asOf)}
+                    {offlineSnapshotAgeLabel(snapshot.updatedAt, asOf, (key, values) =>
+                      t(key, values),
+                    )}
                     {stale && (
                       <span className="pwa-shelf-stale">
-                        Price may be out of date
+                        {t('OfflineShelf_priceStale')}
                       </span>
                     )}
                   </p>
@@ -298,14 +315,14 @@ export function OfflineShelf() {
                       href={snapshot.url}
                       className="pwa-shelf-btn pwa-shelf-btn--open"
                     >
-                      Open listing
+                      {t('OfflineShelf_openListing')}
                     </Link>
                   ) : (
                     <span
                       className="pwa-shelf-unavailable"
                       data-testid="shelf-open-unavailable"
                     >
-                      Open when you&apos;re back online
+                      {t('OfflineShelf_openWhenOnline')}
                     </span>
                   )}
                   <button
@@ -313,9 +330,13 @@ export function OfflineShelf() {
                     className="pwa-shelf-btn pwa-shelf-btn--quiet"
                     onClick={() => void handleRemove(snapshot)}
                     disabled={removingId === snapshot.id}
-                    aria-label={`Remove ${snapshot.title} from offline shelf`}
+                    aria-label={t('OfflineShelf_removeAria', {
+                      title: snapshot.title,
+                    })}
                   >
-                    {removingId === snapshot.id ? 'Removing…' : 'Remove'}
+                    {removingId === snapshot.id
+                      ? t('OfflineShelf_removing')
+                      : t('OfflineShelf_remove')}
                   </button>
                 </div>
               </li>

@@ -1,6 +1,7 @@
 'use client';
 
-import { PASSWORD_RULES } from '@/lib/password-rule';
+import { useTranslations } from 'next-intl';
+import { passwordRules } from '@/lib/password-rule';
 
 /**
  * The password rule, spelled out, with each line ticked as the member meets
@@ -16,13 +17,14 @@ import { PASSWORD_RULES } from '@/lib/password-rule';
  * commonest way a checklist stops existing for a colour-blind reader.
  */
 export function PasswordRulesTip({ password }: { password: string }) {
+  const t = useTranslations('Password');
   return (
     <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
-      {PASSWORD_RULES.map((rule) => {
+      {passwordRules(t).map((rule) => {
         const met = rule.ok(password);
         return (
           <li
-            key={rule.label}
+            key={rule.key}
             style={{
               display: 'flex',
               alignItems: 'flex-start',
@@ -32,7 +34,7 @@ export function PasswordRulesTip({ password }: { password: string }) {
             }}
           >
             <span
-              aria-label={met ? 'Done:' : 'Still needed:'}
+              aria-label={met ? t('done') : t('stillNeeded')}
               style={{
                 flex: '0 0 auto',
                 width: 12,

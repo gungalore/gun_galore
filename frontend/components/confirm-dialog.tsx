@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 
 // ────────────────────────────────────────────────────────────────────
 // A SMALL STYLED CONFIRM.
@@ -23,7 +24,7 @@ export interface ConfirmDialogProps {
   title: string;
   /** Plain sentences. No legalese. */
   body: string;
-  /** Defaults to "Continue". */
+  /** Defaults to the localised Continue label. */
   confirmLabel?: string;
   cancelLabel?: string;
   onConfirm: () => void;
@@ -34,11 +35,12 @@ export default function ConfirmDialog({
   open,
   title,
   body,
-  confirmLabel = 'Continue',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const t = useTranslations('SmallShared');
   const confirmRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -82,7 +84,7 @@ export default function ConfirmDialog({
             onClick={onCancel}
             className="min-h-[40px] rounded-[var(--r-sm)] border border-[var(--border)] px-3 text-[13px] text-[var(--text-secondary)]"
           >
-            {cancelLabel}
+            {cancelLabel ?? t('confirmCancel')}
           </button>
           <button
             ref={confirmRef}
@@ -90,7 +92,7 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             className="min-h-[40px] rounded-[var(--r-sm)] bg-[var(--action-primary-bg)] px-3 text-[13px] font-medium text-white"
           >
-            {confirmLabel}
+            {confirmLabel ?? t('confirmContinue')}
           </button>
         </div>
       </div>

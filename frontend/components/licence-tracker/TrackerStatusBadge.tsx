@@ -1,8 +1,10 @@
 'use client';
 
+import { useTrackerT } from '@/lib/use-tracker-t';
 import {
   statusTone,
   type TrackerOutcome,
+  type TrackerTranslator,
   type TrackingTone,
 } from '@/lib/licence-tracker-api';
 
@@ -42,11 +44,14 @@ export function badgeState(
   status: string | null | undefined,
   outcome: TrackerOutcome | null | undefined,
   asking = false,
+  translate?: TrackerTranslator,
 ): TrackingTone {
-  if (status?.trim()) return statusTone(status);
+  if (status?.trim()) return statusTone(status, translate);
   if (outcome === 'no_records') {
     return {
-      label: 'SAPS has no record yet',
+      label: translate
+        ? translate('trackerBadgeNoRecords')
+        : 'SAPS has no record yet',
       colour: 'var(--text-secondary)',
       wash: 'var(--bg-inset)',
       line: 'transparent',
@@ -54,7 +59,9 @@ export function badgeState(
   }
   if (outcome === 'error') {
     return {
-      label: 'We could not read it',
+      label: translate
+        ? translate('trackerBadgeError')
+        : 'We could not read it',
       colour: 'var(--gold-strong)',
       wash: 'var(--gold-wash)',
       line: 'var(--gold-line)',
@@ -62,13 +69,13 @@ export function badgeState(
   }
   if (asking) {
     return {
-      label: 'Asking SAPS…',
+      label: translate ? translate('trackerBadgeAsking') : 'Asking SAPS…',
       colour: 'var(--text-tertiary)',
       wash: 'var(--bg-inset)',
       line: 'transparent',
     };
   }
-  return statusTone(null);
+  return statusTone(null, translate);
 }
 
 export default function TrackerStatusBadge({
@@ -81,7 +88,8 @@ export default function TrackerStatusBadge({
   /** An enquiry is in flight for this tracker right now. */
   asking?: boolean;
 }) {
-  const tone = badgeState(status, outcome, asking);
+  const t = useTrackerT();
+  const tone = badgeState(status, outcome, asking, t);
   return (
     <span
       // ⚠️ COLOUR IS THE SECOND SIGNAL, NEVER THE FIRST. The label carries the

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { serverAuth } from '../../lib/auth-server';
 import { BRAND_NAME } from '../../lib/brand';
 import { FeedClient } from '../../components/community/feed-client';
@@ -7,11 +8,15 @@ import { MyControlPanel } from '../../components/community/my-control-panel';
 // Viewer-varying (member panel vs guest feed) and never shared-cached.
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Community',
-  description: `Share, ask and discuss with the ${BRAND_NAME} community.`,
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const tView = await getTranslations('ViewMode');
+  const t = await getTranslations('CommunityFeed');
+  return {
+    title: tView('community'),
+    description: t('metaDescription', { brand: BRAND_NAME }),
+    robots: { index: false, follow: false },
+  };
+}
 
 /**
  * Community reads are public; only the member's own controls differ. The "My"
@@ -22,6 +27,7 @@ export const metadata: Metadata = {
 export default async function CommunityPage() {
   const { userId } = await serverAuth();
   const isMember = !!userId;
+  const tView = await getTranslations('ViewMode');
 
   return (
     <main
@@ -32,7 +38,7 @@ export default async function CommunityPage() {
         className="fg-page-title mb-4"
         style={{ color: 'var(--text-primary)' }}
       >
-        Community
+        {tView('community')}
       </h1>
       {/* Feed takes ~75% (3fr of 4) with the member's control panel in the
           remaining ~25%. On mobile the panel moves ABOVE the feed (order-1)

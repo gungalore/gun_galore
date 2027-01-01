@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useTranslations } from 'next-intl';
 
 // ────────────────────────────────────────────────────────────────────
 // THE TRIM TOOL — a fixed frame, with the photograph moving behind it.
@@ -74,6 +75,7 @@ export default function MotivationCoverCropper({
   onCancel: () => void;
   onDone: (blob: Blob) => void;
 }) {
+  const t = useTranslations('MotivationUi');
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -118,9 +120,7 @@ export default function MotivationCoverCropper({
         setCentre({ x: b.width / 2, y: b.height / 2 });
       })
       .catch(() =>
-        setError(
-          'We could not open that image. Please try a different photograph, or save it as a JPEG first.',
-        ),
+        setError(t('coverCropperCouldNotOpen')),
       );
     return () => {
       live = false;
@@ -305,7 +305,7 @@ export default function MotivationCoverCropper({
       });
       onDone(blob);
     } catch {
-      setError('We could not prepare that photograph. Please try another one.');
+      setError(t('coverCropperCouldNotPrepare'));
     } finally {
       setBusy(false);
     }
@@ -325,9 +325,9 @@ export default function MotivationCoverCropper({
   return (
     <div className="mt-3 rounded border border-[var(--border)] p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="text-sm font-medium">Set the trim</h4>
+        <h4 className="text-sm font-medium">{t('coverCropperSetTrim')}</h4>
         <p className="text-xs text-[var(--text-secondary)]">
-          Drag the photograph and zoom until the red box holds what you want.
+          {t('coverCropperInstruction')}
         </p>
       </div>
 
@@ -420,7 +420,7 @@ export default function MotivationCoverCropper({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-label="Zoom out"
+            aria-label={t('coverCropperZoomOut')}
             onClick={() => setZoom((z) => Math.max(1, +(z - 0.25).toFixed(2)))}
             className="h-8 w-8 rounded border border-[var(--border)] text-lg leading-none"
           >
@@ -432,13 +432,13 @@ export default function MotivationCoverCropper({
             max={MAX_ZOOM}
             step={0.05}
             value={zoom}
-            aria-label="Zoom"
+            aria-label={t('coverCropperZoom')}
             onChange={(e) => setZoom(Number(e.target.value))}
             className="w-36"
           />
           <button
             type="button"
-            aria-label="Zoom in"
+            aria-label={t('coverCropperZoomIn')}
             onClick={() =>
               setZoom((z) => Math.min(MAX_ZOOM, +(z + 0.25).toFixed(2)))
             }
@@ -454,13 +454,18 @@ export default function MotivationCoverCropper({
             }}
             className="text-xs text-[var(--text-secondary)] underline"
           >
-            Reset
+            {t('coverCropperReset')}
           </button>
         </div>
 
         <p className="text-xs text-[var(--text-secondary)]">
-          The box prints {limits.frameMm.w} × {limits.frameMm.h} mm on the cover
-          {ready ? ` · about ${Math.round(dpi)} dpi` : ''}
+          {t('coverCropperBoxPrints', {
+            width: limits.frameMm.w,
+            height: limits.frameMm.h,
+          })}
+          {ready
+            ? ` ${t('coverCropperAboutDpi', { dpi: Math.round(dpi) })}`
+            : ''}
         </p>
       </div>
 
@@ -474,8 +479,8 @@ export default function MotivationCoverCropper({
           }
         >
           {tooSmall
-            ? 'This crop is too small to print clearly. Zoom out, or start again with a larger photograph.'
-            : 'This crop will look a little soft in print. Zooming out, or using a larger photograph, will sharpen it.'}
+            ? t('coverCropperTooSmall')
+            : t('coverCropperSoft')}
         </p>
       )}
 
@@ -486,7 +491,7 @@ export default function MotivationCoverCropper({
           onClick={apply}
           className="rounded bg-[var(--action-primary-bg)] px-3 py-1.5 text-sm text-white disabled:opacity-50"
         >
-          {busy ? 'Preparing…' : 'Use this crop'}
+          {busy ? t('coverCropperPreparing') : t('coverCropperUseCrop')}
         </button>
         <button
           type="button"
@@ -494,7 +499,7 @@ export default function MotivationCoverCropper({
           onClick={onCancel}
           className="rounded border border-[var(--border)] px-3 py-1.5 text-sm disabled:opacity-50"
         >
-          Cancel
+          {t('coverCropperCancel')}
         </button>
       </div>
     </div>

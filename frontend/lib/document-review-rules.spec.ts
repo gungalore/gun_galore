@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CredentialKind } from './licence-centre-api';
+import { createTranslator } from 'use-intl/core';
+import {
+  CredentialKind,
+  type LcHelpersTranslator,
+} from './licence-centre-api';
 import {
   ReviewItem,
   expiryAnswer,
@@ -303,6 +307,46 @@ describe('uncertaintyReason', () => {
   it('is silent when nothing was recorded', () => {
     expect(uncertaintyReason(doc({}))).toBeNull();
     expect(uncertaintyReason(doc({ readUncertain: [] }))).toBeNull();
+  });
+});
+
+describe('uncertaintyReason in Afrikaans', () => {
+  // The keys read by these cases, inline — specs never import the fragment.
+  const t = createTranslator({
+    locale: 'af',
+    namespace: 'LcHelpers',
+    messages: {
+      LcHelpers: {
+        reviewFieldIdNumber: 'die identiteitsnommer',
+        reviewFieldCovers: 'wat die sertifikaat dek',
+        reviewFieldHolderName: 'die naam',
+        reviewFieldCalibre: 'die kaliber',
+        reviewListAnd: ' en ',
+        reviewUncertainOne:
+          'Ons kon nie {field} duidelik lees nie - kontroleer dit teen die dokument.',
+        reviewUncertainMany:
+          'Ons kon nie {fields} duidelik lees nie - kontroleer hulle teen die dokument.',
+      },
+    },
+  }) as unknown as LcHelpersTranslator;
+
+  it('writes the one-field sentence in Afrikaans', () => {
+    expect(
+      uncertaintyReason(doc({ readUncertain: ['id_number'] }), t),
+    ).toBe(
+      'Ons kon nie die identiteitsnommer duidelik lees nie - kontroleer dit teen die dokument.',
+    );
+  });
+
+  it('lists fields with an Afrikaans conjunction and plural object', () => {
+    expect(
+      uncertaintyReason(
+        doc({ readUncertain: ['covers', 'holder_name', 'calibre'] }),
+        t,
+      ),
+    ).toBe(
+      'Ons kon nie wat die sertifikaat dek, die naam en die kaliber duidelik lees nie - kontroleer hulle teen die dokument.',
+    );
   });
 });
 

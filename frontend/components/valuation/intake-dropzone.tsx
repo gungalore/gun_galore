@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 /**
  * Desktop photo intake: drag-and-drop or click-to-pick. Files are handed to
@@ -16,6 +17,7 @@ export function IntakeDropzone({
   disabled: boolean;
   remaining: number;
 }) {
+  const t = useTranslations('ValuationUi');
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
 
@@ -68,11 +70,10 @@ export function IntakeDropzone({
         <path d="M21 15l-5-5L5 21" />
       </svg>
       <p className="mt-3 text-sm" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-        Drag photos here, or click to choose
+        {t('dropPrompt')}
       </p>
       <p className="mt-1 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-        JPG, PNG, WEBP or HEIC, up to 10MB each, {remaining} slot
-        {remaining === 1 ? '' : 's'} left
+        {t('dropHint', { remaining })}
       </p>
       <input
         ref={inputRef}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { OVERLAY_WARNING } from '@/lib/scan/overlay';
 import {
@@ -91,6 +92,7 @@ export default function CornerEditor({
   busy = false,
   luma,
 }: CornerEditorProps) {
+  const t = useTranslations('ScanUi');
   const boxRef = useRef<HTMLDivElement>(null);
   const [pts, setPts] = useState<Quad>(quad);
   const [dragging, setDragging] = useState<number | null>(null);
@@ -545,8 +547,18 @@ export default function CornerEditor({
   const loupeSrc = lensImg ? loupeSource(lensImg, size, LOUPE, mag) : null;
   const cross = lensImg ? loupeCrosshair(lensImg, size, LOUPE, mag) : null;
 
-  const CORNER_NAMES = ['top left', 'top right', 'bottom right', 'bottom left'];
-  const EDGE_NAMES = ['top', 'right', 'bottom', 'left'];
+  const CORNER_NAMES = [
+    t('cornerEditorCornerTopLeft'),
+    t('cornerEditorCornerTopRight'),
+    t('cornerEditorCornerBottomRight'),
+    t('cornerEditorCornerBottomLeft'),
+  ];
+  const EDGE_NAMES = [
+    t('cornerEditorEdgeTop'),
+    t('cornerEditorEdgeRight'),
+    t('cornerEditorEdgeBottom'),
+    t('cornerEditorEdgeLeft'),
+  ];
 
   /**
    * Is the shape on screen something we can actually cut a document out of?
@@ -607,7 +619,7 @@ export default function CornerEditor({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src}
-          alt="The photograph you took, with the document's corners marked"
+          alt={t('cornerEditorPhotoAlt')}
           draggable={false}
           style={{
             position: 'absolute',
@@ -815,7 +827,7 @@ export default function CornerEditor({
             <button
               key={`edge-${i}`}
               type="button"
-              aria-label={`Move the ${EDGE_NAMES[i]} edge`}
+              aria-label={t('cornerEditorMoveEdge', { edge: EDGE_NAMES[i] })}
               onBlur={() => fadeLoupe(0)}
               onPointerDown={(e) => {
                 e.preventDefault();
@@ -870,7 +882,7 @@ export default function CornerEditor({
             <button
               key={i}
               type="button"
-              aria-label={`Move the ${CORNER_NAMES[i]} corner`}
+              aria-label={t('cornerEditorMoveCorner', { corner: CORNER_NAMES[i] })}
               onFocus={() => setFocused(i)}
               onBlur={() => {
                 setFocused((f) => (f === i ? null : f));
@@ -1059,9 +1071,7 @@ export default function CornerEditor({
             color: '#fff',
           }}
         >
-          {crossed
-            ? 'Those corners cross over each other, so we cannot cut a document out of them. Drag them back into the four corners of the page.'
-            : 'That area is too small to read. Drag the corners out to the edges of the document.'}
+          {crossed ? t('cornerEditorInvalidCrossed') : t('cornerEditorInvalidSmall')}
         </p>
       )}
 
@@ -1073,11 +1083,8 @@ export default function CornerEditor({
           color: 'rgba(255,255,255,0.8)',
         }}
       >
-        Drag the blue dots onto the corners of the document. A magnifier opens
-        while you drag.
-        {luma && snapOn
-          ? ' Let go near an edge and the corner jumps onto it — turn Snap off to place it exactly.'
-          : ''}
+        {t('cornerEditorInstructions')}
+        {luma && snapOn ? ` ${t('cornerEditorInstructionsSnap')}` : ''}
       </p>
 
       <div
@@ -1092,7 +1099,7 @@ export default function CornerEditor({
             the live camera back over the member's photograph, the exact flash
             the busy state exists to prevent. */}
         <button type="button" onClick={onCancel} disabled={busy} style={btn}>
-          Cancel
+          {t('cornerEditorCancel')}
         </button>
         <button
           type="button"
@@ -1105,9 +1112,9 @@ export default function CornerEditor({
           // ⚠️ NOT aria-label. An accessible name that replaces the visible
           // one leaves a speech-control user saying "Reset" at a button whose
           // only name is a sentence. The description sits beside it instead.
-          title="Put the corners back where we found them"
+          title={t('cornerEditorResetTitle')}
         >
-          Reset
+          {t('cornerEditorReset')}
         </button>
         {luma && (
           <button
@@ -1119,9 +1126,7 @@ export default function CornerEditor({
             // making the member hunt for a control's label.
             aria-pressed={snapOn}
             title={
-              snapOn
-                ? 'Corners jump onto the edge of the document when you let go. Turn this off to place them exactly where you drop them.'
-                : 'Corners stay exactly where you drop them.'
+              snapOn ? t('cornerEditorSnapTitleOn') : t('cornerEditorSnapTitleOff')
             }
             style={{
               ...btn,
@@ -1130,7 +1135,7 @@ export default function CornerEditor({
               color: snapOn ? BLUE : '#fff',
             }}
           >
-            {snapOn ? 'Snap ✓' : 'Snap'}
+            {snapOn ? t('cornerEditorSnapOn') : t('cornerEditorSnap')}
           </button>
         )}
         <div style={{ flex: 1 }} />
@@ -1154,7 +1159,7 @@ export default function CornerEditor({
             opacity: invalid ? 0.5 : 1,
           }}
         >
-          {busy ? 'Working…' : 'Apply'}
+          {busy ? t('cornerEditorWorking') : t('cornerEditorApply')}
         </button>
       </div>
     </div>

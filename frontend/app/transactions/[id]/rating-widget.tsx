@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 import { useRouter } from 'next/navigation';
 
@@ -27,6 +28,7 @@ export function RatingWidget({
    *  window, until the seller replies) — prefills + switches to PATCH. */
   existing?: { stars: number; comment: string | null };
 }) {
+  const t = useTranslations('TxMain');
   const { getToken } = useAuth();
   const router = useRouter();
   const [stars, setStars] = useState(existing?.stars ?? 0);
@@ -35,6 +37,13 @@ export function RatingWidget({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const ratingLabels = [
+    t('ratingPoor'),
+    t('ratingFair'),
+    t('ratingGood'),
+    t('ratingGreat'),
+    t('ratingExcellent'),
+  ];
 
   if (done) {
     return (
@@ -42,7 +51,7 @@ export function RatingWidget({
         className="rounded-[6px] px-4 py-3 text-sm"
         style={{ background: 'rgba(0,160,60,0.10)', color: 'var(--success)', border: '0.5px solid rgba(0,160,60,0.2)' }}
       >
-        {existing ? 'Your rating has been updated.' : 'Thank you for your rating.'}
+        {existing ? t('ratingUpdated') : t('ratingThanks')}
       </div>
     );
   }
@@ -60,12 +69,12 @@ export function RatingWidget({
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.message ?? `Error ${res.status}`);
+        throw new Error(err.message ?? t('errorStatus', { status: res.status }));
       }
       setDone(true);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(e instanceof Error ? e.message : t('somethingWentWrong'));
       setSubmitting(false);
     }
   }
@@ -105,7 +114,7 @@ export function RatingWidget({
           in handleStarKey. */}
       <fieldset
         role="radiogroup"
-        aria-label="Rate the seller from 1 to 5 stars"
+        aria-label={t('rateSellerAria')}
         style={{ border: 'none', padding: 0, margin: 0 }}
       >
         <div className="flex gap-1">
@@ -115,7 +124,10 @@ export function RatingWidget({
               id={`star-${n}`}
               type="button"
               role="radio"
-              aria-label={`Rate ${n} of 5 — ${['Poor', 'Fair', 'Good', 'Great', 'Excellent'][n - 1]}`}
+              aria-label={t('rateStarAria', {
+                n,
+                rating: ratingLabels[n - 1],
+              })}
               aria-checked={stars === n}
               onClick={() => setStars(n)}
               onKeyDown={(e) => handleStarKey(e, n)}
@@ -137,7 +149,7 @@ export function RatingWidget({
           ))}
           {stars > 0 && (
             <span className="text-sm ml-2 self-center" style={{ color: 'var(--text-tertiary)' }}>
-              {['', 'Poor', 'Fair', 'Good', 'Great', 'Excellent'][stars]}
+              {ratingLabels[stars - 1]}
             </span>
           )}
         </div>
@@ -147,13 +159,13 @@ export function RatingWidget({
       <textarea
         value={comment}
         onChange={(e) => setComment(e.target.value)}
-        placeholder="Leave a comment (optional)"
+        placeholder={t('commentPlaceholder')}
         rows={2}
         maxLength={500}
         style={inputStyle}
       />
       <p className="text-xs" style={{ color: 'var(--text-tertiary)', marginTop: '-4px' }}>
-        Reviews are public on the seller's profile — no phone numbers, emails, or social handles.
+        {t('reviewPublicNote')}
       </p>
 
       {error && (
@@ -172,7 +184,11 @@ export function RatingWidget({
           fontWeight: 500,
         }}
       >
-        {submitting ? 'Submitting…' : existing ? 'Update rating' : 'Submit rating'}
+        {submitting
+          ? t('submitting')
+          : existing
+            ? t('updateRating')
+            : t('submitRating')}
       </button>
     </div>
   );

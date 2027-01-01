@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 import { useRouter } from 'next/navigation';
 
@@ -20,6 +21,7 @@ export default function PodProofSection({
   transactionId: string;
   podProofUrl: string | null;
 }) {
+  const t = useTranslations('TxMain');
   const { getToken } = useAuth();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -41,11 +43,13 @@ export default function PodProofSection({
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { message?: string };
-        throw new Error(data.message ?? `Error ${res.status}`);
+        throw new Error(
+          data.message ?? t('errorStatus', { status: res.status }),
+        );
       }
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      setError(err instanceof Error ? err.message : t('uploadFailed'));
     } finally {
       setBusy(false);
     }
@@ -54,20 +58,19 @@ export default function PodProofSection({
   return (
     <div className="mt-4 pt-4" style={{ borderTop: '0.5px solid var(--border-divider)' }}>
       <p className="text-xs uppercase mb-2" style={{ color: 'var(--text-tertiary)' }}>
-        Proof of delivery
+        {t('proofOfDelivery')}
       </p>
       {podProofUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={podProofUrl}
-          alt="Proof of delivery"
+          alt={t('proofOfDelivery')}
           className="rounded-[6px] max-h-56 w-auto object-contain"
           style={{ border: '0.5px solid var(--border)' }}
         />
       ) : (
         <p className="text-xs mb-2" style={{ color: 'var(--text-tertiary)' }}>
-          Optional — attach a photo of the delivered parcel as a record. Kept
-          as evidence; it doesn&apos;t affect payment.
+          {t('podOptionalNote')}
         </p>
       )}
       <label
@@ -78,7 +81,11 @@ export default function PodProofSection({
           opacity: busy ? 0.6 : 1,
         }}
       >
-        {busy ? 'Uploading…' : podProofUrl ? 'Replace photo' : 'Add delivery photo'}
+        {busy
+          ? t('uploading')
+          : podProofUrl
+            ? t('replacePhoto')
+            : t('addDeliveryPhoto')}
         <input
           type="file"
           accept="image/*"

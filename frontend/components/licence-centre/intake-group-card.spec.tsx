@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 import IntakeGroupCard from './intake-group-card';
 import type { IntakeGroup, IntakeQuestion } from '@/lib/motivations-api';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 function question(over: Partial<IntakeQuestion> = {}): IntakeQuestion {
   return {
     id: 'full_name',

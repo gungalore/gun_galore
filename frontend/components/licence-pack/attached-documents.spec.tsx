@@ -5,6 +5,44 @@ import userEvent from '@testing-library/user-event';
 import AttachedDocuments from './attached-documents';
 import type { PickableKind, UploadRow } from '@/lib/motivations-api';
 
+vi.mock('next-intl', async () => {
+  const { useEnglishTranslations } = await import('@/lib/test-next-intl');
+  const messages: Record<string, string> = {
+    attachedDocumentsAttached: 'Attached',
+    attachedDocumentsAttachedCount: 'Attached · {count}',
+    attachedDocumentsAnnexure: 'Annexure {annexure}',
+    attachedDocumentsNotStored: 'no longer stored',
+    attachedDocumentsSuspect:
+      'We could not read what this type of document usually carries. Read it again, or change its type if we filed it wrong.',
+    attachedDocumentsView: 'View',
+    attachedDocumentsReadAgain: 'Read again',
+    attachedDocumentsChangeType: 'Change type',
+    attachedDocumentsRemove: 'Remove',
+    attachedDocumentsFileAs: 'File it as',
+    // UploadRowNotes (components/motivation/upload-panel.tsx) is rendered by
+    // this list and now reads its own MotivationUi namespace.
+    uploadRowDeletedFromDocumentCentre: 'Deleted from your Document Centre',
+    uploadRowReplaceIt: 'Replace it',
+  };
+  const t = (key: string, values?: Record<string, string | number>) => {
+    if (key === 'attachedDocumentsUnusable') {
+      const n = Number(values?.count ?? 0);
+      return n === 1
+        ? '1 of these cannot answer its row'
+        : `${n} of these cannot answer their rows`;
+    }
+    return (messages[key] ?? key).replace(/\{(\w+)\}/g, (_, name) =>
+      String(values?.[name] ?? ''),
+    );
+  };
+  return {
+    useTranslations: (namespace: string) =>
+      namespace === 'LicenceTrackerPack' || namespace === 'MotivationUi'
+        ? t
+        : useEnglishTranslations(namespace),
+  };
+});
+
 // ────────────────────────────────────────────────────────────────────
 // WHAT YOU ALREADY GAVE US, AND WHAT YOU MAY DO TO IT.
 //

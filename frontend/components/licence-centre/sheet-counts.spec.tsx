@@ -5,6 +5,8 @@ import SheetHeader from './sheet-header';
 import SheetFooter from './sheet-footer';
 import { sheet } from './__fixtures__/sheet.fixture';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // ────────────────────────────────────────────────────────────────────
 // ONE NUMBER, THREE VIEWS, AND THEY MUST NEVER DISAGREE.
 //

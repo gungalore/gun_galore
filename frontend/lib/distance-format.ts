@@ -11,6 +11,21 @@
 export const DISTANCE_TOOLTIP =
   'Approximate straight-line distance from your shared location, rounded to 5 km. Not a delivery estimate.';
 
+/** Message key for the localised tooltip in the `ListingWidgets` namespace. */
+export const DISTANCE_TOOLTIP_KEY = 'itemDistance.tooltip';
+
+/**
+ * The tooltip in the active locale. Callers with a translator pass it in (for
+ * example `distanceTooltip(useTranslations('ListingWidgets'))`); without one
+ * the original English constant is returned so existing callers and specs keep
+ * working unchanged.
+ */
+export function distanceTooltip(
+  translate?: (key: typeof DISTANCE_TOOLTIP_KEY) => string,
+): string {
+  return translate ? translate(DISTANCE_TOOLTIP_KEY) : DISTANCE_TOOLTIP;
+}
+
 /**
  * The one distance string: `150km`.
  *

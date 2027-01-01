@@ -2,6 +2,14 @@
 
 Status: approved for phased build. Audience: implementation model (DeepSeek Flash), one phase at a time. Each phase in section 12 is a standalone hand-off; read only that phase plus the sections it references.
 
+> **2027-01-01 update — listing-draft handoff superseded.** The Sell wizard no
+> longer reads a `gg-listing-new-draft` localStorage draft and the valuation
+> flow no longer writes one. It redirects with the `gg-valuation-pending`
+> marker so the chosen category/price can seed a fresh listing; interrupted Sell
+> work is restored from the authenticated server-side `ListingDraft` (text and
+> staged pictures, auto-deleted 5 days after the last edit). References to the
+> old localStorage handoff below are retained as historical spec context only.
+
 Scope rules baked into this spec:
 
 - The module works for ANY item in ANY of the 17 categories. Nothing in the engine, prompts, schemas or UI may assume the item is a firearm. Category knowledge lives only in config files (section 7).

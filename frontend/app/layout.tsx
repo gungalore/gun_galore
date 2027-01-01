@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { av } from '@/lib/asset-version';
 import { fontDisplay, fontBody } from './fonts';
-import { BRAND_NAME, BRAND_BLURB, SITE_URL } from '@/lib/brand';
+import { BRAND_NAME, SITE_URL } from '@/lib/brand';
 import { AuthProvider } from '../lib/auth';
 import { ThemeProvider } from '@/components/theme-provider';
 import { PublicNav, PublicFooter } from '@/components/public-chrome';
@@ -126,104 +128,106 @@ const SPLIT_FOCUS_SCRIPT = `(function(){try{var de=document.documentElement;var 
 // read first. STORE framing, public catalogue only: this is the site's own
 // description of itself, and it must match what a signed-out visitor can
 // actually browse. Regulated categories are members-only and are deliberately
-// not advertised here. Uses BRAND_BLURB from lib/brand.ts which aligns
-// with the AO Brand Pack v1.2 tagline.
-const PUBLIC_DESCRIPTION = BRAND_BLURB;
+// not advertised here. The catalogue copy mirrors BRAND_BLURB in lib/brand.ts
+// and aligns with the AO Brand Pack v1.2 tagline.
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('PublicPages');
+  const locale = await getLocale();
+  const title = t('layoutTitleDefault', { brand: BRAND_NAME });
+  const description = t('layoutDescription');
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: {
-    default: `${BRAND_NAME} — New & Secondhand Outdoor Gear`,
-    template: `%s — ${BRAND_NAME}`,
-  },
-  description:
-    PUBLIC_DESCRIPTION,
-  // AUDIT M29 — Open Graph + Twitter Card metadata. Without this,
-  // every link shared on WhatsApp / Facebook / X unfurls blank, which
-  // for a share-driven SA marketplace suppresses organic referral.
-  // Listing pages can override openGraph.images per-listing with the
-  // first Cloudinary photo via their own generateMetadata().
-  //
-  // The share card is /og-default.jpg — a 1200x630 crop of the same
-  // outdoor hero the homepage uses. It replaced /icon-512.png, which was
-  // a 512x512 square: WhatsApp and Facebook render a square that small as
-  // a thumbnail chip, so every non-listing share unfurled as a tiny logo
-  // instead of a card. 1200x630 (1.91:1) is the size both platforms
-  // expand to a full-width image. JPEG on purpose — a PNG of the same
-  // photo runs >1 MB and WhatsApp silently drops oversized previews.
-  openGraph: {
-    type: 'website',
-    locale: 'en_ZA',
-    siteName: BRAND_NAME,
-    title: `${BRAND_NAME} — New & Secondhand Outdoor Gear`,
-    description:
-      PUBLIC_DESCRIPTION,
-    url: SITE_URL,
-    images: [
-      {
-        url: av('/og/open-graph-dark-1200x630.png'),
-        width: 1200,
-        height: 630,
-        alt: `${BRAND_NAME} — ${BRAND_BLURB}`,
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: `${BRAND_NAME} — New & Secondhand Outdoor Gear`,
-    description:
-      PUBLIC_DESCRIPTION,
-    // summary_large_image needs a landscape image or X falls back to the
-    // small card — same 1200x630 asset as Open Graph.
-    images: [av('/og/open-graph-dark-1200x630.png')],
-  },
-  // Do not set a canonical here. `alternates` is inherited by child routes, so
-  // a root-level canonical made About, Contact, Support and every legal page
-  // declare the homepage as their canonical URL. Each indexable page declares
-  // its own canonical instead (the homepage does so in app/page.tsx).
-  // ⚠️ THE SHOP MANIFEST IS AN EXPLICIT ROUTE, NOT app/manifest.ts. The file
-  // convention emitted this link on /admin/* too and overrode the admin
-  // layout's own manifest, so an iOS install from the Warden panel became a
-  // shop app. A nested `manifest` in a layout only wins when both sides are
-  // metadata fields.
-  manifest: '/manifest.webmanifest',
-  // PWA / iOS install hints. These tags add the iOS-specific equivalents
-  // Safari needs to honour "Add to Home Screen" properly (Safari ignores the
-  // web manifest's display mode and uses apple-mobile-web-app-capable).
-  appleWebApp: {
-    capable: true,
-    title: BRAND_NAME,
-    statusBarStyle: 'black-translucent',
-  },
-  applicationName: BRAND_NAME,
-  formatDetection: {
-    telephone: false,
-  },
-  // Icon family — Next emits the corresponding <link> tags into <head>.
-  // favicon.ico in app/ is auto-picked up; explicit PNGs here give
-  // browsers + iOS proper sized assets to choose from.
-  icons: {
-    icon: [
-      // Cloudflare caches /public for 30 days, so these carry a version —
-      // see lib/asset-version.ts. `shortcut` pins favicon.ico too, which
-      // Next's file convention would otherwise emit unversioned.
-      // ⚠️ THE SVG FIRST, AND DECLARED BY HAND. app/icon.svg is served by the
-      // file convention but Next did not emit a <link> for it once
-      // app/favicon.ico existed alongside — so the theme-aware favicon was
-      // sitting there reachable and never used. Chrome and Firefox prefer an
-      // SVG icon when offered one; everything else falls through to the .ico.
-      //
-      // That SVG is the only icon that flips its ink with the browser's colour
-      // scheme, which a transparent favicon needs: white vanishes on a light
-      // tab strip and near-black vanishes on a dark one.
-      { url: av('/icon.svg'), type: 'image/svg+xml' },
-      { url: av('/icon-192.png'), sizes: '192x192', type: 'image/png' },
-      { url: av('/icon-512.png'), sizes: '512x512', type: 'image/png' },
-    ],
-    shortcut: av('/favicon.ico'),
-    apple: av('/apple-icon-180.png'),
-  },
-};
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: title,
+      template: `%s — ${BRAND_NAME}`,
+    },
+    description,
+    // AUDIT M29 — Open Graph + Twitter Card metadata. Without this,
+    // every link shared on WhatsApp / Facebook / X unfurls blank, which
+    // for a share-driven SA marketplace suppresses organic referral.
+    // Listing pages can override openGraph.images per-listing with the
+    // first Cloudinary photo via their own generateMetadata().
+    //
+    // The share card is /og-default.jpg — a 1200x630 crop of the same
+    // outdoor hero the homepage uses. It replaced /icon-512.png, which was
+    // a 512x512 square: WhatsApp and Facebook render a square that small as
+    // a thumbnail chip, so every non-listing share unfurled as a tiny logo
+    // instead of a card. 1200x630 (1.91:1) is the size both platforms
+    // expand to a full-width image. JPEG on purpose — a PNG of the same
+    // photo runs >1 MB and WhatsApp silently drops oversized previews.
+    openGraph: {
+      type: 'website',
+      locale: locale === 'af' ? 'af_ZA' : 'en_ZA',
+      siteName: BRAND_NAME,
+      title,
+      description,
+      url: SITE_URL,
+      images: [
+        {
+          url: av('/og/open-graph-dark-1200x630.png'),
+          width: 1200,
+          height: 630,
+          alt: `${BRAND_NAME} — ${description}`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      // summary_large_image needs a landscape image or X falls back to the
+      // small card — same 1200x630 asset as Open Graph.
+      images: [av('/og/open-graph-dark-1200x630.png')],
+    },
+    // Do not set a canonical here. `alternates` is inherited by child routes, so
+    // a root-level canonical made About, Contact, Support and every legal page
+    // declare the homepage as their canonical URL. Each indexable page declares
+    // its own canonical instead (the homepage does so in app/page.tsx).
+    // ⚠️ THE SHOP MANIFEST IS AN EXPLICIT ROUTE, NOT app/manifest.ts. The file
+    // convention emitted this link on /admin/* too and overrode the admin
+    // layout's own manifest, so an iOS install from the Warden panel became a
+    // shop app. A nested `manifest` in a layout only wins when both sides are
+    // metadata fields.
+    manifest: '/manifest.webmanifest',
+    // PWA / iOS install hints. These tags add the iOS-specific equivalents
+    // Safari needs to honour "Add to Home Screen" properly (Safari ignores the
+    // web manifest's display mode and uses apple-mobile-web-app-capable).
+    appleWebApp: {
+      capable: true,
+      title: BRAND_NAME,
+      statusBarStyle: 'black-translucent',
+    },
+    applicationName: BRAND_NAME,
+    formatDetection: {
+      telephone: false,
+    },
+    // Icon family — Next emits the corresponding <link> tags into <head>.
+    // favicon.ico in app/ is auto-picked up; explicit PNGs here give
+    // browsers + iOS proper sized assets to choose from.
+    icons: {
+      icon: [
+        // Cloudflare caches /public for 30 days, so these carry a version —
+        // see lib/asset-version.ts. `shortcut` pins favicon.ico too, which
+        // Next's file convention would otherwise emit unversioned.
+        // ⚠️ THE SVG FIRST, AND DECLARED BY HAND. app/icon.svg is served by the
+        // file convention but Next did not emit a <link> for it once
+        // app/favicon.ico existed alongside — so the theme-aware favicon was
+        // sitting there reachable and never used. Chrome and Firefox prefer an
+        // SVG icon when offered one; everything else falls through to the .ico.
+        //
+        // That SVG is the only icon that flips its ink with the browser's colour
+        // scheme, which a transparent favicon needs: white vanishes on a light
+        // tab strip and near-black vanishes on a dark one.
+        { url: av('/icon.svg'), type: 'image/svg+xml' },
+        { url: av('/icon-192.png'), sizes: '192x192', type: 'image/png' },
+        { url: av('/icon-512.png'), sizes: '512x512', type: 'image/png' },
+      ],
+      shortcut: av('/favicon.ico'),
+      apple: av('/apple-icon-180.png'),
+    },
+  };
+}
 
 // Viewport + theme-color must live in the Viewport export (Next 14+
 // moved them out of Metadata). themeColor is what colours the Android
@@ -250,17 +254,20 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale();
+  const messages = await getMessages();
   // GA4 measurement id (G-XXXXXXXXXX) — read on the SERVER from a non-public
   // env var so the property can be added/switched on the production box with
   // an env change + frontend restart, no rebuild. When it is absent or still
   // a placeholder the component renders nothing and analytics stays inert.
   const gaMeasurementId = process.env.GA_MEASUREMENT_ID ?? '';
   return (
+    <NextIntlClientProvider locale={locale} messages={messages}>
     <AuthProvider>
       {/* ThemeProvider sets data-theme on <html> via useTheme(). The pre-paint
           script in <head> sets the initial value so CSS rules apply before
@@ -271,7 +278,7 @@ export default function RootLayout({
           available to every heart icon in the app. Mounted inside
           AuthProvider because the hook depends on useAuth/useUser. */}
       <html
-        lang="en-ZA"
+        lang={locale === 'af' ? 'af-ZA' : 'en-ZA'}
         className={`${fontDisplay.variable} ${fontBody.variable}`}
         data-design="field-guide"
         suppressHydrationWarning
@@ -501,6 +508,7 @@ export default function RootLayout({
       </html>
       </ThemeProvider>
     </AuthProvider>
+    </NextIntlClientProvider>
   );
 }
 

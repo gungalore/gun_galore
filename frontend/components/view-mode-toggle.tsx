@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useMotivationBusy } from '@/lib/motivation-busy';
 import {
   isSplitRoute,
@@ -11,6 +12,7 @@ import {
   useSplitViewport,
 } from '@/lib/split-focus';
 import { setSplitCollapsed, useSplitCollapsed } from '@/lib/split-collapse';
+import { stripLocalePrefix } from '@/i18n/config';
 
 /**
  * The Marketplace / Auction switch, with an optional Community segment for the
@@ -38,23 +40,28 @@ import { setSplitCollapsed, useSplitCollapsed } from '@/lib/split-collapse';
  */
 
 type Mode = 'marketplace' | 'auction' | 'community';
+type ModeLabelKey = 'marketplace' | 'auction' | 'community';
 
-const BUY_MODES: ReadonlyArray<{ key: Mode; label: string; href: string }> = [
+const BUY_MODES: ReadonlyArray<{
+  key: Mode;
+  labelKey: ModeLabelKey;
+  href: string;
+}> = [
   // Marketplace is the BUY_NOW surface, not the bare "/" landing page. The logo
   // and the Home tab already own "/".
-  { key: 'marketplace', label: 'Marketplace', href: '/?listingType=BUY_NOW' },
-  { key: 'auction', label: 'Auction', href: '/?listingType=AUCTION' },
+  { key: 'marketplace', labelKey: 'marketplace', href: '/?listingType=BUY_NOW' },
+  { key: 'auction', labelKey: 'auction', href: '/?listingType=AUCTION' },
 ];
 
 const COMMUNITY_MODE = {
   key: 'community' as const,
-  label: 'Community',
+  labelKey: 'community' as const,
   href: '/community',
 };
 
 function modesFor(
   showCommunity: boolean,
-): ReadonlyArray<{ key: Mode; label: string; href: string }> {
+): ReadonlyArray<{ key: Mode; labelKey: ModeLabelKey; href: string }> {
   return showCommunity ? [...BUY_MODES, COMMUNITY_MODE] : BUY_MODES;
 }
 
@@ -85,6 +92,7 @@ function ToggleView({
    */
   onSelect?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
+  const t = useTranslations('ViewMode');
   const modes = modesFor(showCommunity);
   const activeIndex = Math.max(
     0,
@@ -120,7 +128,7 @@ function ToggleView({
   return (
     <div
       role="group"
-      aria-label="Marketplace sections"
+      aria-label={t('sections')}
       style={{
         position: 'relative',
         display: 'inline-flex',
@@ -204,7 +212,7 @@ function ToggleView({
               whiteSpace: 'nowrap',
             }}
           >
-            {mode.label}
+            {t(mode.labelKey)}
           </Link>
         );
       })}
@@ -213,7 +221,7 @@ function ToggleView({
 }
 
 function ViewModeToggleWithParams({ showCommunity = false, ...props }: Props) {
-  const pathname = usePathname() ?? '/';
+  const pathname = stripLocalePrefix(usePathname() ?? '/');
   const searchParams = useSearchParams();
   const wide = useSplitViewport();
   const focus = useSplitFocus();
@@ -266,7 +274,7 @@ function ViewModeToggleWithParams({ showCommunity = false, ...props }: Props) {
 
 export function ViewModeToggle(props: Props) {
   const busy = useMotivationBusy();
-  const pathname = usePathname() ?? '/';
+  const pathname = stripLocalePrefix(usePathname() ?? '/');
 
   // The static fallback is the first payload. It cannot know the auction query,
   // but it DOES know the route, so /community renders with its own segment

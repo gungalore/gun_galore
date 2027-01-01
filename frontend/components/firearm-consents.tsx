@@ -1,6 +1,8 @@
 // Shared firearm checkout consents — copied from checkout-form.tsx so the cart reuses the exact SA-firearms-law wording. Keep the two in sync.
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 // After payout, both parties arrange the rest themselves —
 // inter-dealer transfer to the buyer's preferred dealer,
 // collection logistics, whatever. We don't route the firearm
@@ -16,6 +18,7 @@ export function DealerTransferConsent({
   accepted: boolean;
   onChange: (v: boolean) => void;
 }) {
+  const t = useTranslations('MotivationUi');
   return (
     <div
       className="rounded-[6px] p-4 text-sm space-y-3"
@@ -34,16 +37,11 @@ export function DealerTransferConsent({
           fontWeight: 600,
         }}
       >
-        Dealer Stock
+        {t('dealerConsentTitle')}
       </p>
 
       <p style={{ color: 'var(--text-secondary)' }}>
-        The seller will drop the firearm with their nearest
-        SAPS-licensed dealer to be booked into the dealer&apos;s
-        stock register. Once we&apos;ve verified the transfer
-        paperwork, we&apos;ll send you that dealer&apos;s contact
-        details so you know exactly where your firearm is sitting.
-        You and the seller then arrange the rest between yourselves.
+        {t('dealerConsentIntro')}
       </p>
 
       <div
@@ -61,49 +59,35 @@ export function DealerTransferConsent({
             fontWeight: 500,
           }}
         >
-          How this works
+          {t('dealerConsentHowItWorks')}
         </p>
         <ol
           className="space-y-1.5 pl-5"
           style={{ listStyle: 'decimal', color: 'var(--text-secondary)' }}
         >
           <li>
-            You pay now — your funds are{' '}
+            {t('dealerConsentStep1Prefix')}
             <strong style={{ color: 'var(--text-primary)' }}>
-              held by ALL Outdoor
+              {t('dealerConsentStep1Held')}
             </strong>
             .
           </li>
+          <li>{t('dealerConsentStep2')}</li>
           <li>
-            We notify the seller that the firearm has been sold. The
-            seller takes it to their nearest SAPS-licensed dealer to
-            sign it over and have it booked into the dealer&apos;s
-            stock register.
-          </li>
-          <li>
-            The seller uploads{' '}
+            {t('dealerConsentStep3Prefix')}
             <strong style={{ color: 'var(--text-primary)' }}>
-              3 photos
-            </strong>{' '}
-            on ALL Outdoor — the completed SAPS 534, the dealer&apos;s
-            stock-register last line, and the firearm with its serial
-            visible. Our AI checks the documents; if anything&apos;s
-            unclear a human reviewer steps in.
+              {t('dealerConsentStep3Photos')}
+            </strong>
+            {t('dealerConsentStep3Suffix')}
           </li>
           <li>
-            Once verified, we send you the{' '}
+            {t('dealerConsentStep4Prefix')}
             <strong style={{ color: 'var(--text-primary)' }}>
-              dealer&apos;s name, address, and contact details
-            </strong>{' '}
-            so you know where the firearm is — and we release the
-            held funds to the seller.
+              {t('dealerConsentStep4Dealer')}
+            </strong>
+            {t('dealerConsentStep4Suffix')}
           </li>
-          <li>
-            ALL Outdoor&apos;s job in the transaction ends there. You
-            and the seller arrange the inter-dealer transfer to your
-            own dealer (or your preferred collection method) between
-            yourselves.
-          </li>
+          <li>{t('dealerConsentStep5')}</li>
         </ol>
       </div>
 
@@ -118,14 +102,14 @@ export function DealerTransferConsent({
           lineHeight: 1.5,
         }}
       >
-        <strong style={{ color: 'var(--warning)' }}>Important:</strong>{' '}
-        The SAPS 534 must be filled in using{' '}
-        <strong style={{ color: 'var(--text-primary)' }}>
-          BLOCK LETTERS
+        <strong style={{ color: 'var(--warning)' }}>
+          {t('dealerConsentImportant')}
         </strong>{' '}
-        so our AI can read it. Unclear handwriting gets flagged for
-        manual review and delays the seller&apos;s payout — which
-        delays everything that follows.
+        {t('dealerConsentWarningPrefix')}
+        <strong style={{ color: 'var(--text-primary)' }}>
+          {t('dealerConsentWarningBlockLetters')}
+        </strong>
+        {t('dealerConsentWarningSuffix')}
       </p>
 
       <label className="flex items-start gap-2 cursor-pointer">
@@ -136,11 +120,7 @@ export function DealerTransferConsent({
           style={{ marginTop: 3, accentColor: 'var(--red)' }}
         />
         <span style={{ color: 'var(--text-secondary)' }}>
-          I understand ALL Outdoor holds my funds until the
-          seller&apos;s dealer stock-in is verified, after which ALL Outdoor
-          notifies me which dealer has the firearm and releases the funds — the
-          inter-dealer transfer onwards is arranged between me and the seller
-          directly.
+          {t('dealerConsentAck')}
         </span>
       </label>
 
@@ -151,8 +131,8 @@ export function DealerTransferConsent({
         }}
       >
         {accepted
-          ? '✓ Acknowledged. You can proceed to payment below.'
-          : 'Tick the box to enable payment.'}
+          ? t('dealerConsentAcknowledged')
+          : t('dealerConsentTickToPay')}
       </p>
     </div>
   );
@@ -171,6 +151,7 @@ export function FirearmAttestation({
   accepted: boolean;
   onChange: (v: boolean) => void;
 }) {
+  const t = useTranslations('MotivationUi');
   return (
     <div
       className="rounded-[6px] p-4 text-sm space-y-3"
@@ -189,15 +170,11 @@ export function FirearmAttestation({
           fontWeight: 600,
         }}
       >
-        Firearm purchase — required confirmation
+        {t('firearmAttestationHeading')}
       </p>
 
       <p style={{ color: 'var(--text-secondary)' }}>
-        South African firearms law requires every buyer to be at least
-        18 and to hold the relevant SAPS competency for the firearm
-        being bought (where competency applies). You will be unable to
-        collect the firearm at the dealer without the correct paperwork
-        and competency on the day.
+        {t('firearmAttestationBody')}
       </p>
 
       <label className="flex items-start gap-2 cursor-pointer">
@@ -208,11 +185,7 @@ export function FirearmAttestation({
           style={{ marginTop: 3, accentColor: 'var(--red)' }}
         />
         <span style={{ color: 'var(--text-secondary)' }}>
-          I confirm I am over 18 and I am legally entitled to own /
-          collect this firearm under South African law, including
-          holding any required SAPS competency for the calibre and
-          type. I understand that submitting this confirmation
-          dishonestly may be a criminal offence.
+          {t('firearmAttestationConfirm')}
         </span>
       </label>
 
@@ -223,8 +196,8 @@ export function FirearmAttestation({
         }}
       >
         {accepted
-          ? '✓ Confirmation recorded. You can proceed to payment below.'
-          : 'Tick the box to enable payment.'}
+          ? t('firearmAttestationRecorded')
+          : t('firearmAttestationTickToPay')}
       </p>
     </div>
   );

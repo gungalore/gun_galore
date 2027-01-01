@@ -10,6 +10,7 @@
 // The address DRAWER is each surface's own; this is presentation only.
 
 import type { Ref } from 'react';
+import { useTranslations } from 'next-intl';
 
 export interface DeliveryAddressSummaryProps {
   /** "Delivery to" when chosen, "Select Delivery Address" when there is none. */
@@ -19,7 +20,7 @@ export interface DeliveryAddressSummaryProps {
   /** Shows the amber warning and warning border when true. */
   incomplete?: boolean;
   incompleteMessage?: string;
-  /** "Change" when chosen, "Select" when there is none. */
+  /** Localised "Change" default when chosen. */
   changeLabel?: string;
   onChange: () => void;
   /**
@@ -36,11 +37,12 @@ export function DeliveryAddressSummary({
   address,
   incomplete = false,
   incompleteMessage,
-  changeLabel = 'Change',
+  changeLabel,
   onChange,
   buttonRef,
   disabled = false,
 }: DeliveryAddressSummaryProps) {
+  const t = useTranslations('SmallShared');
   const hasAddress = Boolean(address.trim());
   return (
     <div
@@ -88,7 +90,7 @@ export function DeliveryAddressSummary({
             cursor: disabled ? 'not-allowed' : 'pointer',
           }}
         >
-          {changeLabel}
+          {changeLabel ?? t('deliveryChange')}
         </button>
       </div>
       {incomplete && (
@@ -96,8 +98,7 @@ export function DeliveryAddressSummary({
           className="text-[11px] mt-1.5"
           style={{ color: 'var(--warning)', lineHeight: 1.4 }}
         >
-          {incompleteMessage ??
-            'Your saved address looks incomplete — select a different address so the parcel reaches you.'}
+          {incompleteMessage ?? t('deliveryIncomplete')}
         </p>
       )}
     </div>

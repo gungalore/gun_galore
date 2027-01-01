@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { serverAuth as auth } from '../../lib/auth-server';
 import { Me, TrustDashboard, SellerTier } from '@/lib/types';
-import { SUPPORT_EMAIL } from '@/lib/brand';
-import { SELLER_TIER_TOOLTIP } from '@/lib/seller-tier-copy';
+import { BRAND_NAME, SUPPORT_EMAIL } from '@/lib/brand';
 import { PageReveal } from '@/components/page-reveal';
 import { HelpTip } from '@/components/help-tip';
 import { SellerVerificationProgress } from '@/components/seller-verification-progress';
@@ -24,12 +24,15 @@ const TIER_COLOR: Record<SellerTier, string> = {
   DEALER: 'var(--red)',
 };
 
-const TIER_LABEL: Record<SellerTier, string> = {
-  NEW: 'New seller',
-  ESTABLISHED: 'Established',
-  TRUSTED: 'Trusted',
-  TOP_SELLER: 'Top Seller',
-  DEALER: 'Dealer',
+const TIER_KEYS: Record<
+  SellerTier,
+  'tierNew' | 'tierEstablished' | 'tierTrusted' | 'tierTopSeller' | 'tierDealer'
+> = {
+  NEW: 'tierNew',
+  ESTABLISHED: 'tierEstablished',
+  TRUSTED: 'tierTrusted',
+  TOP_SELLER: 'tierTopSeller',
+  DEALER: 'tierDealer',
 };
 
 // Retry budget enforced by backend/src/kyc/kyc.service.ts — at 3 recorded
@@ -53,12 +56,19 @@ interface KycStatusDetail {
     | 'failed';
 }
 
-const KYC_TONE: Record<string, { label: string; colour: string }> = {
-  NONE: { label: 'Not verified', colour: 'var(--text-tertiary)' },
-  PENDING: { label: 'Verification pending', colour: 'var(--warning)' },
-  VERIFIED: { label: 'ID verified', colour: 'var(--success)' },
-  REJECTED: { label: 'Verification rejected', colour: 'var(--red)' },
-  UNDER_REVIEW: { label: 'Verification being reviewed', colour: 'var(--warning)' },
+type KycLabelKey =
+  | 'kycNone'
+  | 'kycPending'
+  | 'idVerified'
+  | 'kycRejected'
+  | 'kycUnderReview';
+
+const KYC_TONE: Record<string, { labelKey: KycLabelKey; colour: string }> = {
+  NONE: { labelKey: 'kycNone', colour: 'var(--text-tertiary)' },
+  PENDING: { labelKey: 'kycPending', colour: 'var(--warning)' },
+  VERIFIED: { labelKey: 'idVerified', colour: 'var(--success)' },
+  REJECTED: { labelKey: 'kycRejected', colour: 'var(--red)' },
+  UNDER_REVIEW: { labelKey: 'kycUnderReview', colour: 'var(--warning)' },
 };
 
 function StatCard({
@@ -111,20 +121,28 @@ function StatCard({
   );
 }
 
-function formatRelative(iso: string): string {
+type RelativeTimeKey = 'today' | 'daysAgo' | 'monthsAgo' | 'yearsAgo';
+
+function formatRelative(
+  iso: string,
+  t: (key: RelativeTimeKey, values?: { count?: number }) => string,
+): string {
   const ms = Date.now() - new Date(iso).getTime();
   const days = Math.floor(ms / (24 * 60 * 60 * 1000));
-  if (days < 1) return 'today';
-  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
+  if (days < 1) return t('today');
+  if (days < 30) return t('daysAgo', { count: days });
   const months = Math.floor(days / 30);
-  if (months < 12) return `${months} month${months === 1 ? '' : 's'} ago`;
+  if (months < 12) return t('monthsAgo', { count: months });
   const years = Math.floor(days / 365);
-  return `${years} year${years === 1 ? '' : 's'} ago`;
+  return t('yearsAgo', { count: years });
 }
 
-export const metadata = {
-  title: 'My profile — ALL Outdoor',
-};
+export async function generateMetadata() {
+  const t = await getTranslations('ProfilePage');
+  return {
+    title: t('metaTitle', { brand: BRAND_NAME }),
+  };
+}
 
 // Parse a fetch Response safely: null on a missing/non-OK response or an
 // empty/unparseable body, so a transient backend blip never throws in the
@@ -144,6 +162,11 @@ export default async function ProfilePage() {
   if (!userId) redirect('/sign-in?redirect_url=/profile');
 
   const token = await getToken();
+  const t = await getTranslations('ProfilePage');
+  const tAccount = await getTranslations('Account');
+  const tAccountMenu = await getTranslations('AccountMenu');
+  const locale = await getLocale();
+  const localeTag = locale === 'af' ? 'af-ZA' : 'en-ZA';
 
   // Fetch our backend's user record + the trust dashboard. The Me record
   // is the source of truth for seller tier / KYC status / totals;
@@ -200,7 +223,7 @@ export default async function ProfilePage() {
     [me?.firstName, me?.lastName].filter(Boolean).join(' ') ||
     me?.username ||
     me?.email ||
-    'You';
+    t('you');
   const tier = me?.sellerTier ?? 'NEW';
   const kyc = me ? KYC_TONE[me.kycStatus] : KYC_TONE.NONE;
   // ⚠️ OUR OWN COLUMN, NOT A PROVIDER'S CDN. This read the identity
@@ -283,7 +306,7 @@ export default async function ProfilePage() {
               fontWeight: 500,
             }}
           >
-            {TIER_LABEL[tier]}
+            {tAccount(TIER_KEYS[tier])}
           </p>
           <h1
             className="fg-page-title fg-page-title--compact text-2xl sm:text-3xl mb-1"
@@ -301,7 +324,11 @@ export default async function ProfilePage() {
             {me?.createdAt && (
               <>
                 {' '}·{' '}
-                <span>Member since {formatRelative(me.createdAt)}</span>
+                <span>
+                  {t('memberSince', {
+                    time: formatRelative(me.createdAt, t),
+                  })}
+                </span>
               </>
             )}
           </p>
@@ -315,7 +342,7 @@ export default async function ProfilePage() {
                 fontWeight: 500,
               }}
             >
-              {kyc.label}
+              {t(kyc.labelKey)}
             </span>
             <span
               className="fg-m-pill"
@@ -326,7 +353,7 @@ export default async function ProfilePage() {
                 fontWeight: 500,
               }}
             >
-              {TIER_LABEL[tier]}
+              {tAccount(TIER_KEYS[tier])}
             </span>
           </div>
 
@@ -351,13 +378,12 @@ export default async function ProfilePage() {
               }}
             >
               <p style={{ color: 'var(--red)', fontWeight: 600, marginBottom: 4 }}>
-                Identity verification was rejected
+                {t('rejectedTitle')}
               </p>
               {kycCanRetry ? (
                 <>
                   <p style={{ color: 'var(--text-secondary)' }}>
-                    Your payouts stay held until your identity is verified —
-                    you can try again right now, no email needed.
+                    {t('rejectedRetryBody')}
                   </p>
                   {/* Name the fixable causes, and ONLY the ones this retry
                       can actually fix. A resume at the selfie step keeps
@@ -371,22 +397,10 @@ export default async function ProfilePage() {
                       margin: '6px 0 8px',
                     }}
                   >
-                    <li>
-                      Bright, even light on your face — no glare, no strong
-                      backlight, no shadow.
-                    </li>
-                    <li>
-                      Look straight at the camera. No hat, no sunglasses,
-                      nothing covering your face.
-                    </li>
-                    <li>Hold still until the capture finishes.</li>
-                    {!kycResumeAtSelfie && (
-                      <li>
-                        Whole ID in frame, all four corners visible, ID
-                        number and date of birth readable — SA smart ID
-                        card (photo side) or green ID book (photo page).
-                      </li>
-                    )}
+                    <li>{t('rejectedTipLight')}</li>
+                    <li>{t('rejectedTipFace')}</li>
+                    <li>{t('rejectedTipStill')}</li>
+                    {!kycResumeAtSelfie && <li>{t('rejectedTipId')}</li>}
                   </ul>
                   <Link
                     href="/kyc/verify?returnTo=/profile"
@@ -398,7 +412,7 @@ export default async function ProfilePage() {
                       textDecoration: 'none',
                     }}
                   >
-                    Try verification again
+                    {t('tryVerificationAgain')}
                   </Link>
                   <p
                     style={{
@@ -406,67 +420,70 @@ export default async function ProfilePage() {
                       marginTop: 6,
                     }}
                   >
-                    {kycAttemptsUsed} of {KYC_MAX_ATTEMPTS} attempts used.
-                    After {KYC_MAX_ATTEMPTS} a person has to review it by
-                    hand.
+                    {t('attemptsUsed', {
+                      used: kycAttemptsUsed,
+                      max: KYC_MAX_ATTEMPTS,
+                    })}
                     {kycResumeAtSelfie && (
                       <>
                         {' '}
-                        You&apos;ll pick up at the selfie step — the ID you
-                        already uploaded is kept. If that ID photo was the
-                        problem, email{' '}
-                        <a
-                          href={`mailto:${SUPPORT_EMAIL}?subject=KYC%20%E2%80%94%20reset%20my%20ID%20document%20step`}
-                          style={{
-                            color: 'var(--red)',
-                            textDecoration: 'underline',
-                          }}
-                        >
-                          {SUPPORT_EMAIL}
-                        </a>{' '}
-                        and we&apos;ll reset that step.
+                        {t.rich('rejectedSelfieNote', {
+                          email: SUPPORT_EMAIL,
+                          link: (chunks) => (
+                            <a
+                              href={`mailto:${SUPPORT_EMAIL}?subject=Identity%20verification%20%E2%80%94%20reset%20my%20ID%20document%20step`}
+                              style={{
+                                color: 'var(--red)',
+                                textDecoration: 'underline',
+                              }}
+                            >
+                              {chunks}
+                            </a>
+                          ),
+                        })}
                       </>
                     )}
                   </p>
                 </>
               ) : kycExhausted ? (
                 <p style={{ color: 'var(--text-secondary)' }}>
-                  Your payouts stay held until your identity is verified.
-                  You&apos;ve used all {KYC_MAX_ATTEMPTS} automatic
-                  attempts, so the retry is locked and one of our team has
-                  to unlock it — your account is already queued for that
-                  review and we&apos;ll SMS you the outcome. To chase it,
-                  email{' '}
-                  <a
-                    href={`mailto:${SUPPORT_EMAIL}?subject=KYC%20rejected%20%E2%80%94%20help%20resubmitting`}
-                    style={{ color: 'var(--red)', textDecoration: 'underline' }}
-                  >
-                    {SUPPORT_EMAIL}
-                  </a>
-                  .
+                  {t.rich('rejectedExhausted', {
+                    max: KYC_MAX_ATTEMPTS,
+                    email: SUPPORT_EMAIL,
+                    link: (chunks) => (
+                      <a
+                        href={`mailto:${SUPPORT_EMAIL}?subject=Identity%20verification%20rejected%20%E2%80%94%20help%20resubmitting`}
+                        style={{ color: 'var(--red)', textDecoration: 'underline' }}
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                  })}
                 </p>
               ) : (
                 /* Status endpoint didn't answer — we don't know whether
                    retries remain, so offer the wizard (it decides) instead
                    of asserting either outcome. */
                 <p style={{ color: 'var(--text-secondary)' }}>
-                  Your payouts stay held until your identity is verified.
-                  Open{' '}
-                  <Link
-                    href="/kyc/verify?returnTo=/profile"
-                    style={{ color: 'var(--red)', textDecoration: 'underline' }}
-                  >
-                    identity verification
-                  </Link>{' '}
-                  to try again — most rejections are a lighting or focus
-                  problem. If it won&apos;t let you continue, email{' '}
-                  <a
-                    href={`mailto:${SUPPORT_EMAIL}?subject=KYC%20rejected%20%E2%80%94%20help%20resubmitting`}
-                    style={{ color: 'var(--red)', textDecoration: 'underline' }}
-                  >
-                    {SUPPORT_EMAIL}
-                  </a>
-                  .
+                  {t.rich('rejectedUnknownRetry', {
+                    email: SUPPORT_EMAIL,
+                    link: (chunks) => (
+                      <a
+                        href={`mailto:${SUPPORT_EMAIL}?subject=Identity%20verification%20rejected%20%E2%80%94%20help%20resubmitting`}
+                        style={{ color: 'var(--red)', textDecoration: 'underline' }}
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                    verify: (chunks) => (
+                      <Link
+                        href="/kyc/verify?returnTo=/profile"
+                        style={{ color: 'var(--red)', textDecoration: 'underline' }}
+                      >
+                        {chunks}
+                      </Link>
+                    ),
+                  })}
                 </p>
               )}
             </div>
@@ -484,7 +501,7 @@ export default async function ProfilePage() {
               textDecoration: 'none',
             }}
           >
-            Edit profile
+            {t('editProfile')}
           </Link>
           {/* "Verify identity" used to live here. KYC is now triggered
               automatically on the seller's first sale — see
@@ -500,7 +517,7 @@ export default async function ProfilePage() {
               textDecoration: 'none',
             }}
           >
-            Trust dashboard
+            {t('trustDashboard')}
           </Link>
         </div>
       </header>
@@ -531,12 +548,12 @@ export default async function ProfilePage() {
         className="relative z-[2] grid grid-cols-2 lg:grid-cols-4 gap-4"
       >
         <StatCard
-          label="Total sales"
-          value={(me?.totalSales ?? 0).toLocaleString('en-ZA')}
-          hint="Completed transactions"
+          label={t('totalSales')}
+          value={(me?.totalSales ?? 0).toLocaleString(localeTag)}
+          hint={t('completedTransactions')}
         />
         <StatCard
-          label="Average rating"
+          label={t('averageRating')}
           value={
             me?.averageRating != null && me.averageRating > 0
               ? `${me.averageRating.toFixed(1)} ★`
@@ -544,27 +561,20 @@ export default async function ProfilePage() {
           }
           hint={
             trust && trust.recentRatings.length > 0
-              ? `From ${trust.recentRatings.length}+ reviews`
-              : 'No ratings yet'
+              ? t('fromReviews', { count: trust.recentRatings.length })
+              : t('noRatingsYet')
           }
         />
         <StatCard
-          label="Trust score"
+          label={t('trustScore')}
           value={`${Math.round(me?.trustScore ?? 0)}/100`}
-          hint="Tier-based metric"
-          tip={
-            <>
-              A blended score (0-100) of your tier, sales history,
-              dispute rate, and KYC status. Buyers see this on your
-              listings as a quick read of how safe you are to deal with.
-              Climbs automatically as you complete clean sales.
-            </>
-          }
+          hint={t('tierBasedMetric')}
+          tip={<>{t('trustScoreTip')}</>}
         />
         <StatCard
-          label="Tier"
-          value={TIER_LABEL[tier]}
-          hint="Auto-upgrades with sales"
+          label={t('tier')}
+          value={tAccount(TIER_KEYS[tier])}
+          hint={t('autoUpgrades')}
           // Copy mirrors the real ladder in
           // backend/src/ratings/ratings.service.ts → calcTier. The old text
           // named a "VERIFIED" tier that doesn't exist in the SellerTier enum
@@ -577,8 +587,9 @@ export default async function ProfilePage() {
           // value (mapped harmlessly to a label elsewhere); no tier is awarded as
           // Dealer, and no tier changes ranking or visibility. A tier is a public
           // display of the selling record, nothing more. The copy lives in
-          // lib/seller-tier-copy.ts so a spec can assert it.
-          tip={<>{SELLER_TIER_TOOLTIP}</>}
+          // the ProfilePage catalogue; lib/seller-tier-copy.ts mirrors the
+          // English text so a spec can still assert it.
+          tip={<>{t('tierTooltip')}</>}
         />
       </div>
 
@@ -596,7 +607,7 @@ export default async function ProfilePage() {
             className="fg-m-card-title text-base mb-4"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
-            Recent reviews
+            {t('recentReviews')}
           </h2>
           {trust && trust.recentRatings.length > 0 ? (
             <ul className="space-y-4">
@@ -611,7 +622,7 @@ export default async function ProfilePage() {
                       className="text-sm"
                       style={{ color: 'var(--text-primary)', fontWeight: 500 }}
                     >
-                      {r.rater.username ?? 'Anonymous'}
+                      {r.rater.username ?? t('anonymous')}
                       <VerificationBadges verification={r.rater.verification} />
                     </span>
                     <span
@@ -627,7 +638,7 @@ export default async function ProfilePage() {
                     style={{ color: 'var(--text-tertiary)' }}
                   >
                     {r.transaction.listing.title} ·{' '}
-                    {formatRelative(r.createdAt)}
+                    {formatRelative(r.createdAt, t)}
                   </p>
                   {r.comment && (
                     <p
@@ -645,8 +656,7 @@ export default async function ProfilePage() {
               className="text-sm py-6 text-center"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              No reviews yet. They&apos;ll show up here after your first
-              completed sale.
+              {t('noReviewsYet')}
             </p>
           )}
         </section>
@@ -664,7 +674,7 @@ export default async function ProfilePage() {
               className="fg-m-card-title text-base mb-4"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
-              Account
+              {t('accountSection')}
             </h2>
             <dl className="space-y-3 text-sm">
               <div>
@@ -672,7 +682,7 @@ export default async function ProfilePage() {
                   className="fg-m-label text-xs mb-0.5"
                   style={{ color: 'var(--text-tertiary)' }}
                 >
-                  Email
+                  {t('email')}
                 </dt>
                 <dd style={{ color: 'var(--text-primary)' }}>{me?.email}</dd>
               </div>
@@ -682,10 +692,10 @@ export default async function ProfilePage() {
                     className="text-xs mb-0.5"
                     style={{ color: 'var(--text-tertiary)' }}
                   >
-                    Joined
+                    {t('joined')}
                   </dt>
                   <dd style={{ color: 'var(--text-primary)' }}>
-                    {new Date(me.createdAt).toLocaleDateString('en-ZA', {
+                    {new Date(me.createdAt).toLocaleDateString(localeTag, {
                       day: 'numeric',
                       month: 'long',
                       year: 'numeric',
@@ -699,10 +709,10 @@ export default async function ProfilePage() {
                     className="text-xs mb-0.5"
                     style={{ color: 'var(--text-tertiary)' }}
                   >
-                    ID verified
+                    {t('idVerified')}
                   </dt>
                   <dd style={{ color: 'var(--text-primary)' }}>
-                    {new Date(me.kycVerifiedAt).toLocaleDateString('en-ZA', {
+                    {new Date(me.kycVerifiedAt).toLocaleDateString(localeTag, {
                       day: 'numeric',
                       month: 'long',
                       year: 'numeric',
@@ -724,19 +734,19 @@ export default async function ProfilePage() {
               className="fg-m-card-title text-base mb-3"
               style={{ color: 'var(--text-primary)', fontWeight: 500 }}
             >
-              Quick links
+              {t('quickLinks')}
             </h2>
             <ul className="space-y-2">
               {[
-                { href: '/my/listings', label: 'My listings' },
-                { href: '/my/orders', label: 'Orders' },
-                { href: '/my/sales', label: 'Sales' },
-                { href: '/my/earnings', label: 'Earnings & insights' },
-                { href: '/my/offers', label: 'Offers' },
-                { href: '/my/bids', label: 'Bids' },
-                { href: '/wishlist', label: 'Wishlist' },
-                { href: '/support', label: 'Support' },
-                { href: '/settings', label: 'Settings' },
+                { href: '/my/listings', label: t('quickMyListings') },
+                { href: '/my/orders', label: tAccountMenu('orders') },
+                { href: '/my/sales', label: tAccountMenu('sales') },
+                { href: '/my/earnings', label: t('quickEarnings') },
+                { href: '/my/offers', label: t('quickOffers') },
+                { href: '/my/bids', label: tAccountMenu('bids') },
+                { href: '/wishlist', label: tAccountMenu('wishlist') },
+                { href: '/support', label: t('quickSupport') },
+                { href: '/settings', label: tAccountMenu('settings') },
               ].map(({ href, label }) => (
                 <li key={href}>
                   <Link

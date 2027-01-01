@@ -9,6 +9,17 @@ import { stripToAppPath } from './app-url';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
+/**
+ * Optional translator supplied by the component that renders the notification
+ * copy. Keys are relative to the `Inbox` message namespace. When omitted, the
+ * helpers keep their original English output so non-localised callers (and the
+ * pure unit specs) behave exactly as before.
+ */
+export type NotificationCopyTranslate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
 export type NotificationCategory = 'BUYER' | 'SELLER' | 'ACCOUNT';
 
 export interface NotificationItem {
@@ -189,7 +200,34 @@ export function notificationHref(item: NotificationItem): string {
  * was needed but not what, so the Account hub and the inbox now say what the
  * tap will do.
  */
-export function notificationActionLabel(type: string): string {
+const NOTIFICATION_ACTION_KEYS: Record<string, string> = {
+  offer_received: 'notifications.actions.respondToOffer',
+  offer_accepted: 'notifications.actions.payNow',
+  offer_pay_reminder: 'notifications.actions.payNow',
+  offer_countered: 'notifications.actions.respondToCounter',
+  bid_outbid: 'notifications.actions.bidAgain',
+  auction_won: 'notifications.actions.payNow',
+  auction_pay_reminder: 'notifications.actions.payNow',
+  new_sale: 'notifications.actions.acceptSale',
+  sale_accept_escalated: 'notifications.actions.acceptSale',
+  private_arrange_payment_held: 'notifications.actions.openSale',
+  private_arrange_handover: 'notifications.actions.arrangeHandover',
+  private_arrange_delivered: 'notifications.actions.confirmReceipt',
+  private_arrange_reminder: 'notifications.actions.confirmReceipt',
+  dispatch_nudge: 'notifications.actions.viewDispatch',
+  order_dispatched: 'notifications.actions.viewDispatch',
+  rating_reply: 'notifications.actions.viewRating',
+};
+
+export function notificationActionLabel(
+  type: string,
+  translate?: NotificationCopyTranslate,
+): string {
+  if (translate) {
+    return translate(
+      NOTIFICATION_ACTION_KEYS[type] ?? 'notifications.actions.open',
+    );
+  }
   switch (type) {
     case 'offer_received':
       return 'Respond to offer';
@@ -226,17 +264,41 @@ export function notificationActionLabel(type: string): string {
 }
 
 // Lightweight "x ago" formatter for the inbox row timestamps.
-export function timeAgo(iso: string): string {
+export function timeAgo(
+  iso: string,
+  translate?: NotificationCopyTranslate,
+): string {
   const ms = Date.now() - new Date(iso).getTime();
   const s = Math.floor(ms / 1000);
-  if (s < 60) return 'just now';
+  if (s < 60) {
+    return translate ? translate('notifications.time.justNow') : 'just now';
+  }
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) {
+    return translate
+      ? translate('notifications.time.minutesAgo', { count: m })
+      : `${m}m ago`;
+  }
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) {
+    return translate
+      ? translate('notifications.time.hoursAgo', { count: h })
+      : `${h}h ago`;
+  }
   const d = Math.floor(h / 24);
-  if (d < 30) return `${d}d ago`;
+  if (d < 30) {
+    return translate
+      ? translate('notifications.time.daysAgo', { count: d })
+      : `${d}d ago`;
+  }
   const mo = Math.floor(d / 30);
-  if (mo < 12) return `${mo}mo ago`;
-  return `${Math.floor(mo / 12)}y ago`;
+  if (mo < 12) {
+    return translate
+      ? translate('notifications.time.monthsAgo', { count: mo })
+      : `${mo}mo ago`;
+  }
+  const y = Math.floor(mo / 12);
+  return translate
+    ? translate('notifications.time.yearsAgo', { count: y })
+    : `${y}y ago`;
 }

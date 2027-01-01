@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, DragEvent } from 'react';
+import { useTranslations } from 'next-intl';
 
 // Drag-and-drop photo dropzone with thumbnail previews, drag-to-reorder,
 // set-as-hero, and remove buttons. Files are kept in the parent's state;
@@ -54,6 +55,7 @@ export function PhotoDropzone({
   statusFor,
   variant = 'default',
 }: Props) {
+  const t = useTranslations('SharedForms');
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOverDrop, setDragOverDrop] = useState(false);
   const [dragSourceIdx, setDragSourceIdx] = useState<number | null>(null);
@@ -139,9 +141,9 @@ export function PhotoDropzone({
               <path d="m5.7 17 4.3-4 3 2.8 2.1-2 3.2 3.2" />
             </svg>
           </div>
-          <div className="sell-photo-empty-title">Your cover photo</div>
+          <div className="sell-photo-empty-title">{t('photo.coverTitle')}</div>
           <div className="sell-photo-empty-copy">
-            Your first photo will appear here.
+            {t('photo.coverHint')}
           </div>
         </div>
       )}
@@ -152,7 +154,7 @@ export function PhotoDropzone({
         tabIndex={0}
         aria-label={
           variant === 'sell'
-            ? 'Add photos. Drop photos here or click to upload.'
+            ? t('photo.dropAria')
             : undefined
         }
         onKeyDown={(e) => {
@@ -182,18 +184,20 @@ export function PhotoDropzone({
               </svg>
             </div>
             <div className="sell-photo-drop-title">
-              {dragOverDrop ? 'Drop to upload' : 'Add photos'}
+              {dragOverDrop
+                ? t('photo.dropToUpload')
+                : t('photo.addPhotos')}
             </div>
             <div className="sell-photo-drop-copy">
               {dragOverDrop
-                ? 'Release to add them to your listing'
-                : 'Drop photos here or click to upload'}
+                ? t('photo.release')
+                : t('photo.dropHere')}
             </div>
             <div className="sell-photo-drop-meta">
-              JPG, PNG or WebP · up to {maxFiles} photos
+              {t('photo.formatsUpTo', { count: maxFiles })}
             </div>
             <div className="sell-photo-drop-rule">
-              First photo is the cover
+              {t('photo.firstIsCover')}
             </div>
           </>
         ) : (
@@ -205,10 +209,12 @@ export function PhotoDropzone({
                 fontWeight: 500,
               }}
             >
-              {dragOverDrop ? 'Drop to upload' : 'Drop photos here or click to upload'}
+              {dragOverDrop
+                ? t('photo.dropToUpload')
+                : t('photo.dropHere')}
             </div>
             <div className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              JPG, PNG or WebP · up to {maxFiles} photos · first photo is the cover
+              {t('photo.formatsAndCover', { count: maxFiles })}
             </div>
           </>
         )}
@@ -278,7 +284,7 @@ export function PhotoDropzone({
                       pointerEvents: 'none',
                     }}
                   >
-                    Cover
+                    {t('photo.coverBadge')}
                   </span>
                 )}
 
@@ -303,7 +309,7 @@ export function PhotoDropzone({
                       fontSize: 10,
                     }}
                   >
-                    Make cover
+                    {t('photo.makeCover')}
                   </button>
                 )}
 
@@ -322,7 +328,7 @@ export function PhotoDropzone({
                     cursor: 'pointer',
                     lineHeight: 1,
                   }}
-                  aria-label="Remove photo"
+                  aria-label={t('photo.remove')}
                 >
                   ×
                 </button>
@@ -333,16 +339,31 @@ export function PhotoDropzone({
                   if (!status) return null;
                   const meta =
                     status === 'checking'
-                      ? { text: 'Checking…', color: 'var(--text-tertiary)' }
+                      ? {
+                          text: t('photo.statusChecking'),
+                          color: 'var(--text-tertiary)',
+                        }
                       : status === 'clear'
-                        ? { text: 'Clear', color: '#22c55e' }
+                        ? { text: t('photo.statusClear'), color: '#22c55e' }
                         : status === 'needs-fix'
-                          ? { text: 'Needs attention', color: 'var(--red)' }
+                          ? {
+                              text: t('photo.statusNeedsAttention'),
+                              color: 'var(--red)',
+                            }
                           : status === 'review'
-                            ? { text: 'Review', color: 'var(--warning)' }
+                            ? {
+                                text: t('photo.statusReview'),
+                                color: 'var(--warning)',
+                              }
                             : status === 'blocked'
-                              ? { text: 'Blocked', color: 'var(--red)' }
-                              : { text: 'Check again', color: 'var(--text-tertiary)' };
+                              ? {
+                                  text: t('photo.statusBlocked'),
+                                  color: 'var(--red)',
+                                }
+                              : {
+                                  text: t('photo.statusCheckAgain'),
+                                  color: 'var(--text-tertiary)',
+                                };
                   return (
                     <span
                       className="absolute bottom-1.5 left-1.5 text-xs px-1.5 py-0.5 rounded-[3px]"
@@ -382,11 +403,14 @@ export function PhotoDropzone({
           className="text-xs mt-2 sell-photo-counter"
           style={{ color: 'var(--text-tertiary)' }}
         >
-          {files.length} of {maxFiles} photo{files.length === 1 ? '' : 's'}
+          {t('photo.counterPhotos', {
+            count: files.length,
+            max: maxFiles,
+          })}{' '}
           {atLimit
-            ? ' · limit reached'
-            : ` · ${slotsLeft} slot${slotsLeft === 1 ? '' : 's'} left`}
-          {' · drag to reorder'}
+            ? t('photo.limitReached')
+            : t('photo.slotsLeft', { count: slotsLeft })}{' '}
+          {t('photo.dragToReorder')}
         </p>
       )}
     </div>

@@ -4,6 +4,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MotivationSellerConsent from './motivation-seller-consent';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // ────────────────────────────────────────────────────────────────────
 // THE INVITE THE SELLER GETS.
 //

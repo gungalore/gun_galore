@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { HelpTip } from '@/components/help-tip';
 import { authErrorMessage } from '@/lib/auth-error';
 import { PasswordRulesTip } from '@/components/password-rules';
 import {
   PASSWORD_MIN,
-  PASSWORD_HINT,
+  passwordHint,
   passwordProblem,
 } from '@/lib/password-rule';
 
@@ -25,6 +26,8 @@ const field: React.CSSProperties = {
 };
 
 export function ResetForm() {
+  const t = useTranslations('Auth');
+  const tp = useTranslations('Password');
   const router = useRouter();
   const params = useSearchParams();
 
@@ -42,7 +45,7 @@ export function ResetForm() {
   // The same rule the sign-up form and the API use — see lib/password-rule.ts.
   // It was a bare length check here, which quietly stopped being the whole
   // rule the day the number and the special character were added.
-  const passwordIssue = passwordProblem(password);
+  const passwordIssue = passwordProblem(password, tp);
   const mismatch = confirm.length > 0 && confirm !== password;
 
   async function submit(e: React.FormEvent) {
@@ -63,14 +66,15 @@ export function ResetForm() {
           authErrorMessage(
             res,
             data,
-            'That reset link is no longer valid. Request a new one.',
+            t('resetLinkInvalid'),
+            t,
           ),
         );
         return;
       }
       setDone(true);
     } catch {
-      setError('We could not reach the server. Check your connection.');
+      setError(t('serverUnreachable'));
     } finally {
       setBusy(false);
     }
@@ -80,17 +84,17 @@ export function ResetForm() {
     return (
       <div className="fg-auth-center">
         <h1 className="fg-page-title fg-page-title--compact">
-          Your password is changed.
+          {t('passwordChanged')}
         </h1>
         <p className="fg-auth-lead">
-          Every other device has been signed out.
+          {t('otherDevicesSignedOut')}
         </p>
         <button
           type="button"
           onClick={() => router.push('/sign-in')}
           className="fg-button"
         >
-          Sign in
+          {t('signIn')}
         </button>
       </div>
     );
@@ -100,13 +104,13 @@ export function ResetForm() {
     return (
       <div className="fg-auth-center">
         <h1 className="fg-page-title fg-page-title--compact">
-          That link is incomplete.
+          {t('linkIncomplete')}
         </h1>
         <Link
           href="/forgot-password"
           className="fg-auth-link"
         >
-          Request a new one
+          {t('requestNewOne')}
         </Link>
       </div>
     );
@@ -115,14 +119,14 @@ export function ResetForm() {
   return (
     <form onSubmit={submit} className="fg-auth-form">
       <h1 className="fg-page-title fg-page-title--compact">
-        Choose a new password
+        {t('chooseNewPassword')}
       </h1>
 
       <label>
         <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-          New password
+          {t('newPassword')}
           {/* Above, not below — the input sits directly under this label. */}
-          <HelpTip title="New password" side="top">
+          <HelpTip title={t('newPassword')} side="top">
             <PasswordRulesTip password={password} />
           </HelpTip>
         </span>
@@ -141,11 +145,11 @@ export function ResetForm() {
           form. A requirement reachable only by hover is one a phone meets by
           trial and error. */}
       <p className="fg-auth-muted">
-        {PASSWORD_HINT}
+        {passwordHint(tp)}
       </p>
 
       <label>
-        Confirm new password
+        {t('confirmNewPassword')}
         <input
           type="password"
           autoComplete="new-password"
@@ -158,7 +162,7 @@ export function ResetForm() {
 
       {(passwordIssue || mismatch || error) && (
         <p className="fg-auth-error" role="alert">
-          {error ?? passwordIssue ?? 'Those two do not match.'}
+          {error ?? passwordIssue ?? t('passwordsMismatch')}
         </p>
       )}
 
@@ -167,7 +171,7 @@ export function ResetForm() {
         disabled={busy || !!passwordIssue || mismatch || !password}
         className="fg-button w-full"
       >
-        {busy ? 'Saving…' : 'Change password'}
+        {busy ? t('saving') : t('changePassword')}
       </button>
     </form>
   );

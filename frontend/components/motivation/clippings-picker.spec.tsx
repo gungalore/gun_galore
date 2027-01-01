@@ -11,6 +11,48 @@ import {
 import { AUTOSAVE_MS } from '@/lib/motivation-draft';
 import { PRESS_CLIPPINGS_KEY } from '@/lib/press-clippings';
 
+/*
+ * The picker now takes its copy from the MotivationUi fragment. Its English
+ * messages are kept inline so the spec exercises the real ICU shapes without
+ * importing the fragment the app catalogue is assembled from.
+ */
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const messages = {
+    MotivationUi: {
+      clippingsPickerLoadingAria: 'Loading reports from the local press',
+      clippingsPickerTitle: 'Reported near you',
+      clippingsPickerChosen: '{chosen} of {max} chosen',
+      clippingsPickerIntro:
+        'Crime the local press reported within 25 km in the last twelve months. Tick the ones that describe the risk you face; they print in your pack as clippings — the paper’s name, date, headline and picture.',
+      clippingsPickerEmpty:
+        'Nothing from the local press on file for this station yet.',
+      clippingsPickerAttach: 'Attach to my motivation',
+      clippingsPickerLimitReason:
+        'You can attach up to {max} clippings — remove one to add another.',
+      clippingsPickerFootnote:
+        'We attach the headline, picture and summary as the paper published them, with the date and the paper’s name.',
+    },
+    SmallShared: {
+      pressDistanceAway: '{distance} km away',
+    },
+  };
+  const motivationTranslator = createTranslator({
+    locale: 'en',
+    namespace: 'MotivationUi',
+    messages,
+  });
+  const sharedTranslator = createTranslator({
+    locale: 'en',
+    namespace: 'SmallShared',
+    messages,
+  });
+  return {
+    useTranslations: (namespace: string) =>
+      namespace === 'SmallShared' ? sharedTranslator : motivationTranslator,
+  };
+});
+
 const getToken = async () => 'test-token';
 
 function incident(i: number, overrides: Partial<NewsIncident> = {}): NewsIncident {

@@ -31,13 +31,30 @@ export function autoBidPrefillCents(
   return Math.max(nextMinBid, currentMax);
 }
 
+/** Message key for the localised note in the `ListingWidgets` namespace. */
+export const AUTO_BID_RAISE_NOTE_KEY = 'auction.autoBidRaiseNote';
+
 /**
  * The inline note shown inside the Auto Bid modal while a proxy is live. It
  * names the amount the seller-side backend actually holds so nobody has to
  * remember what the button label said a minute ago.
+ *
+ * Callers with a translator pass it in (for example
+ * `autoBidRaiseNote(proxyMax, useTranslations('ListingWidgets'))`); without
+ * one the original English sentence is returned so existing callers and specs
+ * keep working unchanged.
  */
-export function autoBidRaiseNote(currentMax: number): string {
-  return `Your auto bid is currently ${formatPrice(currentMax)} — raise it here, or use Cancel auto bid to lower it.`;
+export function autoBidRaiseNote(
+  currentMax: number,
+  translate?: (
+    key: typeof AUTO_BID_RAISE_NOTE_KEY,
+    values: { amount: string },
+  ) => string,
+): string {
+  const amount = formatPrice(currentMax);
+  return translate
+    ? translate(AUTO_BID_RAISE_NOTE_KEY, { amount })
+    : `Your auto bid is currently ${amount} — raise it here, or use Cancel auto bid to lower it.`;
 }
 
 /**

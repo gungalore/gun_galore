@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/auth';
 
 const API_URL =
@@ -20,9 +21,10 @@ export default function ResumeCheckoutPage() {
   const params = useParams<{ transactionId: string }>();
   const transactionId = params.transactionId;
   const router = useRouter();
+  const t = useTranslations('CheckoutFlow');
   const { getToken } = useAuth();
   const [status, setStatus] = useState<'working' | 'error'>('working');
-  const [message, setMessage] = useState('Checking your payment…');
+  const [message, setMessage] = useState<string | null>(null);
   const startedRef = useRef(false);
 
   useEffect(() => {
@@ -48,7 +50,8 @@ export default function ResumeCheckoutPage() {
           throw new Error(
             Array.isArray(raw)
               ? raw.join(', ')
-              : raw || `Could not resume payment (${res.status})`,
+              : raw ||
+                t('resume.errorStatus', { status: res.status }),
           );
         }
         if (data.paid) {
@@ -65,13 +68,13 @@ export default function ResumeCheckoutPage() {
           window.location.href = data.redirectUrl;
           return;
         }
-        throw new Error('The payment gateway did not return a payment link.');
+        throw new Error(t('resume.gatewayNoLink'));
       } catch (err) {
         setStatus('error');
         setMessage(
           err instanceof Error
             ? err.message
-            : 'Could not resume this payment.',
+            : t('resume.resumeFailed'),
         );
       }
     })();
@@ -86,10 +89,10 @@ export default function ResumeCheckoutPage() {
             style={{ borderColor: 'var(--red)', borderTopColor: 'transparent' }}
           />
           <p className="text-sm" style={{ color: 'var(--text-primary)' }}>
-            {message}
+            {message ?? t('resume.checking')}
           </p>
           <p className="text-xs mt-2" style={{ color: 'var(--text-tertiary)' }}>
-            Do not pay again while we check the existing attempt.
+            {t('resume.doNotPayAgain')}
           </p>
         </>
       ) : (
@@ -101,7 +104,7 @@ export default function ResumeCheckoutPage() {
             !
           </div>
           <h1 className="fg-page-title fg-page-title--compact mb-2" style={{ color: 'var(--text-primary)' }}>
-            We could not resume payment
+            {t('resume.errorTitle')}
           </h1>
           <p
             className="text-sm mb-5"
@@ -111,10 +114,10 @@ export default function ResumeCheckoutPage() {
           </p>
           <div className="flex gap-2 justify-center">
             <Link href="/my/orders" className="fg-button">
-              View my orders
+              {t('common.viewMyOrders')}
             </Link>
             <Link href="/" className="fg-button fg-button--quiet">
-              Back to marketplace
+              {t('resume.backToMarketplace')}
             </Link>
           </div>
         </>

@@ -1325,6 +1325,13 @@ export class AdminAnalyticsController {
     return this.analytics.timeToSale(this.resolvePeriod(period));
   }
 
+  // Member push performance (PushDelivery ledger). 7d or 30d; anything else
+  // falls back to 30d like the rest of the analytics endpoints.
+  @Get('push')
+  pushPerformance(@Query('period') period?: string) {
+    return this.analytics.pushPerformance(period === '7d' ? '7d' : '30d');
+  }
+
   // ─── Insights (Phase 3) ────────────────────────────────────────
   /**
    * The analytics time series, as a spreadsheet.

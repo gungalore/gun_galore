@@ -1,6 +1,8 @@
 import { useMemo, type ReactElement } from 'react';
+import { useTranslations } from 'next-intl';
 import type { EnhanceMode } from '@/lib/scan-upload/types';
 import { renderVariant, type ScanPage } from '@/lib/scan-upload/pipeline/process';
+import { qualityLabelText } from '@/lib/scan-upload/pipeline/quality';
 import { Icon } from '../icons';
 import { ZoomView } from '../ZoomView';
 import { TopBar } from './TopBar';
@@ -25,35 +27,43 @@ export interface ReviewScreenProps {
 }
 
 const LOOKS: [ReviewMode, string][] = [
-  ['auto', 'Auto'],
-  ['original', 'Original'],
-  ['bw', 'Black & white'],
+  ['auto', 'uploadReviewLookAuto'],
+  ['original', 'uploadReviewLookOriginal'],
+  ['bw', 'uploadReviewLookBw'],
 ];
 
-function lookName(mode: string | undefined): string {
-  return mode === 'bw' ? 'black & white' : mode === 'grey' ? 'grey' : mode === 'original' ? 'the original' : 'colour';
+function lookNameKey(mode: string | undefined): string {
+  return mode === 'bw'
+    ? 'uploadReviewLookBwLower'
+    : mode === 'grey'
+      ? 'uploadReviewLookGrey'
+      : mode === 'original'
+        ? 'uploadReviewLookOriginalLower'
+        : 'uploadReviewLookColour';
 }
 
 export function ReviewScreen({ page, mode, onMode, onUse, onRetake, onDiscard, fromCamera, sealedImage, onFixCorners, onRotate }: ReviewScreenProps): ReactElement {
+  const t = useTranslations('ScanUi');
+  const te = useTranslations('ScanEngine');
   const image = useMemo(() => sealedImage ?? renderVariant(page, mode), [page, mode, sealedImage]);
   const kept = !!page.sealed;
   const q = page.quality;
   const primaryIsRetake = q.level === 'bad';
   const badgeClass = q.level === 'good' ? '' : q.level === 'warn' ? 'aos-warn' : 'aos-bad';
-  const backLabel = fromCamera ? 'Retake' : 'Back';
+  const backLabel = fromCamera ? t('uploadReviewRetake') : t('uploadReviewBack');
   const tools =
     onFixCorners || onRotate ? (
       <div className="aos-row">
         {onFixCorners ? (
           <button type="button" className="aos-btn aos-ghost" onClick={onFixCorners}>
             <Icon name="corners" size={20} />
-            <span>Fix corners</span>
+            <span>{t('uploadReviewFixCorners')}</span>
           </button>
         ) : null}
         {onRotate ? (
           <button type="button" className="aos-btn aos-ghost" onClick={onRotate}>
             <Icon name="rotate" size={20} />
-            <span>Rotate</span>
+            <span>{t('uploadReviewRotate')}</span>
           </button>
         ) : null}
       </div>
@@ -63,14 +73,14 @@ export function ReviewScreen({ page, mode, onMode, onUse, onRetake, onDiscard, f
       <TopBar
         // When the scan is poor the big button already says "Scan it again"; the arrow alone does up here.
         left={{ icon: 'back', label: primaryIsRetake ? undefined : backLabel, onClick: onRetake, aria: backLabel }}
-        title="Check your scan"
-        right={{ icon: 'trash', onClick: onDiscard, aria: 'Discard this page' }}
+        title={t('uploadReviewCheckScan')}
+        right={{ icon: 'trash', onClick: onDiscard, aria: t('uploadReviewDiscardLabel') }}
       />
       <div className="aos-preview">
         <div className="aos-quality">
           <span className={`aos-quality-badge ${badgeClass}`}>
             <Icon name={q.level === 'good' ? 'check' : 'alert'} size={18} stroke={2.5} />
-            <span>{q.label}</span>
+            <span>{qualityLabelText(q.label, te)}</span>
           </span>
         </div>
         <ZoomView image={image} />
@@ -79,21 +89,29 @@ export function ReviewScreen({ page, mode, onMode, onUse, onRetake, onDiscard, f
         <div className="aos-enhance">
           <div className="aos-enhance-note">
             <Icon name="check" size={16} color="#8E8E96" />
-            <span>Kept as {lookName(page.sealed?.mode)}. Scan it again to change the look.</span>
+            <span>
+              {t('uploadReviewKeptAs', {
+                look: t(lookNameKey(page.sealed?.mode)),
+              })}
+            </span>
           </div>
         </div>
       ) : (
         <div className="aos-enhance">
-          <div className="aos-chips" role="radiogroup" aria-label="Look">
-            {LOOKS.map(([m, label]) => (
+          <div className="aos-chips" role="radiogroup" aria-label={t('uploadReviewLook')}>
+            {LOOKS.map(([m, labelKey]) => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} className={`aos-chip ${mode === m ? 'aos-on' : ''}`} onClick={() => onMode(m)}>
-                {label}
+                {t(labelKey)}
               </button>
             ))}
           </div>
           <div className="aos-enhance-note">
             <Icon name="spark" size={16} color="#8E8E96" />
-            <span>{mode === 'auto' ? `Auto picked ${lookName(page.autoMode)} for you` : 'Auto picks the clearest look for you'}</span>
+            <span>
+              {mode === 'auto'
+                ? t('uploadReviewAutoPicked', { look: t(lookNameKey(page.autoMode)) })
+                : t('uploadReviewAutoPicks')}
+            </span>
           </div>
         </div>
       )}
@@ -102,23 +120,25 @@ export function ReviewScreen({ page, mode, onMode, onUse, onRetake, onDiscard, f
           <>
             <button type="button" className="aos-btn aos-primary" onClick={onRetake}>
               <Icon name={fromCamera ? 'camera' : 'photos'} size={22} />
-              <span>{fromCamera ? 'Scan it again' : 'Choose another'}</span>
+              <span>
+                {fromCamera ? t('uploadReviewScanAgain') : t('uploadReviewChooseAnother')}
+              </span>
             </button>
             {tools}
             <button type="button" className="aos-btn aos-ghost" onClick={onUse}>
-              Use it anyway
+              {t('uploadReviewUseAnyway')}
             </button>
           </>
         ) : kept ? (
           <button type="button" className="aos-btn aos-primary" onClick={onUse}>
             <Icon name="check" size={22} />
-            <span>Keep it</span>
+            <span>{t('uploadReviewKeepIt')}</span>
           </button>
         ) : (
           <>
             <button type="button" className="aos-btn aos-primary" onClick={onUse}>
               <Icon name="check" size={22} />
-              <span>Use this page</span>
+              <span>{t('uploadReviewUsePage')}</span>
             </button>
             {tools}
           </>

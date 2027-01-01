@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import type { Condition, Province, ListingType, Category } from '@/lib/types';
 import { CONDITION_LABELS, PROVINCE_LABELS } from '@/lib/utils';
 import { SUPPORT_EMAIL } from '@/lib/brand';
@@ -59,23 +60,43 @@ interface Props {
   onPublish: (useCleanedDescription: boolean) => void;
 }
 
-const SIN_LABELS: Record<string, { label: string; tone: 'red' | 'amber' | 'grey' }> = {
-  'live-ammo': { label: 'Live ammunition', tone: 'red' },
-  'contact-info': { label: 'Contact info in description', tone: 'amber' },
-  'photo-contact-info': { label: 'Contact info in photo', tone: 'red' },
-  'qr-code': { label: 'QR code in photo', tone: 'red' },
-  'photo-address': { label: 'Address / signage in photo', tone: 'red' },
-  'video-flag': { label: 'Video issue', tone: 'red' },
-  'photo-flag': { label: 'Photo needs a check', tone: 'amber' },
-  advertising: { label: 'Advertising in photo', tone: 'red' },
-  'prohibited-content': { label: 'Prohibited content', tone: 'red' },
-  'fake-photo': { label: 'Stock or stolen photo', tone: 'red' },
-  'no-photo': { label: 'Missing photo', tone: 'red' },
-  'wrong-category': { label: 'Category mismatch', tone: 'amber' },
-  'high-value': { label: 'High value', tone: 'amber' },
-  'low-confidence': { label: 'Needs admin check', tone: 'amber' },
-  'new-seller': { label: 'New seller', tone: 'amber' },
-  other: { label: 'Issue', tone: 'grey' },
+const CONDITION_KEYS: Record<string, string> = {
+  NEW: 'conditionNew',
+  LIKE_NEW: 'conditionLikeNew',
+  GOOD: 'conditionGood',
+  FAIR: 'conditionFair',
+  POOR: 'conditionPoor',
+};
+
+const PROVINCE_KEYS: Record<string, string> = {
+  EASTERN_CAPE: 'provinceEasternCape',
+  FREE_STATE: 'provinceFreeState',
+  GAUTENG: 'provinceGauteng',
+  KWAZULU_NATAL: 'provinceKwazuluNatal',
+  LIMPOPO: 'provinceLimpopo',
+  MPUMALANGA: 'provinceMpumalanga',
+  NORTH_WEST: 'provinceNorthWest',
+  NORTHERN_CAPE: 'provinceNorthernCape',
+  WESTERN_CAPE: 'provinceWesternCape',
+};
+
+const SIN_LABELS: Record<string, { labelKey: string; tone: 'red' | 'amber' | 'grey' }> = {
+  'live-ammo': { labelKey: 'sinLiveAmmo', tone: 'red' },
+  'contact-info': { labelKey: 'sinContactInfoDesc', tone: 'amber' },
+  'photo-contact-info': { labelKey: 'sinContactInfoPhoto', tone: 'red' },
+  'qr-code': { labelKey: 'sinQrCode', tone: 'red' },
+  'photo-address': { labelKey: 'sinPhotoAddress', tone: 'red' },
+  'video-flag': { labelKey: 'sinVideoIssue', tone: 'red' },
+  'photo-flag': { labelKey: 'sinPhotoNeedsCheck', tone: 'amber' },
+  advertising: { labelKey: 'sinAdvertising', tone: 'red' },
+  'prohibited-content': { labelKey: 'sinProhibitedContent', tone: 'red' },
+  'fake-photo': { labelKey: 'sinStockPhoto', tone: 'red' },
+  'no-photo': { labelKey: 'sinMissingPhoto', tone: 'red' },
+  'wrong-category': { labelKey: 'sinCategoryMismatch', tone: 'amber' },
+  'high-value': { labelKey: 'sinHighValue', tone: 'amber' },
+  'low-confidence': { labelKey: 'sinNeedsAdminCheck', tone: 'amber' },
+  'new-seller': { labelKey: 'sinNewSeller', tone: 'amber' },
+  other: { labelKey: 'sinIssue', tone: 'grey' },
 };
 
 export function ListingPreviewModal({
@@ -86,6 +107,8 @@ export function ListingPreviewModal({
   onEdit,
   onPublish,
 }: Props) {
+  const t = useTranslations('ListingPreview');
+  const tFilters = useTranslations('Filters');
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const issuesRef = useRef<HTMLUListElement | null>(null);
@@ -164,7 +187,7 @@ export function ListingPreviewModal({
   const priceCents = Math.round((parseFloat(snapshot.price) || 0) * 100);
   const priceLabel =
     snapshot.listingType === 'TAKE_A_SHOT'
-      ? 'Take a Shot'
+      ? t('takeAShot')
       : priceCents > 0
         ? `R ${(priceCents / 100).toLocaleString('en-ZA', { minimumFractionDigits: 0 })}`
           : '—';
@@ -183,41 +206,43 @@ export function ListingPreviewModal({
 
   const verdictTitle =
     preview.imageReviewRequired
-      ? 'Will go to admin review'
+      ? t('reviewTitle')
       : preview.decision === 'APPROVE'
         ? preview.videoPendingReview
-          ? 'Looks good — video under review'
-          : 'Looks good — ready to publish'
+          ? t('videoReviewTitle')
+          : t('readyTitle')
         : preview.decision === 'AUTO_FIX_AND_APPROVE'
-          ? 'Cleaned up — review and publish'
+          ? t('cleanedTitle')
           : preview.decision === 'HUMAN_REVIEW'
-            ? 'Will go to admin review'
+            ? t('reviewTitle')
             : preview.hardBlocked
-              ? 'Blocked — same issues twice'
-              : 'Issues found — please fix';
+              ? t('blockedTitle')
+              : t('issuesTitle');
 
   const verdictBlurb =
     preview.imageReviewRequired
-      ? "A photo still needs an admin check. It won't be public until approved; reviews can take up to 24 hours."
+      ? t('imageReviewBlurb')
       : preview.decision === 'APPROVE'
         ? preview.videoPendingReview
-          ? 'Your listing can go live now. The video will appear once approved — up to 24 hours.'
-          : 'Your listing passed our checks — looks ready to publish.'
+          ? t('videoPendingBlurb')
+          : t('approvedBlurb')
         : preview.decision === 'AUTO_FIX_AND_APPROVE'
-          ? 'We removed some contact info from your description. Review the cleaned version below.'
+          ? t('cleanedBlurb')
           : preview.decision === 'HUMAN_REVIEW'
-            ? 'An admin will review it before it goes live. Reviews can take up to 24 hours.'
+            ? t('humanReviewBlurb')
             : preview.hardBlocked
-              ? `We can’t auto-publish this. Email ${SUPPORT_EMAIL} if you believe this is a mistake.`
+              ? t('hardBlockedBlurb', { email: SUPPORT_EMAIL })
               : (preview.publicReason ??
-                'Fix the issues below and try again — most of the time this is one quick edit.');
+                t('issuesFixBlurb'));
+  const conditionKey = CONDITION_KEYS[snapshot.condition];
+  const provinceKey = PROVINCE_KEYS[snapshot.province];
 
   return (
     <div
       ref={overlayRef}
       role="dialog"
       aria-modal
-      aria-label="Listing preview"
+      aria-label={t('ariaTitle')}
       // data-blocking-overlay suppresses competing fixed chrome for this modal's
       // lifetime. A floating dock would otherwise land on the bottom-right
       // action bar and cover "Publish listing", which is the only publish path
@@ -272,7 +297,9 @@ export function ListingPreviewModal({
               className="text-xs uppercase mb-1"
               style={{ color: verdictColor, letterSpacing: '0.12em', fontWeight: 500 }}
             >
-              ALL Outdoor review · {Math.round(preview.confidence * 100)}% confident
+              {t('reviewMeta', {
+                confidence: Math.round(preview.confidence * 100),
+              })}
             </p>
             <h2
               className="text-lg sm:text-xl"
@@ -295,7 +322,7 @@ export function ListingPreviewModal({
             type="button"
             onClick={animatedClose}
             disabled={publishing}
-            aria-label="Close"
+            aria-label={t('close')}
             className="shrink-0 p-1 transition-opacity"
             style={{
               background: 'transparent',
@@ -331,7 +358,7 @@ export function ListingPreviewModal({
                 fontWeight: 500,
               }}
             >
-              What we noticed
+              {t('whatWeNoticed')}
             </p>
             <div ref={chipsRef} className="flex flex-wrap gap-2 mb-3">
               {Array.from(new Set(preview.reasonCategories.map((r) => r.category))).map(
@@ -354,7 +381,7 @@ export function ListingPreviewModal({
                         fontWeight: 500,
                       }}
                     >
-                      {meta.label}
+                      {t(meta.labelKey)}
                     </span>
                   );
                 },
@@ -389,8 +416,8 @@ export function ListingPreviewModal({
               style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
             >
               {preview.imageReviewRequired
-                ? "A photo still needs an admin check. The listing won't be public until it is approved (up to 24 hours)."
-                : 'Your listing can go live now. The video will appear once an admin approves it (up to 24 hours).'}
+                ? t('imageReviewNotice')
+                : t('videoPendingNotice')}
             </p>
           </div>
         )}
@@ -408,7 +435,7 @@ export function ListingPreviewModal({
                 fontWeight: 500,
               }}
             >
-              Cleaned description (what will publish)
+              {t('cleanedDescriptionHeading')}
             </p>
             <div
               className="rounded-[6px] p-3 text-sm"
@@ -444,7 +471,7 @@ export function ListingPreviewModal({
               fontWeight: 500,
             }}
           >
-            {greyed ? 'Preview (blocked from publishing)' : 'Public preview'}
+            {greyed ? t('previewBlocked') : t('publicPreview')}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-[280px_minmax(0,1fr)] gap-5">
@@ -458,7 +485,9 @@ export function ListingPreviewModal({
                   loop
                   playsInline
                   preload="metadata"
-                  aria-label={`${snapshot.title || 'Listing'} video`}
+                  aria-label={t('videoAria', {
+                    title: snapshot.title || t('listingFallback'),
+                  })}
                   className="rounded-[8px] overflow-hidden mb-2"
                   style={{
                     aspectRatio: '4/3',
@@ -506,7 +535,7 @@ export function ListingPreviewModal({
                     color: 'var(--text-tertiary)',
                   }}
                 >
-                  No photo
+                  {t('noPhoto')}
                 </div>
               )}
 
@@ -518,7 +547,9 @@ export function ListingPreviewModal({
                   loop
                   playsInline
                   preload="metadata"
-                  aria-label={`${snapshot.title || 'Listing'} video`}
+                  aria-label={t('videoAria', {
+                    title: snapshot.title || t('listingFallback'),
+                  })}
                   className="rounded-[8px] overflow-hidden mt-2"
                   style={{
                     aspectRatio: '4/3',
@@ -540,7 +571,7 @@ export function ListingPreviewModal({
                     letterSpacing: '0.12em',
                   }}
                 >
-                  {snapshot.category?.name ?? 'Uncategorised'}
+                  {snapshot.category?.name ?? t('uncategorised')}
                 </span>
                 <span style={{ color: 'var(--text-tertiary)' }}>·</span>
                 <span
@@ -551,10 +582,10 @@ export function ListingPreviewModal({
                   }}
                 >
                   {snapshot.listingType === 'BUY_NOW'
-                    ? 'Marketplace'
+                    ? t('marketplace')
                     : snapshot.listingType === 'AUCTION'
-                      ? 'Auction'
-                      : 'Take a Shot'}
+                      ? t('auction')
+                      : t('takeAShot')}
                 </span>
               </div>
               <h3
@@ -565,7 +596,7 @@ export function ListingPreviewModal({
                   letterSpacing: '-0.015em',
                 }}
               >
-                {snapshot.title || 'Untitled listing'}
+                {snapshot.title || t('untitledListing')}
               </h3>
               <p
                 className="text-2xl mb-4"
@@ -581,22 +612,30 @@ export function ListingPreviewModal({
                 style={{ color: 'var(--text-secondary)' }}
               >
                 <FactRow
-                  label="Condition"
-                  value={CONDITION_LABELS[snapshot.condition]}
+                  label={t('condition')}
+                  value={
+                    conditionKey
+                      ? tFilters(conditionKey)
+                      : CONDITION_LABELS[snapshot.condition]
+                  }
                 />
                 <FactRow
-                  label="Province"
-                  value={PROVINCE_LABELS[snapshot.province]}
+                  label={t('province')}
+                  value={
+                    provinceKey
+                      ? tFilters(provinceKey)
+                      : PROVINCE_LABELS[snapshot.province]
+                  }
                 />
-                {snapshot.make && <FactRow label="Make" value={snapshot.make} />}
-                {snapshot.model && <FactRow label="Model" value={snapshot.model} />}
+                {snapshot.make && <FactRow label={t('make')} value={snapshot.make} />}
+                {snapshot.model && <FactRow label={t('model')} value={snapshot.model} />}
                 {snapshot.calibre && (
-                  <FactRow label="Calibre" value={snapshot.calibre} />
+                  <FactRow label={t('calibre')} value={snapshot.calibre} />
                 )}
               </dl>
               <ListingDescription
                 className="text-sm"
-                text={snapshot.description || 'No description'}
+                text={snapshot.description || t('noDescription')}
               />
             </div>
           </div>
@@ -641,7 +680,7 @@ export function ListingPreviewModal({
               opacity: publishing ? 0.5 : 1,
             }}
           >
-            {preview.canPublish ? 'Back to edit' : 'Edit listing'}
+            {preview.canPublish ? t('backToEdit') : t('editListing')}
           </button>
 
           {preview.canPublish && (() => {
@@ -660,7 +699,7 @@ export function ListingPreviewModal({
                   onPublish(preview.decision === 'AUTO_FIX_AND_APPROVE')
                 }
                 disabled={disabled}
-                title={noPhotos ? 'Add at least one photo before publishing.' : undefined}
+                title={noPhotos ? t('addPhotoBeforePublishing') : undefined}
                 className="px-5 py-2.5 rounded-[6px] text-sm transition-opacity"
                 style={{
                   background: 'var(--action-primary-bg)',
@@ -672,13 +711,13 @@ export function ListingPreviewModal({
                 }}
               >
                 {publishing
-                  ? 'Publishing…'
+                  ? t('publishing')
                   : noPhotos
-                    ? 'Add a photo to publish'
+                    ? t('addPhotoToPublish')
                     : preview.decision === 'HUMAN_REVIEW' ||
                         preview.imageReviewRequired
-                      ? 'Submit for admin review'
-                      : 'Publish listing'}
+                      ? t('submitForAdminReview')
+                      : t('publishListing')}
               </button>
             );
           })()}

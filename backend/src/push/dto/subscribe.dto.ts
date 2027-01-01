@@ -1,4 +1,5 @@
 import { IsString, IsObject, IsOptional, IsArray, IsEnum } from 'class-validator';
+import { IsIanaTimeZone } from './is-iana-time-zone.validator';
 
 // Shape we expect from the browser's PushManager.subscribe() result.
 // The PushSubscription DOM object's .toJSON() returns:
@@ -27,4 +28,13 @@ export class SubscribeDto {
   @IsArray()
   @IsEnum(['BUYER', 'SELLER', 'ACCOUNT'], { each: true })
   categories?: ('BUYER' | 'SELLER' | 'ACCOUNT')[];
+
+  /** Optional — the browser's IANA time zone (Intl.DateTimeFormat()
+   *  .resolvedOptions().timeZone). Stored on the member's PushPreference so
+   *  quiet hours are evaluated in local wall time. Older clients and the SW
+   *  resubscribe flow omit it; that keeps the stored preference untouched. */
+  @IsOptional()
+  @IsString()
+  @IsIanaTimeZone()
+  timezone?: string;
 }

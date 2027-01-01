@@ -4,11 +4,13 @@
 // + nav, just not the landing headline).
 
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { av } from '@/lib/asset-version';
 import { HeroVideo } from './hero-video';
 import { MotivationCreatorLink } from './motivation-creator-link';
 
-export function Hero() {
+export async function Hero() {
+  const t = await getTranslations('Hero');
   return (
     <section
       className="hero-section relative w-full overflow-hidden"
@@ -320,7 +322,7 @@ export function Hero() {
               textShadow: '0 1px 6px rgba(0, 0, 0, 0.6)',
             }}
           >
-            South Africa&apos;s outdoor store
+            {t('eyebrow')}
           </p>
 
           {/* ⚠️ THE HEADLINE IS THE SELLER OFFER, NOT A DESCRIPTION OF THE
@@ -353,7 +355,7 @@ export function Hero() {
               textWrap: 'balance',
             }}
           >
-            Sellers list for FREE.
+            {t('headline')}
           </h1>
 
           {/* A quiet secondary stack: Explore Gear is the only outlined hero
@@ -378,7 +380,7 @@ export function Hero() {
                 letterSpacing: '0.01em',
               }}
             >
-              Explore Gear
+              {t('explore')}
             </Link>
             <MotivationCreatorLink placement="hero_inline" />
           </div>

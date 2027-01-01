@@ -6,6 +6,7 @@
 // or the text (operator, 2026-11-23), so every attachment keeps its own state.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 import {
   CommunityApiError,
@@ -20,11 +21,11 @@ import {
 import DateField from '../date-field';
 import { processImage } from '../../lib/process-image';
 import {
-  POST_TYPE_LABELS,
   POST_TYPE_ORDER,
   POST_TOPIC_ORDER,
   isPostTopicParent,
   isRouteCapable,
+  postTypeLabel,
   type PostTypeKey,
 } from '../../lib/post-types';
 import {
@@ -142,6 +143,8 @@ function fileSizeLabel(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
 /**
  * Turn a failed create/upload into a message that names the actual problem.
  * `failedUpload` says which attachment was in flight: the route API has its own
@@ -149,60 +152,61 @@ function fileSizeLabel(bytes: number): string {
  * through the video branch would tell the member to re-encode their clip.
  */
 function describePostError(
+  t: Translate,
   e: unknown,
   failedUpload: 'media' | 'route' = 'media',
 ): string {
   if (e instanceof CommunityApiError) {
-    if (e.status === 401) return 'Your session expired — please sign in again.';
+    if (e.status === 401) return t('sessionExpired');
     if (e.status === 429) {
-      return 'Too many attempts just now — please wait a moment and try again.';
+      return t('tooManyAttempts');
     }
     if (failedUpload === 'route') {
       if (e.status === 413 || /file size|too large|maximum/i.test(e.message)) {
-        return `That GPX route is too large. The maximum is ${MAX_ROUTE_MB} MB — please simplify or split the track.`;
+        return t('gpxTooLarge', { max: MAX_ROUTE_MB });
       }
       if (/not a gpx|only .*gpx|gpx file|file type|expected type/i.test(e.message)) {
-        return 'That file is not a GPX. Please choose a .gpx route file.';
+        return t('notGpx');
       }
       if (/track ?points?|no points|empty route/i.test(e.message)) {
-        return 'That GPX has no track points. Export a recorded track from your device and try again.';
+        return t('gpxNoTrackPoints');
       }
       if (/too short/i.test(e.message)) {
-        return 'That GPX route is too short to show. Record a longer track and try again.';
+        return t('gpxTooShort');
       }
       // A 400 for the route is never the "add some text" gate — that only comes
       // from submit — so say what actually failed.
       if (e.status === 400) {
-        return 'That GPX route could not be added. Please check the file and try again.';
+        return t('gpxAddFailed');
       }
     }
     if (e.status === 413 || /file size|too large|maximum/i.test(e.message)) {
-      return `That video is too large. The maximum is ${MAX_VIDEO_MB} MB — please trim or compress it.`;
+      return t('videoTooLarge', { max: MAX_VIDEO_MB });
     }
     if (/expected type|file type/i.test(e.message)) {
-      return 'That video format is not supported. Please use MP4, MOV or WebM.';
+      return t('videoFormat');
     }
     if (e.status === 404) {
       // The community API is missing on this server — almost always a backend
       // that has not been deployed yet. Say so honestly instead of the generic
       // "something went wrong", which reads as a user error.
-      return 'Community is temporarily unavailable — please try again shortly.';
+      return t('communityUnavailable');
     }
     if (e.status === 400) {
       // The "at least one of text/photo/video/route" gate, not a moderation
       // block. Keep matching the old wording too, so a not-yet-updated backend
       // still reads correctly.
       if (/add some text|a photo or a video|a route/i.test(e.message)) {
-        return 'Add some text, a photo, a video or a GPX route before posting.';
+        return t('emptyPost');
       }
-      return 'That post was blocked by our moderation rules.';
+      return t('postBlocked');
     }
     if (e.status >= 500) {
-      return 'The server had a problem posting. Please try again.';
+      return t('serverPostError');
     }
-    return 'Something went wrong posting. Please try again.';
+    return t('postError');
   }
-  return 'Something went wrong posting. Please try again.';
+  return t('postError');
 }
 
 const fieldInput = {
@@ -228,7 +232,8 @@ function ChipTextInput({
   disabled: boolean;
   onChange: (key: string, value: DetailValue) => void;
 }) {
-  const entries = suggestionsFor(field);
+  const t = useTranslations('CommunityThread');
+  const entries = suggestionsFor(field, t);
   const initial = Array.isArray(value)
     ? value
         .map((entry) => {
@@ -244,7 +249,7 @@ function ChipTextInput({
       value={text}
       disabled={disabled}
       aria-label={field.label}
-      placeholder={`Type ${field.label.toLowerCase()}…`}
+      placeholder={t('typeField', { label: field.label.toLowerCase() })}
       maxLength={120}
       onChange={(e) => {
         const next = e.target.value;
@@ -275,7 +280,8 @@ function SingleSelect({
   disabled: boolean;
   onChange: (key: string, value: DetailValue) => void;
 }) {
-  const options = suggestionsFor(field);
+  const t = useTranslations('CommunityThread');
+  const options = suggestionsFor(field, t);
   const current = typeof value === 'string' ? value : '';
   const currentMissing =
     current !== '' && !options.some((entry) => entry.value === current);
@@ -301,20 +307,22 @@ function SingleSelect({
         className="w-full px-2 py-2 rounded-[6px] text-[13px]"
         style={fieldInput}
       >
-        <option value="">Choose {field.label.toLowerCase()}…</option>
+        <option value="">
+          {t('chooseField', { label: field.label.toLowerCase() })}
+        </option>
         {options.map((entry) => (
           <option key={entry.value} value={entry.value}>
             {entryLabel(entry)}
           </option>
         ))}
-        <option value="__other__">Other (type your own)…</option>
+        <option value="__other__">{t('otherOption')}</option>
       </select>
       {(other || currentMissing) && (
         <input
           value={current}
           disabled={disabled}
-          aria-label={`${field.label} — type your own`}
-          placeholder="Type your own…"
+          aria-label={t('otherAria', { label: field.label })}
+          placeholder={t('typeYourOwn')}
           maxLength={32}
           onChange={(e) =>
             onChange(
@@ -341,6 +349,7 @@ function DetailField({
   disabled: boolean;
   onChange: (key: string, value: DetailValue) => void;
 }) {
+  const t = useTranslations('CommunityThread');
   const asString = typeof value === 'string' ? value : '';
   const asNumber =
     typeof value === 'number' ? value : typeof value === 'string' ? value : '';
@@ -371,12 +380,12 @@ function DetailField({
     control = (
       <VocabCombobox
         ariaLabel={field.label}
-        entries={suggestionsFor(field)}
+        entries={suggestionsFor(field, t)}
         value={value}
         onChange={(v) => onChange(field.key, v)}
         multiple={false}
         storeMode={storeMode(field)}
-        placeholder={field.placeholder ?? 'Pick one or type your own…'}
+        placeholder={field.placeholder ?? t('pickOneOrTypeOwn')}
         disabled={disabled}
         maxLength={field.max ?? 32}
         showOnFocus
@@ -415,7 +424,7 @@ function DetailField({
               key={n}
               type="button"
               disabled={disabled}
-              aria-label={`${n} star${n > 1 ? 's' : ''}`}
+              aria-label={t('starRating', { n })}
               aria-pressed={typeof value === 'number' && value === n}
               onClick={() => onChange(field.key, value === n ? '' : n)}
               className="gg-press"
@@ -458,13 +467,13 @@ function DetailField({
   const helper =
     field.hint ??
     (field.kind === 'chips'
-      ? 'Type one or more, separated by commas.'
+      ? t('chipsHelper')
       : field.kind === 'single'
-        ? 'Choose one.'
+        ? t('singleHelper')
         : field.kind === 'date'
-          ? 'Tap the calendar, or type yyyy-mm-dd.'
+          ? t('dateHelper')
           : field.vocab
-            ? 'Pick a suggestion or type your own.'
+            ? t('vocabHelper')
             : undefined);
 
   return (
@@ -495,6 +504,9 @@ export function PostComposer({
   defaultOpen?: boolean;
 }) {
   const { getToken } = useAuth();
+  const t = useTranslations('CommunityThread');
+  const tFeed = useTranslations('CommunityFeed');
+  const typeLabel = (value: string) => postTypeLabel(value, tFeed);
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const controlled = openProp !== undefined;
   const open = controlled ? !!openProp : internalOpen;
@@ -590,7 +602,10 @@ export function PostComposer({
     if (file.size > MAX_VIDEO_BYTES) {
       setVideo(null);
       setMessage(
-        `That video is ${(file.size / (1024 * 1024)).toFixed(0)} MB. The maximum is ${MAX_VIDEO_MB} MB — please trim or compress it.`,
+        t('videoTooLargePicked', {
+          size: (file.size / (1024 * 1024)).toFixed(0),
+          max: MAX_VIDEO_MB,
+        }),
       );
       return;
     }
@@ -607,14 +622,17 @@ export function PostComposer({
     // `accept` only filters the OS dialog; a renamed archive still gets through.
     if (!/\.gpx$/i.test(file.name)) {
       setRoute(null);
-      setMessage('That file is not a GPX. Please choose a .gpx route file.');
+      setMessage(t('notGpx'));
       return;
     }
     // Refuse an over-size track up front — see MAX_ROUTE_BYTES.
     if (file.size > MAX_ROUTE_BYTES) {
       setRoute(null);
       setMessage(
-        `That GPX route is ${(file.size / (1024 * 1024)).toFixed(0)} MB. The maximum is ${MAX_ROUTE_MB} MB — please simplify or split the track.`,
+        t('gpxTooLargePicked', {
+          size: (file.size / (1024 * 1024)).toFixed(0),
+          max: MAX_ROUTE_MB,
+        }),
       );
       return;
     }
@@ -672,7 +690,7 @@ export function PostComposer({
     try {
       token = await getToken();
       if (!token) {
-        setMessage('Please sign in again.');
+        setMessage(t('signInAgain'));
         return;
       }
       const tagList = tags
@@ -699,30 +717,28 @@ export function PostComposer({
       const total = images.length + (video ? 1 : 0) + (route ? 1 : 0);
       let done = 0;
       for (const item of images) {
-        setPhase(`Uploading media… ${done + 1}/${total}`);
+        setPhase(t('uploadingMedia', { current: done + 1, total }));
         const processed = await processImage(item.file).catch(() => item.file);
         await uploadPostImage(token, created.post.id, processed);
         done += 1;
       }
       if (video) {
-        setPhase(`Uploading media… ${done + 1}/${total}`);
+        setPhase(t('uploadingMedia', { current: done + 1, total }));
         await uploadPostVideo(token, created.post.id, video.file);
         done += 1;
       }
       if (route) {
         routeFailed = true;
-        setPhase(`Uploading media… ${done + 1}/${total}`);
+        setPhase(t('uploadingMedia', { current: done + 1, total }));
         await uploadPostRoute(token, created.post.id, route.file, gpxShared);
         routeFailed = false;
       }
 
-      setPhase('Reviewing…');
+      setPhase(t('reviewing'));
       // Background moderation: the API queues the post and returns at once.
       await submitPost(token, created.post.id);
       reset();
-      setNotice(
-        "Upload complete — we're checking it now and it will appear on your feed automatically.",
-      );
+      setNotice(t('uploadComplete'));
       onPosted();
     } catch (e) {
       // A post row may already exist when an upload fails. Remove it: the
@@ -734,7 +750,9 @@ export function PostComposer({
           /* best effort — nothing more we can do */
         });
       }
-      setMessage(describePostError(e, routeFailed ? 'route' : 'media'));
+      setMessage(
+        describePostError(t, e, routeFailed ? 'route' : 'media'),
+      );
     } finally {
       setBusy(false);
       setPhase(null);
@@ -774,7 +792,7 @@ export function PostComposer({
               color: 'var(--text-secondary)',
             }}
           >
-            Close
+            {t('close')}
           </button>
         </div>
       </div>
@@ -786,7 +804,7 @@ export function PostComposer({
   const canPost =
     !busy &&
     (body.trim().length > 0 || images.length > 0 || !!video || !!route);
-  const detailFields = detailFieldsFor(type);
+  const detailFields = detailFieldsFor(type, t);
   const chosenDetailCount = detailFields.filter((field) => {
     const value = details[memoryKey(type, field.key)];
     return Array.isArray(value) ? value.length > 0 : value !== undefined && value !== '';
@@ -803,7 +821,7 @@ export function PostComposer({
       <div className="flex gap-2 mb-3 flex-wrap">
         <select
           value={type}
-          aria-label="Post category"
+          aria-label={t('postCategory')}
           onChange={(e) => {
             const next = e.target.value as PostTypeKey;
             setType(next);
@@ -816,9 +834,7 @@ export function PostComposer({
             // photo and the video stay (they are valid on every category).
             if (route && !isRouteCapable(next)) {
               setRoute(null);
-              setRouteNotice(
-                'Routes are available on Hiking, 4x4 and Camping & Bushcraft posts.',
-              );
+              setRouteNotice(t('routesNotice'));
             } else if (isRouteCapable(next)) {
               setRouteNotice(null);
             }
@@ -830,9 +846,9 @@ export function PostComposer({
             color: 'var(--text-primary)',
           }}
         >
-          {POST_TYPE_ORDER.map((t) => (
-            <option key={t} value={t}>
-              {POST_TYPE_LABELS[t]}
+          {POST_TYPE_ORDER.map((optionType) => (
+            <option key={optionType} value={optionType}>
+              {typeLabel(optionType)}
             </option>
           ))}
         </select>
@@ -844,19 +860,19 @@ export function PostComposer({
             className="text-[11px] mb-1"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Category filter
+            {t('categoryFilter')}
           </p>
           <ChipRail
             items={[
-              { value: '', label: 'All' },
-              ...POST_TOPIC_ORDER.map((t) => ({
-                value: t,
-                label: POST_TYPE_LABELS[t],
+              { value: '', label: t('all') },
+              ...POST_TOPIC_ORDER.map((topicType) => ({
+                value: topicType,
+                label: typeLabel(topicType),
               })),
             ]}
             value={topic}
             onChange={(v) => setTopic(typeof v === 'string' ? v : '')}
-            label={`${POST_TYPE_LABELS[type]} category filters`}
+            label={t('categoryFilters', { category: typeLabel(type) })}
             size="sm"
           />
         </div>
@@ -865,7 +881,7 @@ export function PostComposer({
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Title (optional)"
+        placeholder={t('titleOptional')}
         maxLength={140}
         className="w-full px-3 py-2 rounded-[6px] text-[14px] mb-2"
         style={{
@@ -877,7 +893,7 @@ export function PostComposer({
       <textarea
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        placeholder="What's on your mind?"
+        placeholder={t('whatsOnYourMind')}
         rows={4}
         maxLength={5000}
         className="w-full px-3 py-2 rounded-[6px] text-[14px] mb-2 resize-y"
@@ -890,7 +906,7 @@ export function PostComposer({
       <input
         value={tags}
         onChange={(e) => setTags(e.target.value)}
-        placeholder="Tags, comma separated (e.g. biltong, gauteng)"
+        placeholder={t('tagsPlaceholder')}
         className="w-full px-3 py-2 rounded-[6px] text-[13px] mb-2"
         style={{
           background: 'var(--field-bg)',
@@ -909,7 +925,7 @@ export function PostComposer({
           setLocation(e.target.value);
           setPlaceId('');
         }}
-        placeholder="Place or area (optional)"
+        placeholder={t('placeOptional')}
         className="w-full px-3 py-2 rounded-[6px] text-[13px] mb-3"
         style={{
           background: 'var(--field-bg)',
@@ -932,16 +948,15 @@ export function PostComposer({
           }}
         >
           {detailsOpen
-            ? '− Hide details'
+            ? t('hideDetails')
             : chosenDetailCount
-              ? `+ Details (${chosenDetailCount})`
-              : '+ Add details (optional)'}
+              ? t('detailsWithCount', { count: chosenDetailCount })
+              : t('addDetails')}
         </button>
         {detailsOpen && (
           <div className="mt-2 flex flex-col gap-3">
             <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-              Optional. Add what you like — these show on your post and help
-              people find it. Your choices are remembered for next time.
+              {t('detailsHelp')}
             </p>
             {detailFields.map((field) => (
               <DetailField
@@ -958,7 +973,7 @@ export function PostComposer({
 
       <div className="flex gap-3 flex-wrap mb-3">
         <div className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>
-          <span>Photos (up to {MAX_IMAGES})</span>
+          <span>{t('photosUpTo', { count: MAX_IMAGES })}</span>
           <div className="mt-1">
             <FilePickerButton
               accept="image/jpeg,image/png,image/webp"
@@ -966,33 +981,33 @@ export function PostComposer({
               disabled={busy}
               onFiles={pickImages}
             >
-              Choose photos
+              {t('choosePhotos')}
             </FilePickerButton>
           </div>
         </div>
         <div className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>
-          <span>Video (one, up to {MAX_VIDEO_MB} MB)</span>
+          <span>{t('videoUpTo', { count: MAX_VIDEO_MB })}</span>
           <div className="mt-1">
             <FilePickerButton
               accept="video/mp4,video/quicktime,video/webm"
               disabled={busy}
               onFiles={pickVideo}
             >
-              Choose video
+              {t('chooseVideo')}
             </FilePickerButton>
           </div>
         </div>
         {/* Routes exist only on the categories that have a track to show. */}
         {isRouteCapable(type) && (
           <div className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>
-            <span>GPX route (one, up to {MAX_ROUTE_MB} MB)</span>
+            <span>{t('gpxUpTo', { count: MAX_ROUTE_MB })}</span>
             <div className="mt-1">
               <FilePickerButton
                 accept={ROUTE_ACCEPT}
                 disabled={busy}
                 onFiles={pickRoute}
               >
-                Choose GPX route
+                {t('chooseGpxRoute')}
               </FilePickerButton>
             </div>
           </div>
@@ -1011,7 +1026,7 @@ export function PostComposer({
             </span>
             <button
               type="button"
-              aria-label="Remove route"
+              aria-label={t('removeRoute')}
               onClick={removeRoute}
               disabled={busy}
               className="gg-press px-2 py-1 rounded-[6px] text-[12px]"
@@ -1021,7 +1036,7 @@ export function PostComposer({
                 color: 'var(--text-secondary)',
               }}
             >
-              Remove
+              {t('remove')}
             </button>
           </div>
           <label
@@ -1034,7 +1049,7 @@ export function PostComposer({
               disabled={busy}
               onChange={(e) => setGpxShared(e.target.checked)}
             />
-            Allow other members to download this GPX
+            {t('allowGpxDownload')}
           </label>
         </div>
       )}
@@ -1048,7 +1063,7 @@ export function PostComposer({
       {(images.length > 0 || video) && (
         <div className="mb-3" data-media-preview>
           <div className="text-[12px] mb-1" style={{ color: 'var(--text-tertiary)' }}>
-            Preview
+            {t('preview')}
           </div>
           <div className="flex flex-wrap gap-2">
             {video && (
@@ -1062,7 +1077,7 @@ export function PostComposer({
                 />
                 <button
                   type="button"
-                  aria-label="Remove video"
+                  aria-label={t('removeVideo')}
                   onClick={removeVideo}
                   disabled={busy}
                   className="absolute top-1 right-1 rounded-full text-[11px] leading-none px-1.5 py-1"
@@ -1083,7 +1098,7 @@ export function PostComposer({
                 />
                 <button
                   type="button"
-                  aria-label="Remove photo"
+                  aria-label={t('removePhoto')}
                   onClick={() => removeImage(i)}
                   disabled={busy}
                   className="absolute top-1 right-1 rounded-full text-[11px] leading-none px-1.5 py-1"
@@ -1109,9 +1124,9 @@ export function PostComposer({
       )}
 
       <p className="text-[11px] mb-2" style={{ color: 'var(--text-tertiary)' }}>
-        No advertising or selling. By posting you agree to the{' '}
+        {t('guidelinesPrefix')}{' '}
         <Link href="/community-guidelines" style={{ color: 'var(--red)' }}>
-          Community Guidelines
+          {t('communityGuidelines')}
         </Link>
         .
       </p>
@@ -1128,7 +1143,7 @@ export function PostComposer({
             color: 'var(--text-secondary)',
           }}
         >
-          Cancel
+          {t('cancel')}
         </button>
         <button
           type="button"
@@ -1141,7 +1156,7 @@ export function PostComposer({
             opacity: !canPost ? 0.6 : 1,
           }}
         >
-          {busy ? 'Posting…' : 'Post'}
+          {busy ? t('posting') : t('postButton')}
         </button>
       </div>
     </div>

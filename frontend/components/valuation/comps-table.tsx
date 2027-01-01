@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ValuationComp } from '../../lib/valuation-api';
 
 function zar(cents: number): string {
@@ -9,10 +10,11 @@ function zar(cents: number): string {
  * reduced to price, model, condition, date and URL by design.
  */
 export function CompsTable({ comps }: { comps: ValuationComp[] }) {
+  const t = useTranslations('ValuationUi');
   if (!comps.length) {
     return (
       <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-        No comparable listings were found.
+        {t('noComps')}
       </p>
     );
   }
@@ -21,11 +23,11 @@ export function CompsTable({ comps }: { comps: ValuationComp[] }) {
       <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ color: 'var(--text-tertiary)', textAlign: 'left' }}>
-            <th className="py-2 pr-3 font-medium">Item</th>
-            <th className="py-2 pr-3 font-medium">Condition</th>
-            <th className="py-2 pr-3 font-medium">Price</th>
-            <th className="py-2 pr-3 font-medium">Date</th>
-            <th className="py-2 font-medium">Source</th>
+            <th className="py-2 pr-3 font-medium">{t('columnItem')}</th>
+            <th className="py-2 pr-3 font-medium">{t('columnCondition')}</th>
+            <th className="py-2 pr-3 font-medium">{t('columnPrice')}</th>
+            <th className="py-2 pr-3 font-medium">{t('columnDate')}</th>
+            <th className="py-2 font-medium">{t('columnSource')}</th>
           </tr>
         </thead>
         <tbody>
@@ -35,15 +37,15 @@ export function CompsTable({ comps }: { comps: ValuationComp[] }) {
               style={{ borderTop: '0.5px solid var(--border)', color: 'var(--text-primary)' }}
             >
               <td className="py-2 pr-3">
-                {c.model ?? (c.kind === 'RETAIL_ANCHOR' ? 'New retail anchor' : 'Listing')}
+                {c.model ?? (c.kind === 'RETAIL_ANCHOR' ? t('newRetailAnchor') : t('listing'))}
                 {c.kind === 'RETAIL_ANCHOR' && (
                   <span className="ml-1 text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
-                    anchor
+                    {t('anchorBadge')}
                   </span>
                 )}
                 {c.kind === 'ACCESSORY' && (
                   <span className="ml-1 text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
-                    accessory
+                    {t('accessoryBadge')}
                   </span>
                 )}
                 {c.kind === 'USED_COMP' && (c.match?.diffs?.length ?? 0) > 0 && (
@@ -51,18 +53,24 @@ export function CompsTable({ comps }: { comps: ValuationComp[] }) {
                     className="ml-1 text-[10px] px-1 py-0.5 rounded"
                     style={{ background: 'rgba(178,106,0,0.12)', color: '#b26a00' }}
                     title={c.match!.diffs
-                      .map(
-                        (d) =>
-                          `${d.dimension}: ${d.compValue ?? '?'}${d.itemValue ? ` vs yours ${d.itemValue}` : ''}`,
-                      )
+                      .map((d) => {
+                        const compValue = d.compValue ?? '?';
+                        return d.itemValue
+                          ? t('compDiffVsYours', {
+                              dimension: d.dimension,
+                              compValue,
+                              itemValue: d.itemValue,
+                            })
+                          : t('compDiff', { dimension: d.dimension, compValue });
+                      })
                       .join('; ')}
                   >
-                    different spec
+                    {t('differentSpecBadge')}
                   </span>
                 )}
                 {c.kind === 'USED_COMP' && !(c.match?.diffs?.length ?? 0) && (
                   <span className="ml-1 text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
-                    same spec
+                    {t('sameSpecBadge')}
                   </span>
                 )}
               </td>
@@ -76,7 +84,7 @@ export function CompsTable({ comps }: { comps: ValuationComp[] }) {
                   rel="noopener noreferrer"
                   style={{ color: c.pageOpened ? 'var(--red)' : 'var(--text-tertiary)' }}
                 >
-                  {c.pageOpened ? 'opened' : 'unverified'}
+                  {c.pageOpened ? t('opened') : t('unverified')}
                 </a>
               </td>
             </tr>

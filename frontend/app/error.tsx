@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Logo } from '@/components/brand/Logo';
 
 // Root-level error boundary — catches anything an inner page or its
@@ -20,6 +21,8 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations('ErrorPage');
+
   useEffect(() => {
     // eslint-disable-next-line no-console
     console.error('[error.tsx]', error);
@@ -29,23 +32,17 @@ export default function GlobalError({
     <main className="fg-auth">
       <div className="fg-auth-card fg-auth-card--center fg-state-card">
         <Logo height={40} priority className="fg-state-brand" />
-        <p className="fg-eyebrow">
-          Something broke
-        </p>
+        <p className="fg-eyebrow">{t('eyebrow')}</p>
         <h1 className="fg-page-title fg-page-title--compact">
-          We hit an unexpected error
+          {t('heading')}
         </h1>
-        <p className="fg-state-body">
-          Something on our side went wrong. Try the action again — if
-          it keeps failing, head back to the homepage and let us know
-          via support.
-        </p>
+        <p className="fg-state-body">{t('body')}</p>
         {error.digest && (
           <p
             className="fg-state-small"
             style={{ fontFamily: 'monospace' }}
           >
-            Error ID: {error.digest}
+            {t('errorId')} {error.digest}
           </p>
         )}
         <div className="fg-state-actions">
@@ -54,13 +51,13 @@ export default function GlobalError({
             onClick={() => reset()}
             className="fg-button"
           >
-            Try again
+            {t('tryAgain')}
           </button>
           <Link
             href="/"
             className="fg-button fg-button--quiet"
           >
-            Back home
+            {t('backHome')}
           </Link>
         </div>
       </div>

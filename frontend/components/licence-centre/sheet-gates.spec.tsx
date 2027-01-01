@@ -7,6 +7,8 @@ import SheetFooter from './sheet-footer';
 import type { SheetItem } from './contract';
 import { cardsItem, filled, needsYou } from './__fixtures__/sheet.fixture';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // ────────────────────────────────────────────────────────────────────
 // THE ACCEPTANCE GATES — brief §8, and §0 ruling G.
 //

@@ -36,7 +36,7 @@ function makeService(over: {
     listing: { findMany: jest.fn().mockResolvedValue(over.matches ?? []) },
     category: { findMany: jest.fn().mockResolvedValue([]) },
   };
-  const notifications = { persist: jest.fn().mockResolvedValue(undefined) };
+  const notifications = { persist: jest.fn().mockResolvedValue('n1') };
   const push = { sendToUser: jest.fn().mockResolvedValue(1) };
   const svc = new SavedSearchesService(
     prisma as never,
@@ -125,6 +125,11 @@ describe('SavedSearchesService', () => {
       linkedId: 'L1',
     });
     expect(push.sendToUser).toHaveBeenCalledTimes(1);
+    expect(push.sendToUser.mock.calls[0][3]).toMatchObject({
+      urgent: false,
+      notificationId: 'n1',
+      kind: 'DIRECT',
+    });
     expect(prisma.savedSearch.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'ss1' },

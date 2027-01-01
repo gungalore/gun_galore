@@ -5,6 +5,36 @@ import userEvent from '@testing-library/user-event';
 import ExtractionReview from './extraction-review';
 import type { Suggestion } from '@/lib/motivations-api';
 
+vi.mock('next-intl', () => {
+  const messages: Record<string, string> = {
+    extractionReviewCheckIntro:
+      'Check each one against the document before you accept it — you are the one who signs this.',
+    extractionReviewFrom: 'from {source}',
+    extractionReviewNote: '— {note}',
+    extractionReviewCheckThis: 'Check this',
+    extractionReviewUseAll: 'These are right — use them',
+    extractionReviewNothingTicked: 'Nothing ticked',
+    extractionReviewUseTicked: 'Use the {count} I ticked',
+    extractionReviewTypeMyself: 'I’ll type them myself',
+  };
+  const t = (key: string, values?: Record<string, string | number>) => {
+    if (key === 'extractionReviewReadCount') {
+      const n = Number(values?.count ?? 0);
+      return n === 1 ? 'We read 1 thing off that' : `We read ${n} things off that`;
+    }
+    if (key === 'extractionReviewDoubted') {
+      const n = Number(values?.count ?? 0);
+      return n === 1
+        ? 'One is unticked because our own checks disagree with what was read.'
+        : `${n} are unticked because our own checks disagree with what was read.`;
+    }
+    return (messages[key] ?? key).replace(/\{(\w+)\}/g, (_, name) =>
+      String(values?.[name] ?? ''),
+    );
+  };
+  return { useTranslations: () => t };
+});
+
 // ────────────────────────────────────────────────────────────────────
 // THE RULES ARE TESTED IN lib/. THIS ASSERTS THE PANEL OBEYS THEM.
 //

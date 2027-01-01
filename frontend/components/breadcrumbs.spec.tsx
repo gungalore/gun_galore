@@ -26,6 +26,8 @@ vi.mock('next/link', () => ({
 import { Breadcrumbs, type Crumb } from './breadcrumbs';
 import { SITE_URL } from '@/lib/brand';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 const listingTrail: Crumb[] = [
   { label: 'Home', href: '/' },
   {

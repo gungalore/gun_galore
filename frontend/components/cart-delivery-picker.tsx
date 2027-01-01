@@ -1,7 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { pargoDistanceLabel, pargoOptionLabel } from '@/lib/pargo-pickup';
+import { useTranslations } from 'next-intl';
+import { pargoStoreName } from '@/lib/pargo-pickup';
+import {
+  DELIVERY_LABEL_KEYS,
+  type DeliveryLabel,
+} from '@/lib/delivery-methods';
 import type {
   CartClassGroup,
 } from '@/lib/cart-delivery';
@@ -29,6 +34,11 @@ import type {
  */
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+
+type Translate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
 
 export interface CartDeliveryAddress {
   streetAddress: string;
@@ -98,17 +108,37 @@ export interface CartDeliveryGroupView {
   deliveryClass?: 'GOODS' | 'FIREARM';
 }
 
-function toOptions(g: ApiGroup): CartDeliveryOption[] {
+function toOptions(g: ApiGroup, t: Translate): CartDeliveryOption[] {
   const doors = [
-    ...(g.door ? [{ rate: g.door, kind: 'DOOR_CHEAPEST' as const, label: 'Cheapest Door Delivery' }] : []),
-    ...(g.fastestDoor ? [{ rate: g.fastestDoor, kind: 'DOOR_FASTEST' as const, label: 'Fastest Door Delivery' }] : []),
+    ...(g.door
+      ? [
+          {
+            rate: g.door,
+            kind: 'DOOR_CHEAPEST' as const,
+            label: t('cartDelivery.cheapestDoor'),
+          },
+        ]
+      : []),
+    ...(g.fastestDoor
+      ? [
+          {
+            rate: g.fastestDoor,
+            kind: 'DOOR_FASTEST' as const,
+            label: t('cartDelivery.fastestDoor'),
+          },
+        ]
+      : []),
   ].map(({ rate, kind, label }): CartDeliveryOption => ({
     kind,
     serviceCode: rate.serviceCode,
     providerSlug: rate.providerSlug,
     serviceLevelCode: rate.serviceLevelCode,
     label,
-    detail: `${rate.serviceName} · ${rate.deliveryDaysMin}–${rate.deliveryDaysMax} business days`,
+    detail: t('cartDelivery.businessDays', {
+      service: rate.serviceName,
+      min: rate.deliveryDaysMin,
+      max: rate.deliveryDaysMax,
+    }),
     priceCents: rate.priceCents,
     carrierRateCents: rate.carrierRateCents,
   }));
@@ -117,7 +147,7 @@ function toOptions(g: ApiGroup): CartDeliveryOption[] {
     serviceCode: rate.serviceCode,
     providerSlug: rate.providerSlug,
     serviceLevelCode: rate.serviceLevelCode,
-    label: 'Store Pickup',
+    label: t('cartDelivery.storePickup'),
     detail: rate.serviceName,
     priceCents: rate.priceCents,
     carrierRateCents: rate.carrierRateCents,
@@ -130,6 +160,23 @@ function toOptions(g: ApiGroup): CartDeliveryOption[] {
 
 const rand = (cents: number) =>
   'R' + (cents / 100).toLocaleString('en-ZA', { minimumFractionDigits: 2 });
+
+function pargoDistanceText(
+  km: number | null | undefined,
+  t: Translate,
+): string | null {
+  if (km == null || !Number.isFinite(km)) return null;
+  if (km < 0.1) return t('common.pargoLessThan100m');
+  return t('common.pargoKmAway', { km: km.toFixed(1) });
+}
+
+function pargoPickupName(
+  detail: string | undefined,
+  t: Translate,
+): string {
+  const store = pargoStoreName(detail);
+  return store ? `Pargo – ${store}` : t('common.pargoPickupPoint');
+}
 
 export function CartDeliveryPicker({
   lines,
@@ -150,6 +197,7 @@ export function CartDeliveryPicker({
   /** listingId → seller display name, so each parcel can be named. */
   sellerNames?: Record<string, string>;
 }) {
+  const t = useTranslations('CheckoutFlow');
   const [groups, setGroups] = useState<CartDeliveryGroupView[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -202,7 +250,7 @@ export function CartDeliveryPicker({
       if (!res.ok) {
         throw new Error(
           (data as { message?: string } | null)?.message ??
-            'Could not load delivery options.',
+            t('cartDelivery.loadError'),
         );
       }
       const view: CartDeliveryGroupView[] = (data as ApiGroup[]).map((g) => {
@@ -219,7 +267,7 @@ export function CartDeliveryPicker({
           groupKey: g.groupKey,
           listingIds: g.listingIds,
           consolidated: g.consolidated,
-          options: toOptions(g),
+          options: toOptions(g, t),
           unavailableReason: g.unavailableReason,
           sellerId: g.sellerId,
           sellerName,
@@ -249,16 +297,18 @@ export function CartDeliveryPicker({
         }
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load delivery options.');
+      setError(e instanceof Error ? e.message : t('cartDelivery.loadError'));
       setGroups(null);
       onGroupsRef.current([]);
     } finally {
       setLoading(false);
     }
-    // The data dependencies are the address and the cart contents; the
+    // The data dependencies are the address and the cart contents, plus the
+    // translator (memoised per locale by next-intl, so a language change
+    // re-labels the options without refetching on every render). The
     // callbacks are read through refs so this doesn't refetch every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [addrKey, linesKey, addressComplete]);
+  }, [addrKey, linesKey, addressComplete, t]);
 
   useEffect(() => {
     void load();
@@ -273,7 +323,7 @@ export function CartDeliveryPicker({
           color: 'var(--text-tertiary)',
         }}
       >
-        Enter your delivery address to see delivery options and prices.
+        {t('cartDelivery.enterAddress')}
       </div>
     );
   }
@@ -302,7 +352,7 @@ export function CartDeliveryPicker({
           onClick={() => void load()}
           style={{ textDecoration: 'underline', fontWeight: 600 }}
         >
-          Try again
+          {t('common.tryAgain')}
         </button>
       </div>
     );
@@ -323,10 +373,12 @@ export function CartDeliveryPicker({
           >
             {g.sellerName ? `${g.sellerName} — ` : ''}
             {g.unavailableReason
-              ? 'Delivery unavailable'
+              ? t('cartDelivery.unavailable')
               : g.consolidated
-                ? `these ${g.listingIds.length} items ship together as one parcel — one delivery charge.`
-                : 'delivery for this item.'}
+                ? t('cartDelivery.shipTogether', {
+                    count: g.listingIds.length,
+                  })
+                : t('cartDelivery.deliveryForItem')}
           </p>
 
           {g.unavailableReason ? (
@@ -346,7 +398,7 @@ export function CartDeliveryPicker({
                 (o.kind !== 'STORE_PICKUP' || chosen[g.groupKey]?.pickupPointLocationId === o.pickupPointLocationId);
               const isPargo = o.kind === 'STORE_PICKUP';
               const distance = isPargo
-                ? pargoDistanceLabel(o.pickupPointDistanceKm)
+                ? pargoDistanceText(o.pickupPointDistanceKm, t)
                 : null;
               return (
                 <button
@@ -371,11 +423,15 @@ export function CartDeliveryPicker({
                 >
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm" style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {isPargo ? pargoOptionLabel(o.detail) : o.label}
+                      {isPargo ? pargoPickupName(o.detail, t) : o.label}
                     </span>
                     {isPargo ? (
                       <span className="block text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                        {`Store pickup${distance ? ` · ${distance}` : ''}`}
+                        {distance
+                          ? t('cartDelivery.storePickupWithDistance', {
+                              distance,
+                            })
+                          : t('cartDelivery.storePickupLabel')}
                       </span>
                     ) : (
                       o.detail && <span className="block text-xs" style={{ color: 'var(--text-tertiary)' }}>{o.detail}</span>
@@ -423,10 +479,16 @@ export function CartDeliveryToggle({
   >;
   onChange: (groupKey: string, method: string) => void;
 }) {
+  const t = useTranslations('CheckoutFlow');
   const label =
     group.deliveryClass === 'FIREARM'
-      ? `Transfer method for ${group.sellerName}'s firearms`
-      : `Delivery method for ${group.sellerName}'s accessories`;
+      ? t('cartDelivery.toggleFirearmsAria', { seller: group.sellerName })
+      : t('cartDelivery.toggleAccessoriesAria', { seller: group.sellerName });
+  /** The shared lib returns English labels; render the translated one. */
+  const translateLabel = (raw: string) => {
+    const key = DELIVERY_LABEL_KEYS[raw as DeliveryLabel];
+    return key ? t(key) : raw;
+  };
   const selected =
     group.options.find((option) => option.method === group.method) ??
     group.options[0];
@@ -445,7 +507,7 @@ export function CartDeliveryToggle({
           fontWeight: 500,
         }}
       >
-        {selected.label}
+        {translateLabel(selected.label)}
       </span>
     );
   }
@@ -477,7 +539,7 @@ export function CartDeliveryToggle({
               cursor: 'pointer',
             }}
           >
-            {option.label}
+            {translateLabel(option.label)}
           </button>
         );
       })}

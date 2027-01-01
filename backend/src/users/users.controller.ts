@@ -149,6 +149,8 @@ export class UsersController {
         // `gg_surface` cookie so the edge middleware can redirect without a
         // database read — this is the durable copy that survives a new device.
         startSurface: true,
+        // Durable interface language ('en' | 'af'), mirrored to NEXT_LOCALE.
+        preferredLocale: true,
         // An active (paid, not yet paid-out/refunded) sale is what turns on
         // seller verification requirements. Listing something does not.
         _count: {
@@ -397,6 +399,25 @@ export class UsersController {
     return this.users.updateStartSurface(userId, body.surface);
   }
 
+  // ─────────────────── Interface language (2026-12-27) ───────────────
+  //
+  // The browser-local NEXT_LOCALE cookie is what actually renders the page;
+  // this column is the durable copy that follows a signed-in member to a new
+  // device. `null` clears the account preference without touching the cookie.
+  @Patch('me/locale')
+  @UseGuards(AuthGuard)
+  updatePreferredLocale(
+    @CurrentUser() userId: string,
+    @Body() body: { locale?: 'en' | 'af' | null },
+  ) {
+    if (body?.locale === undefined) {
+      throw new BadRequestException(
+        'locale is required: en, af or null',
+      );
+    }
+    return this.users.updatePreferredLocale(userId, body.locale);
+  }
+
   // ─────────────────── Notification preferences (Phase 2) ────────────
   @Patch('me/notification-prefs')
   @UseGuards(AuthGuard)
@@ -641,7 +662,7 @@ export class UsersController {
   ) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new BadRequestException('User not found');
-    if (user.kycStatus === 'VERIFIED') throw new BadRequestException('KYC already verified');
+    if (user.kycStatus === 'VERIFIED') throw new BadRequestException('Identity already verified');
 
     const { url } = await this.cloudinary.uploadImage(file.buffer, 'kyc-documents');
 

@@ -12,6 +12,8 @@ import {
 } from '@/lib/cart-delivery';
 import type { CartItem } from '@/lib/cart-store';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // ─────────────────────────────────────────────────────────────────────
 // APPROVED CART SHAPE (operator 2026-11-27):
 //   • one toggle per seller + delivery class (Accessories Courier/Private,

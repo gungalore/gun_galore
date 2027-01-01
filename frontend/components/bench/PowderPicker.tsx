@@ -28,6 +28,7 @@
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { BenchPowder } from '@/lib/bench/api';
 import type { PowderPickerProps } from './contract';
 import { IconX, OverlayShell, usePhone } from './primitives';
@@ -47,21 +48,6 @@ function matches(p: BenchPowder, term: string): boolean {
   return `${p.name} ${p.maker ?? ''}`.toLowerCase().includes(term);
 }
 
-/**
- * How many loads this powder would add for THIS bench — the reason to reach
- * for one powder over another.
- *
- * `loadsForBench` is optional on BenchPowder: undefined means the server did
- * not compute it, which is not the same fact as zero. Printing "no loads for
- * your bullets" over a missing count would be an invention, so the line is
- * dropped instead.
- */
-function hintFor(p: BenchPowder): string | null {
-  const n = p.loadsForBench;
-  if (n === undefined || n === null) return null;
-  return n > 0 ? `${n} load${n > 1 ? 's' : ''} on your bench` : 'no loads for your bullets';
-}
-
 export function PowderPicker({
   open,
   powders,
@@ -70,6 +56,7 @@ export function PowderPicker({
   onClose,
   onAdd,
 }: PowderPickerProps) {
+  const t = useTranslations('BenchPickers');
   const titleId = useId();
   const searchId = useId();
   const phone = usePhone();
@@ -164,11 +151,11 @@ export function PowderPicker({
           className="head"
           style={{ flex: 1, margin: 0, fontSize: phone ? 18 : 20 }}
         >
-          Add a powder
+          {t('powderPickerTitle')}
         </h2>
         <IconX
           onClick={onClose}
-          label="Close"
+          label={t('powderPickerClose')}
           size={phone ? 'mobile' : 'desktop'}
           glyph={phone ? 18 : 16}
         />
@@ -183,14 +170,14 @@ export function PowderPicker({
       <div style={{ flex: 'none', padding: phone ? '0 16px 10px' : '0 20px 10px' }}>
         <div className="field">
           <label htmlFor={searchId} className="sr-only">
-            Search powders
+            {t('powderPickerSearchLabel')}
           </label>
           <input
             id={searchId}
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search powders"
+            placeholder={t('powderPickerSearchPlaceholder')}
             autoComplete="off"
             data-autofocus
             spellCheck={false}
@@ -260,16 +247,29 @@ export function PowderPicker({
                    hunting for a typo they never made — which is exactly
                    what happened when the Bench shipped before its import
                    had run. */
-                'No powders are loaded yet.'
+                t('powderPickerEmptyLoaded')
               : term.trim()
-                ? 'Nothing matches that name.'
-                : 'No powders to show.'}
+                ? t('powderPickerEmptyNoMatch')
+                : t('powderPickerEmptyNoShow')}
           </div>
         ) : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {filtered.map((p) => {
               const added = onBenchIds.has(p.id);
-              const hint = hintFor(p);
+              // `loadsForBench` is optional: undefined means the server did
+              // not compute it, which is not the same fact as zero. Printing
+              // "no loads for your bullets" over a missing count would be an
+              // invention, so the line is dropped instead.
+              const n = p.loadsForBench;
+              const hint =
+                n === undefined || n === null
+                  ? null
+                  : n > 0
+                    ? t('powderPickerLoadCount', {
+                        count: n,
+                        formatted: String(n),
+                      })
+                    : t('powderPickerNoLoadsForBullets');
 
               const name = (
                 <span>
@@ -325,7 +325,7 @@ export function PowderPicker({
                         >
                           <path d="M5 12l5 5 9-10" />
                         </svg>
-                        On your bench
+                        {t('powderPickerOnBench')}
                       </span>
                     </div>
                   </li>
@@ -371,14 +371,17 @@ export function PowderPicker({
           color: 'var(--text-tertiary)',
         }}
       >
-        H 4350, H-4350 and H4350 are the same powder.
+        {t('powderPickerHint')}
       </div>
 
       {/* Filtering never moves focus, so the result count is announced. */}
       <span role="status" aria-live="polite" className="sr-only">
         {loading
-          ? 'Loading powders'
-          : `${filtered.length} powder${filtered.length === 1 ? '' : 's'}`}
+          ? t('powderPickerLoading')
+          : t('powderPickerStatusCount', {
+              count: filtered.length,
+              formatted: String(filtered.length),
+            })}
       </span>
     </OverlayShell>
   );

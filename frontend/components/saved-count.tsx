@@ -5,6 +5,8 @@
 // "0 saved" is a negative signal dressed as social proof. The caller owns the
 // optimistic +/-1 while the current viewer toggles their own heart.
 
+import { useTranslations } from 'next-intl';
+
 export function SavedCount({
   count,
   className,
@@ -12,8 +14,9 @@ export function SavedCount({
   count: number;
   className?: string;
 }) {
+  const t = useTranslations('SavedCount');
   if (!Number.isFinite(count) || count < 1) return null;
-  const label = `${count} ${count === 1 ? 'person has' : 'people have'} saved this listing`;
+  const label = t('title', { count });
 
   return (
     <span
@@ -40,7 +43,7 @@ export function SavedCount({
       >
         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
       </svg>
-      <span>{count} saved</span>
+      <span>{t('label', { count })}</span>
     </span>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuth } from '../../../lib/auth';
+import { useTrackerT } from '@/lib/use-tracker-t';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -8,7 +9,7 @@ import {
   type MotivationQuotaStatus,
   type MotivationSummary,
 } from '@/lib/motivations-api';
-import { LICENCE_TYPES } from '@/lib/licence-labels';
+import { localizedLicenceTypes } from '@/lib/licence-labels';
 import ApplicationRow from '@/components/licence-pack/application-row';
 import { formatPrice } from '@/lib/utils';
 
@@ -48,6 +49,7 @@ function isFinished(r: MotivationSummary): boolean {
 }
 
 export default function ApplicationsPage() {
+  const t = useTrackerT();
   const { getToken } = useAuth();
   const router = useRouter();
   const [rows, setRows] = useState<MotivationSummary[] | null>(null);
@@ -96,14 +98,14 @@ export default function ApplicationsPage() {
   return (
     <main className="fg-armory fg-armory--applications mx-auto w-full max-w-[760px] px-4 pb-10 pt-5">
       <h1 className="m-0 font-[family-name:var(--font-head)] text-[24px] font-medium leading-[1.15] tracking-[-0.01em] text-[var(--text-primary)]">
-        Licence applications
+        {t('applicationsPageTitle')}
       </h1>
       <a
         href="/licence-centre/profile"
         className="mt-2 inline-block text-[12.5px] font-medium"
         style={{ color: 'var(--red)' }}
       >
-        Review your remembered licence profile →
+        {t('applicationsPageProfileLink')}
       </a>
 
       {/*
@@ -116,14 +118,14 @@ export default function ApplicationsPage() {
           className="mt-2 text-[12.5px] leading-5"
           style={{ color: 'var(--text-tertiary)' }}
         >
-          {formatPrice(quota.priceCents)} per motivation — you pay when you are
-          ready to write it. Building the application is free.
+          {t('applicationsPagePrice', {
+            price: formatPrice(quota.priceCents),
+          })}
         </p>
       ) : null}
       {quota?.paidMode && !quota.paymentsLive ? (
         <p role="status" className="mt-2 text-[12.5px] text-[var(--gold-strong)]">
-          Payments are not open yet. You can still start an application, and the
-          price will not change.
+          {t('applicationsPagePaymentsClosed')}
         </p>
       ) : null}
 
@@ -133,14 +135,14 @@ export default function ApplicationsPage() {
 
       {rows === null ? (
         <p className="mt-4 text-[13.5px] text-[var(--text-tertiary)]">
-          Loading…
+          {t('applicationsPageLoading')}
         </p>
       ) : rows.length ? (
         <>
           {(
             [
-              ['In progress', rows.filter((r) => !isFinished(r))],
-              ['Completed', rows.filter(isFinished)],
+              [t('applicationsPageInProgress'), rows.filter((r) => !isFinished(r))],
+              [t('applicationsPageCompleted'), rows.filter(isFinished)],
             ] as [string, MotivationSummary[]][]
           )
             .filter(([, list]) => list.length > 0)
@@ -166,27 +168,29 @@ export default function ApplicationsPage() {
 
       <section className="mt-6">
         <p className="armory-kicker m-0 mb-2 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
-          {rows?.length ? 'Start another' : 'What are you applying for?'}
+          {rows?.length
+            ? t('applicationsPageStartAnother')
+            : t('applicationsPageChoosePrompt')}
         </p>
         <ul className="m-0 list-none p-0">
-          {LICENCE_TYPES.map((t) => (
-            <li key={t.value}>
+          {localizedLicenceTypes(t).map((option) => (
+            <li key={option.value}>
               <button
                 type="button"
                 disabled={starting !== null}
-                onClick={() => void start(t.value)}
+                onClick={() => void start(option.value)}
                 className="gg-tile mb-2 block w-full rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg-card)] px-[14px] py-3 text-left disabled:opacity-50"
               >
                 <span className="flex items-baseline gap-2">
                   <span className="text-[14.5px] font-medium leading-[1.3] text-[var(--text-primary)]">
-                    {t.label}
+                    {option.label}
                   </span>
                   <span className="text-[12px] text-[var(--text-tertiary)]">
-                    {t.section}
+                    {option.section}
                   </span>
                 </span>
                 <span className="mt-[3px] block text-[13px] leading-[1.4] text-[var(--text-secondary)]">
-                  {t.blurb}
+                  {option.blurb}
                 </span>
               </button>
             </li>

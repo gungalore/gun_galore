@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { AuctionOdometer } from '@/components/auction-odometer';
 import Link from 'next/link';
 import { useUser, useAuth, SignInButton } from '../../../lib/auth';
@@ -115,6 +116,8 @@ export default function AuctionPanel({
   listingId: string;
   sellerId: string;
 }) {
+  const t = useTranslations('ListingDetail');
+  const tWidgets = useTranslations('ListingWidgets');
   const { user, isLoaded } = useUser();
   const { getToken } = useAuth();
 
@@ -190,7 +193,11 @@ export default function AuctionPanel({
       // A non-2xx is a failure too, not "keep waiting" — the old code
       // silently ignored it, which is what left the panel stuck on
       // "Loading auction…" whenever the very first request 4xx/5xx'd.
-      if (!stateRes.ok) throw new Error(`Auction fetch failed (${stateRes.status})`);
+      if (!stateRes.ok) {
+        throw new Error(
+          t('auction.fetchFailed', { status: stateRes.status }),
+        );
+      }
       const data = await stateRes.json();
       if (aliveRef.current) {
         // Detect snipe-protection extension: if the new endTime
@@ -221,7 +228,7 @@ export default function AuctionPanel({
       // count the miss so the UI can admit it is not live any more.
       if (aliveRef.current) setPollFailures((n) => n + 1);
     }
-  }, [listingId, user, getToken]);
+  }, [listingId, user, getToken, t]);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -255,11 +262,10 @@ export default function AuctionPanel({
           }}
         >
           <p style={{ color: 'var(--red)', fontWeight: 600 }}>
-            Couldn&apos;t load this auction
+            {t('auction.loadErrorTitle')}
           </p>
           <p className="mt-1">
-            The live bid and countdown are unavailable — you may be offline, or
-            the connection dropped. Nothing has changed on your side.
+            {t('auction.loadErrorBody')}
           </p>
           <button
             type="button"
@@ -273,7 +279,7 @@ export default function AuctionPanel({
               cursor: retrying ? 'not-allowed' : 'pointer',
             }}
           >
-            {retrying ? 'Retrying…' : 'Retry'}
+            {retrying ? t('auction.retrying') : t('auction.retry')}
           </button>
         </div>
       );
@@ -287,7 +293,7 @@ export default function AuctionPanel({
           color: 'var(--text-tertiary)',
         }}
       >
-        Loading auction…
+        {t('auction.loading')}
       </div>
     );
   }
@@ -320,7 +326,11 @@ export default function AuctionPanel({
   // modal flows nearly identical.
   async function submitBid(amountCents: number, isOneShot: boolean) {
     if (!amountCents || amountCents < (state?.nextMinBid ?? 0)) {
-      setError(`Minimum bid is ${formatRand(state?.nextMinBid ?? 0)}`);
+      setError(
+        t('auction.minimumBid', {
+          amount: formatRand(state?.nextMinBid ?? 0),
+        }),
+      );
       return false;
     }
     setSubmitting(true);
@@ -336,11 +346,20 @@ export default function AuctionPanel({
         body: JSON.stringify({ maxAmount: amountCents, isOneShot }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message ?? `Error ${res.status}`);
+      if (!res.ok) {
+        throw new Error(
+          data.message ??
+            t('common.errorStatus', { status: res.status }),
+        );
+      }
       setConfirmation(
         data.youAreHighBidder
-          ? `You are the high bidder at ${formatRand(data.currentBid)}.`
-          : `Your bid is in but you were outbid. Current bid: ${formatRand(data.currentBid)}.`,
+          ? t('auction.highBidderAt', {
+              amount: formatRand(data.currentBid),
+            })
+          : t('auction.yourBidOutbid', {
+              amount: formatRand(data.currentBid),
+            }),
       );
       // Refresh state immediately so the header + countdown update.
       // Also refresh the user's own bid state so the Auto Bid button
@@ -364,7 +383,9 @@ export default function AuctionPanel({
       setOpenModal(null);
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to place bid');
+      setError(
+        err instanceof Error ? err.message : t('auction.failedPlaceBid'),
+      );
       return false;
     } finally {
       setSubmitting(false);
@@ -387,11 +408,16 @@ export default function AuctionPanel({
         },
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message ?? `Error ${res.status}`);
+      if (!res.ok) {
+        throw new Error(
+          data.message ??
+            t('common.errorStatus', { status: res.status }),
+        );
+      }
       setConfirmation(
         data.alreadyCancelled
-          ? 'No active proxy to cancel.'
-          : 'Auto bid cancelled. You remain the high bidder.',
+          ? t('auction.noActiveProxy')
+          : t('auction.autoBidCancelled'),
       );
       // Refresh both state surfaces immediately. Same Authorization header as
       // load() for the same reason as the post-bid refresh below — a
@@ -409,7 +435,11 @@ export default function AuctionPanel({
       if (fresh.ok) setState(await fresh.json());
       if (mineFresh.ok) setMyBid(await mineFresh.json());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to cancel auto bid');
+      setError(
+        err instanceof Error
+          ? err.message
+          : t('auction.failedCancelAutoBid'),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -431,7 +461,7 @@ export default function AuctionPanel({
             color: 'var(--text-tertiary)',
           }}
         >
-          <span>Reconnecting… the bid shown may be out of date.</span>
+          <span>{t('auction.reconnecting')}</span>
           <button
             type="button"
             onClick={() => void retryLoad()}
@@ -447,7 +477,7 @@ export default function AuctionPanel({
               whiteSpace: 'nowrap',
             }}
           >
-            {retrying ? 'Retrying…' : 'Retry now'}
+            {retrying ? t('auction.retrying') : t('auction.retryNow')}
           </button>
         </div>
       )}
@@ -465,10 +495,7 @@ export default function AuctionPanel({
           }}
         >
           <span>⏱</span>
-          <span>
-            Auction extended — a last-minute bid triggered the 2-minute
-            snipe-protection window.
-          </span>
+          <span>{t('auction.extendedBanner')}</span>
         </div>
       )}
 
@@ -488,7 +515,7 @@ export default function AuctionPanel({
         // reverse) whenever the device clock is off.
         clockOffsetMs={clockOffset}
         footnote={
-          state.bidCount === 0 ? 'Starting bid — no bids yet' : undefined
+          state.bidCount === 0 ? t('auction.startingBidNoBids') : undefined
         }
       />
 
@@ -506,7 +533,9 @@ export default function AuctionPanel({
           className="text-xs text-center -mt-1"
           style={{ color: 'var(--text-tertiary)' }}
         >
-          Closes {formatDeadline(new Date(state.endTime))}
+          {t('auction.closesAt', {
+            deadline: formatDeadline(new Date(state.endTime)),
+          })}
         </p>
       )}
 
@@ -522,14 +551,16 @@ export default function AuctionPanel({
           }}
         >
           <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            High bidder:{' '}
+            {t('auction.highBidder')}{' '}
             <span
               style={{
                 color: myBid?.isHighBidder ? 'var(--success)' : 'var(--text-primary)',
                 fontWeight: 500,
               }}
             >
-              {myBid?.isHighBidder ? 'You ✓' : state.currentBidderName}
+              {myBid?.isHighBidder
+                ? t('auction.youHighBidder')
+                : state.currentBidderName}
             </span>
           </p>
         </div>
@@ -551,8 +582,7 @@ export default function AuctionPanel({
             lineHeight: 1.5,
           }}
         >
-          ⚠ Reserve not yet met — the item only sells if bidding reaches the
-          seller&apos;s reserve.
+          {t('auction.reserveNotMet')}
         </p>
       )}
 
@@ -578,18 +608,22 @@ export default function AuctionPanel({
           }}
         >
           <span style={{ color: 'var(--red)', fontWeight: 600 }}>
-            You were outbid
+            {t('auction.outbid')}
           </span>
           {myBid.maxAmount != null && state.currentBid != null && (
             <span style={{ color: 'var(--text-secondary)' }}>
               {' '}—{' '}
               {state.currentBid > myBid.maxAmount
-                ? `another bidder went above your max of ${formatRand(myBid.maxAmount)}.`
-                : `another bidder matched your max of ${formatRand(myBid.maxAmount)} (ties go to the bidder who got there first).`}
+                ? t('auction.outbidAboveMax', {
+                    amount: formatRand(myBid.maxAmount),
+                  })
+                : t('auction.outbidMatchedMax', {
+                    amount: formatRand(myBid.maxAmount),
+                  })}
             </span>
           )}{' '}
           <span style={{ color: 'var(--text-secondary)' }}>
-            Raise your bid to stay in the running.
+            {t('auction.raiseBid')}
           </span>
         </div>
       )}
@@ -623,7 +657,7 @@ export default function AuctionPanel({
             cursor: 'not-allowed',
           }}
         >
-          Place bid — your own auction
+          {t('auction.placeBidOwnAuction')}
         </div>
       ) : !user ? (
         <SignInButton mode="modal">
@@ -637,15 +671,18 @@ export default function AuctionPanel({
               cursor: 'pointer',
             }}
           >
-            Sign in to bid
+            {t('auction.signInToBid')}
           </button>
         </SignInButton>
       ) : (
         <>
-          {/* Three red CTAs. The bid amount no longer lives inline —
-              each button opens its own modal with a +/- stepper. Buy
-              Now only renders when the seller offered one AND no bids
-              have landed yet (matches backend's buyNow eligibility). */}
+          {/* One filled primary: Place a bid. Auto bid is a secondary, proxy
+              mechanism (outlined) so the auction state still has exactly one
+              primary CTA; it keeps its green "active" state when a proxy is
+              running. The bid amount no longer lives inline — each button
+              opens its own modal with a +/- stepper. Buy Now only renders
+              when the seller offered one AND no bids have landed yet
+              (matches backend's buyNow eligibility). */}
           <div className="space-y-2">
             <button
               ref={placeBidButtonRef}
@@ -661,7 +698,7 @@ export default function AuctionPanel({
                 opacity: submitting ? 0.6 : 1,
               }}
             >
-              Place Bid
+              {t('auction.placeBid')}
             </button>
             <button
               ref={autoBidButtonRef}
@@ -670,19 +707,20 @@ export default function AuctionPanel({
               disabled={submitting}
               className="w-full py-3 rounded-[6px] text-sm font-medium"
               style={{
-                background:
-                  myBid?.proxyActive ? 'var(--success-wash)' : 'var(--action-primary-bg)',
-                color: myBid?.proxyActive ? 'var(--success)' : '#fff',
+                background: myBid?.proxyActive ? 'var(--success-wash)' : 'transparent',
+                color: myBid?.proxyActive ? 'var(--success)' : 'var(--text-primary)',
                 border: myBid?.proxyActive
                   ? '0.5px solid var(--success-wash)'
-                  : 'none',
+                  : '1.5px solid var(--border-visible)',
                 cursor: submitting ? 'not-allowed' : 'pointer',
                 opacity: submitting ? 0.6 : 1,
               }}
             >
               {myBid?.proxyActive && myBid.maxAmount != null
-                ? `Auto Bid · ACTIVE · ${formatRand(myBid.maxAmount)} (Raise)`
-                : 'Auto Bid'}
+                ? t('auction.autoBidActive', {
+                    amount: formatRand(myBid.maxAmount),
+                  })
+                : t('auction.autoBid')}
             </button>
             {myBid?.proxyActive && (
               <button
@@ -699,7 +737,7 @@ export default function AuctionPanel({
                   textUnderlineOffset: 3,
                 }}
               >
-                Cancel auto bid (keep current lead, stop auto-countering)
+                {t('auction.cancelAutoBid')}
               </button>
             )}
             {/*
@@ -715,10 +753,14 @@ export default function AuctionPanel({
             */}
           </div>
           <HelpText>
-            <strong style={{ color: 'var(--text-secondary)' }}>Place Bid</strong>{' '}
-            sets one exact amount.{' '}
-            <strong style={{ color: 'var(--text-secondary)' }}>Auto Bid</strong>{' '}
-            sets a private maximum — we keep you in front up to it.
+            <strong style={{ color: 'var(--text-secondary)' }}>
+              {t('auction.helpPlaceBid')}
+            </strong>{' '}
+            {t('auction.helpPlaceBidRest')}{' '}
+            <strong style={{ color: 'var(--text-secondary)' }}>
+              {t('auction.helpAutoBid')}
+            </strong>{' '}
+            {t('auction.helpAutoBidRest')}
           </HelpText>
 
           {error && (
@@ -766,7 +808,9 @@ export default function AuctionPanel({
               // the default cannot silently lower it.
               initialCents={autoBidPrefillCents(state.nextMinBid, proxyMax)}
               notice={
-                proxyMax != null ? autoBidRaiseNote(proxyMax) : undefined
+                proxyMax != null
+                  ? autoBidRaiseNote(proxyMax, tWidgets)
+                  : undefined
               }
               onCancel={() => setOpenModal(null)}
               onSubmit={(cents) => submitBid(cents, false)}
@@ -794,7 +838,7 @@ export default function AuctionPanel({
               letterSpacing: '0.05em',
             }}
           >
-            Recent bids
+            {t('auction.recentBids')}
           </p>
           <ul className="space-y-1">
             {state.recentBids.map((b) => (
@@ -807,7 +851,7 @@ export default function AuctionPanel({
                   {b.bidderName}
                   {b.wasCountered && (
                     <span
-                      title="This bid was auto-countered by another bidder's proxy"
+                      title={t('auction.proxyCounterTitle')}
                       style={{
                         fontSize: 9,
                         textTransform: 'uppercase',
@@ -819,7 +863,7 @@ export default function AuctionPanel({
                         borderRadius: 3,
                       }}
                     >
-                      proxy counter
+                      {t('auction.proxyCounterBadge')}
                     </span>
                   )}
                 </span>
@@ -833,9 +877,9 @@ export default function AuctionPanel({
             className="text-[11px] mt-2"
             style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
           >
-            Rows tagged <em>proxy counter</em> are amounts pushed up by
-            an existing proxy bid — the bidder&apos;s actual attempt was
-            lower. The high bidder shown above is the true winner.
+            {t.rich('auction.proxyRowsNote', {
+              em: (chunks) => <em>{chunks}</em>,
+            })}
           </p>
         </div>
       )}
@@ -884,12 +928,19 @@ function formatDeadline(d: Date): string {
   });
 }
 
-function formatLeft(ms: number): string {
+type AuctionTimeLeft = {
+  key: 'auction.minutesLeft' | 'auction.hoursLeft' | 'auction.aboutDayLeft';
+  count: number;
+};
+
+function formatLeft(ms: number): AuctionTimeLeft {
   const mins = Math.floor(ms / 60_000);
-  if (mins < 60) return `${Math.max(mins, 1)} min left`;
+  if (mins < 60) {
+    return { key: 'auction.minutesLeft', count: Math.max(mins, 1) };
+  }
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `about ${hours} hour${hours === 1 ? '' : 's'} left`;
-  return 'about 24 hours left';
+  if (hours < 24) return { key: 'auction.hoursLeft', count: hours };
+  return { key: 'auction.aboutDayLeft', count: 24 };
 }
 
 function EndedAuctionNotice({
@@ -913,6 +964,7 @@ function EndedAuctionNotice({
   myBid: MyBidState | null;
   now: number;
 }) {
+  const t = useTranslations('ListingDetail');
   const neutral: React.CSSProperties = {
     background: 'var(--bg-inset)',
     border: '0.5px solid var(--border)',
@@ -924,6 +976,7 @@ function EndedAuctionNotice({
     const payBy = payByFrom(endedAt);
     const msLeft = payBy ? payBy.getTime() - now : null;
     const lapsed = msLeft !== null && msLeft <= 0;
+    const left = msLeft !== null ? formatLeft(msLeft) : null;
     return (
       <div
         className="rounded-[6px] px-4 py-4 text-sm"
@@ -936,19 +989,22 @@ function EndedAuctionNotice({
         }}
       >
         <p style={{ color: 'var(--success)', fontWeight: 600 }}>
-          🏆 You won this auction
+          {t('auction.wonAuction')}
         </p>
         <p className="mt-1">
-          Winning bid{' '}
+          {t('auction.winningBid')}{' '}
           <strong style={{ color: 'var(--text-primary)' }}>
             {formatRand(currentBid ?? 0)}
           </strong>
           .{' '}
           {payBy
             ? lapsed
-              ? 'Your 24-hour payment window has passed — the sale may already have been cancelled.'
-              : `Complete checkout by ${formatDeadline(payBy)} (${formatLeft(msLeft!)}).`
-            : 'Complete checkout within 24 hours of the auction closing.'}
+              ? t('auction.paymentWindowPassed')
+              : t('auction.completeCheckoutBy', {
+                  deadline: formatDeadline(payBy),
+                  left: left ? t(left.key, { count: left.count }) : '',
+                })
+            : t('auction.completeCheckoutWithin24')}
         </p>
         <Link
           href={`/checkout/${listingId}`}
@@ -960,12 +1016,10 @@ function EndedAuctionNotice({
             textDecoration: 'none',
           }}
         >
-          Complete checkout
+          {t('auction.completeCheckout')}
         </Link>
         <p className="text-xs mt-2" style={{ color: 'var(--text-tertiary)' }}>
-          If checkout isn&apos;t completed in time the sale is cancelled, the
-          seller can relist, and a strike is recorded against your bidding
-          account.
+          {t('auction.lateSaleWarning')}
         </p>
       </div>
     );
@@ -976,9 +1030,9 @@ function EndedAuctionNotice({
     return (
       <div className="rounded-[6px] px-4 py-3 text-sm" style={neutral}>
         {myBid?.hasBid
-          ? 'Bidding has closed — you weren’t the high bidder. '
-          : 'Bidding has closed. '}
-        The winning bidder has 24 hours to complete checkout.
+          ? t('auction.closedNotHighBidder')
+          : t('auction.closed')}{' '}
+        {t('auction.winnerHas24h')}
       </div>
     );
   }
@@ -986,7 +1040,7 @@ function EndedAuctionNotice({
   if (status === 'SOLD') {
     return (
       <div className="rounded-[6px] px-4 py-3 text-sm" style={neutral}>
-        Sold — this auction closed and the sale went through.
+        {t('auction.soldNotice')}
       </div>
     );
   }
@@ -997,7 +1051,7 @@ function EndedAuctionNotice({
     // a 404 forever (audit M12).
     return (
       <div className="rounded-[6px] px-4 py-3 text-sm" style={neutral}>
-        Auction cancelled — the listing was withdrawn before it closed.
+        {t('auction.cancelledNotice')}
       </div>
     );
   }
@@ -1009,23 +1063,21 @@ function EndedAuctionNotice({
     if (bidCount > 0 && hasReserve && !reserveMet) {
       return (
         <div className="rounded-[6px] px-4 py-3 text-sm" style={neutral}>
-          Auction ended — reserve not met. The top bid of{' '}
-          {formatRand(currentBid ?? 0)} stayed below the seller&apos;s
-          minimum, so no sale was made. They may relist it.
+          {t('auction.reserveNotMetPrefix')} {formatRand(currentBid ?? 0)}{' '}
+          {t('auction.reserveNotMetSuffix')}
         </div>
       );
     }
     if (bidCount > 0) {
       return (
         <div className="rounded-[6px] px-4 py-3 text-sm" style={neutral}>
-          Auction ended — the sale wasn&apos;t completed within the payment
-          window. The seller may relist it.
+          {t('auction.unpaidExpired')}
         </div>
       );
     }
     return (
       <div className="rounded-[6px] px-4 py-3 text-sm" style={neutral}>
-        Auction ended with no bids.
+        {t('auction.endedNoBids')}
       </div>
     );
   }
@@ -1035,8 +1087,7 @@ function EndedAuctionNotice({
   // rather than implying a final result that hasn't been decided.
   return (
     <div className="rounded-[6px] px-4 py-3 text-sm" style={neutral}>
-      Bidding has closed — we&apos;re finalising the result. This page updates
-      itself within a minute.
+      {t('auction.finalising')}
     </div>
   );
 }
@@ -1086,6 +1137,7 @@ function BidModal({
    */
   returnFocusRef?: React.RefObject<HTMLButtonElement | null>;
 }) {
+  const t = useTranslations('ListingDetail');
   // Stepper starts at the opening amount and steps in tiered increments.
   // State is local so closing the modal resets it.
   const [valueCents, setValueCents] = useState(initialCents ?? minCents);
@@ -1102,8 +1154,10 @@ function BidModal({
     returnFocusTo: returnFocusRef?.current ?? null,
   });
 
-  const title = kind === 'placeBid' ? 'Place Bid' : 'Auto Bid';
-  const ctaLabel = kind === 'placeBid' ? 'Place Bid' : 'Set Auto Bid';
+  const title =
+    kind === 'placeBid' ? t('auction.placeBid') : t('auction.autoBid');
+  const ctaLabel =
+    kind === 'placeBid' ? t('auction.placeBid') : t('auction.setAutoBid');
 
   return (
     <div
@@ -1139,19 +1193,14 @@ function BidModal({
             className="text-xs mb-4"
             style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
           >
-            Set your maximum. We&apos;ll bid the minimum needed to keep
-            you in front and auto-counter other bidders up to your
-            ceiling. Your maximum is private — other bidders only see
-            the visible amount.
+            {t('auction.autoBidExplainer')}
           </p>
         ) : (
           <p
             className="text-xs mb-4"
             style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
           >
-            Bid exactly this amount right now. If someone outbids you,
-            we won&apos;t auto-counter for you — you&apos;ll need to come
-            back and bid again.
+            {t('auction.placeBidExplainer')}
           </p>
         )}
 
@@ -1193,7 +1242,7 @@ function BidModal({
               cursor: submitting ? 'not-allowed' : 'pointer',
             }}
           >
-            Cancel
+            {t('auction.cancel')}
           </button>
           <button
             type="button"
@@ -1213,7 +1262,12 @@ function BidModal({
               cursor: submitting ? 'not-allowed' : 'pointer',
             }}
           >
-            {submitting ? 'Submitting…' : `${ctaLabel} — ${formatRandStrict(valueCents)}`}
+            {submitting
+              ? t('auction.submitting')
+              : t('auction.ctaWithAmount', {
+                  label: ctaLabel,
+                  amount: formatRandStrict(valueCents),
+                })}
           </button>
         </div>
       </div>

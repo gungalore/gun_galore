@@ -31,6 +31,28 @@ vi.mock('@/lib/motivation-draft', async (orig) => ({
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => nav }));
 
+vi.mock('next-intl', () => {
+  const messages: Record<string, string> = {
+    deleteApplicationAriaDialog: 'Delete this application',
+    deleteApplicationHeading: 'Delete {reference}?',
+    deleteApplicationWarning:
+      'This deletes your answers, the documents you sent for this application, and the motivation if we have written it. It cannot be undone.',
+    deleteApplicationDocCentre:
+      'Anything you saved to your Document Centre stays there. Documents that were only ever attached to this application are deleted, so they will not fill in your other applications any more.',
+    deleteApplicationKeep: 'Keep it',
+    deleteApplicationDeleting: 'Deleting…',
+    deleteApplicationDeleteIt: 'Delete it',
+    deleteApplicationDefaultLabel: 'Delete application',
+    deleteApplicationAriaTrigger: 'Delete application {reference}',
+    deleteApplicationFailed: 'We could not delete it just now.',
+  };
+  const t = (key: string, values?: Record<string, string | number>) =>
+    (messages[key] ?? key).replace(/\{(\w+)\}/g, (_, name) =>
+      String(values?.[name] ?? ''),
+    );
+  return { useTranslations: () => t };
+});
+
 const base = {
   token: (async () => 't') as never,
   motivationId: 'mo-1',

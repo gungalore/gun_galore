@@ -1,6 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
+import { useTranslations } from 'next-intl';
 import { describePostDetails, type PostDetailSource } from '../../lib/post-fields';
 import type { PostTypeKey } from '../../lib/post-types';
 
@@ -18,7 +19,8 @@ export default function PostDetails({
   post: PostDetailSource;
   className?: string;
 }) {
-  const entries = describePostDetails(type as PostTypeKey, post);
+  const t = useTranslations('CommunityThread');
+  const entries = describePostDetails(type as PostTypeKey, post, t);
   if (!entries.length) return null;
 
   const chip: CSSProperties = {

@@ -1,4 +1,9 @@
-import { CredentialKind, CredentialProposal } from './licence-centre-api';
+import {
+  CredentialKind,
+  CredentialProposal,
+  type LcHelpersTranslator,
+  lcMessage,
+} from './licence-centre-api';
 
 // ────────────────────────────────────────────────────────────────────
 // WHAT THE REVIEW SCREEN IS ALLOWED TO DO WITHOUT ASKING.
@@ -85,6 +90,26 @@ const FIELD_LABELS: Record<string, string> = {
   issue_date: 'the date of issue',
 };
 
+/** The `LcHelpers` keys for the field labels above. */
+export const UNCERTAIN_FIELD_MESSAGE_KEYS: Record<string, string> = {
+  id_number: 'reviewFieldIdNumber',
+  full_name: 'reviewFieldFullName',
+  holder_name: 'reviewFieldHolderName',
+  covers: 'reviewFieldCovers',
+  competency_number: 'reviewFieldCompetencyNumber',
+  competency_issued: 'reviewFieldCompetencyIssued',
+  certificate_number: 'reviewFieldCertificateNumber',
+  serial: 'reviewFieldSerial',
+  section: 'reviewFieldSection',
+  firearm_type: 'reviewFieldFirearmType',
+  make: 'reviewFieldMake',
+  calibre: 'reviewFieldCalibre',
+  frame_serial: 'reviewFieldFrameSerial',
+  barrel_serial: 'reviewFieldBarrelSerial',
+  unit_standard: 'reviewFieldUnitStandard',
+  issue_date: 'reviewFieldIssueDate',
+};
+
 /**
  * One sentence saying what to look at, or null when there is nothing to say.
  *
@@ -92,19 +117,41 @@ const FIELD_LABELS: Record<string, string> = {
  * document against ours, so naming the thing in their words points their eye
  * at the right line on the paper.
  */
-export function uncertaintyReason(d: ReviewItem): string | null {
+export function uncertaintyReason(
+  d: ReviewItem,
+  translate?: LcHelpersTranslator,
+): string | null {
   const named = (d.readUncertain ?? [])
-    .map((f) => FIELD_LABELS[f])
+    .map((f) => {
+      const english = FIELD_LABELS[f];
+      if (!english) return null;
+      const key = UNCERTAIN_FIELD_MESSAGE_KEYS[f];
+      return key ? lcMessage(translate, key, english) : english;
+    })
     .filter((l): l is string => !!l);
   if (!named.length) return null;
   const unique = [...new Set(named)];
   const list =
     unique.length === 1
       ? unique[0]
-      : `${unique.slice(0, -1).join(', ')} and ${unique[unique.length - 1]}`;
-  return `We could not read ${list} clearly - please check ${
-    unique.length === 1 ? 'it' : 'them'
-  } against the document.`;
+      : `${unique.slice(0, -1).join(', ')}${lcMessage(
+          translate,
+          'reviewListAnd',
+          ' and ',
+        )}${unique[unique.length - 1]}`;
+  return unique.length === 1
+    ? lcMessage(
+        translate,
+        'reviewUncertainOne',
+        `We could not read ${list} clearly - please check it against the document.`,
+        { field: list },
+      )
+    : lcMessage(
+        translate,
+        'reviewUncertainMany',
+        `We could not read ${list} clearly - please check them against the document.`,
+        { fields: list },
+      );
 }
 
 /**

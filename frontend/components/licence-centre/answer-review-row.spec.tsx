@@ -6,6 +6,8 @@ import AnswerReviewRow from './answer-review-row';
 import { cardsItem, filled, needsYou, suggested } from './__fixtures__/sheet.fixture';
 import type { SheetItem } from './contract';
 
+vi.mock('next-intl', async () => (await import('@/lib/test-next-intl')).createNextIntlModuleMock());
+
 // ────────────────────────────────────────────────────────────────────
 // ONE ANSWER ON "CHECK YOUR ANSWERS".
 //
@@ -433,4 +435,3 @@ describe('frozen while a write is in flight', () => {
     );
   });
 });
-

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth, useUser } from '../lib/auth';
 import { Me } from '@/lib/types';
 import { isChromelessRoute } from '@/lib/chromeless-routes';
@@ -55,6 +56,7 @@ function markDismissedThisSession(userId: string) {
 }
 
 export function ProfileCompleteNudge() {
+  const t = useTranslations('ProfileCompleteNudge');
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const { user } = useUser();
   const pathname = usePathname();
@@ -153,7 +155,7 @@ export function ProfileCompleteNudge() {
       <button
         type="button"
         onClick={close}
-        aria-label="Dismiss"
+        aria-label={t('dismiss')}
         style={{
           position: 'absolute',
           top: 8,
@@ -183,7 +185,7 @@ export function ProfileCompleteNudge() {
           lineHeight: 1.4,
         }}
       >
-        Profile {percent}% complete
+        {t('progress', { percent })}
       </p>
       <button
         type="button"
@@ -200,7 +202,7 @@ export function ProfileCompleteNudge() {
           cursor: 'pointer',
         }}
       >
-        Get fully verified here
+        {t('cta')}
       </button>
     </div>
   );

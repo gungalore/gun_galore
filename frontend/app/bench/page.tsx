@@ -10,11 +10,12 @@
  */
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 import { useStandalone } from '@/lib/use-standalone';
 import {
   benchApi,
-  benchErrorCopy,
+  benchErrorKey as benchErrorMessageKey,
   isAbort,
   type BenchPowder,
   type BenchSharePayload,
@@ -79,6 +80,17 @@ import {
   removeGuestEntry,
 } from '@/lib/bench/guest';
 
+const BENCH_ERROR_KEYS: Record<string, string> = {
+  benchApiErrorSignIn: 'pageErrorSignIn',
+  benchApiErrorGone: 'pageErrorGone',
+  benchApiErrorTooBig: 'pageErrorTooBig',
+  benchApiErrorLoad: 'pageErrorLoad',
+};
+
+function benchErrorKey(e: unknown): string {
+  return BENCH_ERROR_KEYS[benchErrorMessageKey(e)] ?? 'pageErrorLoad';
+}
+
 /**
  * How a spec card is put on the screen.
  *
@@ -135,6 +147,7 @@ function BenchFinder() {
   const { getToken, isLoaded, isSignedIn } = useAuth();
   const standalone = useStandalone();
   const phone = usePhone();
+  const t = useTranslations('BenchCore');
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -300,8 +313,8 @@ function BenchFinder() {
   const fail = useCallback((e: unknown, where: string) => {
     if (isAbort(e)) return;
     console.error(`[bench] ${where}`, e);
-    setToast({ text: benchErrorCopy(e), tone: 'error' });
-  }, []);
+    setToast({ text: t(benchErrorKey(e)), tone: 'error' });
+  }, [t]);
 
   /* ── The bench ─────────────────────────────────────────────────────── */
 
@@ -319,12 +332,12 @@ function BenchFinder() {
       .catch((e: unknown) => {
         if (!live || isAbort(e)) return;
         console.error('[bench] GET /bench/me', e);
-        setBenchError(benchErrorCopy(e));
+        setBenchError(t(benchErrorKey(e)));
       });
     return () => {
       live = false;
     };
-  }, [isLoaded, isSignedIn, token]);
+  }, [isLoaded, isSignedIn, token, t]);
 
   /* ── The address bar ───────────────────────────────────────────────── */
 
@@ -522,7 +535,7 @@ function BenchFinder() {
         // surface with a hard copy boundary and a raw gateway page has no
         // business sitting in it.
         console.error('[bench] GET /bench/loads', e);
-        setError(benchErrorCopy(e));
+        setError(t(benchErrorKey(e)));
         setLoading(false);
       });
     // ⚠️ `tolerance` IS IN THE DEPS, WHICH IS WHAT MAKES THE CONTROL REAL.
@@ -530,7 +543,7 @@ function BenchFinder() {
     // changes; a width left out of the list would change the pill, change the
     // request it would have sent, and never send one — the decorative-filter
     // failure this module has already shipped twice.
-  }, [isLoaded, isSignedIn, readToken, cartridge, weight, tolerance, offList, guestShelf]);
+  }, [isLoaded, isSignedIn, readToken, cartridge, weight, tolerance, offList, guestShelf, t]);
 
   /**
    * The shelf as the QUERY sees it — every field the search actually sends,
@@ -613,12 +626,12 @@ function BenchFinder() {
    */
   const cartridgeOptions = useMemo(
     () => [
-      { id: 'all', label: 'All' },
+      { id: 'all', label: t('pageAll') },
       ...(activeBench?.cartridges ?? [])
         .filter((c) => !off.cartridgeKeys.includes(c.key))
         .map((c) => ({ id: c.key, label: c.name })),
     ],
-    [activeBench, off.cartridgeKeys],
+    [activeBench, off.cartridgeKeys, t],
   );
 
   /**
@@ -630,8 +643,12 @@ function BenchFinder() {
    * here is how the toolbar comes to offer a width the server does not honour.
    */
   const toleranceOptions = useMemo(
-    () => WEIGHT_TOLERANCES.map((t) => ({ id: String(t.id), label: t.label })),
-    [],
+    () =>
+      WEIGHT_TOLERANCES.map((tol) => ({
+        id: String(tol.id),
+        label: t(tol.labelKey),
+      })),
+    [t],
   );
 
   /**
@@ -696,15 +713,15 @@ function BenchFinder() {
         .filter((b) => !off.bullets.includes(bulletKey(b)))
         .map((b) =>
           tolerance > 0
-            ? `${benchBulletName(b)} ± ${tolerance} gr`
-            : benchBulletName(b),
+            ? `${benchBulletName(b, t('pageNoCalibre'))} ± ${tolerance} gr`
+            : benchBulletName(b, t('pageNoCalibre')),
         ),
       cartridges: (activeBench?.cartridges ?? [])
         .filter((c) => !off.cartridgeKeys.includes(c.key))
         .filter((c) => cartridge === 'all' || c.key === cartridge)
         .map((c) => c.name),
     }),
-    [activeBench, off, cartridge, tolerance],
+    [activeBench, off, cartridge, tolerance, t],
   );
 
   /* ── Units ─────────────────────────────────────────────────────────── */
@@ -818,11 +835,11 @@ function BenchFinder() {
         .catch((e: unknown) => {
           if (mine !== specSeq.current || isAbort(e)) return;
           console.error('[bench] GET /bench/cartridges/:key', e);
-          setSpecError(benchErrorCopy(e));
+          setSpecError(t(benchErrorKey(e)));
           setSpecLoading(false);
         });
     },
-    [readToken, isSignedIn, guestShelf, offList, tolerance, cartridge, weight],
+    [readToken, isSignedIn, guestShelf, offList, tolerance, cartridge, weight, t],
   );
 
   /**
@@ -898,7 +915,7 @@ function BenchFinder() {
       if (!isSignedIn) {
         setGuestShelf((current) => addGuestPowder(current, p));
         setStack(NO_OVERLAY);
-        say(`${p.name} added to your bench`);
+        say(t('pageAddedToBench', { name: p.name }));
         return;
       }
       writeBench(
@@ -914,12 +931,12 @@ function BenchFinder() {
           // next reload.
           units: current.units,
         }),
-        () => say(`${p.name} added to your bench`),
+        () => say(t('pageAddedToBench', { name: p.name })),
         (e) => fail(e, 'PUT /bench/me'),
       );
       setStack(NO_OVERLAY);
     },
-    [isSignedIn, writeBench, say, fail],
+    [isSignedIn, writeBench, say, fail, t],
   );
 
   /**
@@ -998,7 +1015,12 @@ function BenchFinder() {
         setGuestShelf((current) => addGuestBullet(current, b));
         setStack(NO_OVERLAY);
         say(
-          `${benchBulletName({ weightGr: b.weightGr, calibreIn: b.calibreIn })} added to your bench`,
+          t('pageAddedToBench', {
+            name: benchBulletName(
+              { weightGr: b.weightGr, calibreIn: b.calibreIn },
+              t('pageNoCalibre'),
+            ),
+          }),
         );
         return;
       }
@@ -1021,14 +1043,19 @@ function BenchFinder() {
           // chip said `no calibre 150 gr`, and a confirmation the member cannot
           // match to the chip they are looking at is not a confirmation.
           say(
-            `${benchBulletName({ weightGr: b.weightGr, calibreIn: b.calibreIn })} added to your bench`,
+            t('pageAddedToBench', {
+              name: benchBulletName(
+                { weightGr: b.weightGr, calibreIn: b.calibreIn },
+                t('pageNoCalibre'),
+              ),
+            }),
           );
         },
         (e) => fail(e, 'PUT /bench/me'),
       );
       setStack(NO_OVERLAY);
     },
-    [isSignedIn, writeBench, say, fail],
+    [isSignedIn, writeBench, say, fail, t],
   );
 
   const addCartridge = useCallback(
@@ -1037,7 +1064,7 @@ function BenchFinder() {
       if (!isSignedIn) {
         setGuestShelf((current) => addGuestCartridge(current, c));
         setStack(NO_OVERLAY);
-        say(`${c.name} added to your bench`);
+        say(t('pageAddedToBench', { name: c.name }));
         return;
       }
       writeBench(
@@ -1048,12 +1075,12 @@ function BenchFinder() {
           // See the note on addPowder: the units come off the queued bench.
           units: current.units,
         }),
-        () => say(`${c.name} added to your bench`),
+        () => say(t('pageAddedToBench', { name: c.name })),
         (e) => fail(e, 'PUT /bench/me'),
       );
       setStack(NO_OVERLAY);
     },
-    [isSignedIn, writeBench, say, fail],
+    [isSignedIn, writeBench, say, fail, t],
   );
 
   /**
@@ -1089,7 +1116,9 @@ function BenchFinder() {
           kind === 'powderIds'
             ? guestShelf.powders.find((p) => p.id === id)?.name
             : kind === 'bullets'
-              ? guestShelf.bullets.filter((b) => bulletKey(b) === id).map(benchBulletName)[0]
+              ? guestShelf.bullets
+                  .filter((b) => bulletKey(b) === id)
+                  .map((b) => benchBulletName(b, t('pageNoCalibre')))[0]
               : guestShelf.cartridges.find((c) => c.key === id)?.name;
         // Nothing on the shelf answers to that id — a double tap on the ×,
         // most likely. A removal that never happened must not be confirmed.
@@ -1101,7 +1130,7 @@ function BenchFinder() {
             : prev,
         );
         if (kind === 'cartridgeKeys') setCartridge((cur) => (cur === id ? 'all' : cur));
-        say(`${removed} removed from your bench`);
+        say(t('pageRemovedFromBench', { name: removed }));
         return;
       }
 
@@ -1117,7 +1146,9 @@ function BenchFinder() {
             kind === 'powderIds'
               ? current.powders.find((p) => p.id === id)?.name
               : kind === 'bullets'
-                ? current.bullets.filter((b) => bulletKey(b) === id).map(benchBulletName)[0]
+                ? current.bullets
+                    .filter((b) => bulletKey(b) === id)
+                    .map((b) => benchBulletName(b, t('pageNoCalibre')))[0]
                 : current.cartridges.find((c) => c.key === id)?.name;
 
           // Nothing on the bench answers to that id — a double tap on the ×,
@@ -1160,14 +1191,14 @@ function BenchFinder() {
           // and a filter pinned to something the bench no longer holds returns
           // nothing for ever with no chip on screen to explain why.
           if (kind === 'cartridgeKeys') setCartridge((cur) => (cur === id ? 'all' : cur));
-          say(`${gone} removed from your bench`);
+          say(t('pageRemovedFromBench', { name: gone ?? '' }));
         },
         // Nothing was removed locally first, so a failed write leaves the chip
         // where it was and the toast says why.
         (e) => fail(e, 'PUT /bench/me'),
       );
     },
-    [isSignedIn, guestShelf, writeBench, say, fail],
+    [isSignedIn, guestShelf, writeBench, say, fail, t],
   );
 
   const saveLog = useCallback(
@@ -1193,7 +1224,11 @@ function BenchFinder() {
           if (entry) setEntries((prev) => [entry, ...prev]);
           setLogBump(true);
           say(
-            `Logged · ${openLoad?.group.cartridge.name ?? ''} · ${draft.powderName} ${draft.chargeGr} gr`,
+            t('pageLogged', {
+              cartridge: openLoad?.group.cartridge.name ?? '',
+              powder: draft.powderName,
+              charge: draft.chargeGr,
+            }),
           );
         })
         .catch((e: unknown) => {
@@ -1202,10 +1237,10 @@ function BenchFinder() {
           console.error('[bench] POST /bench/log', e);
           // The sheet prints this one inline, beside the form the member can
           // still fix — so it is the fixed copy, not the response body.
-          setSaveError(benchErrorCopy(e));
+          setSaveError(t(benchErrorKey(e)));
         });
     },
-    [token, openLoad, say],
+    [token, openLoad, say, t],
   );
 
   /**
@@ -1296,13 +1331,13 @@ function BenchFinder() {
       .then(async ({ url }) => {
         try {
           await navigator.clipboard.writeText(url);
-          say('Permalink copied');
+          say(t('pagePermalinkCopied'));
         } catch {
-          say(`Link: ${url}`);
+          say(t('pageLinkFallback', { url }));
         }
       })
       .catch((e: unknown) => fail(e, 'POST /bench/share'));
-  }, [isSignedIn, token, cartridge, weight, tolerance, off, bench, say, fail]);
+  }, [isSignedIn, token, cartridge, weight, tolerance, off, bench, say, fail, t]);
 
   useEffect(() => {
     if (!logBump) return;
@@ -1381,18 +1416,18 @@ function BenchFinder() {
         The attribute is stamped before paint by the script in app/layout.tsx.
       */}
       <h1 className="head bench-h1" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
-        The Bench
+        {t('pageTitle')}
       </h1>
       <Seg
-        label="Cartridge filter"
+        label={t('pageCartridgeFilter')}
         options={cartridgeOptions}
         value={cartridge}
         onChange={setCartridge}
         size={phone ? 'mobile' : 'desktop'}
       />
       <Seg
-        label="Weight"
-        options={WEIGHT_BANDS}
+        label={t('pageWeight')}
+        options={WEIGHT_BANDS.map((band) => ({ id: band.id, label: t(band.labelKey) }))}
         value={weight}
         onChange={setWeight}
         size={phone ? 'mobile' : 'desktop'}
@@ -1413,7 +1448,7 @@ function BenchFinder() {
         results group them by that weight for exactly this reason.
       */}
       <Seg
-        label="Bullet weight window"
+        label={t('pageBulletWeightWindow')}
         options={toleranceOptions}
         value={String(tolerance)}
         onChange={(id) => setTolerance(Number(id))}
@@ -1431,13 +1466,13 @@ function BenchFinder() {
         className="hidden md:inline"
         style={{ color: 'var(--text-tertiary)', fontSize: 11.5, maxWidth: 220, lineHeight: 1.3 }}
       >
-        shows nearby weights; each load keeps its own charges
+        {t('pageWeightWindowHint')}
       </span>
       <Seg
-        label="Units"
+        label={t('pageUnits')}
         options={[
           { id: 'metric', label: 'mm' },
-          { id: 'imperial', label: 'inch' },
+          { id: 'imperial', label: t('pageInch') },
         ]}
         value={units}
         onChange={changeUnits}
@@ -1469,7 +1504,7 @@ function BenchFinder() {
           size={phone ? 'mobile' : 'desktop'}
           onClick={() => setStack(onlyOverlay('bench'))}
         >
-          My bench
+          {t('pageMyBench')}
         </Btn>
         {/*
           🚨 COPY LINK AND THE LOAD LOG ARE ABSENT FOR A GUEST, NOT DISABLED.
@@ -1482,7 +1517,7 @@ function BenchFinder() {
         {isSignedIn ? (
           <>
             <Btn size={phone ? 'mobile' : 'desktop'} onClick={copyLink}>
-              Copy link
+              {t('pageCopyLink')}
             </Btn>
             <Btn
               className={cx(logBump && 'bump')}
@@ -1491,11 +1526,11 @@ function BenchFinder() {
               // The badge is a glyph to a reader; the count belongs in the name.
               aria-label={
                 entries.length > 0
-                  ? `Load log, ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`
-                  : 'Load log'
+                  ? t('pageLoadLogAria', { count: entries.length })
+                  : t('pageLoadLog')
               }
             >
-              Load log
+              {t('pageLoadLog')}
               {/*
                 SPEC §7: "has entries → red count badge". The count comes from the
                 log fetched once on mount and is kept current by every save, delete

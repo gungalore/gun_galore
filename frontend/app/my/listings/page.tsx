@@ -2,11 +2,12 @@ import { serverAuth as auth } from '../../../lib/auth-server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
 import CancelButton from './cancel-button';
 import RenewButton from './renew-button';
 import FeatureButton from './feature-button';
 import { ListingInterest } from '@/components/listing-interest';
-import { LISTING_STATUS, resolveStatus, toneColor } from '@/lib/status-labels';
+import { localizedListingStatus, toneColor } from '@/lib/status-labels';
 import { PageReveal } from '@/components/page-reveal';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -41,6 +42,8 @@ function daysSince(iso?: string | null): number {
 }
 
 export default async function MyListingsPage() {
+  const t = await getTranslations('MyListings');
+  const tHelper = await getTranslations('HelperLabels');
   const { userId, getToken } = await auth();
   if (!userId) redirect('/sign-in?redirect_url=/my/listings');
 
@@ -62,7 +65,7 @@ export default async function MyListingsPage() {
       <PageReveal variant="slide-up">
       <div data-reveal className="fg-m-head flex items-center justify-between mb-6 gap-2">
         <h1 className="fg-page-title fg-page-title--compact" style={{ color: 'var(--text-primary)' }}>
-          My Listings
+          {t('title')}
         </h1>
         <div className="fg-m-head-actions flex items-center gap-2 shrink-0">
           {/* Removed + expired listings live here, not in the working list. */}
@@ -76,14 +79,14 @@ export default async function MyListingsPage() {
               textDecoration: 'none',
             }}
           >
-            Archive
+            {t('archive')}
           </Link>
           <Link
             href="/listings/new"
             className="fg-button fg-button--sm"
             style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
           >
-            + New listing
+            {t('newListing')}
           </Link>
         </div>
       </div>
@@ -105,12 +108,10 @@ export default async function MyListingsPage() {
             className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
-            We couldn&apos;t load your listings
+            {t('loadErrorTitle')}
           </p>
           <p className="fg-m-state-body text-sm mb-5" style={{ color: 'var(--text-tertiary)' }}>
-            This is a problem on our side, not with your account — your
-            listings are still live and unchanged. Pull to refresh, or
-            tap below to try again.
+            {t('loadErrorBody')}
           </p>
           <a
             href="/my/listings"
@@ -122,7 +123,7 @@ export default async function MyListingsPage() {
               textDecoration: 'none',
             }}
           >
-            Try again
+            {t('tryAgain')}
           </a>
         </div>
       ) : listings.length === 0 ? (
@@ -138,14 +139,13 @@ export default async function MyListingsPage() {
             className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
-            No active listings
+            {t('emptyTitle')}
           </p>
           <p
             className="fg-m-state-body text-sm mb-5"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Live, draft and sold listings appear here. Removed and expired
-            listings are kept in your archive.
+            {t('emptyBody')}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Link
@@ -158,7 +158,7 @@ export default async function MyListingsPage() {
                 textDecoration: 'none',
               }}
             >
-              Create a listing →
+              {t('createListing')}
             </Link>
             <Link
               href="/my/listings/archive"
@@ -171,7 +171,7 @@ export default async function MyListingsPage() {
                 textDecoration: 'none',
               }}
             >
-              Open archive
+              {t('openArchive')}
             </Link>
           </div>
         </div>
@@ -183,7 +183,8 @@ export default async function MyListingsPage() {
            pattern they were already using. */
         <div data-reveal className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {listings.map((l) => {
-            const status = resolveStatus(LISTING_STATUS, l.status);
+            const status = localizedListingStatus(l.status, tHelper);
+            const statusLabel = status.label;
             const color = toneColor(status.tone);
             const saved = l._count?.wishlistedBy ?? 0;
             // Auctions end on their own endTime and are never swept.
@@ -223,14 +224,14 @@ export default async function MyListingsPage() {
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span
                         className="fg-m-pill shrink-0"
-                        title={status.hint ?? status.label}
+                        title={status.hint ?? statusLabel}
                         style={{
                           color,
                           background: `color-mix(in srgb, ${color} 9%, transparent)`,
                           border: `0.5px solid color-mix(in srgb, ${color} 25%, transparent)`,
                         }}
                       >
-                        {status.label}
+                        {statusLabel}
                       </span>
                       {/* Interest is a deliberate click — the card carries no
                           numbers. The panel it opens is the only place a seller
@@ -248,7 +249,7 @@ export default async function MyListingsPage() {
                   {saved > 0 && (
                     <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
                       <span aria-hidden>❤ </span>
-                      {saved} {saved === 1 ? 'buyer has' : 'buyers have'} saved this
+                      {t('savedNudge', { count: saved })}
                       {l.status === 'ACTIVE' && saved >= 3 && (
                         <>
                           {' — '}
@@ -256,7 +257,7 @@ export default async function MyListingsPage() {
                             href={`/listings/${l.id}/edit`}
                             style={{ color: 'var(--red)', fontWeight: 500 }}
                           >
-                            consider a price drop
+                            {t('considerPriceDrop')}
                           </Link>
                         </>
                       )}
@@ -286,7 +287,7 @@ export default async function MyListingsPage() {
                             fontWeight: 500,
                           }}
                         >
-                          Edit
+                          {t('edit')}
                         </Link>
                       )}
                       {showRenew && (
@@ -312,7 +313,7 @@ export default async function MyListingsPage() {
                             fontWeight: 500,
                           }}
                         >
-                          Relist
+                          {t('relist')}
                         </Link>
                       )}
                     </div>

@@ -253,7 +253,7 @@ export const HELP_CENTRE_ENTRIES: HelpCentreSeedEntry[] = [
     title: 'Who may buy or sell a firearm on All Outdoor?',
     question: 'What are the requirements to trade firearms on the platform?',
     answer:
-      'You must be 18 or older, a permanent resident of or lawfully present in South Africa, and hold a valid SAPS Competency Certificate for the relevant category. As a buyer you must either hold the relevant Possession Licence or have a pending application on file, and you may not be under a court order, interdict or licence revocation prohibiting possession. Sellers also complete identity verification (KYC) before payouts are released. Confirm specifics with your DFO or a firearms attorney.',
+      'You must be 18 or older, a permanent resident of or lawfully present in South Africa, and hold a valid SAPS Competency Certificate for the relevant category. As a buyer you must either hold the relevant Possession Licence or have a pending application on file, and you may not be under a court order, interdict or licence revocation prohibiting possession. Sellers also complete identity verification before payouts are released. Confirm specifics with your DFO or a firearms attorney.',
     tags: ['firearms', 'eligibility', 'competency'],
   },
   {
@@ -309,15 +309,15 @@ export const HELP_CENTRE_ENTRIES: HelpCentreSeedEntry[] = [
   {
     sourceKey: 'kyc-why-required',
     title: 'Why do sellers verify their identity?',
-    question: 'Why does All Outdoor require KYC?',
+    question: 'Why does ALL Outdoor require identity verification?',
     answer:
-      'Identity verification keeps the marketplace trustworthy: buyers know a verified person stands behind every payout, fraud risk drops, and for firearm sales it lets us complete the legally required transfer paperwork. Sellers must be verified before any payout is released. Buyers do not need KYC for ordinary purchases — firearm buyers are identified through the regulated dealer-transfer process instead.',
+      'Identity verification keeps the marketplace trustworthy: buyers know a verified person stands behind every payout, fraud risk drops, and for firearm sales it lets us complete the legally required transfer paperwork. Sellers must be verified before any payout is released. Buyers do not need identity verification for ordinary purchases — firearm buyers are identified through the regulated dealer-transfer process instead.',
     tags: ['kyc', 'verification', 'selling'],
   },
   {
     sourceKey: 'kyc-how-it-works',
     title: 'How does identity verification work?',
-    question: 'What happens during KYC verification?',
+    question: 'What happens during identity verification?',
     answer:
       'Three quick steps at [verify your identity](/kyc/verify): 1) give consent; 2) enter your SA ID number, which is checked against Home Affairs records; 3) take a selfie, which is matched to your official ID photo. The check is performed by VerifyNow. Your ID number is stored encrypted, and your selfie is not stored after the match.',
     tags: ['kyc', 'verifynow', 'home affairs'],
@@ -327,7 +327,7 @@ export const HELP_CENTRE_ENTRIES: HelpCentreSeedEntry[] = [
     title: "Why can't I receive my payout yet?",
     question: 'What do I need before All Outdoor pays me out?',
     answer:
-      'Two gates: your seller profile must be complete (SA ID and banking details captured) and your identity must be verified (KYC). Verification is prompted automatically at your first sale, and your money waits safely — held, not lost — until both are done. Track what is outstanding and what you are owed on [My earnings](/my/earnings).',
+      'Two gates: your seller profile must be complete (SA ID and banking details captured) and your identity must be verified. Verification is prompted automatically at your first sale, and your money waits safely — held, not lost — until both are done. Track what is outstanding and what you are owed on [My earnings](/my/earnings).',
     tags: ['kyc', 'payouts', 'selling'],
   },
   {
@@ -448,7 +448,7 @@ export const HELP_CENTRE_ENTRIES: HelpCentreSeedEntry[] = [
     title: 'What happens if I do not dispatch on time?',
     question: 'What is a seller strike and what does it lead to?',
     answer:
-      "Sellers have a 5-day window from accepting a sale to dispatch it. Miss it and the order is auto-refunded to the buyer and you receive a strike. Strikes count against your seller standing and trust score; repeat non-dispatch is reviewed and can lead to selling being restricted or the account suspended. The fix is simple: only accept sales you can ship, add tracking when you dispatch, and keep your KYC and banking current so nothing stalls. Your standing shows on your [Dashboard](/dashboard).",
+      "Sellers have a 5-day window from accepting a sale to dispatch it. Miss it and the order is auto-refunded to the buyer and you receive a strike. Strikes count against your seller standing and trust score; repeat non-dispatch is reviewed and can lead to selling being restricted or the account suspended. The fix is simple: only accept sales you can ship, add tracking when you dispatch, and keep your identity verification and banking details current so nothing stalls. Your standing shows on your [Dashboard](/dashboard).",
     tags: ['selling', 'dispatch', 'standing'],
   },
   {
@@ -456,7 +456,7 @@ export const HELP_CENTRE_ENTRIES: HelpCentreSeedEntry[] = [
     title: 'How do I become a Top Seller?',
     question: 'What do I need to do to qualify for Top Seller status?',
     answer:
-      'Top Seller is earned, not bought — it reflects a track record of completed sales and strong buyer ratings, with your KYC and profile complete and no recent strikes for late dispatch. Keep delivering on time and keeping buyers happy and you climb toward it. The reward is trust and visibility: it signals reliability to buyers. Track your progress on your [Dashboard](/dashboard).',
+      'Top Seller is earned, not bought — it reflects a track record of completed sales and strong buyer ratings, with your identity verification and profile complete and no recent strikes for late dispatch. Keep delivering on time and keeping buyers happy and you climb toward it. The reward is trust and visibility: it signals reliability to buyers. Track your progress on your [Dashboard](/dashboard).',
     tags: ['top seller', 'selling', 'tiers'],
   },
   {

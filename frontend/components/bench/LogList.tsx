@@ -21,6 +21,7 @@ import { MM_PER_INCH } from '@/lib/bench/geometry';
  */
 
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 
 import type { LogListProps } from './contract';
@@ -31,7 +32,13 @@ import { Btn, Field, IconX, OverlayShell, Tag, usePhone, type BenchSize } from '
  * thing two implementations disagree about — see the note on parseDecimal.
  */
 import { parseDecimal } from './LogSheet';
-import { benchApi, type LogEntry, type LogResultsPatch } from '@/lib/bench/api';
+import {
+  BenchApiError,
+  benchApi,
+  benchErrorCopy,
+  type LogEntry,
+  type LogResultsPatch,
+} from '@/lib/bench/api';
 import { MS, type Units } from '@/lib/bench/geometry';
 
 /* ── Phone vs desktop ───────────────────────────────────────────────── */
@@ -104,16 +111,17 @@ function dayOf(iso: string): string {
  * because it is wire data; a name this file has not learnt yet is not a
  * sentence to put in front of anyone.
  */
-const LOG_FLAG_LABELS: Record<string, { t: string; warn: boolean }> = {
-  COAL_OVER_MAX: { t: 'COAL OVER MAX', warn: true },
-  COAL_NEAR_MAX: { t: 'COAL NEAR MAX', warn: true },
-  COAL_RANGE: { t: 'COAL RANGE', warn: false },
-  ABOVE_MAX: { t: 'ABOVE MAX', warn: true },
-  BELOW_START: { t: 'BELOW START', warn: false },
+const LOG_FLAG_KEYS: Record<string, { key: string; warn: boolean }> = {
+  COAL_OVER_MAX: { key: 'logListFlagCoalOverMax', warn: true },
+  COAL_NEAR_MAX: { key: 'logListFlagCoalNearMax', warn: true },
+  COAL_RANGE: { key: 'logListFlagCoalRange', warn: false },
+  ABOVE_MAX: { key: 'logListFlagAboveMax', warn: true },
+  BELOW_START: { key: 'logListFlagBelowStart', warn: false },
 };
 
 interface FlagTag {
-  t: string;
+  key: string;
+  figure: string;
   warn: boolean;
 }
 
@@ -125,7 +133,7 @@ interface FlagTag {
 function flagTags(e: LogEntry): FlagTag[] {
   const out: FlagTag[] = [];
   for (const f of e.flags ?? []) {
-    const label = LOG_FLAG_LABELS[f];
+    const label = LOG_FLAG_KEYS[f];
     if (!label) continue;
     const figure =
       f === 'ABOVE_MAX' && e.maxGr !== null
@@ -133,7 +141,7 @@ function flagTags(e: LogEntry): FlagTag[] {
         : f === 'BELOW_START' && e.startGr !== null
           ? ` ${e.startGr.toFixed(1)}`
           : '';
-    out.push({ t: `${label.t}${figure}`, warn: label.warn });
+    out.push({ key: label.key, figure, warn: label.warn });
   }
   return out;
 }
@@ -256,10 +264,14 @@ function velocityText(ms: number, units: Units): string {
 }
 
 /** `732 m/s · 18 mm group`, or nothing at all where neither was measured. */
-function resultsText(e: LogEntry, units: Units): string | null {
+function resultsText(
+  e: LogEntry,
+  units: Units,
+  groupLabel: (groupMm: number) => string,
+): string | null {
   const parts: string[] = [];
   if (e.velocityMs != null) parts.push(velocityText(e.velocityMs, units));
-  if (e.groupMm != null) parts.push(`${e.groupMm} mm group`);
+  if (e.groupMm != null) parts.push(groupLabel(e.groupMm));
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
@@ -288,6 +300,7 @@ function ResultsEditor({
   onSave: (patch: LogResultsPatch) => void;
   onCancel: () => void;
 }) {
+  const t = useTranslations('BenchPickers');
   const imperial = units === 'imperial';
   const [velocity, setVelocity] = useState(() =>
     entry.velocityMs == null
@@ -305,7 +318,7 @@ function ResultsEditor({
     <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
       <div style={{ flex: '1 1 130px', minWidth: 120 }}>
         <Field
-          label={imperial ? 'Velocity, fps' : 'Velocity, m/s'}
+          label={t(imperial ? 'logListVelocityFps' : 'logListVelocityMps')}
           value={velocity}
           onChange={setVelocity}
           numeric
@@ -315,7 +328,7 @@ function ResultsEditor({
       </div>
       <div style={{ flex: '1 1 110px', minWidth: 100 }}>
         <Field
-          label="Group, mm"
+          label={t('logListGroupMm')}
           value={group}
           onChange={setGroup}
           numeric
@@ -337,10 +350,10 @@ function ResultsEditor({
           })
         }
       >
-        Save results
+        {t('logListSaveResults')}
       </Btn>
       <Btn size={size} style={{ flex: 'none' }} onClick={onCancel}>
-        Cancel
+        {t('logListCancel')}
       </Btn>
     </div>
   );
@@ -357,6 +370,8 @@ export default function LogList({
   onUpdated,
   onError,
 }: LogListProps) {
+  const t = useTranslations('BenchPickers');
+  const tail = useTranslations('BenchTail');
   const uid = useId();
   const titleId = `${uid}-title`;
   const phone = usePhone();
@@ -422,12 +437,17 @@ export default function LogList({
         // said nothing at all.
         await onDelete(id);
       } catch (e) {
-        const msg = e instanceof Error ? e.message : 'That entry could not be deleted.';
+        const msg =
+          e instanceof BenchApiError
+            ? benchErrorCopy(e, tail)
+            : e instanceof Error
+              ? e.message
+              : t('logListDeleteError');
         setRowError(msg);
         onError?.(msg);
       }
     },
-    [clearRevert, onDelete, onError],
+    [clearRevert, onDelete, onError, t, tail],
   );
 
   const saveResults = useCallback(
@@ -441,12 +461,17 @@ export default function LogList({
         }
         setEditId(null);
       } catch (e) {
-        const msg = e instanceof Error ? e.message : 'Those results could not be saved.';
+        const msg =
+          e instanceof BenchApiError
+            ? benchErrorCopy(e, tail)
+            : e instanceof Error
+              ? e.message
+              : t('logListSaveError');
         setRowError(msg);
         onError?.(msg);
       }
     },
-    [getToken, onUpdated, onError],
+    [getToken, onUpdated, onError, t, tail],
   );
 
   /* Rows rise in, as they do everywhere else in the module (§8). */
@@ -476,7 +501,10 @@ export default function LogList({
       const res = await fetch(CSV_URL, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      if (!res.ok) throw new Error(`Export failed (${res.status})`);
+      if (!res.ok) {
+        setExportError(t('logListExportFailedStatus', { status: res.status }));
+        return;
+      }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -490,8 +518,8 @@ export default function LogList({
       // and a deferred revoke would be an uncleaned timer on an overlay the
       // member can close at any moment.
       URL.revokeObjectURL(url);
-    } catch (e) {
-      setExportError(e instanceof Error ? e.message : 'Export failed');
+    } catch {
+      setExportError(t('logListExportFailed'));
     } finally {
       setExporting(false);
     }
@@ -526,7 +554,7 @@ export default function LogList({
       >
         {/* The shell focuses this on open and makes it a script-only tab stop. */}
         <h2 id={titleId} className="head" style={{ flex: 1, margin: 0, fontSize: phone ? 18 : 20 }}>
-          Load log
+          {t('logListTitle')}
         </h2>
         {/* The Btn primitive rather than a bare <a class="btn">: it already
             carries the font-family fix and the phone's 44px touch size, and
@@ -544,10 +572,15 @@ export default function LogList({
             icon={<IconDownload />}
             style={{ flex: 'none' }}
           >
-            {exporting ? 'Exporting…' : 'Export CSV'}
+            {exporting ? t('logListExporting') : t('logListExportCsv')}
           </Btn>
         )}
-        <IconX onClick={onClose} label="Close" size={phone ? 'mobile' : 'desktop'} glyph={phone ? 18 : 16} />
+        <IconX
+          onClick={onClose}
+          label={t('logListClose')}
+          size={phone ? 'mobile' : 'desktop'}
+          glyph={phone ? 18 : 16}
+        />
       </div>
 
       {/* A failed export, a failed delete or a failed save has to say so
@@ -626,8 +659,11 @@ export default function LogList({
               fontSize: 13,
             }}
           >
-            Nothing logged yet. Open a load and tap{' '}
-            <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>Log this load</span>.
+            {t('logListEmptyPrefix')}{' '}
+            <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+              {t('logListEmptyAction')}
+            </span>
+            .
           </p>
         )}
 
@@ -641,27 +677,43 @@ export default function LogList({
             // else the page's.
             const e = saved[raw.id] ?? raw;
             const charge = `${e.chargeGr.toFixed(1)} gr`;
-            const removeLabel = `Delete ${e.cartridgeName} · ${e.powderName} ${charge}`;
-            const tags = flagTags(e);
-            const warn = tags.some((t) => t.warn);
+            const removeLabel = t('logListDeleteAria', {
+              cartridge: e.cartridgeName,
+              powder: e.powderName,
+              charge,
+            });
+            const tags = flagTags(e).map((tag) => ({
+              key: tag.key,
+              text: `${t(tag.key)}${tag.figure}`,
+              warn: tag.warn,
+            }));
+            const warn = tags.some((tag) => tag.warn);
             const window =
               e.startGr !== null && e.maxGr !== null ? { start: e.startGr, max: e.maxGr } : null;
-            const results = resultsText(e, units);
+            const results = resultsText(e, units, (groupMm) =>
+              t('logListGroup', { group: String(groupMm) }),
+            );
             const editing = editId === e.id;
             const size = phone ? 'mobile' : 'desktop';
 
             const remove =
               confirmId === e.id ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 'none' }}>
-                  <span style={{ fontSize: 11.5, color: 'var(--text-tertiary)' }}>Delete?</span>
+                  <span style={{ fontSize: 11.5, color: 'var(--text-tertiary)' }}>
+                    {t('logListDeletePrompt')}
+                  </span>
                   <Btn
                     red
                     size={size}
                     onClick={() => void confirmDelete(e.id)}
-                    aria-label={`Yes, delete ${e.cartridgeName} · ${e.powderName} ${charge}`}
+                    aria-label={t('logListYesDeleteAria', {
+                      cartridge: e.cartridgeName,
+                      powder: e.powderName,
+                      charge,
+                    })}
                     style={{ flex: 'none' }}
                   >
-                    Yes, delete
+                    {t('logListYesDelete')}
                   </Btn>
                 </div>
               ) : (
@@ -687,9 +739,9 @@ export default function LogList({
                       flexWrap: 'wrap',
                     }}
                   >
-                    {tags.map((t) => (
-                      <Tag key={t.t} warn={t.warn}>
-                        {t.t}
+                    {tags.map((tag) => (
+                      <Tag key={tag.key} warn={tag.warn}>
+                        {tag.text}
                       </Tag>
                     ))}
                     {window && (
@@ -741,7 +793,7 @@ export default function LogList({
                       }}
                       style={{ flex: 'none' }}
                     >
-                      {results ? 'Edit results' : 'Add results'}
+                      {results ? t('logListEditResults') : t('logListAddResults')}
                     </Btn>
                   </div>
                 )}
@@ -769,8 +821,10 @@ export default function LogList({
                         style={{ fontSize: 11.5, color: 'var(--text-tertiary)' }}
                       >
                         {e.bulletLabel}
-                        {e.coalMm != null ? ` · COAL ${coalShort(e.coalMm, units)}` : ''} ·{' '}
-                        {e.primer || 'no primer noted'} · {dayOf(e.shotAt)}
+                        {e.coalMm != null
+                          ? ` ${t('logListCoalInline', { coal: coalShort(e.coalMm, units) })}`
+                          : ''}{' '}
+                        · {e.primer || t('logListNoPrimerNoted')} · {dayOf(e.shotAt)}
                       </div>
                     </div>
                     {remove}

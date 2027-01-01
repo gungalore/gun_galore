@@ -19,6 +19,11 @@ import { useRouter } from 'next/navigation';
 // /account, /my/orders or notifications HTML. See lib/sw-caching.ts.
 import { purgePrivateServiceWorkerCaches } from './sw-caching';
 import { writeStartSurfaceCookie } from './start-surface';
+import {
+  shouldApplyAccountLocale,
+  writeLocaleCookie,
+} from './preferences-client';
+import { hasAfrikaansPrefix, localizePath, stripLocalePrefix } from '@/i18n/config';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -53,6 +58,8 @@ export interface Viewer {
   twoFactorEnabled: boolean;
   /** Which surface "/" opens on; null = never chosen (the site opens on Community). */
   startSurface: 'MARKETPLACE' | 'AUCTION' | 'COMMUNITY' | null;
+  /** Durable interface language; null = never chosen on the account. */
+  preferredLocale: 'en' | 'af' | null;
 }
 
 interface MeResponse {
@@ -70,6 +77,7 @@ interface MeResponse {
   sellerTier: string;
   createdAt: string;
   startSurface: 'MARKETPLACE' | 'AUCTION' | 'COMMUNITY' | null;
+  preferredLocale?: 'en' | 'af' | null;
 }
 
 function toViewer(me: MeResponse): Viewer {
@@ -95,6 +103,10 @@ function toViewer(me: MeResponse): Viewer {
     passwordEnabled: true,
     twoFactorEnabled: false,
     startSurface: me.startSurface ?? null,
+    preferredLocale:
+      me.preferredLocale === 'en' || me.preferredLocale === 'af'
+        ? me.preferredLocale
+        : null,
   };
 }
 
@@ -192,8 +204,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // on a new one until something re-wrote the cookie. This is that
       // "something": /auth/me is loaded on every session, so the durable
       // choice follows the member to any device from the first page load.
-      // A null choice clears the cookie, which restores the Community default.
-      writeStartSurfaceCookie(viewer?.startSurface ?? null);
+      // An account choice always wins. When the account has none, keep a valid
+      // choice the visitor already made anonymously in this browser instead of
+      // clearing it at sign-in.
+      if (viewer?.startSurface) {
+        writeStartSurfaceCookie(viewer.startSurface);
+      }
+      // The account's language follows the member to a new device. When the
+      // account has no choice, keep whatever this browser already selected.
+      // A real URL is the visitor's explicit intent, so only a mismatched
+      // locale triggers the move — and never mid-credential-flow.
+      if (viewer?.preferredLocale) {
+        writeLocaleCookie(viewer.preferredLocale);
+        if (typeof window !== 'undefined') {
+          const current = window.location.pathname;
+          const currentLocale = hasAfrikaansPrefix(current) ? 'af' : 'en';
+          if (
+            currentLocale !== viewer.preferredLocale &&
+            shouldApplyAccountLocale(current)
+          ) {
+            window.location.assign(
+              localizePath(stripLocalePrefix(current), viewer.preferredLocale) +
+                window.location.search +
+                window.location.hash,
+            );
+          }
+        }
+      }
     } catch {
       setUser(null);
     } finally {

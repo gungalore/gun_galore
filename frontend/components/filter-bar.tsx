@@ -3,8 +3,9 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Category, CategoryAttributeDef } from '@/lib/types';
-import { PROVINCE_LABELS, CONDITION_LABELS, formatPrice } from '@/lib/utils';
+import { formatPrice } from '@/lib/utils';
 import { LiveSearch } from '@/components/live-search';
 import { useScrollLock } from '@/lib/use-scroll-lock';
 
@@ -83,11 +84,31 @@ const priceInputStyle: React.CSSProperties = { width: '92px' };
 // <select> options and the active-filter chips can never drift apart — a
 // chip reading "TAKE_A_SHOT" would leak the raw enum onto a public surface.
 // Insertion order IS the option order rendered in the select.
-const LISTING_TYPE_LABELS: Record<string, string> = {
-  BUY_NOW: 'Marketplace',
-  AUCTION: 'Auction',
-  TAKE_A_SHOT: 'Take a Shot',
-};
+const LISTING_TYPE_LABEL_KEYS = {
+  BUY_NOW: 'listingTypeMarketplace',
+  AUCTION: 'listingTypeAuction',
+  TAKE_A_SHOT: 'listingTypeTakeAShot',
+} as const;
+
+const PROVINCE_LABEL_KEYS = {
+  EASTERN_CAPE: 'provinceEasternCape',
+  FREE_STATE: 'provinceFreeState',
+  GAUTENG: 'provinceGauteng',
+  KWAZULU_NATAL: 'provinceKwazuluNatal',
+  LIMPOPO: 'provinceLimpopo',
+  MPUMALANGA: 'provinceMpumalanga',
+  NORTH_WEST: 'provinceNorthWest',
+  NORTHERN_CAPE: 'provinceNorthernCape',
+  WESTERN_CAPE: 'provinceWesternCape',
+} as const;
+
+const CONDITION_LABEL_KEYS = {
+  NEW: 'conditionNew',
+  LIKE_NEW: 'conditionLikeNew',
+  GOOD: 'conditionGood',
+  FAIR: 'conditionFair',
+  POOR: 'conditionPoor',
+} as const;
 
 // Shared focus ring. There is no global :focus-visible rule in this app and
 // every control here is inline-styled, so keyboard users would otherwise get
@@ -124,6 +145,7 @@ export function FilterBar({
   hideSearch?: boolean;
 }) {
   const router = useRouter();
+  const t = useTranslations('Filters');
 
   // Format a facet count as a " (n)" suffix for an option label. Returns ''
   // when the facet field/value has no count. We SUPPRESS counts on the facet
@@ -354,17 +376,19 @@ export function FilterBar({
   if (!hideSearch && currentParams.q) {
     chips.push({
       id: 'q',
-      label: `Search: “${currentParams.q}”`,
+      label: t('searchChip', { q: currentParams.q }),
       remove: () => push({ q: undefined }),
     });
   }
 
   if (currentParams.listingType) {
+    const typeKey =
+      LISTING_TYPE_LABEL_KEYS[
+        currentParams.listingType as keyof typeof LISTING_TYPE_LABEL_KEYS
+      ];
     chips.push({
       id: 'listingType',
-      label:
-        LISTING_TYPE_LABELS[currentParams.listingType] ??
-        currentParams.listingType,
+      label: typeKey ? t(typeKey) : currentParams.listingType,
       remove: () =>
         push({
           listingType: undefined,
@@ -382,7 +406,7 @@ export function FilterBar({
       id: 'categoryId',
       // Fall back to a generic word rather than the raw id — a cuid in a chip
       // is worse than no chip.
-      label: cat ? cat.name : 'Category',
+      label: cat ? cat.name : t('categoryFallback'),
       remove: () => {
         // Same rule as the category <select>: a different category has a
         // different attribute set, so the spec filters go with it.
@@ -402,18 +426,25 @@ export function FilterBar({
   }
 
   if (!hideProvinceFilter && currentParams.province) {
+    const provinceKey =
+      PROVINCE_LABEL_KEYS[
+        currentParams.province as keyof typeof PROVINCE_LABEL_KEYS
+      ];
     chips.push({
       id: 'province',
-      label: PROVINCE_LABELS[currentParams.province] ?? currentParams.province,
+      label: provinceKey ? t(provinceKey) : currentParams.province,
       remove: () => push({ province: undefined }),
     });
   }
 
   if (currentParams.condition) {
+    const conditionKey =
+      CONDITION_LABEL_KEYS[
+        currentParams.condition as keyof typeof CONDITION_LABEL_KEYS
+      ];
     chips.push({
       id: 'condition',
-      label:
-        CONDITION_LABELS[currentParams.condition] ?? currentParams.condition,
+      label: conditionKey ? t(conditionKey) : currentParams.condition,
       remove: () => push({ condition: undefined }),
     });
   }
@@ -432,8 +463,8 @@ export function FilterBar({
           hasMin && hasMax
             ? `${formatPrice(minC)} – ${formatPrice(maxC)}`
             : hasMin
-              ? `From ${formatPrice(minC)}`
-              : `Up to ${formatPrice(maxC)}`,
+              ? t('priceFrom', { price: formatPrice(minC) })
+              : t('priceUpTo', { price: formatPrice(maxC) }),
         remove: () => {
           // Clear the buffered Rand inputs too, or the boxes would still show
           // the old numbers after the URL dropped them.
@@ -459,14 +490,19 @@ export function FilterBar({
       const r = value as AttrRange;
       label =
         r.min !== undefined && r.max !== undefined
-          ? `${name}: ${r.min}–${r.max}${unit}`
+          ? t('attrRange', {
+              name,
+              min: String(r.min),
+              max: String(r.max),
+              unit,
+            })
           : r.min !== undefined
-            ? `${name}: from ${r.min}${unit}`
-            : `${name}: up to ${r.max}${unit}`;
+            ? t('attrFrom', { name, min: String(r.min), unit })
+            : t('attrUpTo', { name, max: String(r.max), unit });
     } else if (typeof value === 'boolean') {
       label = name; // a true BOOLEAN filter reads as its own label
     } else {
-      label = `${name}: ${value}`;
+      label = t('attrValue', { name, value: String(value) });
     }
     chips.push({
       id: `attr:${key}`,
@@ -565,9 +601,9 @@ export function FilterBar({
     return (
       <>
         {field(
-          'Category',
+          t('fieldCategory'),
           <select
-            aria-label="Filter by category"
+            aria-label={t('filterByCategory')}
             value={currentParams.categoryId ?? ''}
             onChange={(e) => {
               // A different category has a different attribute set, so the old
@@ -579,7 +615,7 @@ export function FilterBar({
             className={FOCUS_RING}
             style={ctlStyle}
           >
-            <option value="">All categories</option>
+            <option value="">{t('allCategories')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -590,15 +626,15 @@ export function FilterBar({
 
         {brands.length > 0 &&
           field(
-            'Brand',
+            t('fieldBrand'),
             <select
-              aria-label="Filter by brand"
+              aria-label={t('filterByBrand')}
               value={currentParams.make ?? ''}
               onChange={(e) => push({ make: e.target.value || undefined })}
               className={FOCUS_RING}
               style={ctlStyle}
             >
-              <option value="">All brands</option>
+              <option value="">{t('allBrands')}</option>
               {brands.map((b) => (
                 <option key={b} value={b}>
                   {b}
@@ -610,18 +646,18 @@ export function FilterBar({
 
         {!hideProvinceFilter &&
           field(
-            'Province',
+            t('fieldProvince'),
             <select
-              aria-label="Filter by province"
+              aria-label={t('filterByProvince')}
               value={currentParams.province ?? ''}
               onChange={(e) => push({ province: e.target.value || undefined })}
               className={FOCUS_RING}
               style={ctlStyle}
             >
-              <option value="">All provinces</option>
-              {Object.entries(PROVINCE_LABELS).map(([k, v]) => (
+              <option value="">{t('allProvinces')}</option>
+              {Object.entries(PROVINCE_LABEL_KEYS).map(([k, labelKey]) => (
                 <option key={k} value={k}>
-                  {v}
+                  {t(labelKey)}
                   {facetCount(
                     'province',
                     k,
@@ -633,18 +669,18 @@ export function FilterBar({
           )}
 
         {field(
-          'Condition',
+          t('fieldCondition'),
           <select
-            aria-label="Filter by condition"
+            aria-label={t('filterByCondition')}
             value={currentParams.condition ?? ''}
             onChange={(e) => push({ condition: e.target.value || undefined })}
             className={FOCUS_RING}
             style={ctlStyle}
           >
-            <option value="">All conditions</option>
-            {Object.entries(CONDITION_LABELS).map(([k, v]) => (
+            <option value="">{t('allConditions')}</option>
+            {Object.entries(CONDITION_LABEL_KEYS).map(([k, labelKey]) => (
               <option key={k} value={k}>
-                {v}
+                {t(labelKey)}
                 {facetCount(
                   'condition',
                   k,
@@ -656,9 +692,9 @@ export function FilterBar({
         )}
 
         {field(
-          'Listing type',
+          t('fieldListingType'),
           <select
-            aria-label="Filter by listing type"
+            aria-label={t('filterByListingType')}
             value={currentParams.listingType ?? ''}
             onChange={(e) => {
               const nextType = e.target.value || undefined;
@@ -683,10 +719,10 @@ export function FilterBar({
               const af = currentParams.listingType ? 'listingType' : undefined;
               return (
                 <>
-                  <option value="">All types</option>
-                  {Object.entries(LISTING_TYPE_LABELS).map(([value, label]) => (
+                  <option value="">{t('allTypes')}</option>
+                  {Object.entries(LISTING_TYPE_LABEL_KEYS).map(([value, labelKey]) => (
                     <option key={value} value={value}>
-                      {label}
+                      {t(labelKey)}
                       {facetCount('listingType', value, af)}
                     </option>
                   ))}
@@ -699,7 +735,7 @@ export function FilterBar({
         {/* Price range (Rands). Applies on blur or Enter so we don't navigate
             on every keystroke. */}
         {field(
-          'Price (Rands)',
+          t('fieldPrice'),
           <div className={sheet ? 'flex items-center gap-2' : 'flex items-center gap-1'}>
             {!sheet && (
               <span style={{ color: 'var(--text-tertiary)', fontSize: '12px' }}>
@@ -710,8 +746,8 @@ export function FilterBar({
               type="number"
               inputMode="numeric"
               min={0}
-              aria-label="Minimum price (Rands)"
-              placeholder="Min"
+              aria-label={t('minPriceAria')}
+              placeholder={t('minPlaceholder')}
               value={minR}
               onChange={(e) => setMinR(e.target.value)}
               onBlur={applyPrice}
@@ -726,8 +762,8 @@ export function FilterBar({
               type="number"
               inputMode="numeric"
               min={0}
-              aria-label="Maximum price (Rands)"
-              placeholder="Max"
+              aria-label={t('maxPriceAria')}
+              placeholder={t('maxPlaceholder')}
               value={maxR}
               onChange={(e) => setMaxR(e.target.value)}
               onBlur={applyPrice}
@@ -741,20 +777,22 @@ export function FilterBar({
         )}
 
         {field(
-          'Sort',
+          t('fieldSort'),
           <select
-            aria-label="Sort results"
+            aria-label={t('sortAria')}
             value={currentParams.sort ?? ''}
             onChange={(e) => push({ sort: e.target.value || undefined })}
             className={FOCUS_RING}
             style={ctlStyle}
           >
-            <option value="">Newest first</option>
+            <option value="">{t('newest')}</option>
             {/* M-26 — backend: sort=ending_soon orders endTime ASC nulls-last
                 (Prisma) / endTimeTs ASC (Meili, q-path). Auction surface only. */}
-            {showEndingSoon && <option value="ending_soon">Ending soonest</option>}
-            <option value="price_asc">Price: low → high</option>
-            <option value="price_desc">Price: high → low</option>
+            {showEndingSoon && (
+              <option value="ending_soon">{t('endingSoon')}</option>
+            )}
+            <option value="price_asc">{t('priceLowHigh')}</option>
+            <option value="price_desc">{t('priceHighLow')}</option>
           </select>,
         )}
       </>
@@ -786,13 +824,15 @@ export function FilterBar({
       if (def.type === 'SELECT') {
         const control = (
           <select
-            aria-label={`Filter by ${def.label}`}
+            aria-label={t('filterByAttr', { label: def.label })}
             value={typeof current === 'string' ? current : ''}
             onChange={(e) => setEquality(def.key, e.target.value || undefined)}
             className={FOCUS_RING}
             style={ctlStyle}
           >
-            <option value="">{`All ${def.label.toLowerCase()}`}</option>
+            <option value="">
+              {t('allAttr', { label: def.label.toLowerCase() })}
+            </option>
             {def.options.map((opt) => (
               <option key={opt} value={opt}>
                 {opt}
@@ -864,8 +904,8 @@ export function FilterBar({
           <input
             type="number"
             inputMode="decimal"
-            aria-label={`Minimum ${def.label}`}
-            placeholder="Min"
+            aria-label={t('minAttr', { label: def.label })}
+            placeholder={t('minPlaceholder')}
             value={numBuf[`${def.key}:min`] ?? ''}
             onChange={(e) => setBuf('min', e.target.value)}
             onBlur={() => applyRange(def.key)}
@@ -879,8 +919,8 @@ export function FilterBar({
           <input
             type="number"
             inputMode="decimal"
-            aria-label={`Maximum ${def.label}`}
-            placeholder="Max"
+            aria-label={t('maxAttr', { label: def.label })}
+            placeholder={t('maxPlaceholder')}
             value={numBuf[`${def.key}:max`] ?? ''}
             onChange={(e) => setBuf('max', e.target.value)}
             onBlur={() => applyRange(def.key)}
@@ -972,7 +1012,8 @@ export function FilterBar({
           aria-expanded={sheetOpen}
           className="fg-button fg-button--quiet fg-filter-trigger sm:hidden shrink-0"
         >
-          Filters{activeCount > 0 ? ` (${activeCount})` : ''}
+          {t('filters')}
+          {activeCount > 0 ? ` (${activeCount})` : ''}
         </button>
 
         {/* ≥sm: the original inline control row, unchanged. */}
@@ -996,7 +1037,7 @@ export function FilterBar({
               // The visible label is the filter, so the accessible name has to
               // say what the click DOES — otherwise a screen reader announces
               // "Gauteng, button" with no hint that it removes it.
-              aria-label={`Remove filter: ${chip.label}`}
+              aria-label={t('removeFilter', { label: chip.label })}
               className="fg-chip fg-filter-chip"
             >
               <span
@@ -1026,7 +1067,7 @@ export function FilterBar({
             onClick={clearAll}
             className="fg-filter-clear"
           >
-            Clear all
+            {t('clearAll')}
           </button>
         </div>
       )}
@@ -1047,7 +1088,7 @@ export function FilterBar({
             className="text-xs uppercase"
             style={{ color: 'var(--text-tertiary)', letterSpacing: '0.06em' }}
           >
-            Specifications
+            {t('specifications')}
           </span>
           <div className="flex flex-wrap gap-2 items-center">
             {renderSpecControls('row')}
@@ -1077,7 +1118,7 @@ export function FilterBar({
             <div
               role="dialog"
               aria-modal="true"
-              aria-label="Filters"
+              aria-label={t('filters')}
               className="fg-filter-sheet fixed left-0 right-0 bottom-0 flex flex-col"
               style={{ zIndex: 71, maxHeight: '85vh' }}
             >
@@ -1090,13 +1131,14 @@ export function FilterBar({
                   className="text-sm"
                   style={{ color: 'var(--text-primary)', fontWeight: 500 }}
                 >
-                  Filters{activeCount > 0 ? ` (${activeCount})` : ''}
+                  {t('filters')}
+                  {activeCount > 0 ? ` (${activeCount})` : ''}
                 </span>
                 <button
                   type="button"
                   ref={closeBtnRef}
                   onClick={() => setSheetOpen(false)}
-                  aria-label="Close filters"
+                  aria-label={t('closeFilters')}
                   className={`rounded-[6px] ${FOCUS_RING}`}
                   style={{
                     background: 'none',
@@ -1131,7 +1173,7 @@ export function FilterBar({
                         letterSpacing: '0.06em',
                       }}
                     >
-                      Specifications
+                      {t('specifications')}
                     </span>
                     {renderSpecControls('sheet')}
                   </div>
@@ -1153,7 +1195,7 @@ export function FilterBar({
                     onClick={clearAll}
                     className="fg-button fg-button--quiet flex-1"
                   >
-                    Clear all
+                    {t('clearAll')}
                   </button>
                 )}
                 <button
@@ -1161,7 +1203,7 @@ export function FilterBar({
                   onClick={() => setSheetOpen(false)}
                   className="fg-button flex-1"
                 >
-                  Show results
+                  {t('showResults')}
                 </button>
               </div>
             </div>

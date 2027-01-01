@@ -10,6 +10,7 @@ import {
 } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { ACCOUNT_GROUPS } from '@/lib/account-menu-data';
 import { useUser } from '@/lib/auth';
 import { trackMemberToolClick } from '@/lib/analytics';
@@ -47,7 +48,9 @@ const ARMORY_BLURBS: Record<string, string> = {
 
 // Read the same Armory group as the account menu so the panel cannot drift
 // back to a different subset of tools.
-const ARMORY_GROUP = ACCOUNT_GROUPS.find((group) => group.title === 'Armory');
+const ARMORY_GROUP = ACCOUNT_GROUPS.find(
+  (group) => group.titleKey === 'armory',
+);
 const ARMORY_CHILDREN = (ARMORY_GROUP?.items ?? []).map((item) => ({
   ...item,
   blurb: ARMORY_BLURBS[item.href] ?? '',
@@ -82,6 +85,7 @@ function Caret({ open }: { open: boolean }) {
 const DISMISS_DRAG_PX = 90;
 
 export function ShopModeBar() {
+  const t = useTranslations('AccountMenu');
   const pathname = usePathname();
   const { isLoaded, isSignedIn } = useUser();
   const [open, setOpen] = useState(false);
@@ -325,7 +329,9 @@ export function ShopModeBar() {
                 className="gg-armory-action gg-press gg-armory-sub"
                 style={{ animationDelay: `${index * 120}ms` }}
               >
-                <span className="gg-armory-action-title">{item.label}</span>
+                <span className="gg-armory-action-title">
+                  {t(item.labelKey)}
+                </span>
                 <span className="gg-armory-action-desc">{item.blurb}</span>
               </Link>
             ))}

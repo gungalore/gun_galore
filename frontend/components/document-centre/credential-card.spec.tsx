@@ -8,6 +8,10 @@ import {
   type CredentialRow,
 } from '@/lib/licence-centre-api';
 
+vi.mock('next-intl', async () =>
+  (await import('./test-intl')).createDocCentreModuleMock(),
+);
+
 // ────────────────────────────────────────────────────────────────────
 // TURNING A DOCUMENT FROM THE CARD.
 //

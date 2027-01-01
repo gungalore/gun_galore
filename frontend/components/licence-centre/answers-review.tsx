@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import type {
   SheetComplianceCheck,
   SheetItem,
@@ -76,7 +77,10 @@ export function isMissingAnswer(
  * re-derived from the checks' states — an `unread` proficiency is on file and
  * the backend decides whether that enough is enough.
  */
-export function reviewStats(sheet: SheetResponse): ReviewStats {
+export function reviewStats(
+  sheet: SheetResponse,
+  complianceFallback = '',
+): ReviewStats {
   const missingAnswers = sheet.missing.length;
   const missingDocuments = sheet.needs.needs.filter(
     (need) => need.tier === 'required' && !need.have,
@@ -88,7 +92,8 @@ export function reviewStats(sheet: SheetResponse): ReviewStats {
         .map((check) => check.note?.trim() || check.label)
         .filter(Boolean)
         .join(' ') ||
-      'A compliance document is still needed before we can write a print-ready pack.'
+      complianceFallback ||
+      null
     : null;
   const draftedAnswers = sheet.items.filter(
     (item) => item.state === 'suggested',
@@ -183,16 +188,22 @@ export interface DocumentsLedgerRow {
   note?: string;
 }
 
-export function documentLedger(sheet: SheetResponse): DocumentsLedgerRow[] {
+export function documentLedger(
+  sheet: SheetResponse,
+  detailLabel?: (
+    kind: string,
+    haveFiles: number,
+    total: number,
+  ) => string,
+): DocumentsLedgerRow[] {
   const rows: DocumentsLedgerRow[] = [];
   for (const need of sheet.needs.needs) {
     if (need.tier !== 'required' && need.tier !== 'expected') continue;
     const total = need.minFiles;
-    const detail = total
-      ? need.kind === 'CURRENT_LICENCE'
-        ? `${need.haveFiles ?? 0} of ${total} licence cards added`
-        : `${need.haveFiles ?? 0} of ${total} files added`
-      : undefined;
+    const detail =
+      total && detailLabel
+        ? detailLabel(need.kind, need.haveFiles ?? 0, total)
+        : undefined;
     rows.push({
       key: `need:${need.kind}`,
       label: need.label,
@@ -311,18 +322,19 @@ export function isOwnedFirearmItem(item: SheetItem): boolean {
   return OWNED_KEY.test(item.key);
 }
 
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`;
-}
-
 /**
  * The top panel: what needs a person, in counts. The rows themselves live in the
  * sections below, so this is a table of contents, not a second form.
  */
 function AttentionPanel({ stats }: { stats: ReviewStats }) {
+  const t = useTranslations('LicenceInterview');
   const missing = [
-    stats.missingAnswers ? plural(stats.missingAnswers, 'answer') : '',
-    stats.missingDocuments ? plural(stats.missingDocuments, 'document') : '',
+    stats.missingAnswers
+      ? t('answersReviewAnswerCount', { count: stats.missingAnswers })
+      : '',
+    stats.missingDocuments
+      ? t('answersReviewDocumentCount', { count: stats.missingDocuments })
+      : '',
   ].filter(Boolean);
   const nothing =
     missing.length === 0 && !stats.draftedAnswers && !stats.complianceBlocked;
@@ -343,30 +355,28 @@ function AttentionPanel({ stats }: { stats: ReviewStats }) {
     >
       <p className="m-0 text-[13.5px] font-medium text-[var(--text-primary)]">
         {nothing
-          ? 'Nothing is missing. Your motivation is ready to write.'
-          : 'Needs your attention'}
+          ? t('answersReviewNothingMissing')
+          : t('answersReviewNeedsAttention')}
       </p>
       {missing.length ? (
         <p className="m-0 mt-1 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-          {missing.join(' and ')} still needed — open the sections below, or add
-          the missing documents in the pack list.
+          {missing.join(` ${t('answersReviewListAnd')} `)}{' '}
+          {t('answersReviewMissingSuffix')}
         </p>
       ) : null}
       {stats.complianceBlocked ? (
         <p className="m-0 mt-1 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-          {stats.complianceNote ??
-            'A compliance document is still needed before we can write a print-ready pack.'}
+          {stats.complianceNote ?? t('answersReviewComplianceFallback')}
         </p>
       ) : null}
       {stats.draftedAnswers ? (
         <p className="m-0 mt-1 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-          {plural(stats.draftedAnswers, 'drafted answer')} to check — marked
-          “Drafted for you — check it” below.
+          {t('answersReviewDraftedCheck', { count: stats.draftedAnswers })}
         </p>
       ) : null}
       {nothing ? (
         <p className="m-0 mt-1 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-          Check the sections below once more, then continue.
+          {t('answersReviewCheckAgain')}
         </p>
       ) : null}
     </section>
@@ -374,12 +384,6 @@ function AttentionPanel({ stats }: { stats: ReviewStats }) {
 }
 
 // ── the pack-documents ledger, as rendered ───────────────────────────
-
-const LEDGER_STATUS_WORD: Record<DocumentLedgerStatus, string> = {
-  added: 'Added',
-  needed: 'Still needed',
-  unread: "Couldn't read",
-};
 
 const LEDGER_STATUS_STYLE: Record<DocumentLedgerStatus, string> = {
   // Green tick for a document we hold and have read.
@@ -390,6 +394,13 @@ const LEDGER_STATUS_STYLE: Record<DocumentLedgerStatus, string> = {
 };
 
 function LedgerRow({ row }: { row: DocumentsLedgerRow }) {
+  const t = useTranslations('LicenceInterview');
+  const statusWord =
+    row.status === 'added'
+      ? t('answersReviewAdded')
+      : row.status === 'needed'
+        ? t('answersReviewStillNeeded')
+        : t('answersReviewCouldNotRead');
   return (
     <li className="border-b border-[var(--border-divider)] py-2 last:border-b-0">
       <div className="flex items-start justify-between gap-3">
@@ -411,7 +422,7 @@ function LedgerRow({ row }: { row: DocumentsLedgerRow }) {
         <span
           className={`shrink-0 text-[12px] font-medium ${LEDGER_STATUS_STYLE[row.status]}`}
         >
-          {row.status === 'added' ? '✓ Added' : LEDGER_STATUS_WORD[row.status]}
+          {statusWord}
         </span>
       </div>
       {/* ⚠️ THE DOCUMENT CENTRE IS THE PRIMARY ACTION PER ROW. A missing or
@@ -422,7 +433,7 @@ function LedgerRow({ row }: { row: DocumentsLedgerRow }) {
           className="mt-1.5 inline-flex min-h-[36px] items-center rounded-lg px-2.5 text-[12px] font-medium text-white"
           style={{ background: 'var(--action-primary-bg)' }}
         >
-          Upload in the Document Centre
+          {t('answersReviewUploadInDocumentCentre')}
         </Link>
       ) : null}
     </li>
@@ -437,22 +448,27 @@ function DocumentsLedger({ sheet, interviewHref }: {
   sheet: SheetResponse;
   interviewHref?: string;
 }) {
-  const rows = documentLedger(sheet);
+  const t = useTranslations('LicenceInterview');
+  const rows = documentLedger(sheet, (kind, have, total) =>
+    kind === 'CURRENT_LICENCE'
+      ? t('answersReviewLicenceCardsAdded', { have, total })
+      : t('answersReviewFilesAdded', { have, total }),
+  );
   const outstanding = rows.filter((row) => row.status === 'needed');
   const onFile = rows.filter((row) => row.status !== 'needed');
   return (
     <section className="mt-6">
       <h2 className="m-0 mb-2 font-[family-name:var(--font-head)] text-[17px] font-medium text-[var(--text-primary)]">
-        Documents for your print-ready pack
+        {t('answersReviewDocumentsHeading')}
       </h2>
 
       {outstanding.length ? (
         <>
           <p className="m-0 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--warning)]">
-            Still needed
+            {t('answersReviewStillNeeded')}
           </p>
           <ul
-            aria-label="Still needed"
+            aria-label={t('answersReviewStillNeeded')}
             className="m-0 mt-1 list-none p-0"
           >
             {outstanding.map((row) => (
@@ -465,9 +481,12 @@ function DocumentsLedger({ sheet, interviewHref }: {
       {onFile.length ? (
         <>
           <p className="m-0 mt-3 text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-            On file
+            {t('answersReviewOnFile')}
           </p>
-          <ul aria-label="On file" className="m-0 mt-1 list-none p-0">
+          <ul
+            aria-label={t('answersReviewOnFile')}
+            className="m-0 mt-1 list-none p-0"
+          >
             {onFile.map((row) => (
               <LedgerRow key={row.key} row={row} />
             ))}
@@ -476,8 +495,7 @@ function DocumentsLedger({ sheet, interviewHref }: {
       ) : null}
 
       <p className="m-0 mt-3 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-        Upload or scan it in the Document Centre — documents there are re-used on
-        every application.
+        {t('answersReviewDocumentsInstruction')}
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Link
@@ -485,7 +503,7 @@ function DocumentsLedger({ sheet, interviewHref }: {
           className="inline-flex min-h-[44px] items-center rounded-lg px-4 text-[13px] font-medium text-white"
           style={{ background: 'var(--action-primary-bg)' }}
         >
-          Go to the Document Centre
+          {t('answersReviewGoToDocumentCentre')}
         </Link>
         {interviewHref ? (
           <Link
@@ -493,7 +511,7 @@ function DocumentsLedger({ sheet, interviewHref }: {
             className="inline-flex min-h-[44px] items-center rounded-lg border px-3 text-[12.5px] font-medium text-[var(--text-primary)]"
             style={{ borderColor: 'var(--border)' }}
           >
-            Upload these in the interview
+            {t('answersReviewUploadInInterview')}
           </Link>
         ) : null}
       </div>
@@ -524,6 +542,7 @@ function OwnedFirearmBox({
   onSave: (key: string, value: string) => Promise<void>;
   onConfirm: (key: string) => void | Promise<void>;
 }) {
+  const t = useTranslations('LicenceInterview');
   const [open, setOpen] = useState(box.missing.length > 0);
   useEffect(() => {
     if (box.missing.length > 0) setOpen(true);
@@ -547,7 +566,7 @@ function OwnedFirearmBox({
   );
   return (
     <section
-      aria-label={`Firearm ${box.index}`}
+      aria-label={t('answersReviewFirearm', { index: box.index })}
       className="my-2 rounded-xl border"
       style={{ borderColor: 'var(--border)', background: 'var(--bg-page)' }}
     >
@@ -558,7 +577,7 @@ function OwnedFirearmBox({
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2">
           <span className="min-w-0">
             <span className="block text-[12px] font-medium text-[var(--text-primary)]">
-              Firearm {box.index}
+              {t('answersReviewFirearm', { index: box.index })}
             </span>
             {box.summary ? (
               <span className="mt-0.5 block truncate text-[12px] leading-4 text-[var(--text-tertiary)]">
@@ -568,8 +587,8 @@ function OwnedFirearmBox({
           </span>
           <span className="shrink-0 text-[11px] text-[var(--text-tertiary)]">
             {box.missing.length
-              ? `${box.missing.length} to fill`
-              : 'complete'}
+              ? t('answersReviewToFill', { count: box.missing.length })
+              : t('answersReviewComplete')}
           </span>
         </summary>
         <div
@@ -583,7 +602,7 @@ function OwnedFirearmBox({
               style={{ borderColor: 'var(--border-divider)' }}
             >
               <summary className="cursor-pointer list-none px-3 py-2 text-[12px] text-[var(--text-secondary)]">
-                More details (type, licence expiry, section, serials)
+                {t('answersReviewMoreDetails')}
               </summary>
               <div
                 className="border-t px-2"
@@ -614,6 +633,7 @@ function SectionFold({
   onSave: (key: string, value: string) => Promise<void>;
   onConfirm: (key: string) => void | Promise<void>;
 }) {
+  const t = useTranslations('LicenceInterview');
   const [open, setOpen] = useState(view.autoOpen);
   // A fold that has just acquired a gap opens itself, even if the member had
   // closed it before the last reload.
@@ -643,16 +663,18 @@ function SectionFold({
             {view.section.title}
           </span>
           <span className="mt-1 block text-[12px] leading-4 text-[var(--text-tertiary)]">
-            {plural(view.answers, 'answer')}
+            {t('answersReviewAnswerCount', { count: view.answers })}
             {view.toCheck
-              ? ` · ${view.toCheck} to check`
+              ? t('answersReviewToCheckSuffix', { count: view.toCheck })
               : view.missing.length
-                ? ` · ${view.missing.length} still needed`
+                ? t('answersReviewStillNeededSuffix', {
+                    count: view.missing.length,
+                  })
                 : ''}
           </span>
         </span>
         <span className="mt-1 shrink-0 text-[12px] text-[var(--text-tertiary)]">
-          {open ? 'Hide' : 'Show'}
+          {open ? t('answersReviewHide') : t('answersReviewShow')}
         </span>
       </summary>
       <div
@@ -710,7 +732,8 @@ export default function AnswersReview({
   onConfirm,
   interviewHref,
 }: AnswersReviewProps) {
-  const stats = reviewStats(sheet);
+  const t = useTranslations('LicenceInterview');
+  const stats = reviewStats(sheet, t('answersReviewComplianceFallback'));
   const sections = reviewSections(sheet);
   const printReady = sheet.application.outputMode !== 'MOTIVATION_ONLY';
   return (
@@ -733,7 +756,7 @@ export default function AnswersReview({
         <DocumentsLedger sheet={sheet} interviewHref={interviewHref} />
       ) : (
         <p className="m-0 mt-6 text-[13px] leading-5 text-[var(--text-secondary)]">
-          A motivation-only draft needs no documents.
+          {t('answersReviewMotivationOnlyNote')}
         </p>
       )}
     </>

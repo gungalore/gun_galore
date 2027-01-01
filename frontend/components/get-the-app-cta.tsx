@@ -16,8 +16,10 @@
 
 import { installPlatform, useInstallPrompt } from '@/lib/use-install-prompt';
 import { trackInstall } from '@/lib/activity-beacon';
+import { useTranslations } from 'next-intl';
 
 export function GetTheAppCta() {
+  const t = useTranslations('Nav');
   const {
     canInstall,
     isStandalone,
@@ -51,7 +53,7 @@ export function GetTheAppCta() {
       style={{ marginRight: 'auto' }}
     >
       <span aria-hidden>📲</span>
-      Get the app
+      {t('getTheApp')}
     </button>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useViewerFetch } from '@/lib/use-viewer-fetch';
@@ -59,6 +60,7 @@ export default function PhoneHandoffDialog({
   onClose,
   onArrived,
 }: PhoneHandoffDialogProps) {
+  const t = useTranslations('ScanUi');
   const { viewerFetch } = useViewerFetch();
   const [url, setUrl] = useState<string | null>(null);
   const [handoffId, setHandoffId] = useState<string | null>(null);
@@ -98,7 +100,7 @@ export default function PhoneHandoffDialog({
           const body = (await res?.json().catch(() => null)) as
             | { message?: string }
             | null;
-          throw new Error(body?.message ?? 'We could not make a phone link.');
+          throw new Error(body?.message ?? t('phoneHandoffLinkError'));
         }
         const data = (await res.json()) as { url: string; handoffId: string };
         if (!alive) return;
@@ -332,23 +334,23 @@ export default function PhoneHandoffDialog({
   const heading =
     state === 'uploaded'
       ? dest === 'kyc'
-        ? 'Your ID arrived'
-        : `${added} ${added === 1 ? 'document' : 'documents'} arrived`
+        ? t('phoneHandoffIdArrived')
+        : t('phoneHandoffDocsArrived', { count: added })
       : state === 'connected'
-        ? 'Phone connected'
+        ? t('phoneHandoffPhoneConnected')
         : state === 'expired'
-          ? 'That code has expired'
-          : 'Scan this with your phone';
+          ? t('phoneHandoffCodeExpired')
+          : t('phoneHandoffScanWithPhone');
 
   const body =
     state === 'uploaded'
       ? dest === 'kyc'
-        ? 'Carry on here — you can put the phone down.'
-        : 'Carry on scanning on your phone, or close this.'
+        ? t('phoneHandoffBodyIdDone')
+        : t('phoneHandoffBodyUploaded')
       : state === 'connected'
-        ? 'Carry on there — what you photograph will appear here.'
+        ? t('phoneHandoffBodyConnected')
         : state === 'expired'
-          ? 'Close this and press the button again for a fresh one.'
+          ? t('phoneHandoffBodyExpired')
           : // ⚠️ SAY WHY THERE IS NO WEBCAM. A member sitting at a laptop with
             // a perfectly good camera presses a button and is handed a QR code,
             // with no explanation — which reads as the feature being broken or
@@ -356,7 +358,7 @@ export default function PhoneHandoffDialog({
             // down at the top of this very file: a webcam points at your face
             // and focuses at half a metre, so it cannot resolve the serial on a
             // licence card. One sentence turns a refusal into a reason.
-            'Your laptop camera focuses too far away to read a serial number, so we use the one in your pocket. Open the camera on your phone and point it at the code — no need to sign in there.';
+            t('phoneHandoffBodyWaiting');
 
   return (
     <div
@@ -364,7 +366,7 @@ export default function PhoneHandoffDialog({
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="Use your phone camera"
+      aria-label={t('phoneHandoffAriaLabel')}
       data-blocking-overlay="true"
       style={{
         position: 'fixed',
@@ -449,13 +451,13 @@ export default function PhoneHandoffDialog({
               value={url}
               size={QR_PX}
               level="M"
-              title="QR code linking this document upload to your phone"
+              title={t('phoneHandoffQrTitle')}
             />
           </div>
         )}
 
         {!url && !err && (
-          <p style={{ margin: 0, opacity: 0.7 }}>Making a link…</p>
+          <p style={{ margin: 0, opacity: 0.7 }}>{t('phoneHandoffMakingLink')}</p>
         )}
 
         <div style={{ marginTop: 20 }}>
@@ -482,7 +484,11 @@ export default function PhoneHandoffDialog({
             {/* "Cancel" against an already-dead link reads as though closing
                 were what killed it. Now that the expired state actually paints
                 (see the poll above), it needs a word that just means "close". */}
-            {state === 'uploaded' ? 'Done' : state === 'expired' ? 'Close' : 'Cancel'}
+            {state === 'uploaded'
+              ? t('phoneHandoffDone')
+              : state === 'expired'
+                ? t('phoneHandoffClose')
+                : t('phoneHandoffCancel')}
           </button>
         </div>
 
@@ -493,7 +499,7 @@ export default function PhoneHandoffDialog({
             color: 'var(--text-secondary, rgba(255,255,255,0.55))',
           }}
         >
-          The code works for 15 minutes and only for your own documents.
+          {t('phoneHandoffFootnote')}
         </p>
       </div>
     </div>

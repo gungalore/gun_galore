@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../lib/auth';
 import { Me } from '@/lib/types';
 
@@ -22,40 +23,38 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 // Partial<> + a defensive skip in the render loop: the backend may add
 // keys before this bundle redeploys, and an unknown key must never
 // crash the nav.
-const MISSING_LABEL: Partial<
-  Record<string, { label: string; href: string; helper: string }>
-> = {
+const MISSING_KEYS = {
   name: {
-    label: 'Your name',
+    label: 'nameLabel',
     href: '/profile/edit',
-    helper: 'Required for legal sale records.',
+    helper: 'nameHelper',
   },
   phone: {
-    label: 'Verified phone number',
+    label: 'phoneLabel',
     href: '/profile/edit',
-    helper: 'Buyers + couriers need to reach you. We send a one-time code.',
+    helper: 'phoneHelper',
   },
   address: {
-    label: 'Pickup / delivery address',
+    label: 'addressLabel',
     href: '/profile/edit',
-    helper: 'So we can quote shipping and route the courier.',
+    helper: 'addressHelper',
   },
   banking: {
-    label: 'Banking details',
+    label: 'bankingLabel',
     href: '/profile/edit',
-    helper: 'Needed to pay out your sales.',
+    helper: 'bankingHelper',
   },
   identity: {
-    label: 'Your SA ID + date of birth',
+    label: 'identityLabel',
     href: '/kyc/verify',
-    helper: 'First step of identity verification.',
+    helper: 'identityHelper',
   },
   verification: {
-    label: 'Identity verification',
+    label: 'verificationLabel',
     href: '/kyc/verify',
-    helper: 'ID document + selfie — required before payout.',
+    helper: 'verificationHelper',
   },
-};
+} as const;
 
 // Sizes (px). Tweak these together to scale the whole ring.
 const SIZE = 28;
@@ -64,6 +63,7 @@ const RADIUS = (SIZE - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export function ProfileCompletionRing() {
+  const t = useTranslations('ProfileCompletionRing');
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [me, setMe] = useState<Me | null>(null);
   const [open, setOpen] = useState(false);
@@ -124,8 +124,8 @@ export function ProfileCompletionRing() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={`Profile ${percent}% complete — click to finish setup`}
-        title={`Profile ${percent}% complete`}
+        aria-label={t('ariaLabel', { percent })}
+        title={t('title', { percent })}
         style={{
           background: 'transparent',
           border: 'none',
@@ -195,18 +195,17 @@ export function ProfileCompletionRing() {
               fontWeight: 500,
             }}
           >
-            Finish setup &mdash; {percent}%
+            {t('popupTitle', { percent })}
           </p>
           <p
             className="text-xs mb-3"
             style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
           >
-            A complete profile means one-click checkout and faster KYC when
-            your first sale lands.
+            {t('popupBody')}
           </p>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {missing.map((key) => {
-              const item = MISSING_LABEL[key];
+              const item = MISSING_KEYS[key as keyof typeof MISSING_KEYS];
               if (!item) return null;
               return (
                 <li key={key} style={{ marginBottom: 8 }}>
@@ -236,7 +235,7 @@ export function ProfileCompletionRing() {
                           fontWeight: 500,
                         }}
                       >
-                        {item.label}
+                        {t(item.label)}
                       </span>
                       <span
                         style={{ color: 'var(--red)', fontSize: 12 }}
@@ -253,7 +252,7 @@ export function ProfileCompletionRing() {
                         lineHeight: 1.4,
                       }}
                     >
-                      {item.helper}
+                      {t(item.helper)}
                     </div>
                   </Link>
                 </li>

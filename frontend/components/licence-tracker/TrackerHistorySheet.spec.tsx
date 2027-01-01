@@ -3,6 +3,16 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import TrackerHistorySheet from './TrackerHistorySheet';
 
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) =>
+    (
+      {
+        trackerHistoryDrag: 'Drag down to close',
+        trackerHistoryClose: 'Close the history',
+      } as Record<string, string>
+    )[key] ?? key,
+}));
+
 // ────────────────────────────────────────────────────────────────────
 // A WINDOW THAT IS HARD TO CLOSE BY ACCIDENT, AND IMPOSSIBLE TO BE
 // CONFUSED BY.

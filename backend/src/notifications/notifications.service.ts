@@ -520,9 +520,17 @@ export class NotificationsService {
     }
   }
 
-  async persist(opts: PersistOpts): Promise<void> {
+  /**
+   * Create the inbox row and (for action-required, or dismissible+forcePush)
+   * hand the push to PushService's policy gate with the NEW notification id.
+   * Returns the created row's id, or null when the inbox write failed — direct
+   * senders (wishlist/saved-search) use it to link their PushDelivery rows so
+   * dispatch can skip a push whose inbox row was already resolved.
+   */
+  async persist(opts: PersistOpts): Promise<string | null> {
+    let notificationId: string | null = null;
     try {
-      await this.prisma.notification.create({
+      const created = await this.prisma.notification.create({
         data: {
           userId: opts.userId,
           category: opts.category,
@@ -536,6 +544,7 @@ export class NotificationsService {
           dismissible: opts.dismissible ?? false,
         },
       });
+      notificationId = created?.id ?? null;
     } catch (err) {
       // Don't let an in-app inbox failure break the email/SMS flow.
       this.logger.error(
@@ -550,28 +559,39 @@ export class NotificationsService {
     //
     // Fire-and-forget: a push failure (VAPID not configured, dead
     // subscription, etc.) must NOT block whatever upstream caller is
-    // waiting on persist(). PushService.sendToUser handles its own
-    // errors internally — we just don't await the result on the
-    // critical path.
-    if (!opts.dismissible || opts.forcePush) {
+    // waiting on persist(). Every push goes through PushService.sendToUser's
+    // single policy gate. Action-required (!dismissible) rows are urgent and
+    // bypass the daily cap; dismissible forcePush rows are informational and
+    // are subject to the quiet-hours / cap policy.
+    if (notificationId && (!opts.dismissible || opts.forcePush)) {
       void this.push
-        .sendToUser(opts.userId, opts.category, {
-          title: opts.title,
-          body: opts.body,
-          url: opts.url,
-          // Tag: use the linked entity so a second push for the same
-          // entity replaces the first instead of stacking. Falls back
-          // to type for events without a linked entity (e.g. broadcasts).
-          tag: opts.linkedType && opts.linkedId
-            ? `${opts.linkedType}:${opts.linkedId}`
-            : opts.type,
-        })
+        .sendToUser(
+          opts.userId,
+          opts.category,
+          {
+            title: opts.title,
+            body: opts.body,
+            url: opts.url,
+            // Tag: use the linked entity so a second push for the same
+            // entity replaces the first instead of stacking. Falls back
+            // to type for events without a linked entity (e.g. broadcasts).
+            tag: opts.linkedType && opts.linkedId
+              ? `${opts.linkedType}:${opts.linkedId}`
+              : opts.type,
+          },
+          {
+            urgent: !opts.dismissible,
+            notificationId,
+            kind: 'NOTIFICATION',
+          },
+        )
         .catch((err) => {
           this.logger.debug(
             `push for ${opts.type}/${opts.userId} failed silently: ${err instanceof Error ? err.message : err}`,
           );
         });
     }
+    return notificationId;
   }
 
   /**
@@ -4523,12 +4543,20 @@ export class NotificationsService {
     const txUrl = `${this.appUrl}/transactions/${d.transactionId}`;
     if (d.pushEnabled) {
       void this.push
-        .sendToUser(d.buyerId, 'BUYER', {
-          title: 'Delivered — confirm receipt',
-          body: `${d.listingTitle} was delivered. Please confirm you received it. If you don't confirm or raise a dispute within 48 hours, payment releases automatically.`,
-          url: `/transactions/${d.transactionId}`,
-          tag: `transaction:${d.transactionId}`,
-        })
+        .sendToUser(
+          d.buyerId,
+          'BUYER',
+          {
+            title: 'Delivered — confirm receipt',
+            body: `${d.listingTitle} was delivered. Please confirm you received it. If you don't confirm or raise a dispute within 48 hours, payment releases automatically.`,
+            url: `/transactions/${d.transactionId}`,
+            tag: `transaction:${d.transactionId}`,
+          },
+          // Action-required reminder: urgent (bypasses the daily cap, still
+          // held by quiet hours). The SMS fallback below is decided solely by
+          // pushEnabled/appInstalled — never by mutes, quiet hours or the cap.
+          { urgent: true, kind: 'DIRECT' },
+        )
         .catch((err) => {
           this.logger.debug(
             `confirm-receipt push for ${d.transactionId} failed silently: ${(err as Error).message}`,

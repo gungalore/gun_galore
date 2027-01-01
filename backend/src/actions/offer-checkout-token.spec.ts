@@ -209,3 +209,22 @@ describe('GET /actions/:token/offer-checkout', () => {
     );
   });
 });
+
+describe('GET /actions/:token — seller offer decision', () => {
+  it('includes the listing type so the counter form only caps asking prices', async () => {
+    const offer = offerRow({ status: 'PENDING' });
+    Object.assign(offer.listing, { listingType: 'BUY_NOW' });
+    const { controller } = makeController({
+      resolved: { purpose: 'OFFER_DECISION' },
+      offer,
+    });
+
+    const payload = await controller.resolve('tok');
+
+    expect(payload).toMatchObject({
+      kind: 'OFFER_DECISION',
+      offerStatus: 'PENDING',
+      listing: { listingType: 'BUY_NOW', listPrice: 10_000 },
+    });
+  });
+});

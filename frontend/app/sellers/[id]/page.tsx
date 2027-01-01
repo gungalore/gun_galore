@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { BrowseRailShell } from '@/components/browse-rail-shell';
 import { ListingCard } from '@/components/listing-card';
 import { DistanceProvider } from '@/lib/distance-context';
@@ -23,6 +24,7 @@ import {
   type SellerStorefrontFilters,
 } from '@/lib/seller-storefront';
 import { CatalogLiveRefresh } from '@/components/catalog-live-refresh';
+import { normalizeLocale } from '@/i18n/config';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -47,6 +49,11 @@ export default async function SellerProfilePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<SellerSearchParams>;
 }) {
+  const t = await getTranslations('PublicPages');
+  const locale = normalizeLocale(await getLocale());
+  const dateLocale = locale === 'af' ? 'af-ZA' : 'en-ZA';
+  const formatCount = (value: number) =>
+    locale === 'af' ? value.toLocaleString('af-ZA') : String(value);
   // ⚠️ TWO DIFFERENT PEOPLE. `sellerId` is whose storefront this is; `userId`
   // is whoever is looking at it. They used to be different TYPES — a Clerk
   // subject in the route and a Clerk subject from the session — so conflating
@@ -168,7 +175,7 @@ export default async function SellerProfilePage({
                 only — platform policy forbids real names on public
                 surfaces. */}
             <p className="fg-section-title sf-name flex items-center flex-wrap">
-              {profile.username ?? 'Anonymous seller'}
+              {profile.username ?? t('sellerAnonymous')}
               <UserBadgesWithTooltip
                 subscriptionTier={profile.subscriptionTier}
                 isVerifiedExpert={profile.isVerifiedExpert}
@@ -186,23 +193,29 @@ export default async function SellerProfilePage({
                   {'☆'.repeat(5 - Math.round(averageRating))}
                 </span>
                 <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  {averageRating.toFixed(1)} · {totalRatings} review
-                  {totalRatings !== 1 ? 's' : ''}
+                  {t('sellerReviewsSummary', {
+                    rating: averageRating.toFixed(1),
+                    count: totalRatings,
+                    formatted: formatCount(totalRatings),
+                  })}
                 </span>
               </div>
             )}
             <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
-              {profile.totalSales} sale{profile.totalSales !== 1 ? 's' : ''} · joined{' '}
-              {new Date(profile.createdAt).toLocaleDateString('en-ZA', {
-                year: 'numeric',
-                month: 'short',
+              {t('sellerSalesJoined', {
+                count: profile.totalSales,
+                formatted: formatCount(profile.totalSales),
+                date: new Date(profile.createdAt).toLocaleDateString(dateLocale, {
+                  year: 'numeric',
+                  month: 'short',
+                }),
               })}
             </p>
             </div>
           </div>
           {/* The SELLER is the subject of the report, not the viewer. */}
           {!isOwnProfile && (
-            <ReportButton kind="seller" targetId={sellerId} label="⚑ Report" />
+            <ReportButton kind="seller" targetId={sellerId} label={t('sellerReport')} />
           )}
         </div>
       </div>
@@ -211,7 +224,10 @@ export default async function SellerProfilePage({
         {/* Active listings — filtered + paginated (UX-6) */}
         <div>
           <p className="sf-count">
-            {browse.total} active listing{browse.total !== 1 ? 's' : ''}
+            {t('sellerActiveListings', {
+              count: browse.total,
+              formatted: formatCount(browse.total),
+            })}
           </p>
           <div className="mb-4">
             <FilterBar
@@ -235,7 +251,7 @@ export default async function SellerProfilePage({
           </div>
           {browse.listings.length === 0 ? (
             <div className="fg-empty fg-card fg-card--compact">
-              No listings match these filters.
+              {t('sellerEmptyListings')}
             </div>
           ) : (
             <>
@@ -262,18 +278,18 @@ export default async function SellerProfilePage({
         {/* Reviews */}
         <div className="fg-card fg-card--compact sf-reviews">
           <h2 className="fg-section-title sf-reviews-title">
-            Reviews ({totalRatings})
+            {t('sellerReviewsHeading', { formatted: formatCount(totalRatings) })}
           </h2>
           {/* The list is capped by the API; say so rather than implying it is all. */}
           {showingMostRecent ? (
             <p className="fg-meta-xs sf-reviews-note">
-              Showing the most recent reviews
+              {t('sellerReviewsRecent')}
             </p>
           ) : null}
 
           {ratings.length === 0 ? (
             <p className="sf-reviews-empty">
-              No reviews yet.
+              {t('sellerReviewsEmpty')}
             </p>
           ) : (
             <div className="space-y-4">
@@ -281,7 +297,7 @@ export default async function SellerProfilePage({
                 <div key={r.id ?? `${r.createdAt}-${index}`}>
                   <div className="flex items-center justify-between mb-0.5">
                     <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                      {r.rater.username ?? 'Anonymous'}
+                      {r.rater.username ?? t('sellerAnonymousRater')}
                       <VerificationBadges verification={r.rater.verification} />
                       {' · '}
                       {r.transaction.listing.title.slice(0, 28)}
@@ -298,7 +314,7 @@ export default async function SellerProfilePage({
                   {r.sellerResponse && (
                     <div className="mt-2 pl-3 py-1.5 sf-response">
                       <p className="text-[11px] mb-0.5" style={{ color: 'var(--text-tertiary)' }}>
-                        Seller&apos;s response
+                        {t('sellerResponse')}
                       </p>
                       <p className="text-xs m-0" style={{ color: 'var(--text-secondary)' }}>
                         {r.sellerResponse}

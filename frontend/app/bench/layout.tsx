@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
 /**
  * THE BENCH — the module's shell.
@@ -9,11 +10,13 @@ import type { Metadata } from 'next';
  */
 import '../../components/bench/bench.css';
 
-export const metadata: Metadata = {
-  title: 'The Bench',
-  description:
-    'Find the loads you can actually make from the powders, bullets and cartridges on your bench.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('BenchCore');
+  return {
+    title: t('layoutTitle'),
+    description: t('layoutDescription'),
+  };
+}
 
 export default function BenchLayout({ children }: { children: React.ReactNode }) {
   return children;

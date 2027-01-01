@@ -315,19 +315,39 @@ export function isOfflineSnapshotStale(
   return now - updatedAt > OFFLINE_SNAPSHOT_STALE_AFTER_MS;
 }
 
+export type OfflineAgeTranslate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
 /** Short, non-live "Updated …" label for a shelf card. */
 export function offlineSnapshotAgeLabel(
   updatedAt: number,
   now: number = Date.now(),
+  translate?: OfflineAgeTranslate,
 ): string {
   const diff = Math.max(0, now - updatedAt);
-  if (diff < 60_000) return 'Updated just now';
+  if (diff < 60_000) {
+    return translate
+      ? translate('OfflineShelf_updatedJustNow')
+      : 'Updated just now';
+  }
   const minutes = Math.floor(diff / 60_000);
-  if (minutes < 60) return `Updated ${minutes} min ago`;
+  if (minutes < 60) {
+    return translate
+      ? translate('OfflineShelf_updatedMinutes', { minutes })
+      : `Updated ${minutes} min ago`;
+  }
   const hours = Math.floor(diff / 3_600_000);
-  if (hours < 24) return `Updated ${hours} h ago`;
+  if (hours < 24) {
+    return translate
+      ? translate('OfflineShelf_updatedHours', { hours })
+      : `Updated ${hours} h ago`;
+  }
   const days = Math.floor(diff / 86_400_000);
-  return `Updated ${days} day${days === 1 ? '' : 's'} ago`;
+  return translate
+    ? translate('OfflineShelf_updatedDays', { days })
+    : `Updated ${days} day${days === 1 ? '' : 's'} ago`;
 }
 
 // ─── IndexedDB access ─────────────────────────────────────────────────────

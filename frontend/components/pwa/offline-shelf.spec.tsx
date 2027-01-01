@@ -7,6 +7,7 @@
 // so both the offline and back-online render paths can be checked.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 
 const state = vi.hoisted(() => ({
   rows: [] as any[],
@@ -33,6 +34,8 @@ vi.mock('@/lib/pwa-offline-shelf', async (importOriginal) => {
 
 import { OfflineShelf } from './offline-shelf';
 import * as shelf from '@/lib/pwa-offline-shelf';
+import enMessages from '@/messages/en.json';
+import afMessages from '@/messages/af.json';
 
 const NOW = Date.now();
 
@@ -56,6 +59,14 @@ const removeMock = vi.mocked(shelf.removeOfflineSnapshot);
 const clearMock = vi.mocked(shelf.clearOfflineShelf);
 const listMock = vi.mocked(shelf.listOfflineSnapshots);
 
+function renderShelf() {
+  return render(
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      <OfflineShelf />
+    </NextIntlClientProvider>,
+  );
+}
+
 beforeEach(() => {
   state.rows = [];
   state.online = true;
@@ -70,7 +81,7 @@ beforeEach(() => {
 
 describe('OfflineShelf — empty and loading states', () => {
   it('shows a loading status, then a clear empty state when nothing is saved', async () => {
-    render(<OfflineShelf />);
+    renderShelf();
     expect(screen.getByText('Loading your offline shelf…')).toBeInTheDocument();
     expect(
       await screen.findByTestId('offline-shelf-empty'),
@@ -86,7 +97,7 @@ describe('OfflineShelf — empty and loading states', () => {
 describe('OfflineShelf — saved cards', () => {
   it('shows title, condition, captured price, updated marker and an open link when online', async () => {
     state.rows = [row()];
-    render(<OfflineShelf />);
+    renderShelf();
     expect(
       await screen.findByText('Weihrauch HW35 air rifle'),
     ).toBeInTheDocument();
@@ -110,7 +121,7 @@ describe('OfflineShelf — saved cards', () => {
     state.rows = [
       row({ savedAt: fiveDaysAgo, updatedAt: fiveDaysAgo }),
     ];
-    render(<OfflineShelf />);
+    renderShelf();
     expect(
       await screen.findByText('Price may be out of date'),
     ).toBeInTheDocument();
@@ -119,7 +130,7 @@ describe('OfflineShelf — saved cards', () => {
 
   it('says so when no price was captured', async () => {
     state.rows = [row({ priceCents: null })];
-    render(<OfflineShelf />);
+    renderShelf();
     expect(
       await screen.findByText('No fixed price was shown'),
     ).toBeInTheDocument();
@@ -127,7 +138,7 @@ describe('OfflineShelf — saved cards', () => {
 
   it('swaps an uncached image for a placeholder when it fails to load', async () => {
     state.rows = [row()];
-    render(<OfflineShelf />);
+    renderShelf();
     await screen.findByText('Weihrauch HW35 air rifle');
     const img = document.querySelector('img');
     expect(img).not.toBeNull();
@@ -141,7 +152,7 @@ describe('OfflineShelf — saved cards', () => {
 
   it('shows the placeholder straight away when no image URL was captured', async () => {
     state.rows = [row({ imageUrl: null })];
-    render(<OfflineShelf />);
+    renderShelf();
     expect(
       await screen.findByTestId('shelf-photo-fallback'),
     ).toBeInTheDocument();
@@ -153,7 +164,7 @@ describe('OfflineShelf — online-only link', () => {
   it('shows a non-link "Open when you\'re back online" while offline, and enables the link when online returns', async () => {
     state.online = false;
     state.rows = [row()];
-    render(<OfflineShelf />);
+    renderShelf();
     await screen.findByText('Weihrauch HW35 air rifle');
     expect(
       screen.queryByRole('link', { name: /open listing/i }),
@@ -182,7 +193,7 @@ describe('OfflineShelf — remove and clear', () => {
         url: '/listings/clx9listing02',
       }),
     ];
-    render(<OfflineShelf />);
+    renderShelf();
     await screen.findByText('Second saved listing');
 
     fireEvent.click(
@@ -203,7 +214,7 @@ describe('OfflineShelf — remove and clear', () => {
 
   it('asks for confirmation before clearing the shelf, and Cancel backs out', async () => {
     state.rows = [row(), row({ id: 'clx9listing02', title: 'Second saved listing', url: '/listings/clx9listing02' })];
-    render(<OfflineShelf />);
+    renderShelf();
     await screen.findByText('Second saved listing');
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear offline shelf' }));
@@ -220,7 +231,7 @@ describe('OfflineShelf — remove and clear', () => {
 
   it('clears the whole shelf after confirmation and falls back to the empty state', async () => {
     state.rows = [row()];
-    render(<OfflineShelf />);
+    renderShelf();
     await screen.findByText('Weihrauch HW35 air rifle');
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear offline shelf' }));
@@ -232,5 +243,36 @@ describe('OfflineShelf — remove and clear', () => {
     expect(
       screen.queryByRole('button', { name: /clear offline shelf/i }),
     ).toBeNull();
+  });
+});
+
+describe('OfflineShelf in Afrikaans', () => {
+  it('renders the approved copy and pluralised clear confirmation', async () => {
+    state.rows = [
+      row(),
+      row({
+        id: 'clx9listing02',
+        title: 'Second saved listing',
+        url: '/listings/clx9listing02',
+      }),
+    ];
+    render(
+      <NextIntlClientProvider locale="af" messages={afMessages}>
+        <OfflineShelf />
+      </NextIntlClientProvider>,
+    );
+
+    expect(await screen.findByText('Jou vanlyn-rak')).toBeInTheDocument();
+    expect(screen.getByText('Vir vanlyn gestoor')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Vee vanlyn-rak uit' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Vee vanlyn-rak uit' }),
+    );
+    expect(
+      screen.getByText('Vee al 2 gestoorde advertensies uit?'),
+    ).toBeInTheDocument();
   });
 });

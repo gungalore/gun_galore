@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Category } from '@/lib/types';
 
 /**
@@ -27,6 +28,7 @@ export function CategoryPicker({
   onChange,
   secondhandOnly = false,
 }: Props) {
+  const t = useTranslations('SellListing');
   const { parents, childrenByParent, byId } = useMemo(() => {
     const filtered = secondhandOnly
       ? categories.filter((c) => c.availableSecondhand)
@@ -92,7 +94,7 @@ export function CategoryPicker({
     <>
       <div className="sell-field sell-category-parent">
         <label className="sell-field-label" htmlFor="sell-category-parent">
-          Category
+          {t('fields.category')}
           <span className="sell-required-star">*</span>
         </label>
         <div className="sell-select-wrap">
@@ -102,7 +104,7 @@ export function CategoryPicker({
             value={parentId ?? ''}
             onChange={(e) => handleParentChange(e.target.value)}
           >
-            <option value="">Select a category</option>
+            <option value="">{t('categoryPicker.selectCategory')}</option>
             {parents.map((parent) => (
               <option key={parent.id} value={parent.id}>
                 {parent.name}
@@ -114,7 +116,7 @@ export function CategoryPicker({
 
       <div className="sell-field sell-category-child">
         <label className="sell-field-label" htmlFor="sell-category-child">
-          Sub-category
+          {t('categoryPicker.subCategory')}
           <span className="sell-required-star">*</span>
         </label>
         <div className="sell-select-wrap">
@@ -127,7 +129,9 @@ export function CategoryPicker({
             aria-describedby="sell-category-help"
           >
             <option value="">
-              {parentId ? 'Select a sub-category' : 'Choose a category first'}
+              {parentId
+                ? t('categoryPicker.selectSubCategory')
+                : t('categoryPicker.chooseFirst')}
             </option>
             {children.map((child) => (
               <option key={child.id} value={child.id}>

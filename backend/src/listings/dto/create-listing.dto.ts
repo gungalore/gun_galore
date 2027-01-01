@@ -285,4 +285,33 @@ export class CreateListingDto {
   @IsInt()
   @Min(1, { message: 'Add at least one photo before publishing.' })
   imageCount: number;
+
+  // ---- Sell-form server draft publish ---------------------------------
+  // When the seller publishes from the server draft, the staged photos are
+  // already in Cloudinary. `draftId` names the caller-owned, non-expired
+  // draft; `stagedImageIds` lists every staged LISTING_IMAGE id in publish
+  // order (its length must equal imageCount and it must cover all staged
+  // listing photos); the proof ids resolve to the same serialPhotoUrl /
+  // licencePhotoUrl fields the existing Claude vision check reads.
+  // All optional so the non-draft POST /listings flow is unchanged.
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  draftId?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  stagedImageIds?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  stagedSerialProofId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  stagedLicenceProofId?: string;
 }

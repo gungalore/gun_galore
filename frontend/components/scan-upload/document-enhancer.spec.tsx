@@ -4,6 +4,25 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import FilePickerButton from '@/components/file-picker-button';
 
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const messages = {
+    SharedWidgets: {
+      filePickerButtonChooseFile: 'Choose a file',
+      filePickerButtonFilesChosen:
+        '{count, plural, one {# file chosen} other {# files chosen}}',
+    },
+  };
+  return {
+    useTranslations: (namespace: string) =>
+      createTranslator({
+        locale: 'en',
+        messages: messages as unknown as import('use-intl/core').AbstractIntlMessages,
+        namespace,
+      }),
+  };
+});
+
 // ────────────────────────────────────────────────────────────────────
 // THE TWO BRANCHES OF THE FLAG, AND THE FILE THAT MUST SURVIVE BOTH.
 //

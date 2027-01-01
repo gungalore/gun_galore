@@ -25,6 +25,30 @@ export type DeliveryClass = 'GOODS' | 'FIREARM';
 /** The labels the member sees. There are no other labels. */
 export type DeliveryLabel = 'Courier' | 'Private' | 'Dealer Stock';
 
+/**
+ * Translation keys (resolved inside the `CheckoutFlow` namespace) for the
+ * three member-facing labels and their one-line descriptions.
+ *
+ * The helpers below keep returning English so existing callers (and the
+ * backend-mirrored vocabulary tests) are unchanged. Localised surfaces can
+ * look the English label up here and render the translated message instead:
+ *
+ *   const key = DELIVERY_LABEL_KEYS[deliveryLabel(method) as DeliveryLabel];
+ *   const shown = key ? t(key) : deliveryLabel(method);
+ */
+export const DELIVERY_LABEL_KEYS: Record<DeliveryLabel, string> = {
+  Courier: 'deliveryMethods.courier',
+  Private: 'deliveryMethods.private',
+  'Dealer Stock': 'deliveryMethods.dealerStock',
+};
+
+/** Translation keys (inside `CheckoutFlow`) for the shared descriptions. */
+export const DELIVERY_DESCRIPTION_KEYS: Record<DeliveryLabel, string> = {
+  Courier: 'deliveryMethods.courierDescription',
+  Private: 'deliveryMethods.privateDescription',
+  'Dealer Stock': 'deliveryMethods.dealerStockDescription',
+};
+
 export interface DeliveryMethodOption {
   /** The stored enum value — send THIS, not the label. */
   method: string;

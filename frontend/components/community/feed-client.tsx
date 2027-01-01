@@ -2,6 +2,7 @@
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { SignInButton, useAuth, useUser } from '../../lib/auth';
 import {
   CommunityApiError,
@@ -22,10 +23,10 @@ import {
   unlikePost,
 } from '../../lib/community-api';
 import {
-  POST_TYPE_LABELS,
   POST_TYPE_ORDER,
   POST_TOPIC_ORDER,
   isPostTopicParent,
+  postTypeLabelKey,
 } from '../../lib/post-types';
 import { AdCard } from './ad-card';
 import { PostCard } from './post-card';
@@ -35,11 +36,6 @@ import { useShellScroller } from '../shell/shell-scroll';
 
 /** Insert a featured ad after every Nth post. */
 const AD_EVERY = 4;
-
-const FEED_FILTERS: Chip[] = [
-  { value: '', label: 'All' },
-  ...POST_TYPE_ORDER.map((t) => ({ value: t, label: POST_TYPE_LABELS[t] as string })),
-];
 
 /** Poll interval for like/comment counts (ms). */
 const COUNTS_POLL_MS = 20_000;
@@ -112,6 +108,13 @@ export function FeedClient() {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useUser();
   const { getToken } = useAuth();
+  const t = useTranslations('CommunityFeed');
+  const tNav = useTranslations('Nav');
+  const typeLabel = (type: string) => t(postTypeLabelKey(type));
+  const feedFilters: Chip[] = [
+    { value: '', label: t('all') },
+    ...POST_TYPE_ORDER.map((type) => ({ value: type, label: typeLabel(type) })),
+  ];
 
   // ⚠️ WHICH ELEMENT IS SCROLLING IS RESOLVED AT CALL TIME. On /community in a
   // browser it is the window; in the installed app it is the shell pane; on the
@@ -200,13 +203,21 @@ export function FeedClient() {
         if (e instanceof CommunityApiError && e.status === 404) {
           setDisabled(true);
         } else {
-          setError('Could not load the feed. Please try again.');
+          setError(t('feedLoadError'));
         }
       } finally {
         if (!silent && currentRequest === requestId.current) setLoading(false);
       }
     },
-    [getToken, isSignedIn, filterType, activeTopic, includeFiltered, searchQuery],
+    [
+      getToken,
+      isSignedIn,
+      filterType,
+      activeTopic,
+      includeFiltered,
+      searchQuery,
+      t,
+    ],
   );
 
   const loadPrefs = useCallback(async () => {
@@ -539,28 +550,28 @@ export function FeedClient() {
     }));
 
   async function report(post: FeedPost) {
-    if (!window.confirm('Report this post to the moderators?')) return;
+    if (!window.confirm(t('reportConfirm'))) return;
     const token = await getToken();
     if (!token) return;
     try {
       await reportPost(token, post.id, 'other');
-      window.alert('Thanks — the moderators will review it.');
+      window.alert(t('reportThanks'));
     } catch {
-      window.alert('Could not send the report. Please try again.');
+      window.alert(t('reportError'));
     }
   }
 
   // Owner actions from the ⋯ menu. Edit lives in the control centre; delete is
   // instant here so the member doesn't lose their place in the feed.
   async function deleteOwnPost(post: FeedPost) {
-    if (!window.confirm('Delete this post? This cannot be undone.')) return;
+    if (!window.confirm(t('deleteConfirm'))) return;
     const token = await getToken();
     if (!token) return;
     try {
       await deletePost(token, post.id);
       setPosts((prev) => prev.filter((p) => p.id !== post.id));
     } catch {
-      window.alert('Could not delete the post. Please try again.');
+      window.alert(t('deleteError'));
     }
   }
 
@@ -596,7 +607,7 @@ export function FeedClient() {
   if (disabled) {
     return (
       <p className="text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
-        The community feed is not available right now.
+        {t('feedUnavailable')}
       </p>
     );
   }
@@ -618,29 +629,28 @@ export function FeedClient() {
             className="text-[13px] flex-1 min-w-[200px]"
             style={{ color: 'var(--text-secondary)' }}
           >
-            You&apos;re browsing the community as a visitor. Sign in to post,
-            like, comment and follow.
+            {t('guestPrompt')}
           </p>
           <SignInButton mode="modal">
             <span
               className="gg-press inline-block px-4 py-2 rounded-[6px] text-[13px] font-medium"
               style={{ background: 'var(--action-primary-bg)', color: '#fff' }}
             >
-              Sign in
+              {tNav('signIn')}
             </span>
           </SignInButton>
         </div>
       )}
 
       <ChipRail
-        items={FEED_FILTERS}
+        items={feedFilters}
         className="fg-feed-chips"
         value={filterType}
         onChange={(v) => {
           setFilterType(typeof v === 'string' ? v : '');
           setFilterTopic('');
         }}
-        label="Community categories"
+        label={t('categoriesLabel')}
         size="sm"
       />
 
@@ -648,21 +658,21 @@ export function FeedClient() {
         <ChipRail
           className="fg-feed-chips"
           items={[
-            { value: '', label: 'All' },
-            ...POST_TOPIC_ORDER.map((t) => ({
-              value: t,
-              label: POST_TYPE_LABELS[t],
+            { value: '', label: t('all') },
+            ...POST_TOPIC_ORDER.map((type) => ({
+              value: type,
+              label: typeLabel(type),
             })),
           ]}
           value={activeTopic}
           onChange={(v) => setFilterTopic(typeof v === 'string' ? v : '')}
-          label="Category filters"
+          label={t('topicFiltersLabel')}
           size="sm"
         />
       )}
 
       <label className="fg-feed-search relative block mt-1">
-        <span className="sr-only">Search the community feed</span>
+        <span className="sr-only">{t('searchLabel')}</span>
         <span
           aria-hidden="true"
           className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[16px]"
@@ -674,7 +684,7 @@ export function FeedClient() {
           type="search"
           value={searchText}
           onChange={(event) => setSearchText(event.target.value)}
-          placeholder="Search posts, tags, categories or people"
+          placeholder={t('searchPlaceholder')}
           className="w-full rounded-[10px] py-3 pl-10 pr-3 text-[14px] outline-none focus-visible:ring-2"
           style={{
             background: 'var(--field-bg)',
@@ -689,7 +699,7 @@ export function FeedClient() {
           type="button"
           onClick={() => void refresh()}
           disabled={loading || refreshing}
-          aria-label="Refresh the feed"
+          aria-label={t('refreshAria')}
           className="gg-press fg-feed-refresh inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[13px] font-medium"
           style={{
             background: 'var(--bg-card)',
@@ -699,7 +709,7 @@ export function FeedClient() {
           }}
         >
           <span aria-hidden="true">↻</span>
-          {refreshing ? 'Refreshing…' : 'Refresh'}
+          {refreshing ? t('refreshing') : t('refresh')}
         </button>
         <select
           value={sortBy}
@@ -711,15 +721,15 @@ export function FeedClient() {
             backgroundPosition: 'right center',
           }}
         >
-          <option value="latest">Latest ▾</option>
-          <option value="most-liked">Most liked</option>
-          <option value="most-commented">Most commented</option>
+          <option value="latest">{t('sortLatest')}</option>
+          <option value="most-liked">{t('sortMostLiked')}</option>
+          <option value="most-commented">{t('sortMostCommented')}</option>
         </select>
       </div>
 
       {loading && (
         <p className="fg-feed-state text-center text-[14px]" style={{ color: 'var(--text-tertiary)' }}>
-          Loading…
+          {t('loading')}
         </p>
       )}
       {error && (
@@ -733,10 +743,10 @@ export function FeedClient() {
           style={{ color: 'var(--text-tertiary)' }}
         >
           {searchQuery
-            ? `No posts found for “${searchQuery}”.`
+            ? t('noPostsFound', { searchQuery })
             : isSignedIn
-              ? 'Nothing here yet. Be the first to post.'
-              : 'Nothing here yet.'}
+              ? t('emptySignedIn')
+              : t('emptyGuest')}
         </p>
       )}
 
@@ -754,7 +764,7 @@ export function FeedClient() {
             color: 'var(--text-secondary)',
           }}
         >
-          {loadingMore ? 'Loading…' : 'Load more'}
+          {loadingMore ? t('loading') : t('loadMore')}
         </button>
       )}
 

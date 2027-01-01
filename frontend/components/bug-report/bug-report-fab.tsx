@@ -9,11 +9,13 @@
 // indicator on phones/PWA (see .gg-bug-fab in globals.css).
 
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { hasShell } from '@/lib/shell-routes';
 import { isChromelessRoute } from '@/lib/chromeless-routes';
 import { useBugReport } from './bug-report-context';
 
 export function BugReportFab() {
+  const t = useTranslations('BugReport');
   const pathname = usePathname();
   const { open } = useBugReport();
 
@@ -26,8 +28,8 @@ export function BugReportFab() {
     <button
       type="button"
       onClick={open}
-      aria-label="Report a bug"
-      title="Report a bug"
+      aria-label={t('reportBug')}
+      title={t('reportBug')}
       className="gg-bug-fab gg-press"
     >
       <svg

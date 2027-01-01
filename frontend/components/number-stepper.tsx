@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 
 // House-style number input with our own + / − buttons. The browser
 // default spinner arrows on <input type="number"> are hidden globally
@@ -48,6 +49,7 @@ export interface NumberStepperProps {
 }
 
 export function NumberStepper(props: NumberStepperProps) {
+  const t = useTranslations('CheckoutFlow');
   const {
     value,
     onChange,
@@ -154,7 +156,7 @@ export function NumberStepper(props: NumberStepperProps) {
     >
       <StepperButton
         side="left"
-        label="Decrease"
+        label={t('numberStepper.decrease')}
         symbol="−"
         disabled={!canDecrement}
         onPress={() => startRepeat(-step)}
@@ -213,7 +215,7 @@ export function NumberStepper(props: NumberStepperProps) {
       </div>
       <StepperButton
         side="right"
-        label="Increase"
+        label={t('numberStepper.increase')}
         symbol="+"
         disabled={!canIncrement}
         onPress={() => startRepeat(step)}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { LiveDetector } from '@/lib/scan/live-detector';
 import ScanV3SelfTest from '@/components/scan-v3/self-test';
 
@@ -34,8 +35,9 @@ interface AssetRow {
 }
 
 export default function ScanSelfTest() {
+  const t = useTranslations('ScanPages');
   const [assets, setAssets] = useState<AssetRow[]>([]);
-  const [result, setResult] = useState<string>('starting…');
+  const [result, setResult] = useState<string>(() => t('selftestStarting'));
   const [env, setEnv] = useState<string[]>([]);
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export default function ScanSelfTest() {
         lines.push(
           `quad ${r.quad.map((p) => `(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`).join(' ')}`,
         );
-        lines.push('expected roughly (0.20, 0.28) (0.80, 0.28) (0.80, 0.72) (0.20, 0.72)');
+        lines.push(t('selftestExpectedQuad'));
       }
       setResult(lines.join('\n'));
       det.stop();
@@ -93,7 +95,7 @@ export default function ScanSelfTest() {
       live = false;
       det.stop();
     };
-  }, []);
+  }, [t]);
 
   return (
     <main
@@ -108,26 +110,37 @@ export default function ScanSelfTest() {
         minHeight: '100vh',
       }}
     >
-      <h1 style={{ fontSize: 17, fontWeight: 500, margin: '0 0 12px' }}>Scanner self-test</h1>
+      <h1 style={{ fontSize: 17, fontWeight: 500, margin: '0 0 12px' }}>
+        {t('selftestTitle')}
+      </h1>
       <p style={{ margin: '0 0 16px', color: '#555' }}>
-        Loads the document detector without a camera. Copy this whole page into a message
-        if the scanner is not drawing its box.
+        {t('selftestIntro')}
       </p>
-      <h2 style={{ fontSize: 14, fontWeight: 500, margin: '16px 0 6px' }}>detector</h2>
+      <h2 style={{ fontSize: 14, fontWeight: 500, margin: '16px 0 6px' }}>
+        {t('selftestDetector')}
+      </h2>
       <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{result}</pre>
-      <h2 style={{ fontSize: 14, fontWeight: 500, margin: '16px 0 6px' }}>assets</h2>
+      <h2 style={{ fontSize: 14, fontWeight: 500, margin: '16px 0 6px' }}>
+        {t('selftestAssets')}
+      </h2>
       <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
         {assets.length === 0
-          ? 'fetching…'
+          ? t('selftestFetching')
           : assets
               .map((a) =>
                 a.error
-                  ? `${a.url}\n   FAILED ${a.error}`
-                  : `${a.url}\n   ${a.status} ${a.type} ${a.bytes} bytes`,
+                  ? `${a.url}\n   ${t('selftestAssetFailed', { error: a.error })}`
+                  : `${a.url}\n   ${t('selftestAssetLine', {
+                      status: String(a.status),
+                      type: String(a.type),
+                      bytes: String(a.bytes),
+                    })}`,
               )
               .join('\n')}
       </pre>
-      <h2 style={{ fontSize: 14, fontWeight: 500, margin: '16px 0 6px' }}>device</h2>
+      <h2 style={{ fontSize: 14, fontWeight: 500, margin: '16px 0 6px' }}>
+        {t('selftestDevice')}
+      </h2>
       <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{env.join('\n')}</pre>
       <ScanV3SelfTest />
     </main>

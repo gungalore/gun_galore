@@ -1,7 +1,8 @@
 'use client';
 
-import { KIND_LABELS } from '@/lib/licence-centre-api';
+import { useDocCentreT } from './use-doc-centre-t';
 import { type BatchCard, containerLabel } from './upload-batch';
+import { kindLabel } from './labels';
 
 // ────────────────────────────────────────────────────────────────────
 // THE ONE SCREEN — DOCUMENTS SORTED, EVIDENCE SORTED, ONE CONFIRM.
@@ -56,6 +57,7 @@ export default function BatchReview({
   onFix,
   onConfirm,
 }: BatchReviewProps) {
+  const t = useDocCentreT();
   if (!cards.length) return null;
 
   const documents = cards.filter((c) => c.verdict.role === 'document');
@@ -72,19 +74,18 @@ export default function BatchReview({
   return (
     <section
       className="mt-3 rounded-[10px] border border-[var(--border)] bg-[var(--bg-card)] p-4"
-      aria-label="Check your documents"
+      aria-label={t('batch_aria')}
     >
       <h2 className="m-0 font-[family-name:var(--font-head)] text-[15px] font-medium text-[var(--text-primary)]">
-        Check these before we file them
+        {t('batch_heading')}
       </h2>
       <p className="m-0 mt-1 text-[13px] leading-[1.4] text-[var(--text-secondary)]">
-        Nothing has been saved yet. Check what we made of each one, describe the
-        photographs, then file the lot into your Licence Centre.
+        {t('batch_intro')}
       </p>
 
       {documents.length > 0 && (
         <>
-          <GroupLabel>Documents</GroupLabel>
+          <GroupLabel>{t('batch_groupDocuments')}</GroupLabel>
           <ul className="flex flex-col gap-3">
             {documents.map((c) => (
               <DocumentRow
@@ -102,7 +103,7 @@ export default function BatchReview({
 
       {evidence.length > 0 && (
         <>
-          <GroupLabel>Evidence</GroupLabel>
+          <GroupLabel>{t('batch_groupEvidence')}</GroupLabel>
           <ul className="flex flex-col gap-3">
             {evidence.map((c) => (
               <EvidenceRow
@@ -125,16 +126,12 @@ export default function BatchReview({
           onClick={onConfirm}
           className="min-h-[42px] rounded-[var(--r-sm)] border border-[var(--red)] bg-[var(--action-primary-bg)] px-[14px] text-[13.5px] font-semibold text-white hover:bg-[var(--red-hover)] disabled:opacity-45"
         >
-          {busy ? 'Filing…' : 'Confirm and file'}
+          {busy ? t('batch_filing') : t('batch_confirmAndFile')}
         </button>
         <span className="text-[12.5px] text-[var(--text-tertiary)]">
           {undescribed.length > 0
-            ? undescribed.length === 1
-              ? 'Describe the photograph below to continue'
-              : `Describe ${undescribed.length} photographs below to continue`
-            : ready === 1
-              ? '1 item ready'
-              : `${ready} items ready`}
+            ? t('batch_describePhotos', { count: undescribed.length })
+            : t('batch_itemsReady', { count: ready })}
         </span>
       </div>
     </section>
@@ -160,10 +157,11 @@ function Thumb({
   name: string;
   onOpen?: (url: string, name: string) => void;
 }) {
+  const t = useDocCentreT();
   return (
     <button
       type="button"
-      aria-label={`View ${name}`}
+      aria-label={t('batch_viewFile', { name })}
       disabled={!url}
       onClick={() => url && onOpen?.(url, name)}
       className="group relative w-full shrink-0 overflow-hidden rounded-[6px] border border-[var(--border)] disabled:cursor-default sm:w-32"
@@ -208,9 +206,9 @@ function DocumentRow({
   onOpen?: (url: string, name: string) => void;
   onFix?: (id: string) => void;
 }) {
+  const t = useDocCentreT();
   const label =
-    (KIND_LABELS as Record<string, string>)[card.verdict.kind ?? ''] ??
-    card.verdict.kind;
+    kindLabel(card.verdict.kind, t) || card.verdict.kind;
   return (
     <li className="flex flex-col gap-3 rounded-[6px] border border-[var(--border)] p-3 sm:flex-row">
       <Thumb url={card.previewUrl} name={card.file.name} onOpen={onOpen} />
@@ -223,17 +221,17 @@ function DocumentRow({
         </p>
         <p className="mt-1 text-[13.5px] text-[var(--text-primary)]">
           {card.state === 'working'
-            ? 'Reading this file…'
+            ? t('batch_reading')
             : card.state === 'waiting'
-              ? 'Waiting to be read…'
+              ? t('batch_waitingRead')
               : card.state === 'failed'
-                ? 'Could not read this file.'
+                ? t('batch_couldNotRead')
                 : label
-                  ? `Filed as ${label}.`
-                  : 'We think this is a document.'}
+                  ? t('batch_filedAs', { label })
+                  : t('batch_thinkDocument')}
           {card.state === 'ready' && !card.verdict.confident && (
             <span className="ml-1 text-[11.5px] text-[var(--warning)]">
-              (check this)
+              {t('batch_checkThis')}
             </span>
           )}
         </p>
@@ -245,7 +243,7 @@ function DocumentRow({
               onClick={() => onFix(card.id)}
               className="min-h-[36px] px-1 text-[12.5px] text-[var(--text-secondary)] underline disabled:opacity-45"
             >
-              Fix crop
+              {t('batch_fixCrop')}
             </button>
           )}
           <button
@@ -254,7 +252,7 @@ function DocumentRow({
             onClick={() => onRemove(card.id)}
             className="min-h-[36px] px-1 text-[12.5px] text-[var(--text-secondary)] underline disabled:opacity-45"
           >
-            Remove
+            {t('batch_remove')}
           </button>
         </div>
       </div>
@@ -275,7 +273,8 @@ function EvidenceRow({
   onOpen?: (url: string, name: string) => void;
   onDescriptionChange: (id: string, description: string) => void;
 }) {
-  const label = containerLabel(card.verdict.container);
+  const t = useDocCentreT();
+  const label = containerLabel(card.verdict.container, t);
   const missing = !card.description.trim();
   return (
     <li className="flex flex-col gap-3 rounded-[6px] border border-[var(--border)] p-3 sm:flex-row">
@@ -293,21 +292,23 @@ function EvidenceRow({
         </p>
         <p className="mt-1 text-[13.5px] text-[var(--text-primary)]">
           {card.state === 'working'
-            ? 'Reading this file…'
+            ? t('batch_reading')
             : card.state === 'waiting'
-              ? 'Waiting to be read…'
+              ? t('batch_waitingRead')
               : card.state === 'failed'
-                ? 'Could not read this file.'
+                ? t('batch_couldNotRead')
                 : label
-                  ? `Evidence — ${label}.`
-                  : 'We think this is evidence.'}
+                  ? t('batch_evidenceLabel', { label })
+                  : t('batch_thinkEvidence')}
         </p>
 
         <label className="mt-2 block">
           <span className="text-[11.5px] text-[var(--text-secondary)]">
-            What does it show?
+            {t('batch_whatDoesItShow')}
             {missing && (
-              <span className="ml-1 text-[var(--warning)]">(required)</span>
+              <span className="ml-1 text-[var(--warning)]">
+                {t('batch_required')}
+              </span>
             )}
           </span>
           <textarea
@@ -317,7 +318,7 @@ function EvidenceRow({
             maxLength={500}
             onChange={(e) => onDescriptionChange(card.id, e.target.value)}
             className="mt-1 w-full rounded-[6px] border border-[var(--border)] bg-[var(--field-bg)] px-2 py-1.5 text-[13px] text-[var(--text-primary)]"
-            placeholder="Me and my son on a hunt in Limpopo, June"
+            placeholder={t('batch_placeholder')}
           />
         </label>
 
@@ -328,7 +329,7 @@ function EvidenceRow({
             onClick={() => onRemove(card.id)}
             className="min-h-[36px] px-1 text-[12.5px] text-[var(--text-secondary)] underline disabled:opacity-45"
           >
-            Remove
+            {t('batch_remove')}
           </button>
         </div>
       </div>

@@ -1,6 +1,9 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { Logo } from '@/components/brand/Logo';
 import { OfflineShelf } from '@/components/pwa/offline-shelf';
+import { BRAND_NAME } from '@/lib/brand';
 
 // Offline fallback — the service worker serves this page in place of a
 // network error when the user is offline and the requested URL isn't
@@ -24,16 +27,20 @@ import { OfflineShelf } from '@/components/pwa/offline-shelf';
 // keep self-healing the moment connectivity returns, before any client chunk
 // has a chance to run.
 
-export const metadata = {
-  title: 'Offline — ALL Outdoor',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('OfflineUi');
+  return {
+    title: t('OfflinePage_metaTitle', { brand: BRAND_NAME }),
+  };
+}
 
 // Self-heal: the moment the browser reports connectivity is back, reload
 // automatically — no tap needed. Inline script (this page must stay a
 // zero-dependency server component that works from the precache).
 const AUTO_RETRY_SCRIPT = `window.addEventListener('online',function(){setTimeout(function(){window.location.reload();},400);});`;
 
-export default function OfflinePage() {
+export default async function OfflinePage() {
+  const t = await getTranslations('OfflineUi');
   return (
     // ⚠️ THIS PAGE HAS NO SHELL, so nothing else pads it: it is served by
     // the service worker into a chromeless route, in the installed app,
@@ -45,22 +52,18 @@ export default function OfflinePage() {
         <div className="fg-auth-card fg-auth-card--center fg-state-card">
           <Logo height={40} priority className="fg-state-brand" />
           <h1 className="fg-page-title fg-page-title--compact">
-            You&apos;re offline
+            {t('OfflinePage_title')}
           </h1>
           <p className="fg-state-body">
-            ALL Outdoor needs a network connection to show fresh listings,
-            bids and prices. Check your Wi-Fi or mobile data and try
-            again.
+            {t('OfflinePage_body', { brand: BRAND_NAME })}
           </p>
           <div className="fg-state-actions">
             <Link href="/" className="fg-button">
-              Try again →
+              {t('OfflinePage_tryAgain')}
             </Link>
           </div>
           <p className="fg-state-small">
-            We&apos;ll reconnect automatically the moment your connection
-            returns. Tip: install ALL Outdoor to your home screen and core
-            interface assets will be cached for faster repeat visits.
+            {t('OfflinePage_tip', { brand: BRAND_NAME })}
           </p>
         </div>
 

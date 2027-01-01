@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   BadRequestException,
   ConflictException,
+  GoneException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -12,11 +13,10 @@ import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { BrowseListingsDto } from './dto/browse-listings.dto';
-import { ClaudeDecision, Listing, ListingStatus, ListingType, ListingVideoStatus, Province, ShippingMethod } from '@prisma/client';
+import { ClaudeDecision, Listing, ListingImage, ListingStatus, ListingType, ListingVideoStatus, Province, ShippingMethod } from '@prisma/client';
 import {
   ListingModerationService,
   ListingModerationResult,
-  ListingModerationImage,
   hashAttempt,
   categorizeReason,
 } from '../moderation/listing-moderation.service';
@@ -48,6 +48,17 @@ import { Prisma } from '@prisma/client';
 import { FeeCalculator } from '../payments/fee.calculator';
 import { NotificationsService } from '../notifications/notifications.service';
 import { KycService } from '../kyc/kyc.service';
+import {
+  DRAFT_CONFLICT_CODE,
+  DRAFT_EXPIRED_CODE,
+  StagedDraftForPublish,
+  isDraftExpired,
+  resolveStagedDraftForPublish,
+} from './listing-drafts.util';
+import {
+  screenedListingPhotoBytes,
+  uploadFirearmProofPhoto,
+} from './listing-photo-pipeline';
 
 // Public-safe projection for the unauthenticated GET /listings/:id detail
 // endpoint. This is an explicit ALLOWLIST: every field named here is safe to
@@ -1049,8 +1060,8 @@ export class ListingsService {
       );
     }
     const [s, l] = await Promise.all([
-      this.cloudinary.uploadImage(serial.buffer, `firearm-docs/${user.id}`),
-      this.cloudinary.uploadImage(licence.buffer, `firearm-docs/${user.id}`),
+      uploadFirearmProofPhoto(this.cloudinary, user.id, serial),
+      uploadFirearmProofPhoto(this.cloudinary, user.id, licence),
     ]);
     return { serialPhotoUrl: s.url, licencePhotoUrl: l.url };
   }
@@ -1484,6 +1495,42 @@ export class ListingsService {
     // sale we cannot complete.
     await assertContactVerified(this.prisma, user.id, 'list an item');
 
+    // ---- Sell-form server draft (staged pictures + proofs) ----------------
+    // The draft's staged photos/proofs are resolved BEFORE any paid Claude
+    // call or reference-number allocation so an invalid/expired draft fails
+    // fast and never creates a half-listing. The draft lookup is scoped to
+    // the authenticated seller, so another member's draft id is a 404.
+    const draftId = dto.draftId?.trim();
+    const hasStagedMediaReferences =
+      (dto.stagedImageIds?.length ?? 0) > 0 ||
+      !!dto.stagedSerialProofId ||
+      !!dto.stagedLicenceProofId;
+    let stagedDraft: StagedDraftForPublish | null = null;
+    if (draftId) {
+      const draft = await this.prisma.listingDraft.findFirst({
+        where: { id: draftId, userId },
+        include: { media: true },
+      });
+      if (!draft) throw new NotFoundException('Draft not found');
+      if (isDraftExpired(draft, new Date())) {
+        throw new GoneException({
+          code: DRAFT_EXPIRED_CODE,
+          message:
+            'This sell draft has expired. Reload the sell form and start again.',
+        });
+      }
+      stagedDraft = resolveStagedDraftForPublish(draft, dto);
+    } else if (hasStagedMediaReferences) {
+      throw new BadRequestException(
+        'Staged photo ids can only be used together with a draftId.',
+      );
+    }
+    // Staged proof URLs feed the SAME serialPhotoUrl/licencePhotoUrl fields
+    // the Claude vision licence check and the Listing columns already use.
+    // A staged id wins over any URL sent alongside it.
+    const serialPhotoUrl = stagedDraft?.serialPhotoUrl ?? dto.serialPhotoUrl;
+    const licencePhotoUrl = stagedDraft?.licencePhotoUrl ?? dto.licencePhotoUrl;
+
     const category = await this.prisma.category.findUnique({
       where: { id: dto.categoryId },
       include: { parent: { select: { slug: true, name: true } } },
@@ -1732,7 +1779,7 @@ export class ListingsService {
     let firearmLicenceExpiresAt: Date | null = null;
     let firearmLicenceHolderName: string | null = null;
     if (category.isFirearm) {
-      if (!dto.serialNumber || !dto.serialPhotoUrl || !dto.licencePhotoUrl) {
+      if (!dto.serialNumber || !serialPhotoUrl || !licencePhotoUrl) {
         throw new BadRequestException(
           'Firearm and barrel listings need the serial number, a clear serial photo, and a licence photo.',
         );
@@ -1743,8 +1790,8 @@ export class ListingsService {
         '';
       const verdict = await this.firearmLicence.verify({
         typedSerial: dto.serialNumber,
-        serialPhotoUrl: dto.serialPhotoUrl,
-        licencePhotoUrl: dto.licencePhotoUrl,
+        serialPhotoUrl,
+        licencePhotoUrl,
         sellerName,
       });
       if (verdict.gate === 'BLOCK') {
@@ -1964,8 +2011,8 @@ export class ListingsService {
         model: dto.model,
         calibre: dto.calibre,
         serialNumber: dto.serialNumber ?? null,
-        serialPhotoUrl: dto.serialPhotoUrl ?? null,
-        licencePhotoUrl: dto.licencePhotoUrl ?? null,
+        serialPhotoUrl: serialPhotoUrl ?? null,
+        licencePhotoUrl: licencePhotoUrl ?? null,
         licenceHolderName: firearmLicenceHolderName,
         licenceExpiresAt: firearmLicenceExpiresAt,
         passFeeToBuyer: dto.passFeeToBuyer,
@@ -2039,6 +2086,108 @@ export class ListingsService {
       listing.images.some((i) => i.isPrimary)
     ) {
       await this.indexListing({ ...listing, category });
+    }
+
+    // ---- Draft publish: attach staged photos, then promote the draft -------
+    // Ordering is deliberate: the listing row exists first, then its
+    // ListingImage rows are written from the staged LISTING_IMAGE rows, and
+    // only when BOTH succeeded is the draft row deleted (a single DB delete
+    // that cascades its media rows — Cloudinary assets are NOT touched; they
+    // have just been promoted to listing-owned media).
+    //
+    // Any failure rolls back the half-built listing exactly like the old
+    // client-side rollback (DELETE /listings/:id -> CANCELLED + de-index):
+    // the just-attached ListingImage DB rows are dropped so the draft rows
+    // remain the sole owners of the Cloudinary assets, and the draft/media
+    // rows are left untouched for a retry. A changed draft revision (autosave)
+    // or a changed staged-media set (photo staged/removed during publish)
+    // fails the promotion so a photo is never silently orphaned.
+    if (stagedDraft) {
+      let attachedImages: ListingImage[] = [];
+      try {
+        if (stagedDraft.images.length > 0) {
+          attachedImages = await this.prisma.$transaction(
+            stagedDraft.images.map((media, index) =>
+              this.prisma.listingImage.create({
+                data: {
+                  listingId: listing.id,
+                  url: media.url,
+                  publicId: media.publicId,
+                  order: index,
+                  isPrimary: index === 0,
+                },
+              }),
+            ),
+          );
+        }
+        // Staged-media operations refresh expiresAt ONLY (they do not bump
+        // revision), so re-verify the draft's media set right before
+        // promotion. A photo staged/removed while this publish was in flight
+        // makes the consumed set stale: roll back the listing and keep the
+        // draft + ALL assets rather than cascading an unconsumed media row.
+        const currentDraft = await this.prisma.listingDraft.findFirst({
+          where: { id: stagedDraft.draftId, userId },
+          include: { media: { select: { id: true } } },
+        });
+        const currentMediaIds = new Set(
+          (currentDraft?.media ?? []).map((row) => row.id),
+        );
+        const consumedMediaIds = new Set(stagedDraft.mediaIds);
+        if (
+          !currentDraft ||
+          currentDraft.revision !== stagedDraft.revision ||
+          currentMediaIds.size !== consumedMediaIds.size ||
+          [...consumedMediaIds].some((id) => !currentMediaIds.has(id))
+        ) {
+          throw new ConflictException({
+            code: DRAFT_CONFLICT_CODE,
+            message:
+              'The sell draft changed while it was being published. Reload it and try again.',
+          });
+        }
+        const promoted = await this.prisma.listingDraft.deleteMany({
+          where: {
+            id: stagedDraft.draftId,
+            userId,
+            revision: stagedDraft.revision,
+          },
+        });
+        if (promoted.count !== 1) {
+          throw new ConflictException({
+            code: DRAFT_CONFLICT_CODE,
+            message:
+              'The sell draft changed while it was being published. Reload it and try again.',
+          });
+        }
+      } catch (err) {
+        try {
+          // DB rows only — never delete draft-owned Cloudinary assets here.
+          await this.prisma.listingImage.deleteMany({
+            where: { listingId: listing.id },
+          });
+          await this.cancel(listing.id, userId);
+        } catch (rollbackErr) {
+          this.logger.error(
+            `Could not roll back half-published draft listing ${listing.id}: ${(rollbackErr as Error).message}`,
+          );
+        }
+        throw err;
+      }
+
+      // Promotion is committed. These first-image side effects mirror
+      // addImage(); they run outside the rollback scope so a slow/failing
+      // index or notification can never undo a published listing (or delete
+      // the now-promoted draft rows).
+      void this.reindexById(listing.id).catch((err) =>
+        this.logger.warn(
+          `reindex after draft publish failed for ${listing.id}: ${(err as Error).message}`,
+        ),
+      );
+      if (listing.status === ListingStatus.ACTIVE) {
+        void this.notifications.firstListingLive?.(listing.id);
+      }
+      const published = { ...listing, images: attachedImages };
+      return published;
     }
 
     return listing;
@@ -4229,23 +4378,9 @@ export class ListingsService {
    * masked, is refused — there is no seller blur step any more.
    */
   private async screenedImageBytes(file: Express.Multer.File): Promise<Buffer> {
-    const verdict = await this.moderation.screenImage(
-      file.mimetype as ListingModerationImage['mediaType'],
-      file.buffer.toString('base64'),
-    );
-    // OPERATOR POLICY (2026-11-24): a photo is DENIED only when the moderator
-    // says it is denied. A failed/unavailable screen comes back APPROVE (the
-    // screening layer fails open and logs it), and review-band uncertainty is
-    // approved with flags for the admin. So REJECT is the only refusal here.
-    if (verdict.decision === 'REJECT') {
-      throw new BadRequestException(
-        verdict.publicReason ??
-          'That photo is not allowed. Remove it or upload a different one.',
-      );
-    }
-    return verdict.maskedImage
-      ? Buffer.from(verdict.maskedImage.data, 'base64')
-      : file.buffer;
+    // Shared with the Sell-draft staging endpoint (listing-photo-pipeline.ts)
+    // so a staged photo is screened/masked exactly like a live listing photo.
+    return screenedListingPhotoBytes(file, this.moderation);
   }
 
   async addImage(id: string, userId: string, file: Express.Multer.File) {

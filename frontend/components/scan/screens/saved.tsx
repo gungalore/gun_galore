@@ -1,5 +1,6 @@
-﻿'use client';
+'use client';
 
+import { useTranslations } from 'next-intl';
 import { av } from '@/lib/asset-version';
 import { T, primaryBtn, quietBtn } from '../scan-theme';
 
@@ -40,6 +41,7 @@ export default function Saved({
    */
   followOn?: { title: string; body: string };
 }) {
+  const t = useTranslations('ScanUi');
   return (
     <div
       style={{
@@ -70,7 +72,7 @@ export default function Saved({
           style={{ height: 26, width: 'auto' }}
         />
         <span style={{ fontFamily: T.head, fontSize: 15, fontWeight: 600 }}>
-          Document Centre
+          {t('savedTitle')}
         </span>
       </div>
 
@@ -121,7 +123,7 @@ export default function Saved({
             textWrap: 'balance',
           }}
         >
-          Saved — {count} {count === 1 ? 'page' : 'pages'}
+          {t('savedHeading', { count })}
         </h2>
         <p
           style={{
@@ -132,8 +134,7 @@ export default function Saved({
             maxWidth: 290,
           }}
         >
-          {name ? `Your ${name} is` : 'It is'} in your documents. Open it on
-          your computer whenever you need it.
+          {name ? t('savedBodyNamed', { name }) : t('savedBodyGeneric')}
         </p>
 
         {followOn ? (
@@ -181,10 +182,10 @@ export default function Saved({
         }}
       >
         <button type="button" onClick={onAnother} style={{ ...primaryBtn, width: '100%' }}>
-          Scan another document
+          {t('savedScanAnother')}
         </button>
         <button type="button" onClick={onDone} style={{ ...quietBtn, width: '100%' }}>
-          Done
+          {t('savedDone')}
         </button>
       </div>
     </div>

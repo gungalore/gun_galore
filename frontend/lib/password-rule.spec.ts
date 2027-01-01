@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createTranslator } from 'next-intl';
+import afMessages from '@/messages/af.json';
 import {
   PASSWORD_MIN,
   PASSWORD_MAX,
@@ -11,6 +13,20 @@ import {
 } from './password-rule';
 
 describe('password rule', () => {
+  it('explains unmet rules in Afrikaans when a translator is supplied', () => {
+    const t = createTranslator({
+      locale: 'af',
+      messages: afMessages,
+      namespace: 'Password',
+    });
+    expect(passwordProblem('abc', t)).toBe(
+      'Benodig 6 karakters, ’n syfer en ’n spesiale karakter.',
+    );
+    expect(passwordProblem('abcdef', t)).toBe(
+      'Benodig ’n syfer en ’n spesiale karakter.',
+    );
+  });
+
   it('accepts the shortest password that satisfies every rule', () => {
     expect(passwordOk('abcd1!')).toBe(true);
     expect(passwordProblem('abcd1!')).toBeNull();

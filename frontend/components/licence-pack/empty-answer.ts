@@ -25,9 +25,35 @@
 
 import type { MotivationField } from '@/lib/motivations-api';
 
+/** Translator compatible with next-intl's `getTranslations` / `useTranslations`. */
+export type EmptyAnswerTranslator = (key: string) => string;
+
 export const NOT_ON_DOCUMENT = 'Not on the document';
 export const NOT_READ_YET = 'Not read yet';
 export const MEMBER_ANSWERS = 'You may know it';
+
+/** The `LicenceTrackerPack` keys for the three empty-answer states. */
+export const EMPTY_ANSWER_MESSAGE_KEYS = {
+  notOnDocument: 'emptyAnswerNotOnDocument',
+  notReadYet: 'emptyAnswerNotReadYet',
+  memberAnswers: 'emptyAnswerMemberAnswers',
+} as const;
+
+/**
+ * The message key for a row whose answer is empty. Callers with a translator
+ * can render `t(emptyAnswerKey(field, attachedKinds))` directly.
+ */
+export function emptyAnswerKey(
+  field: Pick<MotivationField, 'docSourced'>,
+  attachedKinds?: ReadonlySet<string>,
+): string {
+  const kind = field.docSourced;
+  if (!kind) return EMPTY_ANSWER_MESSAGE_KEYS.memberAnswers;
+  if (!attachedKinds) return EMPTY_ANSWER_MESSAGE_KEYS.notOnDocument;
+  return attachedKinds.has(kind)
+    ? EMPTY_ANSWER_MESSAGE_KEYS.notOnDocument
+    : EMPTY_ANSWER_MESSAGE_KEYS.notReadYet;
+}
 
 /**
  * The words for a row whose answer is empty.
@@ -39,7 +65,9 @@ export const MEMBER_ANSWERS = 'You may know it';
 export function emptyAnswerLabel(
   field: Pick<MotivationField, 'docSourced'>,
   attachedKinds?: ReadonlySet<string>,
+  translate?: EmptyAnswerTranslator,
 ): string {
+  if (translate) return translate(emptyAnswerKey(field, attachedKinds));
   const kind = field.docSourced;
   if (!kind) return MEMBER_ANSWERS;
   if (!attachedKinds) return NOT_ON_DOCUMENT;

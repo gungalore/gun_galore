@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 import {
   type SocialUser,
@@ -31,6 +32,7 @@ export function FollowsSheet({
   /** Called after a row is removed, so the caller can adjust its counts. */
   onRemoved?: (mode: FollowsMode) => void;
 }) {
+  const t = useTranslations('CommunityThread');
   const { getToken } = useAuth();
   const [users, setUsers] = useState<SocialUser[]>([]);
   const [nextBefore, setNextBefore] = useState<string | null>(null);
@@ -97,7 +99,10 @@ export function FollowsSheet({
   }
 
   async function act(u: SocialUser) {
-    if (mode === 'followers' && !window.confirm(`Remove @${u.username} from your followers?`)) {
+    if (
+      mode === 'followers' &&
+      !window.confirm(t('removeFollowerConfirm', { username: u.username }))
+    ) {
       return;
     }
     const token = await getTokenRef.current();
@@ -111,18 +116,18 @@ export function FollowsSheet({
     } catch {
       window.alert(
         mode === 'followers'
-          ? 'Could not remove that follower. Please try again.'
-          : 'Could not unfollow. Please try again.',
+          ? t('removeFollowerFailed')
+          : t('unfollowFailed'),
       );
     } finally {
       setBusyId(null);
     }
   }
 
-  const title = mode === 'followers' ? 'Followers' : 'Following';
+  const title = mode === 'followers' ? t('followersTitle') : t('followingTitle');
   const empty =
-    mode === 'followers' ? 'No followers yet.' : 'Not following anyone yet.';
-  const actionLabel = mode === 'followers' ? 'Remove' : 'Unfollow';
+    mode === 'followers' ? t('noFollowersYet') : t('notFollowingAnyone');
+  const actionLabel = mode === 'followers' ? t('remove') : t('unfollow');
 
   return (
     <div
@@ -156,7 +161,7 @@ export function FollowsSheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('close')}
             className="gg-press px-2 py-1 rounded text-[15px]"
             style={{ color: 'var(--text-tertiary)' }}
           >
@@ -170,14 +175,14 @@ export function FollowsSheet({
               className="px-3 py-6 text-center text-[13px]"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              Loading…
+              {t('loading')}
             </p>
           ) : failed ? (
             <p
               className="px-3 py-6 text-center text-[13px]"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              Could not load the list.
+              {t('couldNotLoadList')}
             </p>
           ) : users.length === 0 ? (
             <p
@@ -232,7 +237,7 @@ export function FollowsSheet({
                           color: 'var(--text-secondary)',
                         }}
                       >
-                        Expert
+                        {t('expert')}
                       </span>
                     )}
                   </Link>
@@ -259,7 +264,7 @@ export function FollowsSheet({
                   className="gg-press w-full py-2 text-[13px]"
                   style={{ color: 'var(--red)' }}
                 >
-                  {loadingMore ? 'Loading…' : 'Load more'}
+                  {loadingMore ? t('loading') : t('loadMore')}
                 </button>
               )}
             </>

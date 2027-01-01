@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/auth';
 import {
   motivationsApi,
@@ -25,6 +26,15 @@ import type { SheetResponse } from '@/components/licence-centre/contract';
 import DocumentAddButtons, {
   type DocumentAddOutcome,
 } from '@/components/motivation/document-add-buttons';
+import { choiceValueLabel } from '@/components/licence-centre/answer-review-row';
+import {
+  licenceDocumentLabel,
+  localizeIntakeGroup,
+  localizeIntakeQuestion,
+  localizeIntakeState,
+  motivationErrorMessage,
+} from '@/lib/licence-copy';
+import { localizeIntakeValues } from '@/lib/intake-values-copy';
 
 interface Turn {
   question: string;
@@ -60,12 +70,33 @@ function Progress({ q }: { q: IntakeQuestion }) {
 }
 
 export default function IntakeInterviewPage() {
+  const t = useTranslations('LicenceInterview');
+  const tCopy = useTranslations('LicenceCopy');
+  const tProse = useTranslations('IntakeProse');
+  const tValues = useTranslations('IntakeValues');
   const { getToken } = useAuth();
   const params = useParams<{ id: string }>();
   const id = params?.id ?? '';
   const router = useRouter();
 
-  const [data, setData] = useState<IntakeState | null>(null);
+  /**
+   * The raw server state stays untouched; the screen renders a translated copy
+   * with the same values and identifiers (labels, help, choices, document
+   * names). Memoised so object identity — and the redirect effect below — stay
+   * stable between renders.
+   */
+  const [rawData, setData] = useState<IntakeState | null>(null);
+  const data = useMemo(
+    () =>
+      rawData
+        ? localizeIntakeState(
+            localizeIntakeValues(rawData, tCopy, tValues),
+            tCopy,
+            tProse,
+          )
+        : null,
+    [rawData, tCopy, tProse, tValues],
+  );
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
@@ -134,7 +165,7 @@ export default function IntakeInterviewPage() {
       setError(null);
     } catch (err) {
       if (seq !== loadSeq.current) return;
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     }
   }, [getToken, id]);
 
@@ -174,7 +205,9 @@ export default function IntakeInterviewPage() {
           for (const field of fields) accepted[field.key] = field.value;
           outcomes.push({
             file: item.title || item.kind,
-            label: item.title || item.kind,
+            label:
+              item.title ||
+              licenceDocumentLabel(item.kind, item.kind, tCopy),
             kind: item.kind,
             uploadId: item.sourceId,
             fields,
@@ -182,7 +215,7 @@ export default function IntakeInterviewPage() {
         } catch (err) {
           outcomes.push({
             file: item.title || item.kind,
-            error: (err as Error).message,
+            error: motivationErrorMessage(err, tCopy),
           });
         }
       }
@@ -192,7 +225,7 @@ export default function IntakeInterviewPage() {
           // The same rule as an upload: fill only what is still empty.
           await motivationsApi.applyExtraction(getToken, id, accepted);
         } catch (err) {
-          setError((err as Error).message);
+          setError(motivationErrorMessage(err, tCopy));
         }
       }
 
@@ -415,7 +448,7 @@ export default function IntakeInterviewPage() {
       setData(result.state);
       void refreshSheet();
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       setBusy(false);
     }
@@ -439,7 +472,7 @@ export default function IntakeInterviewPage() {
       });
       setTurns((prev) => [
         ...prev,
-        { question: q.label, answer: shown || 'Answered' },
+        { question: q.label, answer: shown || t('interviewAnswered') },
       ]);
       setHistoryIndex(null);
       setData(next);
@@ -448,7 +481,7 @@ export default function IntakeInterviewPage() {
       setDetailFor(null);
       setDetailValues({});
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -475,7 +508,7 @@ export default function IntakeInterviewPage() {
         ...prev,
         {
           question: group.title,
-          answer: `${answers.length} ${answers.length === 1 ? 'answer' : 'answers'}`,
+          answer: t('interviewBatchAnswers', { count: answers.length }),
         },
       ]);
       setHistoryIndex(null);
@@ -485,7 +518,7 @@ export default function IntakeInterviewPage() {
       setDetailFor(null);
       setDetailValues({});
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -508,12 +541,12 @@ export default function IntakeInterviewPage() {
     try {
       const card = await motivationsApi.intakeCard(getToken, id, back.id);
       if (!card.group?.questions?.length) {
-        setError('There is nothing to change on that step.');
+        setError(t('interviewNothingToChange'));
         return;
       }
       setEditCard({ group: card.group, navigation: card.navigation });
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       setBusy(false);
     }
@@ -551,7 +584,7 @@ export default function IntakeInterviewPage() {
       setEditCard(null);
       void refreshSheet();
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -605,7 +638,7 @@ export default function IntakeInterviewPage() {
       setData(next);
       setEvidenceSelected(new Set());
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       setBusy(false);
     }
@@ -660,7 +693,11 @@ export default function IntakeInterviewPage() {
           const trusted = own.filter((s) => s.trusted && s.value);
           outcomes.push({
             file: file.name,
-            label: added.label || added.kind,
+            label: licenceDocumentLabel(
+              added.kind,
+              added.label || added.kind,
+              tCopy,
+            ),
             kind: added.kind,
             uploadId: added.id,
             mimeType: file.type,
@@ -683,7 +720,7 @@ export default function IntakeInterviewPage() {
            * applicant delete and re-upload a document we already hold.
            */
           if (!/already attached/i.test((err as Error).message)) {
-            outcomes.push({ file: file.name, error: (err as Error).message });
+            outcomes.push({ file: file.name, error: motivationErrorMessage(err, tCopy) });
             continue;
           }
           const existing = (data?.documents.items ?? []).find(
@@ -693,7 +730,7 @@ export default function IntakeInterviewPage() {
               item.kind === kind,
           );
           if (!existing) {
-            outcomes.push({ file: file.name, error: (err as Error).message });
+            outcomes.push({ file: file.name, error: motivationErrorMessage(err, tCopy) });
             continue;
           }
           const reread = await motivationsApi.rereadUpload(
@@ -706,11 +743,13 @@ export default function IntakeInterviewPage() {
           const trusted = own.filter((s) => s.trusted && s.value);
           outcomes.push({
             file: file.name,
-            label: existing.title || existing.kind,
+            label:
+              existing.title ||
+              licenceDocumentLabel(existing.kind, existing.kind, tCopy),
             kind: existing.kind,
             uploadId: existing.sourceId,
             mimeType: file.type,
-            note: 'already attached — re-read',
+            note: t('interviewReReadNote'),
             answersQuestion: questionKey
               ? trusted.some((s) => s.key === questionKey)
               : undefined,
@@ -729,7 +768,7 @@ export default function IntakeInterviewPage() {
       setDeferredDocs(false);
       return outcomes;
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
       return outcomes;
     } finally {
       setBusy(false);
@@ -749,7 +788,7 @@ export default function IntakeInterviewPage() {
       setData(next);
       setDeferredDocs(false);
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       setBusy(false);
     }
@@ -785,7 +824,7 @@ export default function IntakeInterviewPage() {
       await refreshSheet();
       setSourceMode('menu');
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       setManualSaving(false);
     }
@@ -804,7 +843,7 @@ export default function IntakeInterviewPage() {
        */
       router.push(`/licence-centre/${id}`);
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       setBusy(false);
     }
@@ -829,7 +868,7 @@ export default function IntakeInterviewPage() {
       );
       setData(next);
     } catch (err) {
-      setError((err as Error).message);
+      setError(motivationErrorMessage(err, tCopy));
     } finally {
       setBusy(false);
     }
@@ -846,7 +885,9 @@ export default function IntakeInterviewPage() {
   if (!data) {
     return (
       <main className="fg-armory fg-armory--interview mx-auto w-full max-w-[720px] px-4 py-8">
-        <p className="text-[13.5px] text-[var(--text-tertiary)]">Loading…</p>
+        <p className="text-[13.5px] text-[var(--text-tertiary)]">
+          {t('interviewLoading')}
+        </p>
       </main>
     );
   }
@@ -886,8 +927,8 @@ export default function IntakeInterviewPage() {
       onNotify={() => {
         void motivationsApi
           .engineInterest(getToken, 'MOTIVATION_UPLOAD', id)
-          .then(() => setError('We will email you as soon as it is back.'))
-          .catch(() => setError('We could not save that request. Please try again.'));
+          .then(() => setError(t('interviewNotifyEmail')))
+          .catch(() => setError(t('interviewNotifyFailed')));
       }}
     />
   );
@@ -911,10 +952,10 @@ export default function IntakeInterviewPage() {
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
         <span className="text-[13px] font-medium text-[var(--text-primary)]">
-          Add a document for this step
+          {t('interviewAddDocumentForStep')}
         </span>
         <span className="text-[11.5px] text-[var(--text-tertiary)]">
-          Optional
+          {t('interviewOptional')}
         </span>
       </summary>
       <div
@@ -929,10 +970,10 @@ export default function IntakeInterviewPage() {
   return (
     <main className="fg-armory fg-armory--interview mx-auto w-full max-w-[720px] px-4 pb-32 pt-5">
       <p className="text-[12px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-        {data.licenceTypeLabel} · guided interview
+        {data.licenceTypeLabel} {t('interviewGuidedSuffix')}
       </p>
       <h1 className="mt-1 font-[family-name:var(--font-head)] text-[23px] font-medium tracking-[-0.01em] text-[var(--text-primary)]">
-        Let’s build your motivation
+        {t('interviewTitle')}
       </h1>
       <p className="mt-2 text-[13px] leading-6 text-[var(--text-secondary)]">
         {data.summary}
@@ -949,7 +990,7 @@ export default function IntakeInterviewPage() {
           role="status"
           className="mt-2 text-[12.5px] leading-5 text-[var(--text-tertiary)]"
         >
-          Writing your draft from your documents… you can keep going.
+          {t('interviewDraftingStatus')}
         </p>
       ) : null}
 
@@ -965,7 +1006,7 @@ export default function IntakeInterviewPage() {
           style={{ borderColor: 'var(--border)', background: 'var(--bg-inset)' }}
         >
           <p className="m-0 text-[11px] uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
-            Already in your file
+            {t('interviewAlreadyInFile')}
           </p>
           {/*
             ⚠️ ONE LINE, CAP IT. The fact strip grows with the research (firearm,
@@ -1007,7 +1048,7 @@ export default function IntakeInterviewPage() {
         <>
           <IntakeGroupCard
             key="edit-card"
-            group={editCard.group}
+            group={localizeIntakeGroup(editCard.group, tCopy, tProse)}
             mode="edit"
             busy={busy}
             onSubmit={saveEditCard}
@@ -1028,7 +1069,7 @@ export default function IntakeInterviewPage() {
               }}
               className="text-[13px] text-[var(--text-secondary)] underline disabled:opacity-50"
             >
-              Back to current question
+              {t('interviewBackToCurrentQuestion')}
             </button>
           </div>
           {error ? (
@@ -1062,9 +1103,10 @@ export default function IntakeInterviewPage() {
           <Progress q={q} />
           {q.progress.answered > 0 ? (
             <p className="mt-2 text-[12px] leading-5 text-[var(--text-tertiary)]">
-              {q.progress.answered} of {q.progress.total} answers are already
-              on this application from your documents, profile or earlier
-              answers. The interview only asks what is still missing.
+              {t('interviewProgressNote', {
+                answered: q.progress.answered,
+                total: q.progress.total,
+              })}
             </p>
           ) : null}
         </div>
@@ -1082,12 +1124,16 @@ export default function IntakeInterviewPage() {
           style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
         >
           <p className="m-0 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
-            Step {data.topic.index} of {data.topic.total} · {data.topic.title}
+            {t('interviewStep', {
+              index: data.topic.index,
+              total: data.topic.total,
+              title: data.topic.title,
+            })}
           </p>
           {data.topic.have.length || data.topic.documents.some((d) => d.have) ? (
             <>
               <p className="m-0 mt-2 text-[12.5px] font-medium text-[var(--text-primary)]">
-                We will use
+                {t('interviewWeWillUse')}
               </p>
               <ul className="m-0 mt-1 list-disc pl-5 text-[12.5px] leading-5 text-[var(--text-secondary)]">
                 {data.topic.have.map((item, index) => (
@@ -1110,12 +1156,12 @@ export default function IntakeInterviewPage() {
             </>
           ) : (
             <p className="m-0 mt-2 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-              Nothing saved for this step yet. We will ask for it below.
+              {t('interviewNothingSaved')}
             </p>
           )}
           {data.topic.documents.some((d) => d.required && !d.have) ? (
             <p className="m-0 mt-2 text-[11.5px] leading-4 text-[var(--text-tertiary)]">
-              Print-ready pack still needs:{' '}
+              {t('interviewPrintReadyNeeds')}{' '}
               {data.topic.documents
                 .filter((d) => d.required && !d.have)
                 .map((d) => d.label)
@@ -1133,7 +1179,7 @@ export default function IntakeInterviewPage() {
             style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
           >
             <p className="m-0 text-[11px] font-medium uppercase tracking-[0.11em] text-[var(--text-tertiary)]">
-              Previous question
+              {t('interviewPreviousQuestion')}
             </p>
             <p className="mt-2 text-[15px] font-medium leading-6 text-[var(--text-primary)]">
               {historyTurn.question}
@@ -1163,7 +1209,7 @@ export default function IntakeInterviewPage() {
                     color: 'var(--text-primary)',
                   }}
                 >
-                  Previous
+                  {t('interviewPrevious')}
                 </button>
                 <button
                   type="button"
@@ -1181,7 +1227,7 @@ export default function IntakeInterviewPage() {
                     color: 'var(--text-primary)',
                   }}
                 >
-                  Next
+                  {t('interviewNext')}
                 </button>
               </div>
               <button
@@ -1190,7 +1236,7 @@ export default function IntakeInterviewPage() {
                 className="rounded-lg px-3 py-2 text-[13px] font-medium text-white"
                 style={{ background: 'var(--action-primary-bg)' }}
               >
-                Back to current question
+                {t('interviewBackToCurrentQuestion')}
               </button>
             </div>
           </div>
@@ -1209,7 +1255,7 @@ export default function IntakeInterviewPage() {
                 role="status"
                 className="mt-2 text-[12.5px] text-[var(--text-tertiary)]"
               >
-                Got it — saving that and fetching the next question…
+                {t('interviewSavingNext')}
               </p>
             ) : null}
 
@@ -1231,8 +1277,8 @@ export default function IntakeInterviewPage() {
                         background: on ? 'var(--red-wash)' : 'var(--bg-inset)',
                         color: 'var(--text-primary)',
                       }}
-                    >
-                      {c.label}
+                  >
+                      {choiceValueLabel(c.label, t)}
                     </button>
                   );
                 })}
@@ -1247,7 +1293,9 @@ export default function IntakeInterviewPage() {
                 className="mt-3 rounded-lg px-3 py-2 text-[13px] font-medium text-white disabled:opacity-50"
                 style={{ background: 'var(--action-primary-bg)' }}
               >
-                Continue with {selected.length || 0} selected
+                {t('interviewContinueWithSelected', {
+                  count: selected.length || 0,
+                })}
               </button>
             ) : null}
 
@@ -1282,7 +1330,7 @@ export default function IntakeInterviewPage() {
                   className="rounded-lg px-4 text-[13px] font-medium text-white disabled:opacity-50"
                   style={{ background: 'var(--action-primary-bg)' }}
                 >
-                  Send
+                  {t('interviewSend')}
                 </button>
               </div>
             ) : null}
@@ -1291,19 +1339,17 @@ export default function IntakeInterviewPage() {
           <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}>
             <p className="m-0 text-[15px] font-medium text-[var(--text-primary)]">
               {blockingGaps.length
-                ? 'A few more details before I can write it.'
-                : 'That’s everything I need.'}
+                ? t('interviewCompletionBlockedTitle')
+                : t('interviewCompletionDoneTitle')}
             </p>
             <p className="mt-1 text-[13px] leading-5 text-[var(--text-secondary)]">
               {blockingGaps.length
-                ? 'The motivation cannot be written until these are in, so the interview stays open.'
-                : 'Review every answer on the next screen before we write it. Anything the documents already answered is marked with its source.'}
+                ? t('interviewCompletionBlockedBody')
+                : t('interviewCompletionDoneBody')}
             </p>
             {!blockingGaps.length && draftedAnswers > 0 ? (
               <p className="mt-1 text-[13px] leading-5 text-[var(--text-secondary)]">
-                We drafted {draftedAnswers} answer
-                {draftedAnswers === 1 ? '' : 's'} from your file — check{' '}
-                {draftedAnswers === 1 ? 'it' : 'them'} before we write.
+                {t('interviewDraftedAnswers', { count: draftedAnswers })}
               </p>
             ) : null}
             {!blockingGaps.length && narrativeGaps.length && drafting ? (
@@ -1311,8 +1357,7 @@ export default function IntakeInterviewPage() {
                 role="status"
                 className="mt-1 text-[12.5px] leading-5 text-[var(--text-tertiary)]"
               >
-                Writing the personal paragraphs we write for you… this takes a
-                few seconds.
+                {t('interviewWritingNarrative')}
               </p>
             ) : null}
             {narrativeGaps.length && !drafting ? (
@@ -1321,8 +1366,7 @@ export default function IntakeInterviewPage() {
                 style={{ borderColor: 'var(--border)', background: 'var(--bg-inset)' }}
               >
                 <p className="m-0 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-                  We write these for you from your documents and application.
-                  You will check every word on the next screen.
+                  {t('interviewNarrativeNote')}
                 </p>
                 <ul className="m-0 mt-1 list-disc pl-5 text-[12.5px] leading-5 text-[var(--text-secondary)]">
                   {narrativeGaps.map((gap) => (
@@ -1336,7 +1380,7 @@ export default function IntakeInterviewPage() {
                   className="mt-2 rounded-lg border px-3 py-2 text-[12.5px] font-medium disabled:opacity-50"
                   style={{ borderColor: 'var(--border)', color: 'var(--text-primary)' }}
                 >
-                  Write my draft
+                  {t('interviewWriteMyDraft')}
                 </button>
               </div>
             ) : null}
@@ -1358,16 +1402,18 @@ export default function IntakeInterviewPage() {
               <div className="mt-2 rounded-lg border px-3 py-2" style={{ borderColor: 'var(--border)', background: 'var(--bg-inset)' }}>
                 <p className="m-0 text-[12.5px] text-[var(--text-secondary)]">
                   {sourceMissing
-                    ? 'Firearm source paperwork is still outstanding.'
-                    : `${missingDocs.length} required document${missingDocs.length === 1 ? '' : 's'} still outstanding.`}{' '}
+                    ? t('interviewSourcePaperworkOutstanding')
+                    : t('interviewRequiredDocsOutstanding', {
+                        count: missingDocs.length,
+                      })}{' '}
                   <button
                     type="button"
                     onClick={() => setDeferredDocs(false)}
                     className="underline"
                   >
-                    Add now
+                    {t('interviewAddNow')}
                   </button>{' '}
-                  or add it on the review sheet.
+                  {t('interviewOrAddOnReview')}
                 </p>
               </div>
             ) : null}
@@ -1380,7 +1426,7 @@ export default function IntakeInterviewPage() {
               className="mt-3 rounded-lg px-4 py-2.5 text-[13.5px] font-medium text-white disabled:opacity-60"
               style={{ background: 'var(--action-primary-bg)' }}
             >
-              Review my answers
+              {t('interviewReviewMyAnswers')}
             </button>
           </div>
         )}
@@ -1393,19 +1439,19 @@ export default function IntakeInterviewPage() {
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
             <span className="text-[13px] font-medium text-[var(--text-primary)]">
-              DFO documents
+              {t('interviewDfoDocuments')}
             </span>
             <span className="text-[11.5px] text-[var(--text-tertiary)]">
-              {openDocCount} still to add
+              {t('interviewStillToAdd', { count: openDocCount })}
             </span>
           </summary>
           <div className="border-t px-4 pb-4 pt-3" style={{ borderColor: 'var(--border)' }}>
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="m-0 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-                {data.documents.attached} attached. Upload a document and we
-                read the fields off it; or enter the details yourself and the
-                interview will ask for them.
+                {t('interviewDocsAttached', {
+                  count: data.documents.attached,
+                })}
               </p>
             </div>
             <button
@@ -1413,18 +1459,17 @@ export default function IntakeInterviewPage() {
               onClick={() => setDeferredDocs(true)}
               className="shrink-0 text-[12px] text-[var(--text-secondary)] underline"
             >
-              Skip for now
+              {t('interviewSkipForNow')}
             </button>
           </div>
 
           {sourceInTopic && (!motivationOnly || sourceMissing) ? (
             <div className="mt-3 rounded-lg border p-3" style={{ borderColor: 'var(--border)', background: 'var(--bg-inset)' }}>
               <p className="m-0 text-[13px] font-medium text-[var(--text-primary)]">
-                The firearm you are applying for
+                {t('interviewFirearmApplyingFor')}
               </p>
               <p className="mt-1 text-[12px] leading-5 text-[var(--text-secondary)]">
-                The dealer’s invoice or stamped SAPS 350(a), the current owner’s
-                licence, or their signed consent.
+                {t('interviewFirearmSourceHelp')}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button
@@ -1434,13 +1479,13 @@ export default function IntakeInterviewPage() {
                   className="rounded-lg border px-3 py-2 text-[12.5px] font-medium disabled:opacity-50"
                   style={{ borderColor: 'var(--border)', background: 'var(--bg-card)', color: 'var(--text-primary)' }}
                 >
-                  Manual entry
+                  {t('interviewManualEntry')}
                 </button>
                 <label
                   className="cursor-pointer rounded-lg border px-3 py-2 text-[12.5px] font-medium"
                   style={{ borderColor: 'var(--border)', background: 'var(--bg-card)', color: 'var(--text-primary)' }}
                 >
-                  Upload
+                  {t('interviewUpload')}
                   <input
                     type="file"
                     accept="image/*,application/pdf"
@@ -1459,7 +1504,7 @@ export default function IntakeInterviewPage() {
                   className="cursor-pointer rounded-lg border px-3 py-2 text-[12.5px] font-medium"
                   style={{ borderColor: 'var(--border-visible)', background: 'transparent', color: 'var(--text-primary)' }}
                 >
-                  Scan
+                  {t('interviewScan')}
                   <input
                     ref={sourceFile}
                     type="file"
@@ -1486,7 +1531,7 @@ export default function IntakeInterviewPage() {
                   className="rounded-lg border px-3 py-2 text-[12.5px] font-medium disabled:opacity-50"
                   style={{ border: 'none', background: 'var(--action-secondary-bg)', color: 'var(--action-secondary-ink)' }}
                 >
-                  Send seller consent form
+                  {t('interviewSendSellerConsent')}
                 </button>
               </div>
 
@@ -1496,7 +1541,7 @@ export default function IntakeInterviewPage() {
                   style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
                 >
                   <label className="text-[12px] text-[var(--text-secondary)]">
-                    Type
+                    {t('interviewFirearmType')}
                     <select
                       value={manualFirearm.firearm_type ?? ''}
                       onChange={(e) =>
@@ -1508,15 +1553,23 @@ export default function IntakeInterviewPage() {
                       className="mt-1 block w-full rounded-lg border bg-[var(--field-bg)] px-2 py-2 text-[13px]"
                       style={{ borderColor: 'var(--border)', color: 'var(--text-primary)' }}
                     >
-                      <option value="">Choose…</option>
-                      <option>Rifle</option>
-                      <option>Shotgun</option>
-                      <option>Handgun</option>
-                      <option>Combination</option>
+                      <option value="">{t('interviewChoose')}</option>
+                      <option value="Rifle">
+                        {t('interviewFirearmTypeRifle')}
+                      </option>
+                      <option value="Shotgun">
+                        {t('interviewFirearmTypeShotgun')}
+                      </option>
+                      <option value="Handgun">
+                        {t('interviewFirearmTypeHandgun')}
+                      </option>
+                      <option value="Combination">
+                        {t('interviewFirearmTypeCombination')}
+                      </option>
                     </select>
                   </label>
                   <label className="text-[12px] text-[var(--text-secondary)]">
-                    Make
+                    {t('interviewMake')}
                     <input
                       value={manualFirearm.firearm_make ?? ''}
                       onChange={(e) =>
@@ -1530,7 +1583,7 @@ export default function IntakeInterviewPage() {
                     />
                   </label>
                   <label className="text-[12px] text-[var(--text-secondary)]">
-                    Model
+                    {t('interviewModel')}
                     <input
                       value={manualFirearm.firearm_model ?? ''}
                       onChange={(e) =>
@@ -1544,7 +1597,7 @@ export default function IntakeInterviewPage() {
                     />
                   </label>
                   <label className="text-[12px] text-[var(--text-secondary)]">
-                    Calibre
+                    {t('interviewCalibre')}
                     <input
                       value={manualFirearm.firearm_calibre ?? ''}
                       onChange={(e) =>
@@ -1558,7 +1611,7 @@ export default function IntakeInterviewPage() {
                     />
                   </label>
                   <label className="text-[12px] text-[var(--text-secondary)] sm:col-span-2">
-                    Serial number
+                    {t('interviewSerialNumber')}
                     <input
                       value={manualFirearm.firearm_serial ?? ''}
                       onChange={(e) =>
@@ -1585,7 +1638,9 @@ export default function IntakeInterviewPage() {
                     className="rounded-lg px-3 py-2 text-[13px] font-medium text-white disabled:opacity-50 sm:col-span-2"
                     style={{ background: 'var(--action-primary-bg)' }}
                   >
-                    {manualSaving ? 'Saving…' : 'Use these details'}
+                    {manualSaving
+                      ? t('interviewSaving')
+                      : t('interviewUseTheseDetails')}
                   </button>
                 </div>
               ) : null}
@@ -1625,7 +1680,7 @@ export default function IntakeInterviewPage() {
                       className="rounded-full border px-3 py-1.5 text-[12px] disabled:opacity-50"
                       style={{ borderColor: 'var(--border)', background: 'var(--bg-inset)', color: 'var(--text-primary)' }}
                     >
-                      Use “{d.title}” from your Centre
+                      {t('interviewUseFromCentre', { title: d.title })}
                     </button>
                   ))}
                 </div>
@@ -1642,7 +1697,9 @@ export default function IntakeInterviewPage() {
                       {d.label}
                     </p>
                     <span className="shrink-0 text-[10.5px] uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
-                      {d.tier === 'required' ? 'Required' : 'DFO expects'}
+                      {d.tier === 'required'
+                        ? t('interviewRequired')
+                        : t('interviewDfoExpects')}
                     </span>
                   </div>
                   <p className="mt-1 text-[12px] leading-5 text-[var(--text-secondary)]">
@@ -1650,7 +1707,8 @@ export default function IntakeInterviewPage() {
                   </p>
                   {d.minFiles && d.minFiles > 1 ? (
                     <p className="mt-1 text-[11.5px] leading-4 text-[var(--text-tertiary)]">
-                      {d.minFilesNote ?? `Add at least ${d.minFiles} files.`}
+                      {d.minFilesNote ??
+                        t('interviewAddAtLeastFiles', { count: d.minFiles })}
                     </p>
                   ) : null}
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -1658,7 +1716,7 @@ export default function IntakeInterviewPage() {
                       className="cursor-pointer rounded-lg border px-3 py-2 text-[12.5px] font-medium"
                       style={{ borderColor: 'var(--border)', background: 'var(--bg-card)', color: 'var(--text-primary)' }}
                     >
-                      Upload or scan
+                      {t('interviewUploadOrScan')}
                       <input
                         type="file"
                         accept="image/*,application/pdf"
@@ -1684,7 +1742,7 @@ export default function IntakeInterviewPage() {
                       className="rounded-lg border px-3 py-2 text-[12.5px] font-medium disabled:opacity-50"
                       style={{ borderColor: 'var(--border)', background: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
                     >
-                      Enter details instead
+                      {t('interviewEnterDetailsInstead')}
                     </button>
                   </div>
                 </div>
@@ -1698,7 +1756,7 @@ export default function IntakeInterviewPage() {
       {evidence.length && data.evidence.ready ? (
         <section className="mt-7">
           <h2 className="m-0 text-[14px] font-medium text-[var(--text-primary)]">
-            Evidence for this application
+            {t('interviewEvidenceHeading')}
           </h2>
           <p className="mt-1 text-[12.5px] leading-5 text-[var(--text-secondary)]">
             {data.evidence.note}
@@ -1729,7 +1787,7 @@ export default function IntakeInterviewPage() {
                   <span>
                     <span className="block font-medium text-[var(--text-primary)]">{item.title}</span>
                     <span className="block text-[12px] text-[var(--text-tertiary)]">
-                      {item.tickReason ?? 'Suggested for this purpose.'}
+                      {item.tickReason ?? t('interviewSuggestedForPurpose')}
                     </span>
                   </span>
                 </label>
@@ -1743,7 +1801,7 @@ export default function IntakeInterviewPage() {
             className="mt-2 rounded-lg border px-3 py-2 text-[12.5px] font-medium disabled:opacity-50"
             style={{ borderColor: 'var(--border)', background: 'var(--bg-inset)', color: 'var(--text-primary)' }}
           >
-            Add selected evidence
+            {t('interviewAddSelectedEvidence')}
           </button>
         </section>
       ) : null}
@@ -1761,7 +1819,7 @@ export default function IntakeInterviewPage() {
               onClick={() => setHistoryIndex(turns.length - 1)}
               className="text-[13px] text-[var(--text-secondary)] underline"
             >
-              Previous question
+              {t('interviewPreviousQuestion')}
             </button>
           ) : (
             <span />
@@ -1773,11 +1831,11 @@ export default function IntakeInterviewPage() {
               onClick={() => void finish()}
               className="text-[13px] text-[var(--text-secondary)] underline"
             >
-              Finish and check my answers
+              {t('interviewFinishAndCheck')}
             </button>
           ) : null}
           <span className="text-[11.5px] text-[var(--text-tertiary)]">
-            Your answers are saved as you go.
+            {t('interviewAnswersSaved')}
           </span>
         </div>
       </div>
@@ -1797,8 +1855,7 @@ export default function IntakeInterviewPage() {
               {detailFor.label}
             </h2>
             <p className="mt-1 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-              You answered Yes. Give the particulars the police ask for. They
-              are typed here and never sent to the writing assistant.
+              {t('interviewDetailsIntro')}
             </p>
             <div className="mt-3 grid gap-3">
               {detailFor.details?.map((d) => {
@@ -1830,10 +1887,12 @@ export default function IntakeInterviewPage() {
                         className="mt-1 min-h-[44px] w-full rounded-lg border px-2 text-[13px]"
                         style={{ borderColor: 'var(--border)', background: 'var(--field-bg)', color: 'var(--text-primary)' }}
                       >
-                        {!d.multi ? <option value="">Choose…</option> : null}
+                        {!d.multi ? (
+                          <option value="">{t('interviewChoose')}</option>
+                        ) : null}
                         {d.choices.map((c) => (
                           <option key={c.value} value={c.value}>
-                            {c.label}
+                            {choiceValueLabel(c.label, t)}
                           </option>
                         ))}
                       </select>
@@ -1897,7 +1956,7 @@ export default function IntakeInterviewPage() {
                 className="rounded-lg border px-3 py-2 text-[13px]"
                 style={{ borderColor: 'var(--border)', background: 'var(--bg-inset)', color: 'var(--text-primary)' }}
               >
-                Cancel
+                {t('interviewCancel')}
               </button>
               <button
                 type="button"
@@ -1906,7 +1965,7 @@ export default function IntakeInterviewPage() {
                 className="rounded-lg px-4 py-2 text-[13px] font-medium text-white disabled:opacity-60"
                 style={{ background: 'var(--action-primary-bg)' }}
               >
-                Save answer
+                {t('interviewSaveAnswer')}
               </button>
             </div>
           </div>

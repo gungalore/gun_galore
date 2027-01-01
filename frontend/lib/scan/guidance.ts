@@ -1,5 +1,6 @@
 import { FLOOR_DPI } from './framing';
 import type { Quad } from './geometry';
+import type { ScanEngineTranslate } from './shapes';
 
 // ────────────────────────────────────────────────────────────────────
 // Telling the member what to do, from the tracked quad alone.
@@ -311,16 +312,20 @@ export function guidanceFor(input: {
  * on. No exclamation marks and no blame — a member holding a phone over a
  * statutory document does not need to be told off.
  */
-export function guidanceText(g: Guidance, doc: string): string | null {
+export function guidanceText(
+  g: Guidance,
+  doc: string,
+  t?: ScanEngineTranslate,
+): string | null {
   switch (g) {
     case 'point':
-      return `Point the camera at your ${doc}`;
+      return t?.('guidanceTextPoint', { doc }) ?? `Point the camera at your ${doc}`;
     case 'closer':
-      return 'Move closer';
+      return t?.('guidanceTextCloser') ?? 'Move closer';
     case 'further':
-      return 'Move further away';
+      return t?.('guidanceTextFurther') ?? 'Move further away';
     case 'steady':
-      return 'Hold still…';
+      return t?.('guidanceTextSteady') ?? 'Hold still…';
     case 'ready':
       // Nothing to say — the shutter is about to fire and a message here would
       // be read after the fact.

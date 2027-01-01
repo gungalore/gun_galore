@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { FeedRoutePoint } from '../../lib/community-api';
 import { projectRoute } from '../../lib/feed-route';
 
@@ -13,19 +14,13 @@ export interface RouteFallbackProps {
   className?: string;
 }
 
-const REASON_COPY: Record<Exclude<RouteFallbackReason, null>, string> = {
-  webgl:
-    'This browser could not start WebGL, so the 3D map is unavailable. Enable hardware acceleration or try another browser.',
-  style: 'The map style could not load. Please try again.',
-  error: 'The map could not start. Please try again.',
-};
-
 /**
  * The route page's "no map" state: the same route, drawn from its own points
  * with an equirectangular projection into a static SVG. Server-safe on purpose
- * — no MapLibre, no DOM, no hooks — because it also renders when the MapTiler
- * key is missing (where the map chunk must not be loaded at all) and when the
- * map itself fails after loading.
+ * — no MapLibre, no DOM, no browser APIs; the shared translator hook renders on
+ * the server too — because it also renders when the MapTiler key is missing
+ * (where the map chunk must not be loaded at all) and when the map itself fails
+ * after loading.
  *
  * ⚠️ THE SELECTED POINT IS DRAWN ON THE SKETCH. The elevation scrubber is
  * useless if the member cannot see which part of the track it is pointing at;
@@ -37,6 +32,12 @@ export function RouteFallback({
   reason = null,
   className,
 }: RouteFallbackProps) {
+  const t = useTranslations('CommunityRoutes');
+  const reasonCopy: Record<Exclude<RouteFallbackReason, null>, string> = {
+    webgl: t('fallbackWebgl'),
+    style: t('fallbackStyle'),
+    error: t('fallbackError'),
+  };
   const projected = projectRoute(segments);
   const selected =
     projected && selectedIndex !== undefined
@@ -48,7 +49,7 @@ export function RouteFallback({
   return (
     <section
       className={className}
-      aria-label="Route map unavailable"
+      aria-label={t('routeMapUnavailable')}
       style={{
         background: 'var(--bg-inset)',
         border: '0.5px solid var(--border)',
@@ -61,7 +62,7 @@ export function RouteFallback({
           viewBox={`0 0 ${projected.width} ${projected.height}`}
           preserveAspectRatio="xMidYMid meet"
           role="img"
-          aria-label="Static sketch of the route shape"
+          aria-label={t('routeFallbackSketch')}
           style={{ display: 'block', width: '100%', height: 'auto' }}
         >
           {projected.segments.map((segment) => (
@@ -100,7 +101,7 @@ export function RouteFallback({
         </svg>
       ) : (
         <p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>
-          There are no route points to sketch.
+          {t('routeFallbackNoPoints')}
         </p>
       )}
 
@@ -108,7 +109,7 @@ export function RouteFallback({
         className="mt-2 text-[12px] text-center"
         style={{ color: 'var(--text-tertiary)' }}
       >
-        {reason ? REASON_COPY[reason] : 'Map unavailable — route shape only.'}
+        {reason ? reasonCopy[reason] : t('routeFallbackShapeOnly')}
       </p>
     </section>
   );

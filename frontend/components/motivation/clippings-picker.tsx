@@ -24,10 +24,10 @@
 // ────────────────────────────────────────────────────────────────────
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Skel } from '@/components/skeleton';
 import { AUTOSAVE_MS } from '@/lib/motivation-draft';
 import {
-  CLIPPING_LIMIT_REASON,
   MAX_CLIPPINGS,
   crimeTypeLabel,
   incidentMetaLine,
@@ -63,6 +63,8 @@ export function ClippingsPicker({
   onChange: (json: string) => void;
   getToken: TokenGetter;
 }) {
+  const t = useTranslations('MotivationUi');
+  const sharedT = useTranslations('SmallShared');
   const [state, setState] = useState<LoadState>('idle');
   const [incidents, setIncidents] = useState<NewsIncident[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -119,7 +121,7 @@ export function ClippingsPicker({
         className="gg-tile mt-3 rounded-[8px] p-4"
         style={{ background: 'var(--bg-card)', border: '0.5px solid var(--border)' }}
         aria-busy="true"
-        aria-label="Loading reports from the local press"
+        aria-label={t('clippingsPickerLoadingAria')}
       >
         <Skel className="h-3 w-1/3" />
         <Skel className="mt-2 h-2.5 w-2/3" />
@@ -139,21 +141,22 @@ export function ClippingsPicker({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-          Reported near you
+          {t('clippingsPickerTitle')}
         </p>
         <span className="text-xs text-[var(--text-tertiary-on-card)]">
-          {selected.length} of {MAX_CLIPPINGS} chosen
+          {t('clippingsPickerChosen', {
+            chosen: selected.length,
+            max: MAX_CLIPPINGS,
+          })}
         </span>
       </div>
       <p className="mt-0.5 text-xs text-[var(--text-tertiary-on-card)]">
-        Crime the local press reported within 25 km in the last twelve months.
-        Tick the ones that describe the risk you face; they print in your pack
-        as clippings — the paper&rsquo;s name, date, headline and picture.
+        {t('clippingsPickerIntro')}
       </p>
 
       {state === 'empty' ? (
         <p className="mt-4 text-sm text-[var(--text-tertiary-on-card)]">
-          Nothing from the local press on file for this station yet.
+          {t('clippingsPickerEmpty')}
         </p>
       ) : (
         <ul className="mt-4 flex flex-col gap-3">
@@ -193,7 +196,7 @@ export function ClippingsPicker({
 
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-[var(--text-tertiary-on-card)]">
-                    {incidentMetaLine(incident)}
+                    {incidentMetaLine(incident, sharedT)}
                   </p>
                   <p
                     className="mt-1 text-sm"
@@ -236,11 +239,13 @@ export function ClippingsPicker({
                       disabled={disabled}
                       onChange={() => toggle(incident.id)}
                     />
-                    Attach to my motivation
+                    {t('clippingsPickerAttach')}
                   </label>
                   {disabled && (
                     <p className="text-xs text-[var(--text-tertiary-on-card)]">
-                      {CLIPPING_LIMIT_REASON}
+                      {t('clippingsPickerLimitReason', {
+                        max: MAX_CLIPPINGS,
+                      })}
                     </p>
                   )}
                 </div>
@@ -251,8 +256,7 @@ export function ClippingsPicker({
       )}
 
       <p className="mt-3 text-xs text-[var(--text-tertiary-on-card)]">
-        We attach the headline, picture and summary as the paper published
-        them, with the date and the paper&rsquo;s name.
+        {t('clippingsPickerFootnote')}
       </p>
     </div>
   );

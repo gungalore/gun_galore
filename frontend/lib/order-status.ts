@@ -11,7 +11,13 @@
 // tiny action predicates the order surfaces share.
 // ────────────────────────────────────────────────────────────────────
 
-import { resolveStatus, type StatusEntry } from './status-labels';
+import {
+  localizedStatusEntry,
+  resolveStatus,
+  type StatusEntry,
+  type StatusMessageKeys,
+  type StatusTranslator,
+} from './status-labels';
 
 /** OrderStatus (backend enum) → member-facing label. */
 export const ORDER_STATUS: Record<string, StatusEntry> = {
@@ -47,11 +53,35 @@ export const ORDER_STATUS: Record<string, StatusEntry> = {
   },
 };
 
+/** Message keys for the order-status labels and hints (`HelperLabels`). */
+export const ORDER_STATUS_MESSAGE_KEYS: Record<string, StatusMessageKeys> = {
+  AWAITING_PAYMENT: {
+    label: 'orderAwaitingPaymentLabel',
+    hint: 'orderAwaitingPaymentHint',
+  },
+  PAID: { label: 'orderPaidLabel', hint: 'orderPaidHint' },
+  PARTIALLY_FULFILLED: {
+    label: 'orderPartiallyFulfilledLabel',
+    hint: 'orderPartiallyFulfilledHint',
+  },
+  COMPLETED: { label: 'orderCompletedLabel', hint: 'orderCompletedHint' },
+  CANCELLED: { label: 'orderCancelledLabel', hint: 'orderCancelledHint' },
+  REFUNDED: { label: 'orderRefundedLabel', hint: 'orderRefundedHint' },
+};
+
 /** Resolve an order status with the shared humanising fallback. */
 export function orderStatusEntry(
   status: string | null | undefined,
 ): StatusEntry {
   return resolveStatus(ORDER_STATUS, status);
+}
+
+/** Resolve an order status with approved localised copy when a translator is given. */
+export function localizedOrderStatus(
+  status: string | null | undefined,
+  t?: StatusTranslator,
+): StatusEntry {
+  return localizedStatusEntry(ORDER_STATUS, ORDER_STATUS_MESSAGE_KEYS, status, t);
 }
 
 /** Unpaid, still-payable (or resumable) — the only removable/cancellable state. */

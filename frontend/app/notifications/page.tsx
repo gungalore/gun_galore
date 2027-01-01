@@ -7,14 +7,15 @@
 // Each tab fetches its category's active (unresolved) notifications by
 // default; a "Show resolved" toggle flips the list to history.
 //
-// Per user spec: opening this page or tapping an item does NOT clear
-// the notification — only acting on the linked entity (handled
-// server-side via auto-resolve) or dismissing an informational item
-// (× button on dismissible rows). The bell badge in the bottom tab
-// bar polls /notifications/me/active-count every 60s.
+// Opening this page or tapping an item does NOT clear the notification.
+// Each active row has its own action CTA (to resolve/act on the linked item)
+// and its own Clear button (to dismiss just that row). The bell badge in the
+// bottom tab bar polls /notifications/me/active-count every 60s.
 
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../lib/auth';
 import {
   fetchActiveCount,
@@ -34,6 +35,7 @@ function tabFromParam(raw: string | null): NotificationCategory {
 }
 
 export default function NotificationsPage() {
+  const t = useTranslations('Inbox');
   const router = useRouter();
   const search = useSearchParams();
   const { getToken, isLoaded, isSignedIn } = useAuth();
@@ -120,24 +122,55 @@ export default function NotificationsPage() {
             letterSpacing: '-0.01em',
           }}
         >
-          Notifications
+          {t('notifications.title')}
         </h1>
-        <button
-          type="button"
-          onClick={() => setShowResolved((v) => !v)}
-          className="fg-button fg-button--secondary fg-button--sm"
+        <div
           style={{
-            background: 'transparent',
-            color: showResolved ? 'var(--text-primary)' : 'var(--text-tertiary)',
-            border: '1px solid var(--border-visible)',
-            padding: '5px 10px',
-            borderRadius: 6,
-            fontSize: 12,
-            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            flexWrap: 'wrap',
           }}
         >
-          {showResolved ? 'Showing resolved' : 'Show resolved'}
-        </button>
+          <button
+            type="button"
+            onClick={() => setShowResolved((v) => !v)}
+            className="fg-button fg-button--secondary fg-button--sm"
+            style={{
+              background: 'transparent',
+              color: showResolved ? 'var(--text-primary)' : 'var(--text-tertiary)',
+              border: '1px solid var(--border-visible)',
+              padding: '5px 10px',
+              borderRadius: 6,
+              fontSize: 12,
+              cursor: 'pointer',
+            }}
+          >
+            {showResolved
+              ? t('notifications.showingResolved')
+              : t('notifications.showResolved')}
+          </button>
+          <Link
+            href="/account"
+            aria-label={t('notifications.closeAria')}
+            className="fg-button fg-button--secondary fg-button--sm"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              background: 'transparent',
+              color: 'var(--text-secondary)',
+              border: '1px solid var(--border-visible)',
+              padding: '5px 10px',
+              borderRadius: 6,
+              fontSize: 12,
+              textDecoration: 'none',
+            }}
+          >
+            <span aria-hidden="true">×</span>
+            {t('notifications.close')}
+          </Link>
+        </div>
       </header>
 
       <div data-reveal>

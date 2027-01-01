@@ -2,6 +2,7 @@ import { serverAuth as auth } from '../../../lib/auth-server';
 import { redirect } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { formatPrice } from '@/lib/utils';
 import { PageReveal } from '@/components/page-reveal';
 
@@ -32,6 +33,8 @@ interface MyBidRow {
   payByAt?: string | null;
 }
 
+type MyBidsT = (key: string, values?: Record<string, string | number>) => string;
+
 // Server-rendered static deadline chip for a WON auction awaiting payment —
 // the same shape as the buyer-side ExpiryCountdown on /my/offers, with the
 // auction consequence spelled out. This is load-bearing, not decoration:
@@ -40,7 +43,7 @@ interface MyBidRow {
 // winner who never saw the clock gets punished for a deadline nobody showed
 // them. No live tick — the page is a server component (no-store), same
 // accepted limitation as the offers-side countdown; a reload re-evaluates.
-function PayDeadline({ payByAt }: { payByAt: string }) {
+function PayDeadline({ payByAt, t }: { payByAt: string; t: MyBidsT }) {
   const ms = new Date(payByAt).getTime() - Date.now();
   if (ms <= 0) {
     // Past due but not yet swept (the sweep runs on a cron, so there's a
@@ -55,8 +58,7 @@ function PayDeadline({ payByAt }: { payByAt: string }) {
           color: 'var(--red)',
         }}
       >
-        ⏱ Your payment window has closed — this win lapses at any moment and
-        counts against your account. Pay now if you still want the item.
+        {t('paymentWindowClosed')}
       </p>
     );
   }
@@ -77,7 +79,9 @@ function PayDeadline({ payByAt }: { payByAt: string }) {
           border: 'var(--border)',
           label: 'var(--text-secondary)',
         };
-  const left = hours >= 1 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  const left = hours >= 1
+    ? t('hoursMinutes', { hours, minutes })
+    : t('minutes', { minutes });
   return (
     <p
       className="fg-m-chip text-xs mb-2 px-2 py-1 rounded"
@@ -87,23 +91,22 @@ function PayDeadline({ payByAt }: { payByAt: string }) {
         color: tone.label,
       }}
     >
-      ⏱ {left} left to pay — miss it and the sale lapses and counts against
-      your account.
+      ⏱ {left} {t('leftToPay')}
     </p>
   );
 }
 
-function remaining(endTime: string | null): string {
+function remaining(endTime: string | null, t: MyBidsT): string {
   if (!endTime) return '';
   const ms = new Date(endTime).getTime() - Date.now();
-  if (ms <= 0) return 'Ended';
+  if (ms <= 0) return t('ended');
   const sec = Math.floor(ms / 1000);
   const days = Math.floor(sec / 86_400);
   const hours = Math.floor((sec % 86_400) / 3_600);
   const mins = Math.floor((sec % 3_600) / 60);
-  if (days > 0) return `${days}d ${hours}h left`;
-  if (hours > 0) return `${hours}h ${mins}m left`;
-  return `${mins}m left`;
+  if (days > 0) return t('daysHoursLeft', { days, hours });
+  if (hours > 0) return t('hoursMinutesLeft', { hours, mins });
+  return t('minutesLeft', { mins });
 }
 
 // Time pressure has to LOOK like time pressure — "5m left" rendered in muted
@@ -121,6 +124,7 @@ function remainingColor(endTime: string | null): string {
 }
 
 export default async function MyBidsPage() {
+  const t = await getTranslations('MyBids');
   const { userId, getToken } = await auth();
   if (!userId) redirect('/sign-in?redirect_url=/my/bids');
 
@@ -183,7 +187,7 @@ export default async function MyBidsPage() {
         className="fg-page-title fg-page-title--compact mb-6"
         style={{ color: 'var(--text-primary)' }}
       >
-        My Bids
+        {t('title')}
       </h1>
 
       {bids.length === 0 && (
@@ -199,13 +203,13 @@ export default async function MyBidsPage() {
             className="fg-m-state-title text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
-            No bids yet
+            {t('noBids')}
           </p>
           <p
             className="fg-m-state-body text-sm mb-5"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Bid on a live auction to score gear at competitive prices.
+            {t('noBidsBody')}
           </p>
           <div className="flex gap-2 justify-center flex-wrap">
             <Link
@@ -218,7 +222,7 @@ export default async function MyBidsPage() {
                 textDecoration: 'none',
               }}
             >
-              Browse live auctions →
+              {t('browseLiveAuctions')}
             </Link>
           </div>
         </div>
@@ -226,37 +230,38 @@ export default async function MyBidsPage() {
 
       {/* ─── Auction bids on listings ─────────────────────────────── */}
       {live.length > 0 && (
-        <div data-reveal><Section title="Live">
+        <div data-reveal><Section title={t('live')}>
           {live.map((b) => (
-            <BidCard key={b.bidId} row={b} />
+            <BidCard key={b.bidId} row={b} t={t} />
           ))}
         </Section></div>
       )}
 
       {won.length > 0 && (
-        <div data-reveal><Section title="Won — pay now">
+        <div data-reveal><Section title={t('wonPayNow')}>
           {won.map((b) => (
             <BidCard
               key={b.bidId}
               row={b}
               payByAt={payByAt.get(b.listingId) ?? null}
+              t={t}
             />
           ))}
         </Section></div>
       )}
 
       {purchased.length > 0 && (
-        <div data-reveal><Section title="Purchased">
+        <div data-reveal><Section title={t('purchased')}>
           {purchased.map((b) => (
-            <BidCard key={b.bidId} row={b} />
+            <BidCard key={b.bidId} row={b} t={t} />
           ))}
         </Section></div>
       )}
 
       {closed.length > 0 && (
-        <div data-reveal><Section title="Closed">
+        <div data-reveal><Section title={t('closed')}>
           {closed.map((b) => (
-            <BidCard key={b.bidId} row={b} />
+            <BidCard key={b.bidId} row={b} t={t} />
           ))}
         </Section></div>
       )}
@@ -289,12 +294,14 @@ function Section({
 function BidCard({
   row,
   payByAt = null,
+  t,
 }: {
   row: MyBidRow;
   // Only the "Won — pay now" section passes this (ISO pay-by timestamp);
   // null means either not-a-win or checkout already started (which nulls
   // the listing's expiresAt server-side).
   payByAt?: string | null;
+  t: MyBidsT;
 }) {
   const ended = !!row.endedAt;
   const ahead = row.youAreHighBidder;
@@ -313,16 +320,16 @@ function BidCard({
   const reserveShort =
     isActive && ahead && row.hasReserve && !row.reserveMet;
   const statusLabel = cancelled
-    ? 'Cancelled'
+    ? t('cancelled')
     : row.isWinner
-      ? 'You won'
+      ? t('youWon')
       : ended
-        ? 'Lost'
+        ? t('lost')
         : ahead
           ? reserveShort
-            ? 'High bidder — reserve not met'
-            : 'High bidder'
-          : 'Outbid';
+            ? t('highBidderReserveNotMet')
+            : t('highBidder')
+          : t('outbid');
   const statusColor = cancelled
     ? 'var(--text-tertiary)'
     : row.isWinner
@@ -365,7 +372,7 @@ function BidCard({
             letterSpacing: '0.06em',
           }}
         >
-          {isActive ? 'Active' : 'Closed'}
+          {isActive ? t('active') : t('closed')}
         </span>
         <span className="fg-m-pill" style={{ color: statusColor }}>
           {statusLabel}
@@ -390,7 +397,7 @@ function BidCard({
               color: 'var(--text-tertiary)',
             }}
           >
-            No photo
+            {t('noPhoto')}
           </div>
         )}
         <div className="flex-1 min-w-0">
@@ -406,7 +413,7 @@ function BidCard({
               className="text-xs"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              Current bid:{' '}
+              {t('currentBid')}{' '}
               <span className="fg-m-amount" style={{ color: 'var(--text-primary)' }}>
                 {row.currentBid !== null
                   ? formatPrice(row.currentBid)
@@ -417,7 +424,7 @@ function BidCard({
               className="text-xs"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              Your max:{' '}
+              {t('yourMax')}{' '}
               <span className="fg-m-amount" style={{ color: 'var(--text-primary)' }}>
                 {formatPrice(row.myMaxAmount)}
               </span>
@@ -430,7 +437,7 @@ function BidCard({
                   fontWeight: timeUrgent ? 500 : undefined,
                 }}
               >
-                {remaining(row.endTime)}
+                {remaining(row.endTime, t)}
               </span>
             )}
           </div>
@@ -452,7 +459,7 @@ function BidCard({
               textDecoration: 'none',
             }}
           >
-            Increase your bid →
+            {t('increaseBid')}
           </Link>
         </div>
       )}
@@ -464,7 +471,7 @@ function BidCard({
         >
           {/* Deadline sits ABOVE the checkout button — it is the reason to
               press it. Absent while checkout is already underway. */}
-          {payByAt && <PayDeadline payByAt={payByAt} />}
+          {payByAt && <PayDeadline payByAt={payByAt} t={t} />}
           <a
             href={`/checkout/${row.listingId}`}
             className="fg-button w-full"
@@ -475,7 +482,7 @@ function BidCard({
               textDecoration: 'none',
             }}
           >
-            Complete checkout
+            {t('completeCheckout')}
           </a>
         </div>
       )}
@@ -494,7 +501,7 @@ function BidCard({
               textDecoration: 'none',
             }}
           >
-            View purchase
+            {t('viewPurchase')}
           </Link>
         </div>
       )}
@@ -508,10 +515,9 @@ function BidCard({
               color: 'var(--text-tertiary)',
             }}
           >
-            Payment window missed — this sale was cancelled.
+            {t('paymentWindowMissed')}
           </div>
         )}
     </div>
   );
 }
-

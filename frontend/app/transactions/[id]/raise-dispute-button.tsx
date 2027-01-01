@@ -29,6 +29,7 @@
 
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
@@ -39,6 +40,7 @@ const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL 
 const DISPUTE_REASON = 'NEVER_ARRIVED';
 
 export function RaiseDisputeButton({ transactionId }: { transactionId: string }) {
+  const t = useTranslations('TxPanels');
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -54,7 +56,7 @@ export function RaiseDisputeButton({ transactionId }: { transactionId: string })
           cursor: 'pointer',
         }}
       >
-        Raise a dispute
+        {t('raiseDispute')}
       </button>
       {open && (
         <RaiseDisputeModal
@@ -76,6 +78,7 @@ export function RaiseDisputeModal({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const t = useTranslations('TxPanels');
   const router = useRouter();
   const { getToken } = useAuth();
   const [details, setDetails] = useState('');
@@ -118,11 +121,15 @@ export function RaiseDisputeModal({
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { message?: string };
-        throw new Error(body.message ?? `Error ${res.status}`);
+        throw new Error(
+          body.message ?? t('errorHttp', { status: res.status }),
+        );
       }
       setSubmitted(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not raise dispute');
+      setError(
+        err instanceof Error ? err.message : t('couldNotRaiseDispute'),
+      );
     } finally {
       setBusy(false);
     }
@@ -161,29 +168,25 @@ export function RaiseDisputeModal({
             className="text-base mb-2"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
-            Dispute logged
+            {t('disputeLogged')}
           </p>
           <p
             className="text-sm mb-3"
             style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
           >
-            Your payment stays held while our team reviews the tracking.
-            Don&apos;t confirm delivery in the meantime — that releases the
-            seller&apos;s payout.
+            {t('disputeLoggedPaymentHeld')}
           </p>
           <p
             className="text-sm mb-4"
             style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
           >
-            If the item has not arrived, we will review the tracking and
-            contact you. You do not need to do anything else.
+            {t('disputeLoggedReview')}
           </p>
           <p
             className="text-xs mb-4"
             style={{ color: 'var(--text-tertiary)', lineHeight: 1.55 }}
           >
-            If you need to reach the seller about anything else, message them
-            from this order page.
+            {t('disputeLoggedSeller')}
           </p>
 
           <button
@@ -197,7 +200,7 @@ export function RaiseDisputeModal({
               cursor: 'pointer',
             }}
           >
-            Done
+            {t('done')}
           </button>
         </div>
       </div>
@@ -227,24 +230,19 @@ export function RaiseDisputeModal({
           className="text-base mb-2"
           style={{ color: 'var(--text-primary)', fontWeight: 500 }}
         >
-          Raise a dispute — item never arrived
+          {t('disputeModalTitle')}
         </p>
         <p
           className="text-sm mb-2"
           style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
         >
-          A dispute is only for an item that has not arrived. Your payment
-          stays held while our team reviews the tracking, and we will contact
-          you within 48 hours.
+          {t('disputeIntro')}
         </p>
         <p
           className="text-xs mb-4"
           style={{ color: 'var(--text-tertiary)', lineHeight: 1.55 }}
         >
-          Condition, description, damage after delivery or change of mind are
-          between you and the seller — message the seller from this order or
-          lodge a complaint. They are not grounds for a dispute or a refund
-          here.
+          {t('disputeNotGrounds')}
         </p>
 
         {/* Replaces the old 4-reason radio picker: there is exactly one
@@ -260,13 +258,13 @@ export function RaiseDisputeModal({
             className="text-xs uppercase tracking-wider mb-1"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            Reason
+            {t('reason')}
           </p>
           <p
             className="text-sm"
             style={{ color: 'var(--text-primary)', fontWeight: 500 }}
           >
-            Item never arrived / was not handed over
+            {t('reasonNeverArrived')}
           </p>
         </div>
 
@@ -275,13 +273,13 @@ export function RaiseDisputeModal({
             className="text-xs uppercase tracking-wider mb-1 block"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            What happened? (min 10 characters)
+            {t('detailsLabel')}
           </label>
           <textarea
             value={details}
             onChange={(e) => setDetails(e.target.value)}
             rows={4}
-            placeholder="Tell us what you bought and what has not arrived — the dispatch date, tracking reference, and any dates you contacted the seller."
+            placeholder={t('detailsPlaceholder')}
             className="w-full px-3 py-2 rounded text-sm outline-none"
             style={{
               background: 'var(--field-bg)',
@@ -298,14 +296,13 @@ export function RaiseDisputeModal({
             className="text-xs mt-1"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            {details.length}/10 minimum · {details.length}/1000
+            {t('detailsCounter', { count: details.length })}
           </p>
           <p
             className="text-xs mt-1"
             style={{ color: 'var(--text-tertiary)' }}
           >
-            There is no item to photograph — we will check the tracking with
-            the seller and the courier.
+            {t('noPhotoNote')}
           </p>
         </div>
 
@@ -328,7 +325,7 @@ export function RaiseDisputeModal({
               cursor: 'pointer',
             }}
           >
-            Cancel
+            {t('cancel')}
           </button>
           <button
             type="submit"
@@ -343,7 +340,7 @@ export function RaiseDisputeModal({
               cursor: canSubmit ? 'pointer' : 'not-allowed',
             }}
           >
-            {busy ? 'Submitting…' : 'Raise dispute'}
+            {busy ? t('submitting') : t('raiseDisputeSubmit')}
           </button>
         </div>
       </form>

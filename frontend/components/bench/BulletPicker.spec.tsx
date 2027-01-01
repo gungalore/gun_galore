@@ -34,6 +34,52 @@ vi.mock('../../lib/auth', () => {
   return { useAuth: () => ({ getToken, isLoaded: true, isSignedIn: true }) };
 });
 vi.mock('@/lib/use-standalone', () => ({ useStandalone: () => false }));
+vi.mock('next-intl', async () => {
+  const { createTranslator } = await import('use-intl/core');
+  const { useEnglishTranslations } = await import('@/lib/test-next-intl');
+  const translator = createTranslator({
+    locale: 'en',
+    namespace: 'BenchPickers',
+    messages: {
+      BenchPickers: {
+        bulletPickerTitle: 'Add a bullet',
+        bulletPickerClose: 'Close',
+        bulletPickerSearchLabel: 'Search bullets by calibre or weight',
+        bulletPickerSearchPlaceholder: 'Calibre or weight — try 308 150',
+        bulletPickerShowingTruncated:
+          'Showing {shown} of {total} bullets — refine your search to see the rest.',
+        bulletPickerEmptyLoaded: 'No bullets are loaded yet.',
+        bulletPickerEmptyNoMatch: 'Nothing matches that calibre or weight.',
+        bulletPickerEmptyNoShow: 'No bullets to show.',
+        bulletPickerOnBench: 'On your bench',
+        bulletPickerLoadCount:
+          '{count, plural, one {{formatted} load} other {{formatted} loads}}',
+        bulletPickerMakerNotePhone:
+          "A bullet here is a weight in a calibre; the maker's name does not change the row.",
+        bulletPickerMakerNoteDesktop:
+          "A bullet here is a weight in a calibre — whose name is on the box does not change the row, so every maker's 150 gr .308\" is this one row. The calibre still counts: a 150 gr .308\" and a 150 gr .277\" are different bullets and will not swap.",
+        bulletPickerLoading: 'Loading bullets',
+        bulletPickerStatusShowing: '{total} bullets, showing the first {shown}',
+        bulletPickerStatusCount:
+          '{count, plural, one {{formatted} bullet} other {{formatted} bullets}}',
+      },
+    },
+  });
+  const tail = createTranslator({
+    locale: 'en',
+    namespace: 'BenchTail',
+    messages: { BenchTail: { calibreUnknown: 'Calibre unknown' } },
+  });
+  return {
+    useTranslations: (namespace: string) =>
+      namespace === 'BenchPickers'
+        ? translator
+        : namespace === 'BenchTail'
+          ? tail
+          : useEnglishTranslations(namespace),
+    useLocale: () => 'en',
+  };
+});
 /*
  * ⚠️ THE PAGE NOW READS THE APP ROUTER, because the finder's filters live in
  * the query string (audit C4). `useRouter` outside a mounted router throws

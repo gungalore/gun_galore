@@ -17,7 +17,22 @@
  * COPY: these are product facts (a case shape, a country). Nothing here names
  * where a figure comes from — see the note at the foot of
  * components/bench/contract.ts.
+ *
+ * ⚠️ THE TABLES BELOW ARE ENGLISH DEFAULTS, NOT THE ONLY COPY. The `BenchTail`
+ * catalogue carries the same words for every locale; callers pass a translator
+ * from `useTranslations('BenchTail')` to print them. With no translator the
+ * original English comes back unchanged, so pure helpers and existing specs
+ * keep their behaviour.
  */
+
+/**
+ * Translator compatible with next-intl's `getTranslations` / `useTranslations`.
+ * The keys below live in the `BenchTail` message namespace.
+ */
+export type SpecTextTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
 
 /**
  * The case-head shapes, keyed by the word the sheet prints after its number.
@@ -32,6 +47,14 @@ const CASE_TYPES: Record<string, string> = {
   rimmed: 'Rimmed',
   belted: 'Belted',
   rebated: 'Rebated',
+};
+
+/** `BenchTail` keys for the four case-head shapes above. */
+const CASE_TYPE_KEYS: Record<string, string> = {
+  rimless: 'specTextCaseRimless',
+  rimmed: 'specTextCaseRimmed',
+  belted: 'specTextCaseBelted',
+  rebated: 'specTextCaseRebated',
 };
 
 /**
@@ -59,6 +82,25 @@ const ORIGINS: Record<string, string> = {
   ES: 'Spain',
 };
 
+/** `BenchTail` keys for the country codes above. */
+const ORIGIN_KEYS: Record<string, string> = {
+  US: 'specTextOriginUs',
+  GB: 'specTextOriginGb',
+  DE: 'specTextOriginDe',
+  FI: 'specTextOriginFi',
+  SE: 'specTextOriginSe',
+  AT: 'specTextOriginAt',
+  CZ: 'specTextOriginCz',
+  CH: 'specTextOriginCh',
+  FR: 'specTextOriginFr',
+  IT: 'specTextOriginIt',
+  BE: 'specTextOriginBe',
+  RU: 'specTextOriginRu',
+  ZA: 'specTextOriginZa',
+  NO: 'specTextOriginNo',
+  ES: 'specTextOriginEs',
+};
+
 /** Trim, and treat an empty or whitespace-only string as absent. */
 function clean(v: string | null | undefined): string | null {
   if (typeof v !== 'string') return null;
@@ -72,19 +114,31 @@ function clean(v: string | null | undefined): string | null {
  * The leading index is stripped whatever follows it, so a shape this map has
  * never seen prints as the sheet wrote it rather than as a number.
  */
-export function caseTypeText(type: string | null | undefined): string | null {
+export function caseTypeText(
+  type: string | null | undefined,
+  translate?: SpecTextTranslator,
+): string | null {
   const t = clean(type);
   if (t === null) return null;
   const stripped = t.replace(/^\d+\s*/, '').trim();
   if (stripped === '') return null;
-  return CASE_TYPES[stripped.toLowerCase()] ?? stripped;
+  const key = stripped.toLowerCase();
+  const english = CASE_TYPES[key];
+  if (english === undefined) return stripped;
+  return translate ? translate(CASE_TYPE_KEYS[key]) : english;
 }
 
 /** `"US"` → `"United States"`. Anything else comes back as printed. */
-export function originText(origin: string | null | undefined): string | null {
+export function originText(
+  origin: string | null | undefined,
+  translate?: SpecTextTranslator,
+): string | null {
   const o = clean(origin);
   if (o === null) return null;
-  return ORIGINS[o.toUpperCase()] ?? o;
+  const code = o.toUpperCase();
+  const english = ORIGINS[code];
+  if (english === undefined) return o;
+  return translate ? translate(ORIGIN_KEYS[code]) : english;
 }
 
 /**
@@ -98,16 +152,25 @@ export function originText(origin: string | null | undefined): string | null {
  * against a shell holder. So the belt is not drawn and the note says so.
  */
 export function isBeltedType(type: string | null | undefined): boolean {
-  return caseTypeText(type) === 'Belted';
+  const t = clean(type);
+  if (t === null) return false;
+  return t.replace(/^\d+\s*/, '').trim().toLowerCase() === 'belted';
 }
 
 /** The header line: `Rimless · United States · 2012`. Empty when nothing is known. */
-export function headerMeta(c: {
-  type?: string | null;
-  origin?: string | null;
-  year?: number | null;
-}): string {
-  return [caseTypeText(c.type), originText(c.origin), c.year ?? null]
+export function headerMeta(
+  c: {
+    type?: string | null;
+    origin?: string | null;
+    year?: number | null;
+  },
+  translate?: SpecTextTranslator,
+): string {
+  return [
+    caseTypeText(c.type, translate),
+    originText(c.origin, translate),
+    c.year ?? null,
+  ]
     .filter((v): v is string | number => v !== null && v !== undefined && v !== '')
     .join(' · ');
 }

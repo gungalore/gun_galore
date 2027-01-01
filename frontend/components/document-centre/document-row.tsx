@@ -1,21 +1,24 @@
 'use client';
 
+import { useLocale } from 'next-intl';
+import { useDocCentreT } from './use-doc-centre-t';
 import { FullName } from '@/components/full-name';
 import { DocSectionId } from '@/components/document-centre/kinds';
-import {
-  RowNode,
-  competencySubline,
-  firearmSubline,
-  rowName,
-} from '@/lib/document-centre-sections';
+import { RowNode } from '@/lib/document-centre-sections';
 import {
   CredentialKind,
   CredentialRow,
-  KIND_LABELS,
   STATE_TONE,
-  formatDate,
 } from '@/lib/licence-centre-api';
 import { evidenceNeedsWords, filedUnsure } from '@/lib/document-review-rules';
+import {
+  formatLocalDate,
+  kindLabel,
+  localizedCompetencySubline,
+  localizedFirearmSubline,
+  localizedRowName,
+  stateLabel,
+} from './labels';
 
 // ────────────────────────────────────────────────────────────────────
 // ONE ROW.
@@ -77,12 +80,6 @@ export function docNumber(row: CredentialRow): string {
   return '—';
 }
 
-function subline(row: CredentialRow, section: DocSectionId): string[] {
-  if (section === 'firearms') return firearmSubline(row);
-  if (section === 'competency') return competencySubline(row);
-  return [KIND_LABELS[row.kind] ?? row.kind];
-}
-
 export default function DocumentRow({
   node,
   section,
@@ -94,6 +91,8 @@ export default function DocumentRow({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  const t = useDocCentreT();
+  const locale = useLocale();
   const row = node.row;
   /**
    * ⚠️ A TRAINING CERTIFICATE IS NEVER "IN DATE" OR "DATE NOT CONFIRMED".
@@ -103,8 +102,8 @@ export default function DocumentRow({
    */
   const tone =
     section === 'training'
-      ? { ...STATE_TONE['no-expiry'], label: 'Kept' }
-      : STATE_TONE[row.state];
+      ? { ...STATE_TONE['no-expiry'], label: 'Kept on file' }
+      : { ...STATE_TONE[row.state], label: stateLabel(row.state, t) };
 
   /**
    * ⚠️ THREE OUTCOMES, NOT TWO. A document the member has ANSWERED "never
@@ -116,10 +115,16 @@ export default function DocumentRow({
     section === 'training' || row.neverExpires
       ? '—'
       : row.expiresOn
-        ? formatDate(row.expiresOn)
-        : 'Not set';
+        ? formatLocalDate(row.expiresOn, locale)
+        : t('row_notSet');
 
-  const parts = subline(row, section).filter(Boolean);
+  const parts = (
+    section === 'firearms'
+      ? localizedFirearmSubline(row, t, locale)
+      : section === 'competency'
+        ? localizedCompetencySubline(row, t)
+        : [kindLabel(row.kind, t) || row.kind]
+  ).filter(Boolean);
 
   /**
    * Is this an evidence item the classifier could not place?
@@ -146,11 +151,11 @@ export default function DocumentRow({
       >
         <span className="min-w-0">
           <FullName className="dc-row-name text-[13.5px] font-medium">
-            {rowName(row, section)}
+            {localizedRowName(row, section, t)}
           </FullName>
           {row.otherSide && (
             <span className="ml-1.5 rounded-[3px] border border-[var(--border)] px-1.5 py-px text-[10.5px] text-[var(--text-tertiary-on-card)]">
-              certificate + results
+              {t('row_certAndResults')}
             </span>
           )}
           {parts.length > 0 && (
@@ -184,14 +189,15 @@ export default function DocumentRow({
                is a better description, written in the Evidence panel on the
                same page, and that is where the call to action belongs. */
             <span className="mt-1 block truncate text-[11px] font-medium text-[var(--warning)]">
-              We could not tell what this shows
+              {t('row_couldNotTell')}
             </span>
           ) : (
             filedUnsure(row) &&
             !row.confirmed && (
               <span className="mt-1 block truncate text-[11px] font-medium text-[var(--warning)]">
-                Filed as {KIND_LABELS[row.kind] ?? row.kind} — not sure, tap to
-                change
+                {t('row_filedAsUnsure', {
+                  kind: kindLabel(row.kind, t) || row.kind,
+                })}
               </span>
             )
           )}
@@ -234,7 +240,9 @@ export default function DocumentRow({
             background: c.id === selectedId ? 'var(--bg-inset)' : 'transparent',
           }}
         >
-          also a copy added {formatDate(c.createdAt.slice(0, 10))}
+          {t('row_copyAdded', {
+            date: formatLocalDate(c.createdAt.slice(0, 10), locale),
+          })}
         </button>
       ))}
     </li>

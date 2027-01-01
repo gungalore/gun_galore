@@ -1,0 +1,50 @@
+[
+  {
+    "name": "Afrikaans landing page: hero, metadata and info/partner panels",
+    "lang": "af-ZA",
+    "title": "ALL Outdoor — Nuwe en tweedehandse buitelugtoerusting",
+    "canonical": "http://localhost:3000/af",
+    "href": "/af",
+    "ok": true
+  },
+  {
+    "name": "Afrikaans filtered results: heading, count, error copy and hidden hero",
+    "state": {
+      "href": "/af?q=tent&listingType=AUCTION",
+      "lang": "af-ZA",
+      "title": "“tent” in Veilings — ALL Outdoor",
+      "h1": "Resultate vir “tent”",
+      "meta": "In veilings · 0 resultate",
+      "emptyTitle": "Ons kon nie nou advertensies laai nie",
+      "emptyNote": "Iets het aan ons kant gehaper — jou soektog en filters is veilig, probeer net weer.",
+      "buttons": [
+        "Probeer weer"
+      ],
+      "heroPresent": false
+    },
+    "ok": true
+  },
+  {
+    "name": "English default landing page unchanged",
+    "state": {
+      "href": "/",
+      "lang": "en-ZA",
+      "title": "ALL Outdoor — New & Secondhand Outdoor Gear",
+      "canonical": "http://localhost:3000"
+    },
+    "ok": true
+  },
+  {
+    "name": "Afrikaans phone seller headline and accent word",
+    "state": {
+      "lang": "af-ZA",
+      "text": "Verkopers adverteer GRATIS. Suksesfooi net wanneer jy verkoop.",
+      "words": 8,
+      "redWords": [
+        "Suksesfooi"
+      ],
+      "heroVisible": false
+    },
+    "ok": true
+  }
+]

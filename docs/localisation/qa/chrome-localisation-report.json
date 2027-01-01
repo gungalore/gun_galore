@@ -1,0 +1,84 @@
+[
+  {
+    "name": "explicit /af sets cookie, translates chrome and keeps unprefixed links Afrikaans",
+    "before": {
+      "href": "/af",
+      "lang": "af-ZA",
+      "headings": [
+        "Winkel",
+        "Regtens",
+        "Ondersteuning",
+        "Maatskappy",
+        "Rekening"
+      ],
+      "followAria": "Volg ons op Facebook (maak in ’n nuwe oortjie oop)",
+      "cta": "📲Kry die app",
+      "disclosure": "© 2026 ALLOUTDOOR (PTY) LTD · Registrasienr. 2026/639713/07 · Essenhout Plein, Langeberg Glen, Kaapstad, 7570, Suid-Afrika · support@alloutdoor.co.za · +27 87 550 0000 · Volledige openbaarmakings en regsindeks"
+    },
+    "cookies": {
+      "NEXT_LOCALE": "af"
+    },
+    "after": {
+      "href": "/af/faq",
+      "lang": "af-ZA"
+    },
+    "unprefixed": {
+      "href": "/af/faq",
+      "lang": "af-ZA"
+    },
+    "ok": true
+  },
+  {
+    "name": "English default chrome stays English and sets no NEXT_LOCALE cookie",
+    "state": {
+      "href": "/",
+      "lang": "en-ZA",
+      "headings": [
+        "Shop",
+        "Legal",
+        "Support",
+        "Company",
+        "Account"
+      ]
+    },
+    "cookies": {
+      "NEXT_LOCALE": null
+    },
+    "ok": true
+  },
+  {
+    "name": "Afrikaans mobile shell header and single-button Menu",
+    "header": {
+      "text": "MarkplekVeilingGemeenskap",
+      "cartAria": "Mandjie, leeg",
+      "wishlistAria": "Wenslys, 0 gestoor",
+      "categoryAria": "Koop per kategorie",
+      "searchPlaceholder": "Soek kamp, optiek, hengeltoerusting…",
+      "lang": "af-ZA"
+    },
+    "aria": {
+      "sheetLabel": "Kieslys",
+      "closeLabel": "Sluit kieslys"
+    },
+    "text": "kieslys meld aan of registreer volg aanbiedinge, bestellings en gestoorde toerusting blaai blaai deur markplek veilings gemeenskap verkoop boodskappe bestellings kortpaaie tuis rekening gestoorde mandjie kennisgewings vanlyn-stoor kry die app tuisskerm-ikoon · vinniger bekendstellings rapporteer ’n fout · stel ’n funksie voor",
+    "ok": true
+  },
+  {
+    "name": "Afrikaans checkout header replaces full nav and footer",
+    "state": {
+      "href": "/af/checkout/complete",
+      "lang": "af-ZA",
+      "bodyStart": "🔒 Beveiligde afrekening Hulp ✓ Delivery & payment 2 Confirmation Verifying payment… Community Loadi",
+      "hasPublicNavWrap": false,
+      "hasFooter": false,
+      "helpHref": "/support"
+    },
+    "ok": true
+  },
+  {
+    "name": "Welcome banner fallback copy in Afrikaans",
+    "closeAria": "Sluit welkomboodskap",
+    "href": "/af",
+    "ok": true
+  }
+]

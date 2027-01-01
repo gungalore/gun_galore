@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 import { motivationsApi } from '@/lib/motivations-api';
+import { localizeSheet, motivationErrorMessage } from '@/lib/licence-copy';
 import type { SheetResponse } from '@/components/licence-centre/contract';
 import BetaNotice from '@/components/licence-centre/beta-notice';
 import AnswersReview, {
@@ -50,6 +52,9 @@ const DRAFT_POLL_MS = 90_000;
 const DRAFT_TICK_MS = 2_000;
 
 export default function CheckAnswersPage() {
+  const t = useTranslations('LicenceInterview');
+  const tCopy = useTranslations('LicenceCopy');
+  const tProse = useTranslations('IntakeProse');
   const { getToken } = useAuth();
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -92,11 +97,11 @@ export default function CheckAnswersPage() {
         await loadSheet();
         setError(null);
       } catch (err) {
-        setError((err as Error).message);
+        setError(motivationErrorMessage(err, tCopy));
       }
     })();
     void loadIntake();
-  }, [id, loadSheet, loadIntake]);
+  }, [id, loadSheet, loadIntake, tCopy]);
 
   // The support timeline: the review screen was opened. Fire and forget — a
   // failed beacon must never surface on a form the member is filling in.
@@ -136,8 +141,10 @@ export default function CheckAnswersPage() {
     }
     if (!wasDrafting.current) return;
     wasDrafting.current = false;
-    void loadSheet().catch((err) => setError((err as Error).message));
-  }, [drafting, loadSheet]);
+    void loadSheet().catch((err) =>
+      setError(motivationErrorMessage(err, tCopy)),
+    );
+  }, [drafting, loadSheet, tCopy]);
 
   /**
    * Write one changed answer.
@@ -177,12 +184,12 @@ export default function CheckAnswersPage() {
         await motivationsApi.confirmAnswer(getToken, id, key);
         await loadSheet();
       } catch (err) {
-        setError((err as Error).message);
+        setError(motivationErrorMessage(err, tCopy));
       } finally {
         setConfirmingKey(null);
       }
     },
-    [getToken, id, loadSheet],
+    [getToken, id, loadSheet, tCopy],
   );
 
   /**
@@ -194,13 +201,17 @@ export default function CheckAnswersPage() {
    * count on this page is how the two drift.
    */
   const stats = useMemo(() => (sheet ? reviewStats(sheet) : null), [sheet]);
+  const displaySheet = useMemo(
+    () => (sheet ? localizeSheet(sheet, tCopy, tProse) : null),
+    [sheet, tCopy, tProse],
+  );
   const canContinue =
     sheet !== null && stats !== null && canContinueToWrite(stats, drafting);
 
-  if (!sheet) {
+  if (!sheet || !displaySheet) {
     return (
     <main className="fg-armory fg-armory--application mx-auto w-full max-w-[720px] px-4 py-10 text-[13.5px] text-[var(--text-tertiary)]">
-        {error ?? 'Loading your answers…'}
+        {error ?? t('checkAnswersLoading')}
       </main>
     );
   }
@@ -213,19 +224,19 @@ export default function CheckAnswersPage() {
         href="/licence-centre/applications"
         className="mb-3 inline-flex min-h-[36px] items-center gap-1.5 text-[13px] font-medium text-[var(--text-secondary)] no-underline"
       >
-        <span aria-hidden="true">&#8592;</span> Back to your applications
+        <span aria-hidden="true">&#8592;</span>{' '}
+        {t('checkAnswersBackToApplications')}
       </Link>
 
       <h1 className="m-0 font-[family-name:var(--font-head)] text-[24px] font-medium leading-[1.15] tracking-[-0.01em] text-[var(--text-primary)]">
-        Check your answers
+        {t('checkAnswersTitle')}
       </h1>
       <p className="m-0 mt-1 text-[13px] leading-5 text-[var(--text-secondary)]">
-        {sheet.application.title ?? sheet.application.licenceTypeLabel} ·{' '}
-        {sheet.application.referenceNumber}
+        {displaySheet.application.title ?? displaySheet.application.licenceTypeLabel} ·{' '}
+        {displaySheet.application.referenceNumber}
       </p>
       <p className="m-0 mt-1 text-[12.5px] leading-5 text-[var(--text-tertiary)]">
-        Everything we will write the motivation from, in one place. Change
-        anything that is wrong — it saves as you go.
+        {t('checkAnswersIntro')}
       </p>
 
       {/*
@@ -238,12 +249,12 @@ export default function CheckAnswersPage() {
           role="status"
           className="mt-2 text-[12.5px] leading-5 text-[var(--text-tertiary)]"
         >
-          Writing your draft from your documents… you can keep checking.
+          {t('checkAnswersDrafting')}
         </p>
       ) : null}
 
       <AnswersReview
-        sheet={sheet}
+        sheet={displaySheet}
         busyKey={busyKey}
         confirmingKey={confirmingKey}
         onSave={saveRow}
@@ -271,21 +282,21 @@ export default function CheckAnswersPage() {
           className="w-full rounded-[var(--r-sm)] px-4 py-3 text-[14px] font-medium text-white disabled:opacity-50"
           style={{ background: 'var(--action-primary-bg)' }}
         >
-          Continue to write
+          {t('checkAnswersContinue')}
         </button>
         <p className="m-0 mt-2 text-[12px] leading-5 text-[var(--text-tertiary)]">
           {drafting
-            ? 'We are drafting from your documents — you can continue as soon as it lands.'
+            ? t('checkAnswersDraftingNote')
             : stats && stats.missingCount
-              ? 'Finish the outstanding answers or documents before writing.'
-              : 'We write the motivation from these answers. You can still change them on the next screen.'}
+              ? t('checkAnswersMissingNote')
+              : t('checkAnswersReadyNote')}
         </p>
         <div className="mt-3">
           <Link
             href={`/licence-centre/${id}/interview`}
             className="text-[13px] text-[var(--text-secondary)] underline"
           >
-            Back to the interview
+            {t('checkAnswersBackToInterview')}
           </Link>
         </div>
       </div>

@@ -26,6 +26,7 @@
 // Mounted ONCE in app/layout.tsx.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 // sessionStorage key — stamped when the user taps Refresh. After the reload
 // lands, the SW's `controllerchange` fires again on the fresh page and, without
@@ -56,6 +57,7 @@ function markReloading() {
 }
 
 export function SwUpdateBanner() {
+  const t = useTranslations('SmallShared');
   const [waiting, setWaiting] = useState(false);
   const [reloading, setReloading] = useState(false);
   const refreshRef = useRef<HTMLButtonElement>(null);
@@ -237,7 +239,7 @@ export function SwUpdateBanner() {
             letterSpacing: '-0.01em',
           }}
         >
-          Update available
+          {t('swUpdateTitle')}
         </h2>
         <p
           id="sw-update-description"
@@ -248,8 +250,7 @@ export function SwUpdateBanner() {
             color: 'var(--sw-banner-ink-dim, var(--text-secondary))',
           }}
         >
-          A new version of ALL Outdoor is ready. Refresh now to load the latest
-          version — this only takes a moment.
+          {t('swUpdateBody')}
         </p>
         <button
           ref={refreshRef}
@@ -274,7 +275,7 @@ export function SwUpdateBanner() {
             opacity: reloading ? 0.75 : 1,
           }}
         >
-          {reloading ? 'Refreshing…' : 'Refresh now'}
+          {reloading ? t('swUpdateRefreshing') : t('swUpdateRefreshNow')}
         </button>
       </div>
     </div>

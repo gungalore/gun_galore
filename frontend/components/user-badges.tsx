@@ -16,7 +16,8 @@
 // breaking the visual rhythm.
 
 import { HelpTip } from './help-tip';
-import { PRO_NAME } from '@/lib/brand';
+import { useTranslations } from 'next-intl';
+import { BRAND_NAME, PRO_NAME } from '@/lib/brand';
 import type { SubscriptionTier } from '@/lib/types';
 
 interface UserBadgesProps {
@@ -67,12 +68,13 @@ function IdVerifiedBadge({
 }: {
   dim: { px: string; py: string; fontSize: string; gap: string };
 }) {
+  const t = useTranslations('UserBadge');
   // Blue "ID verified" tick — the seller passed ALL Outdoor's identity
   // (KYC) check. Blue distinguishes it from the green Expert badge and
   // the red GG+ pill. Boolean trust signal only; no name or ID shown.
   return (
     <span
-      title="Identity verified — this seller passed ALL Outdoor's KYC identity check"
+      title={t('identityTooltip', { brand: BRAND_NAME })}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -88,7 +90,7 @@ function IdVerifiedBadge({
         border: '0.5px solid rgba(59,130,246,0.40)',
       }}
     >
-      ✓ ID
+      {t('idBadge')}
     </span>
   );
 }
@@ -100,6 +102,7 @@ function GgPlusPill({
   tier: 'MEMBER' | 'PRO';
   dim: { px: string; py: string; fontSize: string; gap: string };
 }) {
+  const t = useTranslations('UserBadge');
   // PRO uses the brand red at higher contrast; MEMBER stays
   // subdued to leave headroom for PRO to feel like an upgrade.
   // Both keep the same "AO+" wordmark; tier-aware shading is a
@@ -118,8 +121,8 @@ function GgPlusPill({
       // unchanged and still described to members.
       title={
         isPro
-          ? 'Pro member — extra perks'
-          : 'Member — extra perks'
+          ? t('proTooltip')
+          : t('memberTooltip')
       }
       style={{
         display: 'inline-flex',
@@ -147,6 +150,7 @@ function ExpertBadge({
   dim: { px: string; py: string; fontSize: string; gap: string };
   reason: string | null;
 }) {
+  const t = useTranslations('UserBadge');
   // Compact green checkmark + EXPERT wordmark. Green chosen for
   // "trust" feel; distinct from red so it doesn't compete with
   // the GG+ pill. Tooltip surfaces the admin's public rationale
@@ -155,8 +159,8 @@ function ExpertBadge({
     <span
       title={
         reason
-          ? `Verified Expert — ${reason}`
-          : 'Verified Expert — recognised contributor on ALL Outdoor'
+          ? t('expertWithReason', { reason })
+          : t('expertDefault')
       }
       style={{
         display: 'inline-flex',
@@ -173,7 +177,7 @@ function ExpertBadge({
         border: '0.5px solid var(--success-wash)',
       }}
     >
-      ✓ EXPERT
+      {t('expertBadge')}
     </span>
   );
 }
@@ -189,6 +193,7 @@ export function UserBadgesWithTooltip({
   expertBadgeReason,
   idVerified,
 }: UserBadgesProps) {
+  const t = useTranslations('UserBadge');
   const hasGgPlus = subscriptionTier === 'MEMBER' || subscriptionTier === 'PRO';
   const hasExpert = !!isVerifiedExpert;
   const hasIdVerified = !!idVerified;
@@ -204,15 +209,13 @@ export function UserBadgesWithTooltip({
         size="md"
       />
       {hasExpert && (
-        <HelpTip title="Verified Expert" side="bottom">
-          Awarded by ALL Outdoor staff after this seller has contributed
-          5+ verified entries to the knowledge base. Their answers
-          on listings + Q&A carry extra weight.
+        <HelpTip title={t('expertTitle')} side="bottom">
+          {t('expertHelp')}
           {expertBadgeReason ? (
             <>
               <br />
               <br />
-              <em>Rationale:</em> {expertBadgeReason}
+              <em>{t('rationale')}</em> {expertBadgeReason}
             </>
           ) : null}
         </HelpTip>

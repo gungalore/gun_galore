@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Listing } from '@/lib/types';
-import { formatPrice, CONDITION_LABELS, TIER_LABELS, discountPercent } from '@/lib/utils';
+import { formatPrice, discountPercent } from '@/lib/utils';
 import { vicinityLabel } from '@/lib/vicinity';
 import { WishlistButton } from './wishlist-button';
 import { useCountdown, formatCountdown } from '@/lib/use-countdown';
@@ -26,6 +27,25 @@ import ItemDistance from './item-distance';
  * Import this instead.
  */
 export const CARD_PHOTO_ASPECT = '75%';
+
+const CONDITION_KEYS = {
+  NEW: 'conditionNew',
+  LIKE_NEW: 'conditionLikeNew',
+  GOOD: 'conditionGood',
+  FAIR: 'conditionFair',
+  POOR: 'conditionPoor',
+} as const;
+
+const TIER_KEYS: Record<
+  string,
+  'tierNew' | 'tierEstablished' | 'tierTrusted' | 'tierTopSeller' | 'tierDealer'
+> = {
+  NEW: 'tierNew',
+  ESTABLISHED: 'tierEstablished',
+  TRUSTED: 'tierTrusted',
+  TOP_SELLER: 'tierTopSeller',
+  DEALER: 'tierDealer',
+};
 
 /** A compact, neutral label for the listing's commercial mode. */
 function ModePill({
@@ -49,6 +69,10 @@ function ModePill({
 }
 
 export function ListingCard({ listing }: { listing: Listing }) {
+  const t = useTranslations('ListingCard');
+  const tAccount = useTranslations('Account');
+  const tFilters = useTranslations('Filters');
+  const tierKey = TIER_KEYS[listing.seller.sellerTier];
   // See the fade note on the <Image> below.
   const [imgLoaded, setImgLoaded] = useState(false);
   // Social-proof count. The server is the source of truth, but the viewer's
@@ -141,7 +165,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
               className="absolute inset-0 flex items-center justify-center text-xs"
               style={{ background: 'var(--bg-inset)', color: 'var(--text-tertiary)' }}
             >
-              No photo
+              {t('noPhoto')}
             </div>
           )}
 
@@ -177,7 +201,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
                 letterSpacing: '0.7px',
               }}
             >
-              AUCTION
+              {t('auctionTag')}
             </span>
           )}
           {/* Condition chip — bottom-left of the image, clear of the heart.
@@ -194,7 +218,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
               fontWeight: 600,
             }}
           >
-            {CONDITION_LABELS[listing.condition]}
+            {t(CONDITION_KEYS[listing.condition])}
           </span>
           {/* UX-1a — low-stock urgency chip. Bottom-right so it clears the
               condition chip (bottom-left) and the heart (top-right). Only
@@ -267,7 +291,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
               ? formatPrice(listing.currentBid ?? listing.price ?? 0)
               : listing.price
                 ? formatPrice(listing.price)
-                : 'Make an offer'}
+                : t('makeOffer')}
           </span>
           {/* UX-7 — "was" price + % off (BUY_NOW only). */}
           {compareAtPct != null && (
@@ -284,7 +308,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
           )}
           <ModePill
             href={`/listings/${listing.id}#buy-panel`}
-            label={isAuction ? 'Auction' : 'Marketplace'}
+            label={isAuction ? t('auction') : t('marketplace')}
             title={listing.title}
           />
           {/* Phase E1 — GG+ pill (MEMBER/PRO) + verified-expert badge.
@@ -337,7 +361,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
               <path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10Z" />
               <circle cx="12" cy="11" r="2.2" />
             </svg>
-            <span className="truncate">{vicinityLabel(listing)}</span>
+            <span className="truncate">{vicinityLabel(listing, tFilters)}</span>
             {/* Distance is provided by a page-level DistanceProvider (one
                 location read + one batch request). No provider → renders
                 nothing, so a grid outside it is unchanged. */}
@@ -376,7 +400,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
             className="text-[11px] truncate"
             style={{ color: 'var(--text-tertiary-on-card)' }}
           >
-            {TIER_LABELS[listing.seller.sellerTier]}
+            {tierKey ? tAccount(tierKey) : listing.seller.sellerTier}
           </span>
         </div>
 
@@ -390,8 +414,8 @@ export function ListingCard({ listing }: { listing: Listing }) {
           >
             <span className="truncate">
               {listing.bidCount > 0
-                ? `${listing.bidCount} bid${listing.bidCount === 1 ? '' : 's'}`
-                : 'Starting bid'}
+                ? t('bids', { count: listing.bidCount })
+                : t('startingBid')}
             </span>
             <AuctionTimeChip endTime={listing.endTime} />
           </span>
@@ -407,6 +431,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
 // once the auction has ended (the card transitions out of the active
 // grid in that case, but defensive).
 function AuctionTimeChip({ endTime }: { endTime: string | null | undefined }) {
+  const t = useTranslations('ListingCard');
   const ms = useCountdown(endTime ?? null);
   if (!endTime || ms <= 0) return null;
   const label = formatCountdown(ms);
@@ -429,7 +454,7 @@ function AuctionTimeChip({ endTime }: { endTime: string | null | undefined }) {
         border: `0.5px solid ${urgent ? 'var(--red)' : 'var(--border)'}`,
       }}
     >
-      Ends in {label}
+      {t('endsIn', { label })}
     </span>
   );
 }
@@ -443,6 +468,7 @@ function CardVideo({
   poster?: string | null;
   title: string;
 }) {
+  const t = useTranslations('ListingCard');
   const ref = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
@@ -497,7 +523,7 @@ function CardVideo({
       ref={ref}
       src={src}
       poster={poster ?? undefined}
-      aria-label={`${title} video`}
+      aria-label={t('videoLabel', { title })}
       muted
       loop
       playsInline

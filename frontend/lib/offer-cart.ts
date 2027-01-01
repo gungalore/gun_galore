@@ -10,6 +10,12 @@
 import { settledOfferAmount, settledOfferQuantity, offerHasExpired } from './offer-checkout';
 import type { CartItem } from './cart-store';
 
+/** Optional translator bound to the `SharedHelperLabels` namespace. */
+export type OfferCartTranslate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
 export interface AcceptedOfferCartSource {
   id: string;
   status?: string | null;
@@ -56,19 +62,37 @@ export function isOfferCartLine(item: Pick<CartItem, 'offerId' | 'offerExpiresAt
 export function offerCartRemaining(
   expiresAt: string | null | undefined,
   now: number = Date.now(),
+  translate?: OfferCartTranslate,
 ): { expired: boolean; label: string } {
   const deadline = expiresAt ? new Date(expiresAt).getTime() : Number.NaN;
   if (!Number.isFinite(deadline)) {
-    return { expired: false, label: 'Offer deadline unavailable' };
+    return {
+      expired: false,
+      label: translate
+        ? translate('offerCartDeadlineUnavailable')
+        : 'Offer deadline unavailable',
+    };
   }
   const ms = deadline - now;
-  if (ms <= 0) return { expired: true, label: 'Offer expired' };
+  if (ms <= 0) {
+    return {
+      expired: true,
+      label: translate ? translate('offerCartExpired') : 'Offer expired',
+    };
+  }
   const totalMinutes = Math.ceil(ms / 60_000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   return {
     expired: false,
-    label: hours > 0 ? `${hours}h ${minutes}m left` : `${minutes}m left`,
+    label:
+      hours > 0
+        ? translate
+          ? translate('offerCartHoursMinutesLeft', { hours, minutes })
+          : `${hours}h ${minutes}m left`
+        : translate
+          ? translate('offerCartMinutesLeft', { minutes })
+          : `${minutes}m left`,
   };
 }
 
@@ -77,14 +101,25 @@ export function offerCartRemaining(
  * `/listings/:id`: once accepted, the listing may be PAYMENT_PENDING/hidden;
  * `/offers/mine`, `/offers/:id` and the token payload carry all this metadata.
  */
-export function cartItemFromAcceptedOffer(offer: AcceptedOfferCartSource): CartItem {
+export function cartItemFromAcceptedOffer(
+  offer: AcceptedOfferCartSource,
+  translate?: OfferCartTranslate,
+): CartItem {
   const listing = offer.listing;
   if (listing.listingType !== 'BUY_NOW') {
-    throw new Error('Only an accepted Marketplace offer can be added to the basket.');
+    throw new Error(
+      translate
+        ? translate('offerCartMarketplaceOnly')
+        : 'Only an accepted Marketplace offer can be added to the basket.',
+    );
   }
   const sellerId = listing.seller.userId ?? listing.seller.id ?? '';
   if (!sellerId) {
-    throw new Error('The listing seller could not be identified — try again.');
+    throw new Error(
+      translate
+        ? translate('offerCartSellerUnknown')
+        : 'The listing seller could not be identified — try again.',
+    );
   }
   const images = listing.images ?? [];
   const imageUrl =

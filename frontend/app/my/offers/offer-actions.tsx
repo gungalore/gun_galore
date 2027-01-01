@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../../lib/auth';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
@@ -16,16 +17,16 @@ const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL 
 // one mis-tap on mobile shouldn't quietly kill a live negotiation.
 const CONFIRM_COPY = {
   reject: {
-    title: 'Decline this counter?',
-    body: "Declining ends this negotiation for good — the seller's counter closes and they're told you passed. You get one offer per listing, so you cannot start again on this one.",
-    cta: 'Yes, decline',
-    keep: 'Keep negotiating',
+    title: 'confirmRejectTitle',
+    body: 'confirmRejectBody',
+    cta: 'yesDecline',
+    keep: 'keepNegotiating',
   },
   withdraw: {
-    title: 'Withdraw your offer?',
-    body: 'The seller is told you pulled out and this offer closes immediately. You get one offer per listing, so this is your only one — you cannot offer on it again.',
-    cta: 'Yes, withdraw',
-    keep: 'Keep my offer',
+    title: 'confirmWithdrawTitle',
+    body: 'confirmWithdrawBody',
+    cta: 'yesWithdraw',
+    keep: 'keepMyOffer',
   },
 } as const;
 
@@ -38,6 +39,7 @@ export default function OfferActions({
 }) {
   const { getToken } = useAuth();
   const router = useRouter();
+  const t = useTranslations('MyOfferActions');
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState('');
   // Which destructive action is awaiting confirmation. Accepting a counter
@@ -59,19 +61,26 @@ export default function OfferActions({
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.message ?? `Error ${res.status}`);
+        throw new Error(d.message ?? t('actionError', { status: res.status }));
       }
       router.refresh();
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed');
+      setError(err instanceof Error ? err.message : t('actionFailed'));
       return false;
     } finally {
       setLoading(null);
     }
   }
 
-  const copy = confirm ? CONFIRM_COPY[confirm] : null;
+  const copy = confirm
+    ? {
+        title: t(CONFIRM_COPY[confirm].title),
+        body: t(CONFIRM_COPY[confirm].body),
+        cta: t(CONFIRM_COPY[confirm].cta),
+        keep: t(CONFIRM_COPY[confirm].keep),
+      }
+    : null;
 
   return (
     <div>
@@ -87,7 +96,7 @@ export default function OfferActions({
               color: loading === 'accept' ? 'var(--text-tertiary)' : '#fff',
             }}
           >
-            {loading === 'accept' ? 'Accepting…' : 'Accept counter'}
+            {loading === 'accept' ? t('accepting') : t('acceptCounter')}
           </button>
           <button
             type="button"
@@ -103,7 +112,7 @@ export default function OfferActions({
                   : 'var(--danger-edge)',
             }}
           >
-            {loading === 'reject' ? 'Declining…' : 'Decline'}
+            {loading === 'reject' ? t('declining') : t('decline')}
           </button>
         </div>
       )}
@@ -119,7 +128,7 @@ export default function OfferActions({
             textDecoration: 'underline',
           }}
         >
-          {loading ? 'Withdrawing…' : 'Withdraw offer'}
+          {loading ? t('withdrawing') : t('withdrawOffer')}
         </button>
       )}
 
@@ -207,7 +216,7 @@ export default function OfferActions({
                   cursor: loading ? 'not-allowed' : 'pointer',
                 }}
               >
-                {loading ? 'Working…' : copy.cta}
+                {loading ? t('working') : copy.cta}
               </button>
             </div>
           </div>

@@ -1,3 +1,5 @@
+import type { ScanEngineTranslate } from './shapes';
+
 // ────────────────────────────────────────────────────────────────────
 // THE THREE THINGS NO ALGORITHM FIXES AFTERWARDS.
 //
@@ -48,6 +50,7 @@ export function exposureProblem(
   glare: number,
   luma: number,
   torchOn: boolean,
+  t?: ScanEngineTranslate,
 ): ExposureProblem | null {
   // ⚠️ GLARE OUTRANKS EVERYTHING. A torch on a laminated licence card blows a
   // patch out while leaving the mean perfectly respectable, so a check that
@@ -56,28 +59,34 @@ export function exposureProblem(
   if (glare > GLARE_AT) {
     return {
       key: 'glare',
-      head: 'Glare on the document',
+      head: t?.('exposureProblemGlareHead') ?? 'Glare on the document',
       body: torchOn
-        ? 'Turn the light off, or tilt the phone until the bright patch is gone.'
-        : 'Tilt the phone, or move out from under the light.',
+        ? (t?.('exposureProblemGlareBodyTorch') ??
+          'Turn the light off, or tilt the phone until the bright patch is gone.')
+        : (t?.('exposureProblemGlareBody') ??
+          'Tilt the phone, or move out from under the light.'),
     };
   }
   if (luma > BRIGHT_AT) {
     return {
       key: 'bright',
-      head: 'Too bright',
-      body: 'Move away from the window or the lamp behind you.',
+      head: t?.('exposureProblemBrightHead') ?? 'Too bright',
+      body:
+        t?.('exposureProblemBrightBody') ??
+        'Move away from the window or the lamp behind you.',
     };
   }
   if (luma < DARK_AT) {
     return {
       key: 'dark',
-      head: 'Too dark',
+      head: t?.('exposureProblemDarkHead') ?? 'Too dark',
       body: torchOn
         ? // Telling somebody to turn on a light that is already on is how a
           // warning stops being believed.
-          'Move somewhere lighter — there is not enough light to read it.'
-        : 'Turn the light on, or move somewhere brighter.',
+          (t?.('exposureProblemDarkBodyTorch') ??
+          'Move somewhere lighter — there is not enough light to read it.')
+        : (t?.('exposureProblemDarkBody') ??
+          'Turn the light on, or move somewhere brighter.'),
     };
   }
   return null;

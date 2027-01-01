@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -13,7 +14,7 @@ import {
   Address,
   CheckoutHold,
 } from '@/lib/types';
-import { formatPrice, CONDITION_LABELS } from '@/lib/utils';
+import { formatPrice } from '@/lib/utils';
 import { auctionBuyerFeeCents } from '@/lib/platform-fee';
 import { useCountdown } from '@/lib/use-countdown';
 import { DeliveryAddressSummary } from '@/components/delivery-address-summary';
@@ -23,7 +24,7 @@ import { CheckoutSummary, CheckoutCta } from '@/components/checkout-summary';
 import { PaymentMethodSection } from '@/components/payment-method-section';
 import { usePaymentMethods } from '@/lib/payment-methods';
 import { vicinityLabel } from '@/lib/vicinity';
-import { pargoOptionLabel } from '@/lib/pargo-pickup';
+import { pargoStoreName } from '@/lib/pargo-pickup';
 import { PaymentsComingSoon } from '@/components/payments-coming-soon';
 import {
   DeliveryOptionsPicker,
@@ -61,12 +62,32 @@ const PENDING_TX_KEY = 'gg:pendingTx';
 // it on /checkout/complete via this marker.
 const PENDING_BUY_NOW_KEY = 'gg:buyNowListing';
 
+// The condition labels live in a shared English map (lib/utils). Render the
+// translated label by key here, leaving the shared helper untouched for its
+// other callers.
+const CONDITION_KEYS: Record<string, string> = {
+  NEW: 'checkoutForm.conditions.new',
+  LIKE_NEW: 'checkoutForm.conditions.likeNew',
+  GOOD: 'checkoutForm.conditions.good',
+  FAIR: 'checkoutForm.conditions.fair',
+  POOR: 'checkoutForm.conditions.poor',
+};
+
 // mm:ss for the 15-minute reservation clock.
 function formatHold(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+}
+
+/** "Pargo – <store>", or the translated generic label when unnamed. */
+function pargoPickupName(
+  detail: string | undefined,
+  t: (key: string) => string,
+): string {
+  const store = pargoStoreName(detail);
+  return store ? `Pargo – ${store}` : t('common.pargoPickupPoint');
 }
 
 // The deadline is the server's. Correct it by the client/server clock skew so
@@ -98,6 +119,8 @@ export function CheckoutForm({
    */
   unpaidTransactionId?: string | null;
 }) {
+  const t = useTranslations('CheckoutFlow');
+  const tFilters = useTranslations('Filters');
   const { getToken } = useAuth();
   const {
     methods: paymentMethods,
@@ -188,14 +211,14 @@ export function CheckoutForm({
         )
           ? (data as { message: string[] }).message.join(', ')
           : ((data as { message?: string }).message ??
-            `Could not reserve this item (${res.status})`);
+            t('checkoutForm.reserveErrorStatus', { status: res.status }));
         throw new Error(msg);
       }
       setHold(normalizeHold(data as CheckoutHold));
     } catch (err) {
       setHold(null);
       setHoldError(
-        err instanceof Error ? err.message : 'Could not reserve this item',
+        err instanceof Error ? err.message : t('checkoutForm.reserveError'),
       );
     } finally {
       setHolding(false);
@@ -223,14 +246,15 @@ export function CheckoutForm({
       if (!res.ok) {
         const msg = Array.isArray(data.message)
           ? data.message.join(', ')
-          : (data.message ?? `Could not restart checkout (${res.status}).`);
+          : (data.message ??
+            t('checkoutForm.restartErrorStatus', { status: res.status }));
         throw new Error(msg);
       }
       // Clean slate: a fresh hold + empty form, with the old invoice behind us.
       window.location.reload();
     } catch (e) {
       setAttemptActionError(
-        e instanceof Error ? e.message : 'Could not restart this checkout.',
+        e instanceof Error ? e.message : t('checkoutForm.restartError'),
       );
       setAbandoningAttempt(false);
     }
@@ -402,9 +426,7 @@ export function CheckoutForm({
       .trim()
       .slice(0, INSTRUCTIONS_MAX);
     if (!cleaned) {
-      setInstructionError(
-        'Add a short note first — for example "Leave at reception".',
-      );
+      setInstructionError(t('checkoutForm.instructionRequired'));
       return;
     }
     setInstructionDraft(cleaned);
@@ -706,8 +728,8 @@ export function CheckoutForm({
         // never by Bob Go's "Click & Collect" product wording.
         serviceName:
           option.kind === 'STORE_PICKUP'
-            ? pargoOptionLabel(option.detail)
-            : (option.detail ?? 'Door delivery'),
+            ? pargoPickupName(option.detail, t)
+            : (option.detail ?? t('common.doorDelivery')),
         priceCents: option.priceCents,
       },
     });
@@ -863,29 +885,31 @@ export function CheckoutForm({
     // No rail available (Peach-only launch state, or the read failed): say so
     // plainly instead of a silent disabled Pay button.
     if (!paymentLoading && (paymentProvider == null || paymentMethods.length === 0)) {
-      return 'Card payments are temporarily unavailable — please try again shortly.';
+      return t('common.cardUnavailable');
     }
     if (meLoaded && me && (!me.phone || !me.phoneVerified)) {
-      return 'Verify your phone number to continue.';
+      return t('checkoutForm.payBlockedPhone');
     }
     if (meLoaded && me && me.emailVerifiedAt === null) {
-      return 'Verify your email address to continue.';
+      return t('checkoutForm.payBlockedEmail');
     }
     if (listing.requiresPapers && !collectionPapersAck) {
-      return 'Acknowledge the collection papers above to continue.';
+      return t('checkoutForm.payBlockedPapers');
     }
-    if (holdEligible && holding) return 'Reserving this item…';
+    if (holdEligible && holding) return t('checkoutForm.reserving');
     if (holdEligible && holdExpired) {
-      return 'Your reservation expired — hold the item again to pay.';
+      return t('checkoutForm.payBlockedExpired');
     }
-    if (holdEligible && !hold) return 'Reserving this item…';
+    if (holdEligible && !hold) return t('checkoutForm.reserving');
     if (method === 'COURIER') {
       const hasCoords = deliveryLat != null && deliveryLng != null;
-      if (!hasCoords) return 'Add a delivery address to see delivery options.';
-      if (quoteState.kind === 'loading') return 'Pricing delivery…';
+      if (!hasCoords) return t('checkoutForm.payBlockedAddAddress');
+      if (quoteState.kind === 'loading') {
+        return t('checkoutForm.payBlockedPricing');
+      }
       if (quoteState.kind === 'error') return quoteState.message;
       if (!deliveryOption) {
-        return 'Choose a delivery option above to continue.';
+        return t('checkoutForm.payBlockedChooseOption');
       }
     }
     return null;
@@ -945,7 +969,10 @@ export function CheckoutForm({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        const msg = Array.isArray(err.message) ? err.message.join(', ') : (err.message ?? `Error ${res.status}`);
+        const msg = Array.isArray(err.message)
+          ? err.message.join(', ')
+          : (err.message ??
+            t('common.errorStatus', { status: res.status }));
         // Phase-1 payment gate: the API returns 503 "card payments are
         // launching soon" until PAYMENTS_LIVE. Show the friendly
         // launching-soon state rather than a red error banner.
@@ -1004,7 +1031,9 @@ export function CheckoutForm({
       setComingSoon(true);
       setSubmitting(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(
+        e instanceof Error ? e.message : t('common.somethingWentWrong'),
+      );
       setSubmitting(false);
       // Pay claims the hold. Any failure (gateway, validation after the claim)
       // can leave the buyer holding nothing, so take a fresh reservation and
@@ -1034,10 +1063,10 @@ export function CheckoutForm({
     : quoteState.kind === 'ready'
       ? { value: formatPrice(breakdown?.shipping ?? 0), muted: false }
       : quoteState.kind === 'loading'
-        ? { value: 'Calculating…', muted: true }
+        ? { value: t('common.calculating'), muted: true }
         : quoteState.kind === 'error'
           ? { value: '—', muted: true }
-          : { value: 'Choose a delivery option', muted: true };
+          : { value: t('common.chooseDeliveryOption'), muted: true };
   const summaryShippingHandling = !summaryIsCourier
     ? { value: '—', muted: true }
     : quoteState.kind === 'ready'
@@ -1046,7 +1075,7 @@ export function CheckoutForm({
           muted: false,
         }
       : quoteState.kind === 'loading'
-        ? { value: 'Calculating…', muted: true }
+        ? { value: t('common.calculating'), muted: true }
         : quoteState.kind === 'error'
           ? { value: '—', muted: true }
           : { value: '—', muted: true };
@@ -1058,6 +1087,8 @@ export function CheckoutForm({
   const payBlocked = payBlockedReason();
   const isAuctionWin =
     listing.listingType === 'AUCTION' && listing.status === 'PAYMENT_PENDING';
+  const conditionKey = CONDITION_KEYS[listing.condition];
+  const conditionLabel = conditionKey ? t(conditionKey) : listing.condition;
 
   return (
     <>
@@ -1084,21 +1115,20 @@ export function CheckoutForm({
             className="text-sm"
             style={{ color: 'var(--text-primary)', fontWeight: 600 }}
           >
-            You have an unfinished payment for this item
+            {t('checkoutForm.unfinishedTitle')}
           </p>
           <p
             className="text-xs mt-1"
             style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
           >
-            It wasn&apos;t completed. Resume it to avoid paying twice — or start
-            again if the payment window has closed.
+            {t('checkoutForm.unfinishedBody')}
           </p>
           <div className="flex flex-wrap gap-2 mt-3">
             <a
               href={`/checkout/resume/${unpaidAttempt}`}
               className="fg-button gg-fg-sm"
             >
-              Resume payment
+              {t('common.resumePayment')}
             </a>
             <button
               type="button"
@@ -1106,7 +1136,9 @@ export function CheckoutForm({
               disabled={abandoningAttempt}
               className="fg-button fg-button--quiet gg-fg-sm"
             >
-              {abandoningAttempt ? 'Releasing…' : 'Start again'}
+              {abandoningAttempt
+                ? t('checkoutForm.releasing')
+                : t('checkoutForm.startAgain')}
             </button>
           </div>
           {attemptActionError && (
@@ -1147,14 +1179,16 @@ export function CheckoutForm({
               }}
             >
               {holding || !hold
-                ? 'Reserving this item…'
+                ? t('checkoutForm.reserving')
                 : holdExpired
-                  ? 'Reservation expired'
-                  : 'Item reserved for you'}
+                  ? t('checkoutForm.reservationExpired')
+                  : t('checkoutForm.itemReserved')}
             </span>
             <span
               className="ml-auto text-sm"
-              aria-label={`${formatHold(holdMs)} left to pay`}
+              aria-label={t('checkoutForm.leftToPayAria', {
+                time: formatHold(holdMs),
+              })}
               style={{
                 fontVariantNumeric: 'tabular-nums',
                 fontWeight: 700,
@@ -1173,7 +1207,7 @@ export function CheckoutForm({
           </div>
           {(holdExpired || holdError) && (
             <p className="text-xs mt-2" style={{ color: 'var(--red)' }}>
-              {holdError ?? 'Your 15-minute reservation has expired.'}{' '}
+              {holdError ?? t('checkoutForm.reservationExpired15')}{' '}
               <button
                 type="button"
                 onClick={() => {
@@ -1190,14 +1224,16 @@ export function CheckoutForm({
                   padding: 0,
                 }}
               >
-                {holding ? 'Holding…' : 'Hold it again'}
+                {holding
+                  ? t('checkoutForm.holding')
+                  : t('checkoutForm.holdAgain')}
               </button>
               {' · '}
               <Link
                 href="/my/orders"
                 style={{ color: 'var(--red)', textDecoration: 'underline' }}
               >
-                View my orders
+                {t('common.viewMyOrders')}
               </Link>
             </p>
           )}
@@ -1216,13 +1252,13 @@ export function CheckoutForm({
             className="text-xs"
             style={{ color: 'var(--text-tertiary)', fontWeight: 600 }}
           >
-            Delivery method
+            {t('checkoutForm.deliveryMethod')}
           </p>
           <p style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-            Private
+            {t('checkoutForm.methodPrivate')}
           </p>
           <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            Collect in person from the seller
+            {t('checkoutForm.collectInPerson')}
           </p>
           <p
             className="text-xs uppercase"
@@ -1232,7 +1268,9 @@ export function CheckoutForm({
               fontWeight: 600,
             }}
           >
-            Private &mdash; collect in person, {vicinityLabel(listing)}
+            {t('checkoutForm.collectionEyebrow', {
+              vicinity: vicinityLabel(listing, tFilters),
+            })}
           </p>
           {/* Bulky-goods copy interim (audit Big-4). "You'll collect this in
               person" reads as "same city only", which is what caps trailers
@@ -1244,20 +1282,17 @@ export function CheckoutForm({
               take it, so there the original wording is the correct one. */}
           {getCollectionMode(listing) === 'FREIGHT_OK' ? (
             <p style={{ color: 'var(--text-secondary)' }}>
-              This item is in <strong>{vicinityLabel(listing)}</strong>. You
-              can collect it yourself, or send your own transporter — it
-              doesn&apos;t have to be you at the gate. After you pay,
-              we&apos;ll share contact details so you can arrange the pickup. Your payment is held until you confirm the item is with
-              you. ALL Outdoor doesn&apos;t arrange, quote or insure that
-              transport.
+              {t.rich('checkoutForm.collectFreight', {
+                vicinity: vicinityLabel(listing, tFilters),
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
             </p>
           ) : (
             <p style={{ color: 'var(--text-secondary)' }}>
-              You&apos;ll collect this item in person from the seller in{' '}
-              <strong>{vicinityLabel(listing)}</strong>. After you pay,
-              we&apos;ll share contact details so you can arrange a pickup
-              time. Your payment is held until you confirm you&apos;ve
-              collected it.
+              {t.rich('checkoutForm.collectPerson', {
+                vicinity: vicinityLabel(listing, tFilters),
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
             </p>
           )}
         </div>
@@ -1287,14 +1322,21 @@ export function CheckoutForm({
         <div>
           {(actionToken ? !meLoaded : !addressBookLoaded) && !hasDeliveryAddress ? (
             <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              Loading your address…
+              {t('common.loadingAddress')}
             </p>
           ) : (
             <DeliveryAddressSummary
-              label={hasDeliveryAddress ? 'Delivery to' : 'Select Delivery Address'}
+              label={
+                hasDeliveryAddress
+                  ? t('common.deliveryTo')
+                  : t('common.selectDeliveryAddress')
+              }
               address={hasDeliveryAddress ? deliverSummaryLine : ''}
               incomplete={hasDeliveryAddress && deliverSummaryIncomplete}
-              changeLabel={hasDeliveryAddress ? 'Change' : 'Select'}
+              incompleteMessage={t('common.incompleteAddress')}
+              changeLabel={
+                hasDeliveryAddress ? t('common.change') : t('common.select')
+              }
               buttonRef={addressTriggerRef}
               onChange={() => setAddressDialogOpen(true)}
             />
@@ -1334,7 +1376,9 @@ export function CheckoutForm({
           summary and the payload. */}
       {usesDeliveryPicker && (
         <div>
-          <p className="gg-fg-label text-sm mb-2">Delivery date &amp; time</p>
+          <p className="gg-fg-label text-sm mb-2">
+            {t('common.deliveryDateTime')}
+          </p>
           <DeliveryOptionsPicker
             listingId={listing.id}
             deliveryAddress={pickerAddress}
@@ -1370,7 +1414,9 @@ export function CheckoutForm({
           the sellable stock; the backend re-checks the counter on Pay. */}
       {listing.trackInventory && maxQty > 1 && (
         <div>
-          <p className="gg-fg-label text-sm mb-2">Quantity</p>
+          <p className="gg-fg-label text-sm mb-2">
+            {t('checkoutForm.quantity')}
+          </p>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -1416,7 +1462,7 @@ export function CheckoutForm({
               className="text-xs"
               style={{ color: 'var(--text-tertiary)' }}
             >
-              {maxQty} available
+              {t('checkoutForm.available', { count: maxQty })}
             </span>
           </div>
         </div>
@@ -1445,9 +1491,7 @@ export function CheckoutForm({
             className="text-xs mb-3"
             style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
           >
-            Your card will be authorised now. You&apos;ll only be charged when
-            the seller accepts within 48 hours. If they don&apos;t accept, the
-            hold is released and you&apos;re not charged.
+            {t('common.preauthNote')}
           </p>
         )}
 
@@ -1457,7 +1501,9 @@ export function CheckoutForm({
           half-typed draft. */}
       {usesDeliveryPicker && (
         <div>
-          <p className="gg-fg-label text-sm mb-2">Delivery instructions</p>
+          <p className="gg-fg-label text-sm mb-2">
+            {t('checkoutForm.deliveryInstructions')}
+          </p>
           <label className="flex items-start gap-2 cursor-pointer">
             <input
               type="checkbox"
@@ -1466,7 +1512,7 @@ export function CheckoutForm({
               style={{ marginTop: 3, accentColor: 'var(--red)' }}
             />
             <span className="text-sm" style={{ color: 'var(--text-primary)' }}>
-              Want to add delivery instructions?
+              {t('checkoutForm.wantInstructions')}
             </span>
           </label>
           {wantInstructions && (
@@ -1476,8 +1522,7 @@ export function CheckoutForm({
                 className="text-xs"
                 style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
               >
-                For the driver — for example &quot;Leave at reception&quot;. It
-                is printed on your delivery label.
+                {t('checkoutForm.instructionsHelp')}
               </label>
               <textarea
                 id="checkout-delivery-instructions"
@@ -1488,7 +1533,7 @@ export function CheckoutForm({
                 }}
                 maxLength={INSTRUCTIONS_MAX}
                 rows={2}
-                placeholder="e.g. Leave at reception, ring the bell twice"
+                placeholder={t('checkoutForm.instructionsPlaceholder')}
                 aria-describedby="checkout-delivery-instructions-count"
                 className="w-full mt-1.5 rounded-[6px] px-3 py-2 text-sm"
                 style={{
@@ -1520,12 +1565,14 @@ export function CheckoutForm({
                   }
                   className="fg-button fg-button--secondary gg-fg-sm flex-shrink-0"
                 >
-                  {savedInstructions ? 'Update note' : 'Save note'}
+                  {savedInstructions
+                    ? t('checkoutForm.updateNote')
+                    : t('checkoutForm.saveNote')}
                 </button>
               </div>
               {savedInstructions && instructionDraft.trim() === savedInstructions && (
                 <p className="text-xs mt-1" style={{ color: 'var(--success)' }}>
-                  Saved — this note will be printed on your delivery label.
+                  {t('checkoutForm.instructionsSaved')}
                 </p>
               )}
               {instructionError && (
@@ -1572,12 +1619,10 @@ export function CheckoutForm({
       {meLoaded && me && (me.phoneVerified === false || me.emailVerifiedAt === null) && (
         <div className="gg-fg-banner gg-fg-banner--danger p-4 space-y-2 text-sm">
           <p style={{ fontWeight: 500, color: 'var(--text-primary)' }}>
-            Verify your contact details to continue
+            {t('checkoutForm.verifyContactTitle')}
           </p>
           <p>
-            We ask every buyer and seller to confirm their phone number and
-            email address before money changes hands — it is how we reach you
-            about delivery, and how we protect your account.
+            {t('checkoutForm.verifyContactBody')}
           </p>
           <p className="space-x-3">
             {me.phoneVerified === false && (
@@ -1587,7 +1632,7 @@ export function CheckoutForm({
                 )}`}
                 style={{ color: 'var(--red)', textDecoration: 'underline' }}
               >
-                Verify your phone
+                {t('checkoutForm.verifyPhone')}
               </a>
             )}
             {me.emailVerifiedAt === null && (
@@ -1595,7 +1640,7 @@ export function CheckoutForm({
                 href={`/verify-email?email=${encodeURIComponent(me.email)}`}
                 style={{ color: 'var(--red)', textDecoration: 'underline' }}
               >
-                Verify your email
+                {t('checkoutForm.verifyEmail')}
               </a>
             )}
           </p>
@@ -1609,14 +1654,16 @@ export function CheckoutForm({
           security. */}
       {meLoaded && me && !me.phone && actionToken && (
         <div className="gg-fg-banner gg-fg-banner--danger p-4 text-sm">
-          We need a phone number on file before checkout. Please{' '}
-          <a
-            href={`/sign-in?redirect_url=/checkout/${listing.id}`}
-            style={{ color: 'var(--red)', textDecoration: 'underline' }}
-          >
-            sign in
-          </a>{' '}
-          to add one, then return to this checkout.
+          {t.rich('checkoutForm.phoneBeforeCheckout', {
+            link: (chunks) => (
+              <a
+                href={`/sign-in?redirect_url=/checkout/${listing.id}`}
+                style={{ color: 'var(--red)', textDecoration: 'underline' }}
+              >
+                {chunks}
+              </a>
+            ),
+          })}
         </div>
       )}
         </div>
@@ -1631,15 +1678,25 @@ export function CheckoutForm({
                 listing.images[0]?.url ??
                 null,
               title: listing.title,
-              meta: `${CONDITION_LABELS[listing.condition] ?? listing.condition} · ${listing.category.name}`,
+              meta: `${conditionLabel} · ${listing.category.name}`,
               sellerUsername: listing.seller.username ?? null,
               quantity: listing.trackInventory ? quantity : 1,
               priceCents: summaryItemsCents,
               details: [
-                listing.make ? { label: 'Make', value: listing.make } : null,
-                listing.model ? { label: 'Model', value: listing.model } : null,
+                listing.make
+                  ? { label: t('checkoutForm.details.make'), value: listing.make }
+                  : null,
+                listing.model
+                  ? {
+                      label: t('checkoutForm.details.model'),
+                      value: listing.model,
+                    }
+                  : null,
                 listing.calibre
-                  ? { label: 'Calibre', value: listing.calibre }
+                  ? {
+                      label: t('checkoutForm.details.calibre'),
+                      value: listing.calibre,
+                    }
                   : null,
               ].filter(
                 (detail): detail is { label: string; value: string } =>
@@ -1648,7 +1705,7 @@ export function CheckoutForm({
             }}
             note={
               isAuctionWin
-                ? 'Auction payment — the winning bidder must complete payment within the auction’s payment window.'
+                ? t('checkoutForm.auctionNote')
                 : null
             }
             itemsCents={summaryItemsCents}
@@ -1680,7 +1737,7 @@ export function CheckoutForm({
               className="text-[11px] uppercase"
               style={{ color: 'var(--text-tertiary)', letterSpacing: '0.05em' }}
             >
-              Total
+              {t('common.total')}
             </p>
             <p
               className="text-sm font-semibold"
@@ -1724,6 +1781,7 @@ function BuyerPhoneCapture({
 }: {
   onSaved: (phone: string) => void;
 }) {
+  const t = useTranslations('CheckoutFlow');
   const { getToken } = useAuth();
   const [phone, setPhone] = useState('');
   const [saving, setSaving] = useState(false);
@@ -1749,12 +1807,14 @@ function BuyerPhoneCapture({
         const body = (await res.json().catch(() => ({}))) as {
           message?: string;
         };
-        setErr(body.message ?? `Save failed (${res.status})`);
+        setErr(
+          body.message ?? t('checkoutForm.saveFailed', { status: res.status }),
+        );
         return;
       }
       onSaved(phone.trim());
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Network error');
+      setErr(e instanceof Error ? e.message : t('checkoutForm.networkError'));
     } finally {
       setSaving(false);
     }
@@ -1770,14 +1830,13 @@ function BuyerPhoneCapture({
           fontWeight: 500,
         }}
       >
-        Your phone number
+        {t('checkoutForm.phoneLabel')}
       </p>
       <p
         className="text-xs mb-3"
         style={{ color: 'var(--text-secondary)', lineHeight: 1.55 }}
       >
-        We&apos;ll SMS you when the parcel ships and when it&apos;s out for
-        delivery. Required to complete checkout.
+        {t('checkoutForm.phoneHelp')}
       </p>
       <div className="flex gap-2">
         <input
@@ -1787,7 +1846,7 @@ function BuyerPhoneCapture({
           onChange={(e) =>
             setPhone(e.target.value.replace(/[^\d+]/g, '').slice(0, 16))
           }
-          placeholder="0821234567 or +27821234567"
+          placeholder={t('checkoutForm.phonePlaceholder')}
           style={{
             flex: 1,
             background: 'var(--field-bg)',
@@ -1805,7 +1864,7 @@ function BuyerPhoneCapture({
           disabled={!valid || saving}
           className="fg-button gg-fg-sm"
         >
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t('checkoutForm.saving') : t('checkoutForm.save')}
         </button>
       </div>
       {err && (
@@ -1829,6 +1888,7 @@ function CollectionPapersAck({
   accepted: boolean;
   onChange: (v: boolean) => void;
 }) {
+  const t = useTranslations('CheckoutFlow');
   return (
     <div className="gg-fg-banner gg-fg-banner--danger p-4 text-sm space-y-3">
       <p
@@ -1839,7 +1899,7 @@ function CollectionPapersAck({
           fontWeight: 600,
         }}
       >
-        Collection & papers — required confirmation
+        {t('checkoutForm.papersTitle')}
       </p>
 
       <label className="flex items-start gap-2 cursor-pointer">
@@ -1850,9 +1910,7 @@ function CollectionPapersAck({
           style={{ marginTop: 3, accentColor: 'var(--red)' }}
         />
         <span style={{ color: 'var(--text-secondary)' }}>
-          I understand I must collect this item in person and will receive
-          the registration and roadworthy papers from the seller at
-          handover.
+          {t('checkoutForm.papersAck')}
         </span>
       </label>
 
@@ -1863,8 +1921,8 @@ function CollectionPapersAck({
         }}
       >
         {accepted
-          ? '✓ Acknowledged. You can proceed to payment below.'
-          : 'Tick the box to enable payment.'}
+          ? t('checkoutForm.papersAccepted')
+          : t('checkoutForm.papersRequired')}
       </p>
     </div>
   );

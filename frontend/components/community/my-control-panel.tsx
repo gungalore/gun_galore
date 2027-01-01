@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useAuth, useUser } from '../../lib/auth';
 import {
   type FeedPost,
@@ -15,21 +16,46 @@ import { postTypeLabel } from '../../lib/post-types';
 import { FollowsSheet, type FollowsMode } from './follows-sheet';
 import { PostComposer } from './post-composer';
 
+type PostStatusLabelKey =
+  | 'statusProcessing'
+  | 'statusInReview'
+  | 'statusBlocked'
+  | 'statusLive';
+
 // Compact status pill shared by the rail and the full control centre.
-export function postStatusMeta(post: FeedPost): {
+export function postStatusMeta(
+  post: FeedPost,
+  t?: (key: PostStatusLabelKey) => string,
+): {
   label: string;
   fg: string;
   bg: string;
 } {
   switch (post.moderationState) {
     case 'PROCESSING':
-      return { label: 'Processing', fg: 'var(--text-secondary)', bg: 'var(--bg-inset)' };
+      return {
+        label: t ? t('statusProcessing') : 'Processing',
+        fg: 'var(--text-secondary)',
+        bg: 'var(--bg-inset)',
+      };
     case 'IN_REVIEW':
-      return { label: 'In review', fg: 'var(--text-secondary)', bg: 'var(--bg-inset)' };
+      return {
+        label: t ? t('statusInReview') : 'In review',
+        fg: 'var(--text-secondary)',
+        bg: 'var(--bg-inset)',
+      };
     case 'BLOCKED':
-      return { label: 'Blocked', fg: 'var(--red)', bg: 'var(--red-wash)' };
+      return {
+        label: t ? t('statusBlocked') : 'Blocked',
+        fg: 'var(--red)',
+        bg: 'var(--red-wash)',
+      };
     default:
-      return { label: 'Live', fg: 'var(--text-secondary)', bg: 'var(--bg-inset)' };
+      return {
+        label: t ? t('statusLive') : 'Live',
+        fg: 'var(--text-secondary)',
+        bg: 'var(--bg-inset)',
+      };
   }
 }
 
@@ -47,6 +73,7 @@ function thumbOf(post: FeedPost): string | null {
  * a post dispatches `gg:feed-refresh` so the sibling FeedClient reloads.
  */
 export function MyControlPanel() {
+  const t = useTranslations('CommunityManage');
   const { isLoaded, isSignedIn } = useUser();
   const { getToken } = useAuth();
   const [summary, setSummary] = useState<MySummary | null>(null);
@@ -82,7 +109,7 @@ export function MyControlPanel() {
   }, [isLoaded, isSignedIn, load]);
 
   async function onDelete(post: FeedPost) {
-    if (!window.confirm('Delete this post? This cannot be undone.')) return;
+    if (!window.confirm(t('deletePostConfirm'))) return;
     const token = await getToken();
     if (!token) return;
     setBusyId(post.id);
@@ -91,7 +118,7 @@ export function MyControlPanel() {
       setPosts((prev) => prev.filter((p) => p.id !== post.id));
       void load();
     } catch {
-      window.alert('Could not delete the post. Please try again.');
+      window.alert(t('deletePostFailed'));
     } finally {
       setBusyId(null);
     }
@@ -120,7 +147,7 @@ export function MyControlPanel() {
       type="button"
       onClick={onClick}
       className="gg-press flex flex-col items-center"
-      aria-label={`View ${label.toLowerCase()}`}
+      aria-label={t('viewStat', { label: label.toLowerCase() })}
     >
       <span
         className="fg-stat-number text-[16px] font-medium"
@@ -139,7 +166,7 @@ export function MyControlPanel() {
   return (
     <>
       <section
-        aria-label="My menu"
+        aria-label={t('myMenu')}
         className="fg-community-panel gg-tile rounded-lg p-4 flex flex-col gap-4"
         style={{
           background: 'var(--bg-card)',
@@ -153,7 +180,7 @@ export function MyControlPanel() {
           className="gg-press fg-button fg-community-create w-full rounded-pill py-2.5 text-[13px] font-medium"
           style={{ background: 'var(--action-primary-bg)', color: '#fff', border: 'none' }}
         >
-          Create Post
+          {t('createPost')}
         </button>
 
         {/* Identity — the member's profile picture is shown by default. */}
@@ -182,7 +209,7 @@ export function MyControlPanel() {
               className="text-[14px] font-medium truncate"
               style={{ color: 'var(--text-primary)' }}
             >
-              {summary?.username ?? 'You'}
+              {summary?.username ?? t('you')}
             </div>
           </div>
           <Link
@@ -190,17 +217,17 @@ export function MyControlPanel() {
             className="gg-press text-[12px] shrink-0"
             style={{ color: 'var(--red)' }}
           >
-            Manage
+            {t('manage')}
           </Link>
         </div>
 
         <div className="grid grid-cols-4">
-          {stat(summary?.postCount, 'Posts')}
-          {stat(summary?.commentCount, 'Comments')}
-          {statLink(summary?.followerCount, 'Followers', () =>
+          {stat(summary?.postCount, t('posts'))}
+          {stat(summary?.commentCount, t('comments'))}
+          {statLink(summary?.followerCount, t('followers'), () =>
             setFollowsSheet('followers'),
           )}
-          {statLink(summary?.followingCount, 'Following', () =>
+          {statLink(summary?.followingCount, t('following'), () =>
             setFollowsSheet('following'),
           )}
         </div>
@@ -214,14 +241,14 @@ export function MyControlPanel() {
             className="gg-press py-1"
             style={{ color: 'var(--text-secondary)' }}
           >
-            Feed filters
+            {t('feedFilters')}
           </Link>
           <Link
             href="/community/settings"
             className="gg-press py-1"
             style={{ color: 'var(--text-secondary)' }}
           >
-            Muted content
+            {t('mutedContent')}
           </Link>
         </div>
       </section>
@@ -257,7 +284,7 @@ export function MyControlPanel() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Create post"
+            aria-label={t('createPostDialog')}
             onClick={() => setComposerOpen(false)}
             className="fg-composer-overlay fixed inset-0 z-[1000] flex items-start justify-center p-4 overflow-y-auto"
             style={{ background: 'rgba(0,0,0,0.55)' }}

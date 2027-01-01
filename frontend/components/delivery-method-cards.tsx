@@ -11,8 +11,13 @@
 // person" in different places; those were three names for two choices.
 
 import type { ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import type { ShippingMethod } from '@/lib/types';
-import { deliveryLabel, type DeliveryLabel } from '@/lib/delivery-methods';
+import {
+  DELIVERY_LABEL_KEYS,
+  deliveryLabel,
+  type DeliveryLabel,
+} from '@/lib/delivery-methods';
 
 function DealerIcon() {
   return (
@@ -60,14 +65,19 @@ export function DeliveryMethodCards({
   dealerName?: string | null;
   dealerLocation?: string | null;
 }) {
+  const t = useTranslations('CheckoutFlow');
   return (
     <div>
       <p className="gg-fg-label text-sm mb-3">
-        {isFirearm ? 'Transfer method' : 'Delivery method'}
+        {isFirearm
+          ? t('deliveryMethodCards.transferMethod')
+          : t('deliveryMethodCards.deliveryMethod')}
       </p>
       <div style={{ display: 'grid', gap: 10 }}>
         {methods.map((m) => {
           const label = deliveryLabel(m) as DeliveryLabel;
+          const labelKey = DELIVERY_LABEL_KEYS[label];
+          const shownLabel = labelKey ? t(labelKey) : label;
           const dealerLine = (() => {
             if (label !== 'Dealer Stock') return null;
             const name = dealerName?.trim();
@@ -82,13 +92,13 @@ export function DeliveryMethodCards({
           })();
           const subtitle =
             label === 'Courier'
-              ? 'Door-to-door, tracked, with a delivery estimate at payment'
+              ? t('deliveryMethodCards.courierSubtitle')
               : label === 'Dealer Stock'
                 ? (dealerLine ??
-                  'Seller books it in at their dealer, you collect from yours')
+                  t('deliveryMethodCards.dealerSubtitle'))
                 : isFirearm
-                  ? 'Meet at a dealer to do the licence transfer'
-                  : 'Meet the seller in person. Payment is held until you confirm receipt.';
+                  ? t('deliveryMethodCards.firearmPrivateSubtitle')
+                  : t('deliveryMethodCards.goodsPrivateSubtitle');
           const active = selected === m;
           return (
             <button
@@ -105,7 +115,7 @@ export function DeliveryMethodCards({
               </span>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span className="gg-fg-method-title block text-sm" style={{ fontWeight: 600 }}>
-                  {label}
+                  {shownLabel}
                   {active && (
                     <span className="gg-fg-choice-check" aria-hidden="true">
                       ✓

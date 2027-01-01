@@ -94,13 +94,21 @@ removed. Do not reintroduce the gate or special-case crawlers.
 | Class | Needs | Examples |
 |---|---|---|
 | `public` (default) | nothing | catalogue, listings, categories, brands, sellers, community reads, The Bench reads, Application Tracker root/tracking root, all legal/info pages, auth endpoints, credential links (`/a/*`, `/witness`, `/consent`, `/dealer-portal`, print/book) |
-| `member-only` | a signed-in session | account/settings/messages/orders/my-*, cart/checkout, seller tools, the Document Library (`/documents`, `/licence-centre` + applications/review/pack), saved trackers, community me/settings, `/listings/new`, `/listings/<id>/edit` |
+| `member-only` | a signed-in session | account/settings/messages/orders/my-*, checkout, seller tools, the Document Library (`/documents`, `/licence-centre` + applications/review/pack), saved trackers, community me/settings, `/listings/new`, `/listings/<id>/edit` |
 
 `frontend/middleware.ts` sends member-only routes to `/sign-in`; public routes
 pass straight through. The backend's `AuthGuard` is the real boundary for
 private data and actions. Public read controllers keep `OptionalAuthGuard` so
 a signed-in owner gets owner-specific fields; `ContentAccessGuard` remains in
 the existing wiring as a pass-through only (not an access boundary).
+
+**`/cart` is public; checkout is not.** A signed-out visitor can review the
+browser-local cart (`localStorage` key `gg:cart`). Member-only reads used by the
+cart (address book, `/users/me`, unpaid-order reconciliation and resume/cancel)
+are skipped until sign-in; the primary CTA becomes “Sign in to check out” and
+returns to `/cart` (or `/af/cart`) after sign-in. `/checkout` stays member-only
+and there is no guest checkout. `/cart` remains explicitly uncached in
+`lib/sw-caching.ts` even though it is public.
 
 **Anonymous reads are intentional.** Never branch on user-agent, IP or device:
 a crawler gets exactly what an anonymous visitor gets. A service-level
@@ -1411,7 +1419,15 @@ cannot recover. A tracking reconcile that is not registered in
 - **Offers:** at most **30% under** the asking price (refused outright — nothing
   stored, no attempt consumed), and **one offer per buyer per listing**. Sellers
   have an auto-accept threshold and a separate `autoDeclineThreshold` that rejects
-  a recorded offer. An accepted BUY_NOW offer becomes a normal cart line at its
+  a recorded offer. A seller's counter must be **higher than the buyer's offer**
+  and, on a fixed-price listing, **no higher than the current asking price**
+  (inclusive); both amounts are per item. An offer already at or above the ask
+  has no counter range and shows **Accept** instead. `OffersService.counter`
+  enforces this for both the signed-in pages and the SMS token route. Auction
+  offers keep no upper cap because their `Listing.price` is the derived opening
+  bid, not an asking price; legacy unpriced listings keep the lower bound only.
+  Both seller forms accept any typed rand-and-cents amount, not only R100 steps.
+  An accepted BUY_NOW offer becomes a normal cart line at its
   agreed price (including an accepted counter) × the accepted quantity and can
   share one Order with other Marketplace lines. Accepted
   auction offers remain standalone and cannot enter a basket.
@@ -1551,8 +1567,11 @@ Three channels, one source of truth in `NotificationsService`:
    `/notifications`, and carries **web push**: `backend/src/push/` wraps
    `web-push`; browser opts in → `POST /push/subscribe` → `persist()` writes the
    inbox row and calls `push.sendToUser()` for **action-required events and
-   message events** (`forcePush`). Message pushes are tagged by thread, so a
-   second message replaces the first instead of stacking. A 410 from the gateway
+   message events** (`forcePush`). Every push now passes through the single
+   PushService policy gate and `PushDelivery` queue (below); all callers,
+   including the confirm-receipt reminder, wishlist alerts and saved-search
+   alerts, must use that gate. Message pushes are tagged by thread, so a second
+   message replaces the first instead of stacking. A 410 from the gateway
    deletes the subscription row. iOS Safari 16.4+ only delivers to an installed
    PWA.
 2. **SMS** (SMSPortal) — every event with a phone. Action SMSes embed
@@ -1563,6 +1582,28 @@ Three channels, one source of truth in `NotificationsService`:
 **Channels default on; Settings is the only chooser.** Sign-up does **not**
 interrupt the member with a communication-preferences sheet. Email and SMS start
 enabled, and the member changes either in `/settings`.
+
+**Push timing and member control (2027-01-01).** `PushPreference` is one row per
+member: IANA `timezone` (default `Africa/Johannesburg`), `quietHoursEnabled`
+(default true), `quietStartMinute` 1320 (22:00), `quietEndMinute` 420 (07:00),
+`dailyCap` 6 and `mutedCategories` (default empty). During quiet hours **all**
+member pushes are held as `PushDelivery` rows — in-app notifications still
+arrive immediately. A member can disable quiet hours or switch off BUYER /
+SELLER / ACCOUNT push categories in `/settings`; category mutes are push-only
+and deliberately do not change `PushSubscription.category`, because that array
+also answers the SMS-fallback reachability check. Non-urgent pushes are capped at
+6 per rolling 24 hours; action-required (`dismissible: false`) and explicitly
+urgent direct pushes bypass only the cap. A one-minute cron claims due `HELD`
+deliveries atomically: one due row sends its original payload; several due rows
+for the same member+subscription become one localised (en/af) DIGEST push
+pointing at `/notifications`, represented by one DIGEST row so analytics count
+the actual message once. Rows whose linked notification has resolved or that are
+older than 24h are skipped. Push payloads carry a flat `clickToken` and absolute
+`clickUrl`; the service worker fires a non-blocking beacon to the public
+`POST /push/click/:token` endpoint, which stamps the first click idempotently
+and always returns 204. The admin Insights page shows sent / failed / pruned /
+held / digest / click counts and click rate from `GET /admin/analytics/push`.
+`PROCESSING` is a short-lived claim state; overlapping sweeps cannot double-send.
 
 **Delivery-confirmation ladder (operator, 2026-12-07).** At delivery the buyer
 gets the in-app "Delivered — confirm receipt" row and a push. A courier sale
@@ -1589,9 +1630,10 @@ governed by `auto_payouts_enabled` / the payout batch.
 > message or URL in the wild is a third party's (Bob Go's or the member's own),
 > not ours.
 
-In an installed PWA the first-launch push card asks for notification permission
-(including in the tab that just fired `appinstalled`). Browsers still require a
-tap; nothing grants push automatically.
+In an installed PWA push permission is requested contextually (after a confirmed
+order/sale, listing result or opened conversation — see `lib/push-intent.ts`),
+never on first paint. Browsers still require a tap; nothing grants push
+automatically. The old first-launch auto-prompt is not current behaviour.
 
 The `/account` hub now opens with an **Action required** card directly under the
 identity header. It is fed by active notifications, keeps sale actions visible
@@ -1676,12 +1718,20 @@ messages alongside transactional mail.
 
 **Resolved-by-action, not read-on-open.** Opening the inbox or tapping an item
 does **not** clear it. A notification stays, and counts toward the badge, until the
-user **acts** on the underlying entity or explicitly dismisses an informational
-item. `dismissible: false` rows can only be cleared by the server-side resolve
-hook. Message rows are the deliberate exception on the action side: opening a
+user **acts** on the underlying entity or explicitly clears that row. Every active
+row now has its own Clear control; action-required rows also keep their named
+action CTA, and informational rows show their neutral Open CTA. `dismissible`
+continues to control push behaviour, not whether a row can be cleared. Clearing
+only stamps the reminder dismissed — it never resolves the linked task.
+Message rows are the deliberate exception on the action side: opening a
 listing/transaction thread resolves that thread's `listing_inquiry_message` /
 `new_message` alert, and replying resolves the sender's stale one. Badge query is
 `WHERE userId=? AND resolvedAt IS NULL`.
+
+The Account notification summary can be hidden for the browser session, and the
+inbox has a Close link back to Account. The shared sale-deadlines board has a
+Hide/Show toggle stored in sessionStorage; hiding it never changes the
+underlying deadline.
 
 Listing conversations live at `/messages` (buyer and seller in one inbox); the
 dashboard keeps an inline copy. Message notifications and email CTAs deep-link
@@ -1765,6 +1815,15 @@ only adds shape, density and hierarchy tokens:
   member can choose (it then follows the OS), and any chosen value
   (light/dark/system) is stored and applied before first paint, so the choice
   is remembered. `/account`'s Theme control reads the same key.
+
+- **No first-visit preferences modal.** The old Language/Theme/Default-page
+  chooser is retired. Theme, language and default start page live under
+  Account → Preferences. A first visit lands straight on the storefront; the
+  only first-visit prompt is a non-modal, dismissible home-page hint offered
+  when the browser prefers Afrikaans and no locale has been chosen (“Lees in
+  Afrikaans”). Dismissal is remembered under
+  `gg-language-hint-dismissed-v1` in localStorage; the hint never silently
+  switches language.
 
 - **Surfaces:** `--bg` **#FFFFFF**, deep #FFFFFF, card #FFFFFF, card hover
   #FAF9F5, inset #F4F2EC. The page canvas is white (operator, 2026-08-27: "white
@@ -2059,20 +2118,28 @@ time. SW is disabled in dev.
   `<SwKillSwitch />` unregisters existing workers and deletes caches on the user's
   next visit.
 - **The mobile shell** is `components/shell/app-shell.tsx`, mounted in
-  `app/layout.tsx`: `ShellHeader` (two archetypes — ROOT with wordmark, wishlist,
-  cart and avatar; PUSH with a back chevron and title) plus `BottomTabBar`.
-  Tabs: **Shop / Saved / Sell / Alerts / Account**, Sell the raised centre FAB.
-  ⚠️ **It is a route ALLOWLIST, not a display-mode check** — `isTabRoute()` in
-  `lib/shell-routes.ts`.
+  `app/layout.tsx`: `ShellHeader` (two archetypes — ROOT with wordmark; PUSH
+  with a back chevron and title) plus the visible five-tab `BottomTabBar`.
+  Tabs: **Home / Messages / Sell / Orders / Account**, Sell the raised centre
+  FAB; Account carries the unresolved-alerts badge. The bar is visible in
+  browser mobile (<768px) and installed standalone, hidden on desktop and in
+  focused checkout/Sell-edit/auth/token flows.
+  ⚠️ **It is a route ALLOWLIST, not a display-mode check** — the dock, header
+  More/Search controls and the Menu sheet all key off `isPwaMenuRoute()` in
+  `lib/shell-routes.ts` (locale-prefix aware); `activeTabForPath()` owns the
+  active mapping (browse routes including listing detail → Home; account-owned
+  routes → Account). `isTabRoute()` remains the legacy narrower helper only.
 - Standalone detection: `lib/use-standalone.ts` plus a pre-paint script that sets
   `<html data-standalone="true">` before the first frame, so server HTML matches
   for both audiences with no flash. The same script locks pinch-zoom in standalone
   only; browser users keep zoom for accessibility.
 - iOS splash images are wired via `apple-touch-startup-image`.
-- **Push onboarding:** `PushFirstLaunchPrompt` asks on the first installed-PWA
-  visit, and now also when `appinstalled` fires in the tab that installed it.
-  The prompt still requires a user tap; browsers do not grant notification
-  permission automatically. See `lib/use-push.ts` and `/settings`.
+- **Push onboarding:** permission is requested contextually after high-intent
+  routes/events only (`lib/push-intent.ts`); `PushFirstLaunchPrompt` no longer
+  opens on first paint. The prompt still requires a user tap; browsers do not
+  grant notification permission automatically. See `lib/use-push.ts` and
+  `/settings` (which now also owns quiet-hours, timezone and push-category
+  preferences).
 - **Passive geolocation must never prompt.** `ListingDistance` mounts on every
   listing page, so it uses `lib/geolocation.ts` `getGrantedPosition()`: read
   `navigator.permissions.query({ name: 'geolocation' })` and call
@@ -2084,34 +2151,44 @@ time. SW is disabled in dev.
 - `middleware.ts` keeps `/offline` and `/sw.js` public so the auth gate does not
   rewrite them; `tsconfig.json` includes the `webworker` lib.
 
-**Installed-PWA app shell (2026-12-21).** The standalone experience is
-CSS-gated on the pre-paint `html[data-standalone='true']` attribute. The same
-single **Menu** launcher (`components/pwa/pwa-menu-nav.tsx`) and bottom sheet
-now also replace the five-tab row in browser mobile (<768px); browser desktop
-keeps its public nav. In standalone the dock is an in-flow flex sibling, on
-browser mobile it is fixed with matching document bottom padding. The legacy
-`BottomTabBar` remains mounted/hidden only as fallback and is not visible in
-any mode.
-`isPwaMenuRoute()` in `lib/shell-routes.ts` is an explicit allowlist; focused
-wizards, checkout, auth/token/admin/chromeless routes fail closed. Standalone
-and browser-mobile ROOT headers keep only the emblem and search; PUSH keeps
-Back + title. The always-on second-row member-tools rail was removed from
-AppShell in all modes (tools remain under Account and motivation in the hero/
-footer). The floating bug FAB is hidden in standalone and browser mobile,
-desktop keeps it; Report/Suggest is in the menu. `components/shell/alerts-badge.tsx` is the single shared active-count
-poll and Badging API mirror for both browser tabs and the PWA menu. The listing
-detail fixed buy bar is lifted above the dock (`--pwa-dock-h`).
+**Mobile app shell (updated 2027-01-01).** The standalone experience is
+CSS-gated on the pre-paint `html[data-standalone='true']` attribute; browser
+mobile shares the same shell. The persistent five-tab dock described above is
+the primary navigation again; the single-button Menu was retired as the
+launcher. The existing `PwaMenuSheet` (`components/pwa/pwa-menu-nav.tsx`) is
+still available as **More**, opened from a header trigger (`.gg-shell-chrome`
+scoped, so desktop keeps its public nav). The sheet keeps its labelled tiles,
+shortcuts, account row, focus trap, Escape/backdrop/handle dismissal and
+same-URL history behaviour; its active destination is marked with
+`aria-current`. The header also carries a **Search** action on PUSH routes and
+the sheet carries a Search shortcut; both land on the home search and focus the
+field (`?focus=search` or the `gg:focus-search` event; `LiveSearch` strips the
+param after focusing). The visible ROOT search row on `/`, `/community` and
+`/category/*` is unchanged, and the mobile-web header remains non-sticky.
+`isPwaMenuRoute()` is an explicit allowlist; focused wizards, checkout,
+auth/token/admin/chromeless routes fail closed and keep Back + title only. The
+always-on second-row member-tools rail was removed from AppShell in all modes
+(tools remain under Account and motivation in the hero/footer). The floating
+bug FAB is hidden in standalone and browser mobile, desktop keeps it;
+Report/Suggest is in the More sheet. `components/shell/alerts-badge.tsx` is the
+single shared active-count poll and Badging API mirror for the tabs and sheet.
+The listing detail fixed buy bar is lifted above the dock (`--pwa-dock-h`,
+63.5px including its top rule and safe-area padding); the install strip stays
+suppressed wherever the dock exists.
 
 The installed home uses `components/pwa/pwa-home-dashboard.tsx` instead of the
-editorial Hero, with existing account counts and a safe last-route link.
+editorial Hero: a Continue card when there is a safe last route, three quick
+actions (Sell / Messages / Orders) plus one Browse marketplace link, and a
+single “Needs attention” row only when unresolved alerts exist. It no longer
+stacks six quick-action tiles plus the full activity-count list.
 `lib/pwa-last-route.ts` / `PwaContinuity` exclude checkout, sell/edit, auth,
 verification and token routes; continuity is local and never authoritative.
 `manifest.webmanifest` keeps launch_handler/handle_links, adds My Orders,
 Messages and Saved shortcuts and uses orientation `any`. Contextual notification
 permission lives in `lib/push-intent.ts` (no first-launch auto prompt; no new
 push payload actions). Browser install entries live in
-`components/install-discovery.tsx` (Account card + `InstallMenuAction` in the
-Menu sheet); the passive install strip is suppressed where the Menu dock
+`components/install-discovery.tsx` (compact Account row + `InstallMenuAction`
+in the More sheet); the passive install strip is suppressed where the dock
 exists, so it can no longer overlap a bottom bar. `tools_rail` (kept component,
 no longer mounted) and `account` are allowlisted in client/backend activity
 tracking; the menu install action reuses the tracked `nav` surface.
@@ -2125,14 +2202,41 @@ requests; only immutable images/assets are cached. Do not reintroduce sell-form
 localStorage drafts or add private data to this store. Full architecture and
 remaining real-device QA notes: `docs/design/pwa-app-shell.md`.
 
-**Browser audit changes (2026-12-21).** Desktop Community is opt-in and lazy
+**Sell-form server draft (2027-01-01).** The Sell wizard no longer mirrors
+itself into localStorage (that operator decision stands). Instead an
+authenticated seller has one server-side `ListingDraft` (`payload` = versioned
+serialisable form snapshot; `step`, `revision`, `schemaVersion`, `expiresAt`)
+with `ListingDraftMedia` rows for **every picture picked** — `LISTING_IMAGE`
+photos plus firearm `SERIAL_PROOF` / `LICENCE_PROOF` photos. Pictures are staged
+to Cloudinary as soon as selection/screening finishes and restored after a
+reload; video is still re-added at publish. Endpoints under `/listings/drafts`:
+`GET/PUT/DELETE /me`, `POST /me/images?kind=…`, `DELETE /me/images/:mediaId`
+and `PUT /me/images/order` (returns the ordered `Media[]`; full-set ids
+required). `PUT /me` is the only revision writer (CAS conflict → 409
+`DRAFT_CONFLICT`); media operations and the 15-minute cleanup refresh only
+`expiresAt`. Expiry is a sliding **5 days from the last draft mutation**: GET
+hides and best-effort purges an expired draft, PUT/media calls return 410, and
+the cleanup scheduler (`ListingDraftsCleanupService`, `@Cron` every 15 minutes)
+deletes every staged Cloudinary asset FIRST and only then removes rows; a failed
+asset delete keeps all rows for retry. `DELETE /me` uses the same asset-first
+path and returns 503 if storage refuses. Publishing (`POST /listings` with
+`draftId`, ordered `stagedImageIds`, `stagedSerialProofId`/`stagedLicenceProofId`)
+requires the complete staged set, attaches the images/proofs to the new listing
+and deletes the draft rows without deleting promoted assets; failure rolls back
+the half-created listing and keeps the draft and its media. Firearm proof URLs
+still pass through the existing Claude vision/licence verification; the
+non-draft create/upload path is unchanged. A seller whose resolved category is
+not a firearm clears the proof photos so their staged assets are removed.
+
+**Browser audit changes (2026-12-21, shell updated 2027-01-01).** Desktop Community is opt-in and lazy
 after a fresh wide buying-focus load: the pre-paint split script defaults
 `data-split-collapsed='true'` when no stored preference exists, and
 `SplitWorkspace` unmounts `FeedClient` while the Community pane is hidden.
 Explicit stored `true`/`false` choices and Community-focused routes still win;
-restoring the pane mounts the feed and persists `'false'`. The browser-mobile
-single Menu removes the install-strip/FAB collision and restores one primary
-navigation surface. The hidden PWA dashboard heading uses `role="heading"
+restoring the pane mounts the feed and persists `'false'`. Browser mobile now
+uses the persistent five-tab dock plus the header More sheet; the install strip
+stays suppressed wherever the dock exists so it cannot collide with a bottom
+bar. The hidden PWA dashboard heading uses `role="heading"
 aria-level="1"` rather than a second `<h1>` in browser HTML.
 
 ---

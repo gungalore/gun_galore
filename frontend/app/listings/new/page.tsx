@@ -3,9 +3,11 @@
 import { useState, useEffect, useMemo, useRef, FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '../../../lib/auth';
 import { Category, CategoryAttributeDef, Me } from '@/lib/types';
 import { CONDITION_LABELS } from '@/lib/utils';
+import { BRAND_NAME } from '@/lib/brand';
 import {
   AUCTION_DURATIONS,
   AUCTION_LOWEST_FLOOR_CENTS,
@@ -40,6 +42,16 @@ import { WizardFooter } from '@/components/wizard-footer';
 import { useShellStep } from '@/components/shell/shell-step';
 import { StepRail } from '@/components/step-rail';
 import { SellStepCard, SellStepHeader } from '@/components/sell/sell-flow-ui';
+import {
+  SellDraftStatusBar,
+  SellDraftUploadList,
+} from '@/components/sell/sell-draft-status';
+import {
+  useSellDraft,
+  type RestoredSellDraftMedia,
+  type SellDraftProofKind,
+} from '@/lib/use-sell-draft';
+import type { SellDraftPayload, SellDraftSnapshot } from '@/lib/sell-draft';
 import { PageReveal } from '@/components/page-reveal';
 import {
   AddressAutocomplete,
@@ -69,6 +81,31 @@ import './sell-flow.css';
 
 const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
+type SellTranslator = ReturnType<typeof useTranslations<'SellListing'>>;
+
+// Condition / province display labels live in the shared Filters namespace so
+// the sell form, filters and listing cards read the same Afrikaans wording.
+// The raw enum codes stay untouched — only the visible label is localised.
+const CONDITION_LABEL_KEYS: Record<string, string> = {
+  NEW: 'conditionNew',
+  LIKE_NEW: 'conditionLikeNew',
+  GOOD: 'conditionGood',
+  FAIR: 'conditionFair',
+  POOR: 'conditionPoor',
+};
+
+const DEALER_PROVINCE_OPTIONS: Array<{ value: string; key: string }> = [
+  { value: 'Eastern Cape', key: 'provinceEasternCape' },
+  { value: 'Free State', key: 'provinceFreeState' },
+  { value: 'Gauteng', key: 'provinceGauteng' },
+  { value: 'KwaZulu-Natal', key: 'provinceKwazuluNatal' },
+  { value: 'Limpopo', key: 'provinceLimpopo' },
+  { value: 'Mpumalanga', key: 'provinceMpumalanga' },
+  { value: 'North West', key: 'provinceNorthWest' },
+  { value: 'Northern Cape', key: 'provinceNorthernCape' },
+  { value: 'Western Cape', key: 'provinceWesternCape' },
+];
+
 // ─────────────────────────── Fee math ───────────────────────────────
 // ⚠️ THE SCHEDULE LIVES IN lib/platform-fee.ts. This file carried its own copy
 // of the bands, the R10 floor and the auction split; the aliases below keep the
@@ -83,21 +120,29 @@ const API_URL = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL 
 // a third card here. Copy mirrors the /how-selling-works help page.
 const SELL_MODES: {
   value: 'BUY_NOW' | 'AUCTION' | 'TAKE_A_SHOT';
-  name: string;
-  tagline: string;
-  bestFor: string[];
+  nameKey: string;
+  taglineKey: string;
+  bestForKeys: string[];
 }[] = [
   {
     value: 'BUY_NOW',
-    name: 'Marketplace',
-    tagline: 'Fixed price — the fastest, cleanest sale.',
-    bestFor: ['Known market price', 'Sell it now', 'Multiple identical units'],
+    nameKey: 'modes.buyNow.name',
+    taglineKey: 'modes.buyNow.tagline',
+    bestForKeys: [
+      'modes.buyNow.bestFor.knownPrice',
+      'modes.buyNow.bestFor.sellNow',
+      'modes.buyNow.bestFor.units',
+    ],
   },
   {
     value: 'AUCTION',
-    name: 'Auction',
-    tagline: 'Let buyers compete and bid it up.',
-    bestFor: ['Rare or in-demand', 'Unsure how high it’ll go', 'Hidden reserve protects you'],
+    nameKey: 'modes.auction.name',
+    taglineKey: 'modes.auction.tagline',
+    bestForKeys: [
+      'modes.auction.bestFor.rare',
+      'modes.auction.bestFor.unsure',
+      'modes.auction.bestFor.reserve',
+    ],
   },
 ];
 
@@ -322,6 +367,7 @@ function AttributeField({
   value: string | boolean | undefined;
   onChange: (next: string | boolean) => void;
 }) {
+  const t = useTranslations('SellListing');
   // BOOLEAN → a checkbox whose label is the attribute label.
   if (def.type === 'BOOLEAN') {
     return (
@@ -351,7 +397,7 @@ function AttributeField({
     <Field
       label={def.label}
       required={def.required}
-      hint={def.unit ? `In ${def.unit}.` : undefined}
+      hint={def.unit ? t('attributes.inUnit', { unit: def.unit }) : undefined}
     >
       {def.type === 'SELECT' ? (
         <select
@@ -359,7 +405,7 @@ function AttributeField({
           onChange={(e) => onChange(e.target.value)}
           style={inputStyle}
         >
-          <option value="">Select…</option>
+          <option value="">{t('attributes.select')}</option>
           {def.options.map((opt) => (
             <option key={opt} value={opt}>
               {opt}
@@ -432,16 +478,16 @@ function AttributeField({
  * unchanged: those are our own written messages ("Listing is no longer
  * available"), and they are better than the generic line.
  */
-function humaniseApiError(err: unknown): string {
+function humaniseApiError(err: unknown, t: SellTranslator): string {
   const raw = err instanceof Error ? err.message : '';
-  if (!raw) return 'Review check failed';
+  if (!raw) return t('errors.reviewCheckFailed');
   // class-validator's house phrasing. Deliberately narrow — matching loosely
   // would swallow our own copy and replace it with something vaguer.
   const validatorish =
     /must (be|contain|not be|match|be a|be an|be one of)/i.test(raw) ||
     /should not be empty/i.test(raw);
   if (!validatorish) return raw;
-  return "Some of the listing details didn't pass our checks. Step back through the four steps above — each one lists anything still missing — then try Preview again";
+  return t('errors.reviewCheckDetails');
 }
 
 /**
@@ -458,22 +504,26 @@ const PREVIEW_MAX_IMAGES = 5;
 const PREVIEW_MAX_EDGE = 1280;
 const PREVIEW_JPEG_QUALITY = 0.82;
 
-function readAsDataUrl(file: Blob): Promise<string> {
+function readAsDataUrl(file: Blob, t: SellTranslator): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       const result = reader.result;
       if (typeof result === 'string') resolve(result);
-      else reject(new Error('FileReader returned non-string'));
+      else reject(new Error(t('errors.fileReaderNonString')));
     };
-    reader.onerror = () => reject(reader.error ?? new Error('FileReader failed'));
+    reader.onerror = () =>
+      reject(reader.error ?? new Error(t('errors.fileReaderFailed')));
     reader.readAsDataURL(file);
   });
 }
 
-function dataUrlParts(dataUrl: string): { mediaType: string; data: string } {
+function dataUrlParts(
+  dataUrl: string,
+  t: SellTranslator,
+): { mediaType: string; data: string } {
   const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
-  if (!match) throw new Error('Unexpected data URL format');
+  if (!match) throw new Error(t('errors.unexpectedDataUrl'));
   return { mediaType: match[1], data: match[2] };
 }
 
@@ -485,9 +535,10 @@ function dataUrlParts(dataUrl: string): { mediaType: string; data: string } {
  */
 async function encodePreviewImage(
   file: File,
+  t: SellTranslator,
 ): Promise<{ mediaType: string; data: string }> {
   if (file.type === 'image/gif' || typeof createImageBitmap === 'undefined') {
-    return dataUrlParts(await readAsDataUrl(file));
+    return dataUrlParts(await readAsDataUrl(file, t), t);
   }
   try {
     const bitmap = await createImageBitmap(file);
@@ -501,7 +552,7 @@ async function encodePreviewImage(
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas 2D unavailable');
+    if (!ctx) throw new Error(t('errors.canvasUnavailable'));
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(bitmap, 0, 0, width, height);
@@ -509,10 +560,13 @@ async function encodePreviewImage(
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/jpeg', PREVIEW_JPEG_QUALITY),
     );
-    if (!blob) throw new Error('Image encode failed');
-    return { mediaType: 'image/jpeg', data: dataUrlParts(await readAsDataUrl(blob)).data };
+    if (!blob) throw new Error(t('errors.imageEncodeFailed'));
+    return {
+      mediaType: 'image/jpeg',
+      data: dataUrlParts(await readAsDataUrl(blob, t), t).data,
+    };
   } catch {
-    return dataUrlParts(await readAsDataUrl(file));
+    return dataUrlParts(await readAsDataUrl(file, t), t);
   }
 }
 
@@ -529,41 +583,44 @@ const SHOW_VALUE_CTA = false;
 
 /**
  * Editorial step headings from the "How to list for free" social explainer.
- * The labels match SELL_STEP_LABELS; only the presentation copy lives here.
+ * The labels match SELL_STEP_LABEL_KEYS; the copy lives in the SellListing
+ * catalogue so the hero can switch language with the rest of the page.
  */
 const SELL_STEP_HERO: Array<{
-  kicker: string;
-  title: string;
-  accent: string;
-  lead: string;
+  kickerKey: string;
+  titleKey: string;
+  accentKey: string;
+  leadKey: string;
 }> = [
   {
-    kicker: 'STEP 1 OF 4 · PHOTOS',
-    title: 'Start with',
-    accent: 'great photos.',
-    lead: 'Daylight. Every angle. Show any wear.',
+    kickerKey: 'hero.step1.kicker',
+    titleKey: 'hero.step1.title',
+    accentKey: 'hero.step1.accent',
+    leadKey: 'hero.step1.lead',
   },
   {
-    kicker: 'STEP 2 OF 4 · ABOUT THIS ITEM',
-    title: 'Tell buyers',
-    accent: 'what it is.',
-    lead: 'Specific title. Honest condition. Real details.',
+    kickerKey: 'hero.step2.kicker',
+    titleKey: 'hero.step2.title',
+    accentKey: 'hero.step2.accent',
+    leadKey: 'hero.step2.lead',
   },
   {
-    kicker: 'STEP 3 OF 4 · HOW ARE YOU SELLING?',
-    title: 'Pick how',
-    accent: 'you’re selling.',
-    lead: 'Fixed price or let buyers bid.',
+    kickerKey: 'hero.step3.kicker',
+    titleKey: 'hero.step3.title',
+    accentKey: 'hero.step3.accent',
+    leadKey: 'hero.step3.lead',
   },
   {
-    kicker: 'STEP 4 OF 4 · DELIVERY & ADDRESS',
-    title: 'Sort delivery',
-    accent: '& pickup.',
-    lead: 'Courier door-to-door, or offer a private handover.',
+    kickerKey: 'hero.step4.kicker',
+    titleKey: 'hero.step4.title',
+    accentKey: 'hero.step4.accent',
+    leadKey: 'hero.step4.lead',
   },
 ];
 
 export default function NewListingPage() {
+  const t = useTranslations('SellListing');
+  const tFilters = useTranslations('Filters');
   const { isLoaded, isSignedIn, getToken } = useAuth();
   // Viewer-aware fetch for the category tree. See the effect below for WHY
   // this cannot be a bare fetch.
@@ -571,6 +628,10 @@ export default function NewListingPage() {
   const router = useRouter();
 
   const [categories, setCategories] = useState<Category[]>([]);
+  // True once the category tree fetch has settled (success or failure).
+  // Draft restore waits for this so a restored categoryId/attrs/shipping
+  // picks are applied after the category-dependent reset effects exist.
+  const [categoriesSettled, setCategoriesSettled] = useState(false);
   // DG lithium-Wh courier limit, mirrored from the server so this form's
   // "becomes collection-only" notice matches the server's actual gate even
   // after an admin retunes it. Defaults to 100 (the standard UN3480 limit)
@@ -838,6 +899,13 @@ export default function NewListingPage() {
     offerBuyNow: false,
     buyNowPrice: '',
   });
+  // First-render form, kept so "Start fresh" can rebuild the exact blank
+  // state this page mounts with.
+  const initialFormRef = useRef(form);
+  // Set by the form's capture handlers the moment the seller interacts.
+  // Draft restore is skipped once this is true so a slow GET can never
+  // overwrite what the seller has already started typing.
+  const userEditedRef = useRef(false);
 
   // Furthest step the seller has explicitly advanced to via the Continue
   // button (or Fill form / Continue inside the Step 1 AI helper). Header
@@ -847,10 +915,11 @@ export default function NewListingPage() {
   // beyond it could be drawn dim and refuse to open. There is nothing left to
   // unlock: the whole form is on screen, so it went with the accordion.)
 
-  // ⚠️ NO DRAFT PERSISTENCE (operator, 2026-11-24). The form used to mirror
-  // itself into localStorage and restore on mount. That is deliberately gone:
-  // a reload starts a clean listing, and the old "Draft restored" banner and
-  // Discard control went with it. Relist prefill is separate and still works.
+  // ⚠️ NO localStorage DRAFT. The old local mirror (and the "Draft restored"
+  // banner it drove) was removed on purpose. The form is now mirrored to the
+  // authenticated, expiring SERVER draft via useSellDraft below — text in the
+  // payload, pictures staged as server media. Relist prefill is separate and
+  // still wins over a draft restore.
 
   // Relist prefill — one-shot. The 'Relist' CTA on /my/listings routes here
   // with ?relistFrom=<sourceListingId>. Fetch that listing (public detail
@@ -1090,9 +1159,9 @@ export default function NewListingPage() {
     })();
   }, [relistFromId, isLoaded, isSignedIn, getToken]);
 
-  // ── Draft restore/save removed 2026-11-24 ─────────────────────────
-  // The seller's form is no longer mirrored to localStorage and no draft is
-  // restored. Relist prefill (?relistFrom=…) is the only seed path.
+  // Draft restore/save lives in useSellDraft (below, after activePanel is
+  // declared). It restores only when there is no ?relistFrom / ?type seed and
+  // the seller has not started editing, and never writes to localStorage.
 
   // The category tree is VIEWER-VARYING and must carry the Clerk token.
   //
@@ -1124,7 +1193,10 @@ export default function NewListingPage() {
         if (cancelled) return;
         if (Array.isArray(data)) setCategories(data as Category[]);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setCategoriesSettled(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -1314,11 +1386,11 @@ export default function NewListingPage() {
   // FormSection titles below; step 4's heading swaps between "Collection &
   // address" and "Delivery & address", which is more than the row's single
   // line can hold beside a "Step 4 of 4" counter, so it reads plainly here.
-  const SELL_STEP_LABELS = [
-    'Photos',
-    'About this item',
-    'How are you selling?',
-    'Delivery & address',
+  const SELL_STEP_LABEL_KEYS = [
+    'steps.photos',
+    'steps.about',
+    'steps.selling',
+    'steps.delivery',
   ] as const;
 
   // Non-firearm, non-collection listings always ride the single Bob Go
@@ -1490,6 +1562,19 @@ export default function NewListingPage() {
     }
   }, [isFirearm, form.categoryId]);
 
+  // Switching away from a firearm category makes the serial/licence proof
+  // photos irrelevant. Clearing them lets the draft hook delete their staged
+  // copies, so a later publish cannot carry orphaned proof media (the backend
+  // requires every staged picture to be either referenced or removed).
+  // Wait until the selected category has actually resolved: isFirearm is
+  // false while /categories is still loading, and clearing then would wipe
+  // restored firearm proofs.
+  useEffect(() => {
+    if (!selectedCategory || isFirearm) return;
+    if (serialPhoto) setSerialPhoto(null);
+    if (licencePhoto) setLicencePhoto(null);
+  }, [selectedCategory, isFirearm, serialPhoto, licencePhoto]);
+
   // Collection-only categories have exactly one shipping method —
   // COLLECTION. Mirror the firearm reset: when the seller switches into
   // a collection-only category, force shippingMethods to ['COLLECTION']
@@ -1548,14 +1633,14 @@ export default function NewListingPage() {
   const stepMissing = useMemo(() => {
     // Step 1 — at least 1 photo.
     const step1: string[] = [];
-    if (images.length < 1) step1.push('At least one photo');
+    if (images.length < 1) step1.push(t('missing.photo'));
 
     // Step 2 — basics: title, category, condition, description.
     // Often pre-filled by the Step 1 AI helper, but the seller can
     // always override / fill manually.
     const step2: string[] = [];
     if (form.title.trim().length < 5) {
-      step2.push('Title — at least 5 characters');
+      step2.push(t('missing.title'));
     }
     // RESOLVED category, not merely a truthy id. `form.categoryId` is a plain
     // string that can outlive the row it points at — seeded by relist, or
@@ -1566,10 +1651,10 @@ export default function NewListingPage() {
     // Gating on the id alone let a seller walk through Step 2 with no serial
     // field, no dealer transfer and no licence attestation on what is actually
     // a firearm.
-    if (!selectedCategory) step2.push('Category');
-    if (!form.condition) step2.push('Condition');
+    if (!selectedCategory) step2.push(t('fields.category'));
+    if (!form.condition) step2.push(t('fields.condition'));
     if (form.description.trim().length < 10) {
-      step2.push('Description — at least 10 characters');
+      step2.push(t('missing.description'));
     }
     // Required per-category attributes (P4.2) live in this step's
     // Specifications sub-section. Named individually rather than as
@@ -1586,21 +1671,23 @@ export default function NewListingPage() {
     // until the seller actively chooses.
     const step3: string[] = [];
     if (!form.listingType) {
-      step3.push('How you want to sell it — Marketplace or Auction');
+      step3.push(t('missing.sellingType'));
     } else if (form.listingType === 'AUCTION') {
       // Every auction requires a reserve now — the seller no longer types a
       // starting bid, and a no-reserve auction is not offered for new
       // listings. Both the reserve and the duration are needed, and the
       // duration can only be one the reserve funds.
-      if (!hasReserve) step3.push('Your reserve price');
-      if (!form.durationDays) step3.push('How long the auction runs');
+      if (!hasReserve) step3.push(t('missing.reserve'));
+      if (!form.durationDays) step3.push(t('missing.duration'));
       // A reserve below the LOWEST floor unlocks no duration at all, so the
       // seller would be looking at four greyed pills with nothing saying why.
       // Name the floor. (When a duration IS picked, its own floor is checked
       // below instead — the two never both fire.)
       if (hasReserve && reserveCents < AUCTION_LOWEST_FLOOR_CENTS) {
         step3.push(
-          `Reserve of at least ${formatAuctionFloor(AUCTION_LOWEST_FLOOR_CENTS)} — the lowest any auction can run on`,
+          t('missing.reserveBelowFloor', {
+            floor: formatAuctionFloor(AUCTION_LOWEST_FLOOR_CENTS),
+          }),
         );
       }
       // The days are advertised against a minimum RESERVE: a 3-day run needs
@@ -1617,12 +1704,15 @@ export default function NewListingPage() {
       });
       if (floor) {
         step3.push(
-          `Reserve of at least ${formatAuctionFloor(floor.minCents)} for a ${form.durationDays}-day auction`,
+          t('missing.reserveForDuration', {
+            floor: formatAuctionFloor(floor.minCents),
+            days: form.durationDays,
+          }),
         );
       }
     } else if (form.listingType !== 'TAKE_A_SHOT') {
       // TAKE_A_SHOT needs no price — the buyer names one.
-      if (!hasPrice) step3.push('Your price');
+      if (!hasPrice) step3.push(t('missing.price'));
     }
 
     // Step 4 — delivery + address. Non-firearm listings ride the single door
@@ -1632,70 +1722,70 @@ export default function NewListingPage() {
     if (shippingMethods.length === 0) {
       step4.push(
         effectiveCollectionOnly
-          ? 'How the buyer collects it'
-          : 'At least one delivery option',
+          ? t('missing.collection')
+          : t('missing.deliveryOption'),
       );
     }
     // Named field by field. "Pickup address" as one line sends the seller
     // back to scan five inputs for the one they skipped — usually the
     // postal code.
-    if (!pickupAddress.street.trim()) step4.push('Pickup address — street');
-    if (!pickupAddress.suburb.trim()) step4.push('Pickup address — suburb');
-    if (!pickupAddress.city.trim()) step4.push('Pickup address — city');
+    if (!pickupAddress.street.trim()) step4.push(t('missing.pickupStreet'));
+    if (!pickupAddress.suburb.trim()) step4.push(t('missing.pickupSuburb'));
+    if (!pickupAddress.city.trim()) step4.push(t('missing.pickupCity'));
     if (!pickupAddress.postalCode.trim()) {
-      step4.push('Pickup address — postal code');
+      step4.push(t('missing.pickupPostalCode'));
     }
-    if (!pickupAddress.province) step4.push('Pickup address — province');
+    if (!pickupAddress.province) step4.push(t('missing.pickupProvince'));
     // Parcel weight + dims required for non-firearm so the courier API has
     // something to quote against. Firearms skip this — DEALER_TRANSFER and
     // PRIVATE_ARRANGE don't use the courier API. Collection-only listings skip
     // it too: there's no courier, so no parcel to quote.
     if (!isFirearm && !effectiveCollectionOnly) {
-      if (parsedParcel.weightKg == null) step4.push('Packed parcel weight');
+      if (parsedParcel.weightKg == null) step4.push(t('missing.parcelWeight'));
       if (
         parsedParcel.lengthCm == null ||
         parsedParcel.widthCm == null ||
         parsedParcel.heightCm == null
       ) {
-        step4.push('Packed parcel — Length, Width and Height');
+        step4.push(t('missing.parcelDimensions'));
       }
       if (parcelSizeWarnings.length > 0 && !parcelConfirmed) {
-        step4.push('Confirm the packed parcel measurements');
+        step4.push(t('missing.parcelConfirm'));
       }
     }
     // Collection papers attestation — required checkbox for requiresPapers
     // categories (trailers / caravans).
     if (requiresPapers && !papersAttested) {
-      step4.push('Confirm the registration papers hand over with the item');
+      step4.push(t('missing.papers'));
     }
     // Firearm/barrel dealer-lock — dealer name + province + area are all
     // mandatory before publish (2026-07-13). Non-firearm listings skip it.
     if (isFirearm) {
-      if (!plannedDealerName.trim()) step4.push('Dealer for the transfer');
+      if (!plannedDealerName.trim()) step4.push(t('missing.dealerName'));
       if (
         !dealerManual &&
         (!plannedDealerPlaceId ||
           plannedDealerLat == null ||
           plannedDealerLng == null)
       ) {
-        step4.push('Gunshop selected from Google Places');
+        step4.push(t('missing.dealerPlace'));
       }
       if (dealerManual && !plannedDealerAddress.trim()) {
-        step4.push('Dealer address');
+        step4.push(t('missing.dealerAddress'));
       }
-      if (!plannedDealerProvince) step4.push('Dealer province');
-      if (!plannedDealerArea.trim()) step4.push('Dealer area');
+      if (!plannedDealerProvince) step4.push(t('missing.dealerProvince'));
+      if (!plannedDealerArea.trim()) step4.push(t('missing.dealerArea'));
       // Serial + photos live in this step; without gating here a seller could
       // sail to Publish and only fail at the very last click (handlePublish's
       // guard), having filled in everything else first.
-      if (!serialNumber.trim()) step4.push('Serial number');
-      if (!serialPhoto) step4.push('Photo of the serial number');
-      if (!licencePhoto) step4.push('Photo of your licence');
+      if (!serialNumber.trim()) step4.push(t('missing.serial'));
+      if (!serialPhoto) step4.push(t('missing.serialPhoto'));
+      if (!licencePhoto) step4.push(t('missing.licencePhoto'));
     }
     // Private-arrangement contact-sharing consent — same late-failure class:
     // the checkbox is in this step but publish rejects without it.
     if (shippingMethods.includes('PRIVATE_ARRANGE') && !paConsent) {
-      step4.push('Agree to share your contact details for a private hand-over');
+      step4.push(t('missing.contactConsent'));
     }
 
     return { step1, step2, step3, step4 };
@@ -1720,6 +1810,7 @@ export default function NewListingPage() {
     serialPhoto,
     licencePhoto,
     paConsent,
+    t,
   ]);
 
   // Derived, never written by hand — see the note on stepMissing.
@@ -1790,6 +1881,156 @@ export default function NewListingPage() {
   // active"), and the rail above is how you move between them.
   const [activePanel, setActivePanel] = useState<1 | 2 | 3 | 4>(1);
 
+  // ── Server draft: autosave, restore and staged pictures ───────────
+  // Everything serialisable a reload needs, as one memoised snapshot. The
+  // hook debounces a PUT from this; a new object identity means a real draft
+  // field changed (unrelated renders like an audit spinner do not re-arm the
+  // debounce). Files/base64/previews/audits are deliberately NOT in here —
+  // pictures are staged separately and restored from staged URLs.
+  const draftSnapshot = useMemo<SellDraftSnapshot>(
+    () => ({
+      form,
+      attrValues,
+      shippingMethods,
+      paConsent,
+      sharePickupAddress,
+      plannedDealerName,
+      plannedDealerProvince,
+      plannedDealerArea,
+      plannedDealerAddress,
+      plannedDealerPlaceId,
+      plannedDealerLat,
+      plannedDealerLng,
+      plannedDealerPhone,
+      plannedDealerWebsite,
+      plannedDealerEmail,
+      dealerManual,
+      pickupAddress,
+      pickupLat,
+      pickupLng,
+      makePickupDefault,
+      parcel,
+      parcelConfirmed,
+      stock,
+      papersAttested,
+      testedWorkingAttested,
+      serialNumber,
+      activePanel,
+    }),
+    [
+      form,
+      attrValues,
+      shippingMethods,
+      paConsent,
+      sharePickupAddress,
+      plannedDealerName,
+      plannedDealerProvince,
+      plannedDealerArea,
+      plannedDealerAddress,
+      plannedDealerPlaceId,
+      plannedDealerLat,
+      plannedDealerLng,
+      plannedDealerPhone,
+      plannedDealerWebsite,
+      plannedDealerEmail,
+      dealerManual,
+      pickupAddress,
+      pickupLat,
+      pickupLng,
+      makePickupDefault,
+      parcel,
+      parcelConfirmed,
+      stock,
+      papersAttested,
+      testedWorkingAttested,
+      serialNumber,
+      activePanel,
+    ],
+  );
+
+  // Apply a restored payload + staged Files to the page's existing state.
+  // Staged media ids were registered by the hook BEFORE it calls this, so
+  // the restored Files are already known as "staged" (no re-upload, publish
+  // can send their ids). Attr values and shipping picks are parked in the
+  // same refs the relist prefill uses: setting categoryId in the same batch
+  // fires the category effect that would otherwise clear them.
+  function applyRestoredDraft(
+    payload: SellDraftPayload,
+    restoredMedia: RestoredSellDraftMedia,
+    step: 1 | 2 | 3 | 4,
+  ) {
+    if (payload.form.categoryId) {
+      pendingAttrValuesRef.current = {
+        categoryId: payload.form.categoryId,
+        values: payload.attrValues,
+      };
+      if (payload.shippingMethods.length > 0) {
+        pendingShippingRef.current = {
+          categoryId: payload.form.categoryId,
+          methods: payload.shippingMethods as ShippingMethod[],
+        };
+      }
+    }
+    setForm((f) => ({ ...f, ...payload.form }));
+    setAttrValues(payload.attrValues);
+    setShippingMethods(payload.shippingMethods as ShippingMethod[]);
+    setPaConsent(payload.paConsent);
+    setSharePickupAddress(payload.sharePickupAddress);
+    setPlannedDealerName(payload.plannedDealerName);
+    setPlannedDealerProvince(payload.plannedDealerProvince);
+    setPlannedDealerArea(payload.plannedDealerArea);
+    setPlannedDealerAddress(payload.plannedDealerAddress);
+    setPlannedDealerPlaceId(payload.plannedDealerPlaceId);
+    setPlannedDealerLat(payload.plannedDealerLat);
+    setPlannedDealerLng(payload.plannedDealerLng);
+    setPlannedDealerPhone(payload.plannedDealerPhone);
+    setPlannedDealerWebsite(payload.plannedDealerWebsite);
+    setPlannedDealerEmail(payload.plannedDealerEmail);
+    setDealerManual(payload.dealerManual);
+    setPickupAddress(payload.pickupAddress as ManualAddressValue);
+    setPickupLat(payload.pickupLat);
+    setPickupLng(payload.pickupLng);
+    setMakePickupDefault(payload.makePickupDefault);
+    setParcel(payload.parcel);
+    setParcelConfirmed(payload.parcelConfirmed);
+    setStock(payload.stock);
+    setPapersAttested(payload.papersAttested);
+    setTestedWorkingAttested(payload.testedWorkingAttested);
+    setSerialNumber(payload.serialNumber);
+    redactedImagesRef.current = new Set();
+    // Set the picture state directly — NOT through handleImagesChange — so the
+    // restored files are not re-screened/re-masked. They were screened before
+    // they were staged and keep their staged ids.
+    setImages(restoredMedia.listingImages);
+    setSerialPhoto(restoredMedia.serialProof);
+    setLicencePhoto(restoredMedia.licenceProof);
+    setAuditResult(null);
+    setPreviewResult(null);
+    setAuditError(null);
+    setActivePanel(step);
+  }
+
+  const hasTypeSeedParam =
+    !!typeParam && ['BUY_NOW', 'AUCTION'].includes(typeParam.toUpperCase());
+
+  const draft = useSellDraft({
+    getToken,
+    apiUrl: API_URL,
+    enabled: isLoaded && isSignedIn,
+    restoreReady: categoriesSettled,
+    // Seed overrides (relist / ?type) never restore a draft over the form.
+    canRestore: !relistFromId && !hasTypeSeedParam,
+    userEdited: () => userEditedRef.current,
+    snapshot: draftSnapshot,
+    step: activePanel,
+    images,
+    imageStatusFor: media.imageStatusFor,
+    mediaVersion: media.version,
+    serialPhoto,
+    licencePhoto,
+    onRestore: applyRestoredDraft,
+  });
+
   function goToStep(n: number) {
     const step = Math.min(4, Math.max(1, Math.round(n))) as 1 | 2 | 3 | 4;
     setActivePanel(step);
@@ -1820,12 +2061,18 @@ export default function NewListingPage() {
     const elsewhere: string[] = [];
     ([1, 2, 3] as const).forEach((n) => {
       for (const item of stepMissing[`step${n}` as keyof typeof stepMissing]) {
-        elsewhere.push(`Step ${n} · ${SELL_STEP_LABELS[n - 1]} — ${item}`);
+        elsewhere.push(
+          t('footer.itemFromStep', {
+            step: n,
+            label: t(SELL_STEP_LABEL_KEYS[n - 1]),
+            item,
+          }),
+        );
       }
     });
     // Own items first: they are the ones in front of the seller right now.
     return [...own, ...elsewhere];
-  }, [stepMissing, activePanel, SELL_STEP_LABELS]);
+  }, [stepMissing, activePanel, t]);
 
   // Publish the current step to the mobile shell header, which draws it as a
   // labelled progress row under the title (components/shell/shell-step.tsx).
@@ -1845,9 +2092,9 @@ export default function NewListingPage() {
   useShellStep(
     isLoaded && isSignedIn
       ? {
-          label: SELL_STEP_LABELS[activePanel - 1],
+          label: t(SELL_STEP_LABEL_KEYS[activePanel - 1]),
           current: activePanel,
-          total: SELL_STEP_LABELS.length,
+          total: SELL_STEP_LABEL_KEYS.length,
         }
       : null,
   );
@@ -1950,18 +2197,22 @@ export default function NewListingPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message ?? `Error ${res.status}`);
+      if (!res.ok) {
+        throw new Error(
+          data.message ?? t('errors.httpStatus', { status: res.status }),
+        );
+      }
       const enhanced = typeof data.enhanced === 'string' ? data.enhanced : '';
       if (enhanced && enhanced.trim() !== form.description.trim()) {
         // Apply in place. Keep the seller's own wording so they can revert.
         setPreviousDescription(form.description);
         set('description', enhanced);
       } else {
-        setEnhanceError('Description already reads clearly. No changes suggested.');
+        setEnhanceError(t('about.alreadyClear'));
       }
     } catch (err) {
       setEnhanceError(
-        err instanceof Error ? err.message : 'AI rewrite failed',
+        err instanceof Error ? err.message : t('errors.aiRewriteFailed'),
       );
     } finally {
       setEnhancing(false);
@@ -2143,7 +2394,7 @@ export default function NewListingPage() {
     file: File,
     redacted = false,
   ): Promise<{ mediaType: string; data: string; redacted?: boolean }> {
-    const encoded = await encodePreviewImage(file);
+    const encoded = await encodePreviewImage(file, t);
     return { ...encoded, ...(redacted ? { redacted: true } : {}) };
   }
 
@@ -2212,16 +2463,14 @@ export default function NewListingPage() {
         // seller. The payload is downscaled now, but a browser without canvas
         // support still sends originals — say what to do.
         if (res.status === 413) {
-          throw new Error(
-            'Those photos are too large to check together. Remove one or two, then try Preview again',
-          );
+          throw new Error(t('errors.photosTooLarge'));
         }
         const msg = Array.isArray(data?.message)
           ? data.message.join(', ')
-          : (data?.message ?? `Error ${res.status}`);
+          : (data?.message ?? t('errors.httpStatus', { status: res.status }));
         throw new Error(msg);
       }
-      if (!data) throw new Error('The review check returned no answer');
+      if (!data) throw new Error(t('errors.reviewNoAnswer'));
       const result = data as PreviewResult;
       // Only cache a verdict that still describes the current text. If the
       // seller edited the title/description while this was in flight, the
@@ -2232,7 +2481,7 @@ export default function NewListingPage() {
       }
       return result;
     } catch (err) {
-      if (!silent) setAuditError(humaniseApiError(err));
+      if (!silent) setAuditError(humaniseApiError(err, t));
       return null;
     } finally {
       setAuditing(false);
@@ -2274,6 +2523,65 @@ export default function NewListingPage() {
     setPreviewResult(null);
   }
 
+  // "Start fresh" on the restored-draft banner. DELETE removes the draft and
+  // its staged assets; the form is reset only when the server confirmed the
+  // discard. A 503 (staged asset cleanup failed) leaves the draft and this
+  // form untouched and shows the banner error.
+  async function handleStartFresh() {
+    const ok = await draft.discard();
+    if (!ok) return;
+    userEditedRef.current = false;
+    pendingAttrValuesRef.current = null;
+    pendingShippingRef.current = null;
+    redactedImagesRef.current = new Set();
+    setForm({ ...initialFormRef.current });
+    setImages([]);
+    media.syncImages([]);
+    setVideo(null);
+    media.syncVideo(null, false);
+    setVideoAudioEnabled(false);
+    setVideoIsHero(false);
+    setSerialPhoto(null);
+    setLicencePhoto(null);
+    setSerialNumber('');
+    setPickupAddress({ ...emptyManualAddress });
+    setPickupLat(null);
+    setPickupLng(null);
+    setMakePickupDefault(false);
+    setParcel(emptyParcelDraft());
+    setParcelConfirmed(false);
+    setStock('');
+    setPapersAttested(false);
+    setTestedWorkingAttested(false);
+    setAttrValues({});
+    setShippingMethods([]);
+    setPaConsent(false);
+    setSharePickupAddress(false);
+    setPlannedDealerName('');
+    setPlannedDealerProvince('');
+    setPlannedDealerArea('');
+    setPlannedDealerAddress('');
+    setPlannedDealerPlaceId('');
+    setPlannedDealerLat(null);
+    setPlannedDealerLng(null);
+    setPlannedDealerPhone('');
+    setPlannedDealerWebsite('');
+    setPlannedDealerEmail('');
+    setDealerManual(false);
+    setActivePanel(1);
+    setAuditResult(null);
+    setPreviewResult(null);
+    setAuditError(null);
+    setPublishError(null);
+    setError(null);
+    setEnhanceError(null);
+    setPreviousDescription(null);
+    setRelistPrefilled(false);
+    setRelistPriceCleared(false);
+    setCategoryUnavailable(false);
+    setStrippedVideoNotice(null);
+  }
+
   // "Preview listing" - the media was screened when it was picked. If
   // publish, not only after the listing has been created.
   async function handlePreview(e: FormEvent) {
@@ -2282,13 +2590,13 @@ export default function NewListingPage() {
     if (!media.allSettled || media.queue.length > 0) {
       setFixHidden(false);
       setAuditError(
-        'Finish the photo or video check first - use the fixing window to resolve it.',
+        t('errors.mediaNotSettled'),
       );
       return;
     }
     if (media.hasBlocked) {
       setAuditError(
-        'A photo shows live ammunition and cannot be published. Remove or replace that photo first.',
+        t('errors.liveAmmo'),
       );
       return;
     }
@@ -2311,17 +2619,16 @@ export default function NewListingPage() {
           hardBlocked: false,
           reasons: [
             ...next.reasons,
-            'A photo still needs an admin check.',
+            t('errors.photoAdminCheck'),
           ],
           reasonCategories: [
             ...next.reasonCategories,
             {
-              reason: 'A photo still needs an admin check.',
+              reason: t('errors.photoAdminCheck'),
               category: 'photo-flag',
             },
           ],
-          publicReason:
-            'A photo needs an admin check before this listing can go live.',
+          publicReason: t('errors.photoAdminCheckPublic'),
         };
       }
       if (media.videoAction === 'review') {
@@ -2331,8 +2638,8 @@ export default function NewListingPage() {
     } catch (err) {
       setAuditError(
         err instanceof Error
-          ? `We could not finish the review - ${err.message}`
-          : 'We could not finish the review. Try again.',
+          ? t('errors.reviewFinishWithDetail', { error: err.message })
+          : t('errors.reviewFinishGeneric'),
       );
     } finally {
       setPreviewLoading(false);
@@ -2360,12 +2667,12 @@ export default function NewListingPage() {
       (!currentMe.phone || !currentMe.phoneVerified || currentMe.emailVerifiedAt === null)
     ) {
       setPublishError(
-        'Verify your phone number and email address before publishing. Open your profile to finish it.',
+        t('errors.verifyContact'),
       );
       return;
     }
     if (images.length === 0) {
-      setPublishError('Add at least one photo before publishing.');
+      setPublishError(t('errors.needPhoto'));
       return;
     }
     // Firearm compliance guard — serial number + both photos are
@@ -2374,7 +2681,7 @@ export default function NewListingPage() {
     // than a server-side 400. Non-firearm listings skip this entirely.
     if (isFirearm && (!serialNumber.trim() || !serialPhoto || !licencePhoto)) {
       setPublishError(
-        'Firearm listings need the serial number, a photo of the serial, and a photo of your licence. Add the missing items in the Delivery & address step.',
+        t('errors.firearmDocs'),
       );
       return;
     }
@@ -2387,7 +2694,7 @@ export default function NewListingPage() {
       )
     ) {
       setPublishError(
-        'Choose at least one hand-over route in the Delivery & address step: Dealer Stock or Private arrangement.',
+        t('errors.firearmRoute'),
       );
       return;
     }
@@ -2406,7 +2713,7 @@ export default function NewListingPage() {
         !plannedDealerArea.trim())
     ) {
       setPublishError(
-        'Firearm listings need a nominated gunshop — pick one from Google Places or add the dealer details manually — with its name, province and area, in the Delivery & address step.',
+        t('errors.dealerRequired'),
       );
       return;
     }
@@ -2415,7 +2722,7 @@ export default function NewListingPage() {
     // also rejects) so the seller gets an instant message.
     if (shippingMethods.includes('PRIVATE_ARRANGE') && !paConsent) {
       setPublishError(
-        'To offer Private Arrangement, tick the consent to share your phone and email with the buyer (in the Delivery & address step).',
+        t('errors.privateConsent'),
       );
       return;
     }
@@ -2425,7 +2732,7 @@ export default function NewListingPage() {
     // before touching the API so the seller gets an instant message.
     if (requiresPapers && !papersAttested) {
       setPublishError(
-        'Tick the registration & roadworthy papers confirmation in the Delivery & collection step before publishing.',
+        t('errors.papersConfirm'),
       );
       return;
     }
@@ -2436,16 +2743,31 @@ export default function NewListingPage() {
     // "About this item" step.
     if (missingRequiredAttrs.length > 0) {
       setPublishError(
-        `Fill in the required specification${missingRequiredAttrs.length === 1 ? '' : 's'} in the "About this item" step: ${missingRequiredAttrs.join(', ')}.`,
+        t('errors.requiredSpecs', {
+          count: missingRequiredAttrs.length,
+          names: missingRequiredAttrs.join(', '),
+        }),
       );
       return;
     }
     setSubmitting(true);
     setPublishError(null);
-    setPublishProgress({ label: 'Preparing your listing…', done: 0, total: 0 });
+    setPublishProgress({
+      label: t('progress.preparing'),
+      done: 0,
+      total: 0,
+    });
     let createdListingId: string | null = null;
     let videoStripped = false;
+    let draftBacked = false;
+    let draftPublished = false;
     try {
+      // Suspend autosave while publishing and flush the draft first so its
+      // revision and staged ids are current. A 409 conflict stops the publish
+      // (reload instead of publishing stale details over another tab).
+      const draftOk = await draft.preparePublish();
+      if (!draftOk) throw new Error(t('draft.publishBlockedConflict'));
+      draftBacked = draft.hasDraft();
       const body = buildListingPayload();
       // imageCount tells the backend the seller declared intent to
       // upload N photos. The @Min(1) DTO rule blocks zero-photo
@@ -2462,16 +2784,74 @@ export default function NewListingPage() {
         body.description = previewResult.cleanedDescription;
       }
 
+      // ── Draft-backed publish ─────────────────────────────────────
+      // Pictures/proofs are already staged on the server. Make sure every
+      // current picture has a staged id (staging any legacy/local Files now)
+      // and send the ids in the seller's order. A photo that cannot be
+      // staged blocks publish with a clear message — never a silently
+      // dropped picture. Create attaches/promotes the staged media
+      // atomically and clears the draft, so the per-image and firearm-docs
+      // uploads below are skipped entirely for this flow.
+      if (draftBacked) {
+        setPublishProgress({
+          label: t('progress.preparing'),
+          done: 0,
+          total: 0,
+        });
+        const staged = await draft.ensureListingImagesStaged(images);
+        if (!staged.ok || !staged.ids) {
+          const position = (staged.failedIndex ?? 0) + 1;
+          if (staged.reason === 'conflict') {
+            throw new Error(t('draft.publishBlockedConflict'));
+          }
+          if (staged.reason === 'blocked') {
+            throw new Error(t('draft.publishBlockedPhotoBlocked', { position }));
+          }
+          if (staged.reason === 'screen') {
+            throw new Error(t('draft.publishBlockedPhotoCheck', { position }));
+          }
+          throw new Error(t('draft.publishBlockedPhoto', { position }));
+        }
+        body.stagedImageIds = staged.ids;
+        if (isFirearm && serialPhoto && licencePhoto) {
+          setPublishProgress({
+            label: t('progress.uploadingDocs'),
+            done: 0,
+            total: 0,
+          });
+          const serialProofId = await draft.ensureProofStaged(
+            'SERIAL_PROOF',
+            serialPhoto,
+          );
+          const licenceProofId = await draft.ensureProofStaged(
+            'LICENCE_PROOF',
+            licencePhoto,
+          );
+          if (!serialProofId || !licenceProofId) {
+            throw new Error(t('draft.publishBlockedProof'));
+          }
+          body.stagedSerialProofId = serialProofId;
+          body.stagedLicenceProofId = licenceProofId;
+          // The proof ids replace the old serialPhotoUrl/licencePhotoUrl
+          // contract; the serial number still travels with the create.
+          body.serialNumber = serialNumber.trim();
+        }
+        const draftIdForCreate = draft.currentDraftId();
+        if (!draftIdForCreate) throw new Error(t('errors.publishFailed'));
+        body.draftId = draftIdForCreate;
+      }
+
       // Firearm compliance — upload the serial + licence photos FIRST,
       // BEFORE creating the listing. The create endpoint runs Claude
       // vision over these URLs and may BLOCK the listing (serial /
       // holder mismatch, expired-or-near-expiry licence, unreadable
       // photo). If this upload fails we abort outright — no listing is
-      // created. Mirrors the Authorization header pattern used by the
-      // /users/me fetch and the per-image upload below.
-      if (isFirearm && serialPhoto && licencePhoto) {
+      // created. This legacy path runs only when no draft could be created
+      // (e.g. the draft API is unavailable); the draft path above sends
+      // staged proof ids instead.
+      if (!draftBacked && isFirearm && serialPhoto && licencePhoto) {
         setPublishProgress({
-          label: 'Uploading your serial and licence photos…',
+          label: t('progress.uploadingDocs'),
           done: 0,
           total: 0,
         });
@@ -2488,10 +2868,9 @@ export default function NewListingPage() {
           const errBody = await docsRes.json().catch(() => ({}));
           const msg = Array.isArray(errBody.message)
             ? errBody.message.join(', ')
-            : (errBody.message ?? `Error ${docsRes.status}`);
-          throw new Error(
-            `Couldn't upload your firearm documents — ${msg}`,
-          );
+            : (errBody.message ??
+              t('errors.httpStatus', { status: docsRes.status }));
+          throw new Error(t('errors.firearmDocsUpload', { msg }));
         }
         const { serialPhotoUrl, licencePhotoUrl } = (await docsRes.json()) as {
           serialPhotoUrl: string;
@@ -2510,9 +2889,9 @@ export default function NewListingPage() {
       // "Photo 1". getToken() returns the cached token while valid and
       // only refreshes near expiry, so calling it per request is cheap.
       setPublishProgress({
-        label: 'Creating your listing…',
+        label: t('progress.creating'),
         done: 0,
-        total: images.length,
+        total: draftBacked ? 0 : images.length,
       });
       const createToken = await getToken();
       const res = await fetch(`${API_URL}/listings`, {
@@ -2527,12 +2906,23 @@ export default function NewListingPage() {
         const err = await res.json().catch(() => ({}));
         const msg = Array.isArray(err.message)
           ? err.message.join(', ')
-          : (err.message ?? `Error ${res.status}`);
+          : (err.message ?? t('errors.httpStatus', { status: res.status }));
         throw new Error(msg);
       }
       const listing = await res.json();
       createdListingId = listing.id;
+      if (draftBacked) {
+        // The backend promoted the staged pictures/proofs into the listing and
+        // cleared the draft. Clear local draft state so nothing restores or
+        // re-saves it after the redirect. On any failure from here the draft
+        // is NOT deleted client-side (the backend owns promotion/cleanup).
+        draft.markPublished();
+        draftPublished = true;
+      }
 
+      // Legacy (non-draft) publish: upload each photo after create, keeping
+      // the retry-once and rollback semantics exactly as before.
+      if (!draftBacked) {
       // Per-image upload with res.ok check — the old loop swallowed
       // 4xx/5xx silently and still redirected, leaving the seller on
       // a photo-less listing. Track which file failed so the error
@@ -2545,7 +2935,7 @@ export default function NewListingPage() {
       // closed, the file is invalid), so only 5xx/network are retried.
       const uploadOnePhoto = async (file: File, position: number): Promise<void> => {
         const MAX_ATTEMPTS = 2;
-        let lastDetail = 'the server did not respond';
+        let lastDetail = t('errors.serverNoResponse');
         for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
           // Fresh token per attempt — a slow upload on mobile can outlive a
           // short-lived session token, and reusing an expired one would fail
@@ -2563,7 +2953,7 @@ export default function NewListingPage() {
               body: fd,
             });
           } catch {
-            lastDetail = 'the connection dropped';
+            lastDetail = t('errors.connectionDropped');
             if (attempt < MAX_ATTEMPTS) {
               await new Promise((r) => setTimeout(r, 1200));
               continue;
@@ -2580,8 +2970,12 @@ export default function NewListingPage() {
           await new Promise((r) => setTimeout(r, 1500));
         }
         throw new Error(
-          `Photo ${position} of ${images.length} (${file.name}) ` +
-            `failed to upload — ${lastDetail}.`,
+          t('errors.uploadFailed', {
+            position,
+            total: images.length,
+            name: file.name,
+            detail: lastDetail,
+          }),
         );
       };
 
@@ -2590,7 +2984,10 @@ export default function NewListingPage() {
         // Narrate BEFORE the request, not after — the seller needs to see
         // "photo 3 of 6" while photo 3 is actually in flight.
         setPublishProgress({
-          label: `Uploading photo ${index + 1} of ${images.length}…`,
+          label: t('progress.uploadingPhoto', {
+            position: index + 1,
+            total: images.length,
+          }),
           done: index,
           total: images.length,
         });
@@ -2598,19 +2995,24 @@ export default function NewListingPage() {
         setPublishProgress({
           label:
             index + 1 === images.length
-              ? 'Photos uploaded — finishing up…'
-              : `Uploading photo ${index + 2} of ${images.length}…`,
+              ? t('progress.photosDone')
+              : t('progress.uploadingPhoto', {
+                  position: index + 2,
+                  total: images.length,
+                }),
           done: index + 1,
           total: images.length,
         });
+      }
       }
 
       // Optional marketplace clip. A video failure must never delete a
       // listing that already has its photos: the add is the seller's primary
       // commitment, so a refused or failed clip is stripped and reported.
       if (video) {
+        try {
         setPublishProgress({
-          label: 'Uploading your video.',
+          label: t('progress.uploadingVideo'),
           done: images.length,
           total: images.length + 1,
         });
@@ -2632,20 +3034,39 @@ export default function NewListingPage() {
           };
           const detail = Array.isArray(errBody.message)
             ? errBody.message.join(', ')
-            : errBody.message ?? `Error ${vres.status}`;
+            : (errBody.message ??
+              t('errors.httpStatus', { status: vres.status }));
           videoStripped = true;
           setVideo(null);
           setVideoIsHero(false);
           media.chooseVideoDelete();
           setPublishError(
-            `Your listing was published with its photos. The video was removed: ${detail}`,
+            t('errors.videoRemoved', { detail }),
           );
         } else {
           setPublishProgress({
-            label: 'Video uploaded - finishing up.',
+            label: t('progress.videoDone'),
             done: images.length + 1,
             total: images.length + 1,
           });
+        }
+        } catch (err) {
+          // A dropped connection while uploading the optional clip must not
+          // throw into the outer catch (which would roll back a listing that
+          // already exists with its photos). Treat it like a refused clip and
+          // report it on the stripped-video notice.
+          videoStripped = true;
+          setVideo(null);
+          setVideoIsHero(false);
+          media.chooseVideoDelete();
+          setPublishError(
+            t('errors.videoRemoved', {
+              detail:
+                err instanceof Error
+                  ? err.message
+                  : t('errors.connectionDropped'),
+            }),
+          );
         }
       }
 
@@ -2711,21 +3132,24 @@ export default function NewListingPage() {
       if (videoStripped) {        setStrippedVideoNotice({ listingId: listing.id });
         setSubmitting(false);
         setPublishProgress(null);
+        if (!draftBacked) draft.resumeAfterPublish();
         return;
       }
 
       // Listing goes live with only the verified contact details required to
       // sign up. Bank / ID / address details are requested only once a sale
       // needs them, never immediately after publishing.
+      if (!draftBacked) draft.resumeAfterPublish();
       router.push(`/listings/${listing.id}`);
     } catch (err) {
-      // Half-built listing cleanup: if create() succeeded but some
-      // image upload failed mid-way, delete the listing so it doesn't
-      // sit forever as a photo-less ghost. Fire-and-forget — if cleanup
-      // also fails, we still want to surface the original error to the
-      // seller; admin can purge the orphan separately.
-      const wasRolledBack = !!createdListingId;
-      if (createdListingId) {
+      // Half-built listing cleanup: in the legacy (non-draft) flow, if
+      // create() succeeded but some image upload failed mid-way, delete the
+      // listing so it doesn't sit forever as a photo-less ghost. A draft-backed
+      // create attaches the staged pictures atomically, so it is never rolled
+      // back here — and the draft is NOT deleted client-side on a failed
+      // publish; the backend keeps it until a successful create.
+      const wasRolledBack = !!createdListingId && !draftBacked;
+      if (wasRolledBack && createdListingId) {
         // Fresh token for the rollback DELETE too — the publish failure
         // may itself have been a stale token, so reusing it would also
         // fail and leave the orphan listing behind.
@@ -2736,16 +3160,17 @@ export default function NewListingPage() {
         }).catch(() => undefined);
       }
       const baseMsg =
-        err instanceof Error ? err.message : 'Publish failed — try again';
+        err instanceof Error ? err.message : t('errors.publishFailed');
       // Explicit rollback notice so the seller knows the half-built
       // listing was binned (vs. silently existing). The form itself is still
-      // on screen — there is no draft restore any more, so say that rather
-      // than promising a saved copy.
-      setPublishError(
+      // on screen and its server draft (form + staged pictures) survives, so
+      // the seller can simply press Publish again.
+       setPublishError(
         wasRolledBack
-          ? `${baseMsg} The half-built listing was rolled back so it doesn't sit photo-less. Your typed details are still on screen — re-select your photos and click Publish again.`
+          ? t('errors.publishRolledBack', { baseMsg })
           : baseMsg,
       );
+      if (!draftPublished) draft.resumeAfterPublish();
       setSubmitting(false);
       // Drop the progress line — the modal's error block is now the thing
       // the seller must read, and a frozen "Uploading photo 4 of 6…" next
@@ -2850,11 +3275,11 @@ export default function NewListingPage() {
   const stepLead =
     activePanel === 4
       ? isFirearm
-        ? 'Dealer transfer or private handover.'
+        ? t('hero.step4.firearmLead')
         : effectiveCollectionOnly
-          ? 'Arrange collection or a private handover.'
-          : stepHero.lead
-      : stepHero.lead;
+          ? t('hero.step4.collectionLead')
+          : t(stepHero.leadKey)
+      : t(stepHero.leadKey);
 
   return (
     <main
@@ -2878,8 +3303,8 @@ export default function NewListingPage() {
           onJump does not override that, so do not read this handler as making
           all four clickable. */}
       <StepRail
-        steps={SELL_STEP_LABELS.map((label, i) => ({
-          label,
+        steps={SELL_STEP_LABEL_KEYS.map((key, i) => ({
+          label: t(key),
           complete: [
             stepComplete.step1,
             stepComplete.step2,
@@ -2896,20 +3321,40 @@ export default function NewListingPage() {
 
       <PageReveal variant="slide-up">
       <SellStepHeader
-        kicker={stepHero.kicker}
-        title={stepHero.title}
-        accent={stepHero.accent}
+        kicker={t(stepHero.kickerKey)}
+        title={t(stepHero.titleKey)}
+        accent={t(stepHero.accentKey)}
         lead={stepLead}
       />
       <p className="sell-flow-helper">
-        Required fields are marked <span className="sell-required-star">*</span>
+        {t('form.requiredFieldsMarked')}{' '}
+        <span className="sell-required-star">*</span>
       </p>
+      {/* Server draft: restore banner (Start fresh), save status
+          (Saving…/Saved/failed-retry) and the conflict/expired notices. */}
+      <SellDraftStatusBar
+        restored={draft.restored}
+        saveState={draft.saveState}
+        conflict={draft.conflict}
+        expired={draft.expired}
+        tooLarge={draft.tooLarge}
+        mediaLoadFailed={draft.mediaLoadFailed}
+        discarding={draft.discarding}
+        discardError={draft.discardError}
+        onStartFresh={() => {
+          void handleStartFresh();
+        }}
+        onRetrySave={draft.retrySave}
+        onReload={() => window.location.reload()}
+        onDismissExpired={draft.dismissExpired}
+        onDismissMediaLoadFailed={draft.dismissMediaLoadFailed}
+      />
       {SHOW_VALUE_CTA && (
         <Link
           href="/value"
           className="sell-value-link"
         >
-          Not sure what it&apos;s worth? Value it first
+          {t('valueCta')}
         </Link>
       )}
 
@@ -2927,21 +3372,22 @@ export default function NewListingPage() {
             lineHeight: 1.5,
           }}
         >
-          <strong style={{ color: 'var(--success)' }}>Details carried over</strong> —
+          <strong style={{ color: 'var(--success)' }}>
+            {t('relist.title')}
+          </strong>{' '}
+          —{' '}
           {relistPriceCleared
-            ? ' your previous listing’s description, specifications, selling type and delivery options are already filled in, so every step is open for review. Check each one, then add fresh photos before you publish.'
-            : ' your previous listing’s description, specifications, selling type, price or reserve and delivery options are already filled in, so every step is open for review. Check each one, adjust your price or reserve if it didn’t sell last time, then add fresh photos before you publish.'}
+            ? t('relist.bodyNoPrice')
+            : t('relist.bodyWithPrice')}
           {/* The price is the one thing a Marketplace relist can't carry over: the
               old listing only exposes the buyer-facing figure, and that number
               already includes our fee. Re-using it would list the item higher
               every time it was relisted, so the seller states their take-home
               again instead. */}
-          {relistPriceCleared &&
-            ' Set your price again in Step 3 — it now asks what you want to receive, and the old listing only carries the price buyers saw.'}
+          {relistPriceCleared && ` ${t('relist.priceClearedNote')}`}
           {/* Compliance capture is deliberately never carried over: the serial
               and the licence/serial photos are re-verified on every publish. */}
-          {isFirearm &&
-            ' Your serial number and the serial and licence photos always have to be captured again.'}
+          {isFirearm && ` ${t('relist.firearmNote')}`}
         </div>
       )}
 
@@ -2964,8 +3410,7 @@ export default function NewListingPage() {
             color: 'var(--red)',
           }}
         >
-          {auditError} — nothing has been published. Try Preview again in a
-          moment; your details are saved on this device.
+          {auditError} {t('errors.auditNothingPublished')}
         </div>
       )}
 
@@ -2986,6 +3431,15 @@ export default function NewListingPage() {
       <form
         data-reveal
         onSubmit={handlePreview}
+        onInputCapture={() => {
+          userEditedRef.current = true;
+        }}
+        onChangeCapture={() => {
+          userEditedRef.current = true;
+        }}
+        onClickCapture={() => {
+          userEditedRef.current = true;
+        }}
         className={`sell-form-grid ${
           form.title.trim().length > 0
             ? 'has-preview'
@@ -3000,19 +3454,17 @@ export default function NewListingPage() {
           {activePanel === 1 && (
           <SellStepCard
             id={stepAnchor(1)}
-            title="Photos"
+            title={t('steps.photos')}
             titleAccessory={
               <HelpTip
-                label="Tip"
-                title="Photograph in daylight"
+                label={t('common.tip')}
+                title={t('photos.tipTitle')}
                 side="right"
               >
-                Plain background, several angles, any flaws shown clearly.
-                Daylight shows colour and wear far more honestly than indoor
-                light.
+                {t('photos.tipBody')}
               </HelpTip>
             }
-            description="Show every angle, markings and any wear. Keep contact details and shop signage out of frame."
+            description={t('photos.description')}
           >
               <PhotoDropzone
                 files={images}
@@ -3021,6 +3473,22 @@ export default function NewListingPage() {
                 statusFor={media.imageStatusFor}
                 variant="sell"
               />
+            {/* Per-picture staging states for the server draft: uploading /
+                saved / failed-retry. Photos are staged only after the existing
+                moderation/masking pass has settled; restored photos come back
+                already staged (no re-upload). */}
+            <SellDraftUploadList
+              items={images.map((file, index) => ({
+                key: `image-${index}`,
+                label: t('draft.photoLabel', { position: index + 1 }),
+                state: draft.imageStateFor(file),
+              }))}
+              onRetry={(key) => {
+                const index = Number(key.replace('image-', ''));
+                const file = images[index];
+                if (file) draft.retryImage(file);
+              }}
+            />
             {/* One optional clip. Photos stay mandatory; the clip is a
                 seller's best answer to "can you show me it working?", and it
                 renders first in the listing gallery. */}
@@ -3039,11 +3507,11 @@ export default function NewListingPage() {
                 variant="sell"
                 status={
                   media.videoReview?.status === 'checking'
-                    ? 'Checking…'
+                    ? t('videoStatus.checking')
                     : media.videoReview?.status === 'needs-fix'
-                      ? 'Needs attention'
+                      ? t('videoStatus.needsAttention')
                       : media.videoReview?.status === 'review'
-                        ? 'Pending review'
+                        ? t('videoStatus.pendingReview')
                         : undefined
                 }
               />
@@ -3063,15 +3531,15 @@ export default function NewListingPage() {
           {activePanel === 2 && (
           <SellStepCard
             id={stepAnchor(2)}
-            title="About this item"
-            description="Tell buyers what it is, what shape it's in, and what makes it interesting."
+            title={t('steps.about')}
+            description={t('about.description')}
           >
             <Field
-              label="Title"
+              label={t('fields.title')}
               required
-              tipLabel="Tip"
-              tipTitle="Write a specific title"
-              tip="Detailed titles beat generic ones — include the make, model, year and condition where relevant."
+              tipLabel={t('common.tip')}
+              tipTitle={t('about.titleTipTitle')}
+              tip={t('about.titleTip')}
             >
               <input
                 type="text"
@@ -3081,7 +3549,7 @@ export default function NewListingPage() {
                 value={form.title}
                 onChange={(e) => set('title', e.target.value)}
                 style={inputStyle}
-                placeholder="e.g. Glock 17 Gen 5 — excellent condition"
+                placeholder={t('about.titlePlaceholder')}
               />
             </Field>
 
@@ -3093,37 +3561,38 @@ export default function NewListingPage() {
                 secondhandOnly
               />
               <Field
-                label="Condition"
+                label={t('fields.condition')}
                 required
-                tipTitle="What the grades mean"
+                tipTitle={t('about.conditionTipTitle')}
                 tip={
                   <>
-                    Buyers here buy sight-unseen, so a grade is a promise —
-                    these are the definitions we hold everyone to.
+                    {t('about.conditionTip.intro')}
                     <br />
                     <br />
-                    <strong>New:</strong> unused, sealed or tagged. <br />
-                    <strong>Like New:</strong> a handful of uses, no wear you
-                    would notice in a photo. <br />
-                    <strong>Good:</strong> honest use, visible marks, everything
-                    works — the normal secondhand grade. <br />
-                    <strong>Fair:</strong> a fault, a missing part, or heavy
-                    wear. Describe it in full. <br />
-                    <strong>Poor:</strong> for parts or a project; do not expect
-                    it to work.
+                    <strong>{t('about.conditionTip.newLabel')}</strong>{' '}
+                    {t('about.conditionTip.newBody')} <br />
+                    <strong>{t('about.conditionTip.likeNewLabel')}</strong>{' '}
+                    {t('about.conditionTip.likeNewBody')} <br />
+                    <strong>{t('about.conditionTip.goodLabel')}</strong>{' '}
+                    {t('about.conditionTip.goodBody')} <br />
+                    <strong>{t('about.conditionTip.fairLabel')}</strong>{' '}
+                    {t('about.conditionTip.fairBody')} <br />
+                    <strong>{t('about.conditionTip.poorLabel')}</strong>{' '}
+                    {t('about.conditionTip.poorBody')}
                     <br />
                     <br />
-                    An accurate <strong>Fair</strong> with the fault described
-                    sells faster than an optimistic <strong>Good</strong> that
-                    arrives and disappoints. Disclose wear, scratches or missing
-                    parts upfront — it builds trust and avoids returns.{' '}
+                    {t('about.conditionTip.advicePrefix')}{' '}
+                    <strong>{t('about.conditionTip.adviceFair')}</strong>{' '}
+                    {t('about.conditionTip.adviceMiddle')}{' '}
+                    <strong>{t('about.conditionTip.adviceGood')}</strong>{' '}
+                    {t('about.conditionTip.adviceSuffix')}{' '}
                     <a
                       href="/condition-guide"
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{ color: 'var(--red)' }}
                     >
-                      Full guide + per-category checklists →
+                      {t('about.conditionTip.fullGuide')}
                     </a>
                   </>
                 }
@@ -3132,19 +3601,18 @@ export default function NewListingPage() {
                   <select
                     id="sell-condition"
                     className="sell-select"
-                    aria-label="Condition"
+                    aria-label={t('fields.condition')}
                     value={form.condition}
                     onChange={(e) => set('condition', e.target.value)}
                   >
-                    <option value="">Select condition</option>
+                    <option value="">{t('about.selectCondition')}</option>
                     {(
-                      Object.entries(CONDITION_LABELS) as [
-                        keyof typeof CONDITION_LABELS,
-                        string,
-                      ][]
-                    ).map(([k, v]) => (
+                      Object.keys(CONDITION_LABELS) as Array<
+                        keyof typeof CONDITION_LABELS
+                      >
+                    ).map((k) => (
                       <option key={k} value={k}>
-                        {v}
+                        {tFilters(CONDITION_LABEL_KEYS[k])}
                       </option>
                     ))}
                   </select>
@@ -3152,7 +3620,7 @@ export default function NewListingPage() {
               </Field>
             </div>
             <p id="sell-category-help" className="sell-select-help">
-              Pick the closest category, then the sub-category that fits best.
+              {t('about.categoryHelp')}
             </p>
             {categoryUnavailable && (
               <p
@@ -3166,8 +3634,7 @@ export default function NewListingPage() {
                   padding: '10px 12px',
                 }}
               >
-                The category this listing was saved under isn&rsquo;t
-                available any more. Pick the closest one above to carry on.
+                {t('about.categoryUnavailable')}
               </p>
             )}
 
@@ -3180,11 +3647,11 @@ export default function NewListingPage() {
                 and the backend infers isFirearm from the category. */}
 
             <Field
-              label="Description"
+              label={t('fields.description')}
               required
-              tipLabel="Tip"
-              tipTitle="No contact info in the description"
-              tip="Phone numbers and emails are auto-stripped to keep every sale on-platform and protected."
+              tipLabel={t('common.tip')}
+              tipTitle={t('about.descriptionTipTitle')}
+              tip={t('about.descriptionTip')}
             >
               <textarea
                 required
@@ -3199,7 +3666,7 @@ export default function NewListingPage() {
                   if (previousDescription !== null) setPreviousDescription(null);
                 }}
                 style={{ ...inputStyle, resize: 'vertical' }}
-                placeholder="Tell us as much as you can — wear, modifications, round count, what's included, anything a serious buyer would ask. Don't worry about how it reads; we'll tidy it up for you."
+                placeholder={t('about.descriptionPlaceholder')}
               />
 
               {/* AI tools row — always visible so the option is easy to
@@ -3236,7 +3703,7 @@ export default function NewListingPage() {
                   >
                     <path d="M10 1l1.6 4.4L16 7l-4.4 1.6L10 13l-1.6-4.4L4 7l4.4-1.6L10 1zM4 13l.8 2.2L7 16l-2.2.8L4 19l-.8-2.2L1 16l2.2-.8L4 13zM16 12l.5 1.5L18 14l-1.5.5L16 16l-.5-1.5L14 14l1.5-.5L16 12z" />
                   </svg>
-                  {enhancing ? 'Tidying…' : 'Tidy up my wording'}
+                  {enhancing ? t('about.tidying') : t('about.tidy')}
                 </button>
                 {/* ⚠️ SAYS WHAT IT DOES AND WHAT IT DOES NOT. This line
                     used to promise researched specs and photo-reading, and
@@ -3247,8 +3714,7 @@ export default function NewListingPage() {
                   className="text-xs"
                   style={{ color: 'var(--text-tertiary)' }}
                 >
-                  Fixes the spelling, grammar and layout of what you wrote.
-                  It never adds anything you didn&apos;t say.
+                  {t('about.tidyNote')}
                 </span>
               </div>
 
@@ -3256,7 +3722,7 @@ export default function NewListingPage() {
                 <p
                   className="text-xs mt-2"
                   style={{
-                    color: enhanceError.startsWith('Description already')
+                    color: enhanceError === t('about.alreadyClear')
                       ? 'var(--text-tertiary)'
                       : 'var(--red)',
                   }}
@@ -3280,7 +3746,7 @@ export default function NewListingPage() {
                     className="text-xs"
                     style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
                   >
-                    Tidied wording applied above — read it over, or revert.
+                    {t('about.tidyApplied')}
                   </p>
                   <button
                     type="button"
@@ -3295,7 +3761,7 @@ export default function NewListingPage() {
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    Revert to original
+                    {t('about.revert')}
                   </button>
                 </div>
               )}
@@ -3317,13 +3783,13 @@ export default function NewListingPage() {
                     fontWeight: 500,
                   }}
                 >
-                  Specifications
+                  {t('about.specs')}
                 </p>
                 <p
                   className="text-xs mb-3"
                   style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
                 >
-                  Buyers filter and compare on these.
+                  {t('about.specsNote')}
                 </p>
                 <div className="space-y-4">
                   {attrDefs.map((def) => (
@@ -3346,35 +3812,31 @@ export default function NewListingPage() {
           {activePanel === 3 && (
           <SellStepCard
             id={stepAnchor(3)}
-            title="How are you selling?"
+            title={t('steps.selling')}
             // "You can always change later" was untrue and expensive: the
             // edit page locks the listing type (and auction duration) the
             // moment a listing publishes, and locks the whole listing once a
             // bid or offer lands. A seller who picked Auction on that
             // reassurance had to cancel — and eat the bidder-trust hit — to
             // change anything.
-            description="Each option has different rules. The listing type is locked once published, so pick the one that fits."
+            description={t('selling.description')}
           >
             <Field
-              label="Listing type"
+              label={t('fields.listingType')}
               required
-              tipTitle="Two ways to sell"
+              tipTitle={t('selling.tipTitle')}
               tip={
                 <>
-                  <strong>Marketplace:</strong> fixed price, buyer hits Buy
-                  and pays. Fastest sale. <br />
-                  <strong>Auction:</strong> timed bidding with snipe
-                  protection. Best for items where value is uncertain.
+                  <strong>{t('selling.tip.marketplaceLabel')}</strong>{' '}
+                  {t('selling.tip.marketplaceBody')} <br />
+                  <strong>{t('selling.tip.auctionLabel')}</strong>{' '}
+                  {t('selling.tip.auctionBody')}
                   <br />
                   <br />
-                  Either way, you can also let buyers send offers below
-                  the price — see &ldquo;Also accept offers&rdquo; below
-                  once you&apos;ve picked a type.
+                  {t('selling.tip.offers')}
                   <br />
                   <br />
-                  Whichever you pick is locked once the listing publishes —
-                  changing it later means cancelling and relisting, so take the
-                  extra minute here.
+                  {t('selling.tip.locked')}
                 </>
               }
             >
@@ -3401,7 +3863,7 @@ export default function NewListingPage() {
                       className={`sell-mode-card${selected ? ' is-selected' : ''}`}
                     >
                       <div className="sell-mode-top">
-                        <span className="sell-mode-name">{m.name}</span>
+                        <span className="sell-mode-name">{t(m.nameKey)}</span>
                         <span
                           aria-hidden
                           className="sell-mode-check"
@@ -3410,15 +3872,15 @@ export default function NewListingPage() {
                         </span>
                       </div>
                       <p className="sell-mode-tagline">
-                        {m.tagline}
+                        {t(m.taglineKey)}
                       </p>
                       <div className="sell-mode-chips">
-                        {m.bestFor.map((b) => (
+                        {m.bestForKeys.map((key) => (
                           <span
-                            key={b}
+                            key={key}
                             className="sell-mode-chip"
                           >
-                            {b}
+                            {t(key)}
                           </span>
                         ))}
                       </div>
@@ -3441,7 +3903,7 @@ export default function NewListingPage() {
             {form.listingType === 'BUY_NOW' && (
               <div className="sell-buy-grid">
               <Field
-                label="Your asking price"
+                label={t('selling.askingPrice')}
                 required
               >
                 <div style={{ position: 'relative' }}>
@@ -3484,12 +3946,12 @@ export default function NewListingPage() {
                 Buy-Now non-firearm (auctions + firearms are single-item). */}
               {!isFirearm && (
               <Field
-                label="Quantity available"
-                hint="How many identical units are you selling? Your listing stays live until every unit sells. Leave at 1 for a single item."
+                label={t('selling.quantity')}
+                hint={t('selling.quantityHint')}
               >
                 <div className="max-w-[160px]">
                   <SmallNumberField
-                    label="Units available"
+                    label={t('selling.units')}
                     value={stock}
                     onChange={(v) => setStock(v)}
                     placeholder="1"
@@ -3522,35 +3984,31 @@ export default function NewListingPage() {
                 return (
                   <>
                     <Field
-                      label="Reserve price"
+                      label={t('selling.reserve')}
                       required
-                      hint="Hidden from bidders. Every auction needs a reserve — the lowest price you'll accept. It also decides which durations you can run."
-                      tip={
-                        <>
-                          The lowest price you&apos;ll accept. Hidden from
-                          bidders: bids count toward closing the sale only
-                          once they meet it, and the amount is revealed only
-                          then. The opening bid is set from this reserve — you
-                          don&apos;t type it.
-                        </>
-                      }
+                      hint={t('selling.reserveHint')}
+                      tip={t('selling.reserveTip')}
                     >
                       <PriceInput
                         value={form.reservePrice}
                         onChange={setReservePrice}
-                        placeholder="e.g. 5000"
+                        placeholder={t('selling.reservePlaceholder')}
                       />
                     </Field>
 
                     <Field
-                      label="Duration"
+                      label={t('selling.duration')}
                       required
                       hint={
                         !form.reservePrice
-                          ? 'Type a reserve first — it sets which durations you can pick. Reserve and duration are fixed after publishing.'
+                          ? t('selling.durationHintEmpty')
                           : reserveCents < AUCTION_LOWEST_FLOOR_CENTS
-                            ? `Your reserve is below the ${formatAuctionFloor(AUCTION_LOWEST_FLOOR_CENTS)} minimum every auction needs — raise it to unlock a duration.`
-                            : 'Longer runs need a higher reserve. Any shorter run is allowed too — a R20,000 reserve can run for 3 days. Reserve and duration are fixed after publishing.'
+                            ? t('selling.durationHintBelowFloor', {
+                                floor: formatAuctionFloor(
+                                  AUCTION_LOWEST_FLOOR_CENTS,
+                                ),
+                              })
+                            : t('selling.durationHint')
                       }
                     >
                       <PillGroup
@@ -3558,8 +4016,10 @@ export default function NewListingPage() {
                         onChange={(v) => set('durationDays', v)}
                         options={AUCTION_DURATIONS.map((d) => ({
                           value: String(d.days),
-                          label: d.label,
-                          sublabel: d.sublabel,
+                          label: t('selling.durationDays', { days: d.days }),
+                          sublabel: t('selling.durationMinFloor', {
+                            floor: formatAuctionFloor(d.minCents),
+                          }),
                           disabled: !isAuctionDurationAllowed(
                             d.days,
                             reserveCents,
@@ -3588,32 +4048,31 @@ export default function NewListingPage() {
                               }}
                             >
                               {unlocked.length > 0
-                                ? `Unlocked at this reserve: ${unlocked
-                                    .map((d) => d.label)
-                                    .join(', ')}.`
-                                : `No duration unlocked yet — the lowest reserve is ${formatAuctionFloor(
-                                    AUCTION_LOWEST_FLOOR_CENTS,
-                                  )}.`}
+                                ? t('selling.unlocked', {
+                                    durations: unlocked
+                                      .map((d) =>
+                                        t('selling.durationDays', {
+                                          days: d.days,
+                                        }),
+                                      )
+                                      .join(', '),
+                                  })
+                                : t('selling.noneUnlocked', {
+                                    floor: formatAuctionFloor(
+                                      AUCTION_LOWEST_FLOOR_CENTS,
+                                    ),
+                                  })}
                             </p>
                           );
                         })()}
                     </Field>
 
                     <Field
-                      label="Opening bid"
-                      tipLabel="How you get paid"
-                      tipTitle="How you get paid"
-                      tip={
-                        <>
-                          Bidding starts at the opening bid and sets the final
-                          price; our 5% commission comes off the winning bid.
-                          Accept the order within 48 hours, then hand the item
-                          over within 5 days. Your payout is released once
-                          delivery is confirmed — allow 2-3 business days to
-                          reach your bank.
-                        </>
-                      }
-                      hint="Set automatically 30% below your reserve. It's read-only and can't be edited after publishing."
+                      label={t('selling.openingBid')}
+                      tipLabel={t('selling.howYouGetPaid')}
+                      tipTitle={t('selling.howYouGetPaid')}
+                      tip={t('selling.payoutTip')}
+                      hint={t('selling.openingBidHint')}
                     >
                       {/* Static display, not a form control: the opening bid
                           is derived from the reserve, so there is nothing to
@@ -3622,8 +4081,10 @@ export default function NewListingPage() {
                       <div
                         aria-label={
                           openingBidCents > 0
-                            ? `Opening bid ${formatRand(openingBidCents)}, set automatically 30% below your reserve`
-                            : 'Opening bid, set automatically 30% below your reserve'
+                            ? t('selling.openingBidAria', {
+                                amount: formatRand(openingBidCents),
+                              })
+                            : t('selling.openingBidAriaEmpty')
                         }
                         style={{
                           ...inputStyle,
@@ -3642,7 +4103,7 @@ export default function NewListingPage() {
                       >
                         {openingBidCents > 0
                           ? formatRand(openingBidCents)
-                          : 'Type your reserve to see it'}
+                          : t('selling.openingBidPlaceholder')}
                       </div>
                     </Field>
 
@@ -3667,10 +4128,14 @@ export default function NewListingPage() {
                             letterSpacing: '0.05em',
                           }}
                         >
-                          If the auction reaches your reserve of R
-                          {(reserveCents / 100).toLocaleString('en-ZA', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
+                          {t('selling.reserveReached', {
+                            amount: (reserveCents / 100).toLocaleString(
+                              'en-ZA',
+                              {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              },
+                            ),
                           })}
                         </p>
                         <PriceBreakdown priceCents={reserveCents} />
@@ -3692,23 +4157,14 @@ export default function NewListingPage() {
             {form.listingType === 'TAKE_A_SHOT' && (
               <>
               <Field
-                label="Auto-accept threshold"
-                hint="Hidden from buyers. Any offer at or above this amount is accepted instantly."
-                tip={
-                  <>
-                    A private floor that closes the sale automatically.
-                    If a buyer offers at or above this number, the
-                    system accepts on your behalf and sends them
-                    straight to checkout — no waiting for you to log
-                    in. Leave blank if you want to review every offer
-                    yourself.
-                  </>
-                }
+                label={t('selling.autoAccept')}
+                hint={t('selling.autoAcceptHint')}
+                tip={t('selling.autoAcceptTip')}
               >
                 <PriceInput
                   value={form.autoAcceptThreshold}
                   onChange={(v) => set('autoAcceptThreshold', v)}
-                  placeholder="Optional"
+                  placeholder={t('common.optional')}
                 />
                 {/* Explicit "this is binding" warning only when the
                     seller actually sets a value — the warning would
@@ -3723,33 +4179,23 @@ export default function NewListingPage() {
                       lineHeight: 1.5,
                     }}
                   >
-                    <strong style={{ color: 'var(--warning)' }}>Heads up —</strong>{' '}
-                    offers at or above this price become binding
-                    sales the moment the buyer hits send. You
-                    won&apos;t review them. Leave blank if you want to
-                    accept every offer manually.
+                    <strong style={{ color: 'var(--warning)' }}>
+                      {t('selling.headsUp')}
+                    </strong>{' '}
+                    {t('selling.autoAcceptWarning')}
                   </p>
                 )}
               </Field>
 
               <Field
-                label="Auto-decline threshold"
-                hint="Hidden from buyers. Offers at or below this amount are declined instantly — you'll never see them."
-                tip={
-                  <>
-                    The lowball filter. Offers at or below this number
-                    are declined automatically without notifying you,
-                    so time-wasters never reach your inbox. Each buyer
-                    gets one offer on a listing, so nobody can fish for
-                    the threshold either. Must be below the auto-accept
-                    threshold if you set both.
-                  </>
-                }
+                label={t('selling.autoDecline')}
+                hint={t('selling.autoDeclineHint')}
+                tip={t('selling.autoDeclineTip')}
               >
                 <PriceInput
                   value={form.autoDeclineThreshold}
                   onChange={(v) => set('autoDeclineThreshold', v)}
-                  placeholder="Optional"
+                  placeholder={t('common.optional')}
                 />
                 {form.autoDeclineThreshold &&
                   form.autoAcceptThreshold &&
@@ -3759,8 +4205,9 @@ export default function NewListingPage() {
                       className="text-xs mt-2"
                       style={{ color: 'var(--red)' }}
                     >
-                      Must be below the auto-accept threshold (R
-                      {form.autoAcceptThreshold}).
+                      {t('selling.autoDeclineMustBeBelow', {
+                        amount: form.autoAcceptThreshold,
+                      })}
                     </p>
                   )}
               </Field>
@@ -3774,14 +4221,16 @@ export default function NewListingPage() {
           <SellStepCard
             id={stepAnchor(4)}
             title={
-              effectiveCollectionOnly ? 'Private handover & address' : 'Delivery & address'
+              effectiveCollectionOnly
+                ? t('delivery.privateTitle')
+                : t('steps.delivery')
             }
             description={
               effectiveCollectionOnly
-                ? 'Buyers collect this in person or via their own transporter — no courier. Add your pickup address.'
+                ? t('delivery.privateDescription')
                 : isFirearm
-                ? 'Firearms must move through a SAPS-licensed dealer. Pick one or both arrangement options below, then add your pickup address.'
-                : 'Add the parcel size and the address a courier collects from. Buyers can also arrange a private handover if you offer it.'
+                ? t('delivery.firearmDescription')
+                : t('delivery.courierDescription')
             }
           >
             {/* Parcel info — required so Bob Go can quote the door rate.
@@ -3791,18 +4240,10 @@ export default function NewListingPage() {
             <div className="sell-step4-logistics">
             {!isFirearm && !effectiveCollectionOnly && (
               <Field
-                label="Packed parcel measurements"
+                label={t('delivery.parcelMeasurements')}
                 required
-                hint="Use the drawing: L = length, W = width, H = height. Measure the outer box at its widest points, including packaging and padding. Weight in kg; dimensions in cm."
-                tip={
-                  <>
-                    Used to quote the door courier in real time. Weight and
-                    dimensions must be for the box as it will be handed to the
-                    courier — not the bare item or a manufacturer spec sheet.
-                    Do not enter millimetres. A wrong size can get the booking
-                    rejected or re-charged after collection.
-                  </>
-                }
+                hint={t('delivery.parcelHint')}
+                tip={t('delivery.parcelTip')}
               >
                 <ParcelMeasuringDiagram
                   value={parcel}
@@ -3820,7 +4261,7 @@ export default function NewListingPage() {
                     }}
                   >
                     <strong style={{ color: 'var(--text-primary)' }}>
-                      Check these measurements before you continue
+                      {t('delivery.parcelWarningsTitle')}
                     </strong>
                     <ul className="mt-2 space-y-1">
                       {parcelSizeWarnings.map((warning) => (
@@ -3851,7 +4292,9 @@ export default function NewListingPage() {
                                 setParcelConfirmed(false);
                               }}
                             >
-                              Use {warning.correction.valueCm} cm instead
+                              {t('delivery.useCorrection', {
+                                value: warning.correction.valueCm,
+                              })}
                             </button>
                           ),
                       )}
@@ -3860,7 +4303,7 @@ export default function NewListingPage() {
                           role="status"
                           style={{ color: 'var(--success)' }}
                         >
-                          Measurements confirmed ✓
+                          {t('delivery.measurementsConfirmed')}
                         </span>
                       ) : (
                         <button
@@ -3874,7 +4317,7 @@ export default function NewListingPage() {
                           }}
                           onClick={() => setParcelConfirmed(true)}
                         >
-                          Yes, these measurements are correct
+                          {t('delivery.measurementsCorrect')}
                         </button>
                       )}
                     </div>
@@ -3900,20 +4343,18 @@ export default function NewListingPage() {
 
             {!isFirearm && !effectiveCollectionOnly && (
               <Field
-                label="Delivery options"
+                label={t('delivery.deliveryOptions')}
                 required
-                tipTitle="Delivery options"
+                tipTitle={t('delivery.deliveryOptions')}
                 tip={
                   <>
-                    <strong>Courier:</strong> we collect from you and deliver to
-                    the buyer&apos;s door, tracked. <br />
-                    <strong>Private:</strong> you and the buyer coordinate an
-                    in-person handover. No courier.
+                    <strong>{t('delivery.tip.courierLabel')}</strong>{' '}
+                    {t('delivery.tip.courierBody')} <br />
+                    <strong>{t('delivery.tip.privateLabel')}</strong>{' '}
+                    {t('delivery.tip.privateBody')}
                     <br />
                     <br />
-                    After it sells: accept within 48 hours, then hand over
-                    within 5 days. Your payout is released once delivery is
-                    confirmed.
+                    {t('delivery.tip.afterSale')}
                   </>
                 }
               >
@@ -3933,16 +4374,14 @@ export default function NewListingPage() {
                   options={[
                     {
                       value: 'COURIER',
-                      label: 'Courier — required',
-                      description:
-                        'Door-to-door, tracked. The buyer pays the delivery price shown at checkout.',
+                      label: t('delivery.option.courierLabel'),
+                      description: t('delivery.option.courierBody'),
                       disabled: true,
                     },
                     {
                       value: 'PRIVATE_ARRANGE',
-                      label: 'Also offer: Private',
-                      description:
-                        'Optional. An in-person handover arranged with the buyer; no courier.',
+                      label: t('delivery.option.privateLabel'),
+                      description: t('delivery.option.privateBody'),
                     },
                   ]}
                 />
@@ -3976,11 +4415,9 @@ export default function NewListingPage() {
                       }}
                     >
                       <strong style={{ color: 'var(--text-primary)' }}>
-                        I agree to share my phone number and email with the
-                        buyer
+                        {t('delivery.consentLabel')}
                       </strong>{' '}
-                      once they&apos;ve paid, so we can arrange the in-person
-                      handover. Required to offer private arrangement.
+                      {t('delivery.consentNonFirearmBody')}
                     </span>
                   </label>
                   <PickupAddressShareConsent
@@ -4018,16 +4455,18 @@ export default function NewListingPage() {
                     fontWeight: 600,
                   }}
                 >
-                  Private only
+                  {t('delivery.privateOnly')}
                 </p>
                 <p style={{ color: 'var(--text-secondary)' }}>
                   {dgLithiumRestricted && !collectionOnly
-                    ? `Batteries rated over ${dgWhThreshold} Wh can’t be couriered (dangerous-goods rules), so this listing is Private only — the buyer collects in person, and you’re only paid once they confirm collection.`
+                    ? t('delivery.dgRestricted', {
+                        threshold: dgWhThreshold,
+                      })
                     : // Big-4 copy interim: buyers are told they may send their
                       // own transporter, so the seller must be told too — a
                       // seller who reads "in person" and then meets a hired
                       // truck at the gate has been mis-set by us.
-                      'No courier on this one. The buyer collects after they pay — either in person or with a transporter they arrange and pay for themselves. You’ll coordinate the pickup with them, and you’re only paid once they confirm they have the item.'}
+                      t('delivery.collectionOnly')}
                 </p>
               </div>
             )}
@@ -4055,7 +4494,7 @@ export default function NewListingPage() {
                     fontWeight: 600,
                   }}
                 >
-                  Registration & roadworthy papers — required confirmation
+                  {t('delivery.papersTitle')}
                 </p>
                 <label className="flex items-start gap-2 cursor-pointer">
                   <input
@@ -4065,9 +4504,7 @@ export default function NewListingPage() {
                     style={{ marginTop: 3, accentColor: 'var(--red)' }}
                   />
                   <span style={{ color: 'var(--text-secondary)' }}>
-                    I confirm I hold valid registration and roadworthy
-                    papers for this item and will hand them to the buyer at
-                    collection.
+                    {t('delivery.papersBody')}
                   </span>
                 </label>
                 <p
@@ -4077,8 +4514,8 @@ export default function NewListingPage() {
                   }}
                 >
                   {papersAttested
-                    ? '✓ Confirmed. You can publish once the rest of this step is complete.'
-                    : 'Tick the box to publish this listing.'}
+                    ? t('delivery.papersConfirmed')
+                    : t('delivery.papersTick')}
                 </p>
               </div>
             )}
@@ -4104,7 +4541,7 @@ export default function NewListingPage() {
                     fontWeight: 600,
                   }}
                 >
-                  Tested &amp; working (optional)
+                  {t('delivery.testedWorkingTitle')}
                 </p>
                 <label className="flex items-start gap-2 cursor-pointer">
                   <input
@@ -4114,11 +4551,7 @@ export default function NewListingPage() {
                     style={{ marginTop: 3, accentColor: 'var(--red)' }}
                   />
                   <span style={{ color: 'var(--text-secondary)' }}>
-                    I powered this item on and it was working when I tested it
-                    within the last 7 days. This is my own statement — not a Gun
-                    Galore test or guarantee. It shows as a &ldquo;Seller
-                    attests: tested &amp; working&rdquo; badge and is recorded if
-                    a dispute is later raised.
+                    {t('delivery.testedWorkingBody', { brand: BRAND_NAME })}
                   </span>
                 </label>
               </div>
@@ -4130,22 +4563,18 @@ export default function NewListingPage() {
                 renders the firearm hand-over choice only. */}
             {!effectiveCollectionOnly && isFirearm && (
             <Field
-              label="Delivery options"
+              label={t('delivery.deliveryOptions')}
               required
-              tipTitle="Delivery options"
+              tipTitle={t('delivery.deliveryOptions')}
               tip={
                 <>
-                  <strong>Dealer Stock:</strong> you drop the firearm at the
-                  SAPS-licensed dealer you nominate; the buyer collects from that
-                  dealer once their licence is approved. <br />
-                  <strong>Private:</strong> the firearm stays with you in your
-                  safe — you can keep and use it while the buyer&apos;s licence
-                  is processed — and you hand over once it&apos;s approved.
+                  <strong>{t('delivery.tip.dealerLabel')}</strong>{' '}
+                  {t('delivery.tip.dealerBody')} <br />
+                  <strong>{t('delivery.tip.privateLabel')}</strong>{' '}
+                  {t('delivery.tip.firearmPrivateBody')}
                   <br />
                   <br />
-                  After it sells: accept within 48 hours, then hand the
-                  firearm over within 5 days. Your payout is released once the
-                  receiving dealer&apos;s paperwork is verified.
+                  {t('delivery.tip.firearmAfterSale')}
                 </>
               }
             >
@@ -4157,15 +4586,13 @@ export default function NewListingPage() {
                 options={[
                   {
                     value: 'DEALER_TRANSFER',
-                    label: 'Dealer Stock',
-                    description:
-                      'You drop the firearm at the SAPS-licensed dealer you nominate; the buyer collects from that dealer once their licence is approved.',
+                    label: t('delivery.option.dealerLabel'),
+                    description: t('delivery.option.dealerBody'),
                   },
                   {
                     value: 'PRIVATE_ARRANGE',
-                    label: 'Private arrangement',
-                    description:
-                      "The firearm stays with you (and you can keep using it) while the buyer's licence is processed; you hand over once approved.",
+                    label: t('delivery.option.firearmPrivateLabel'),
+                    description: t('delivery.option.firearmPrivateBody'),
                   },
                 ]}
               />
@@ -4188,8 +4615,10 @@ export default function NewListingPage() {
                     style={{ marginTop: 3, flexShrink: 0 }}
                   />
                   <span className="text-xs" style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    <strong style={{ color: 'var(--text-primary)' }}>I agree to share my phone number and email with the buyer</strong>{' '}
-                    once they&apos;ve paid, so we can arrange the in-person firearm transfer at a SAPS-licensed dealer. Required to offer private arrangement.
+                    <strong style={{ color: 'var(--text-primary)' }}>
+                      {t('delivery.consentLabel')}
+                    </strong>{' '}
+                    {t('delivery.consentFirearmBody')}
                   </span>
                 </label>
               )}
@@ -4213,8 +4642,10 @@ export default function NewListingPage() {
                       letterSpacing: '0.02em',
                     }}
                   >
-                    Where will you dealer-stock this?{' '}
-                    <span style={{ color: 'var(--red)' }}>*required</span>
+                    {t('delivery.dealerWhere')}{' '}
+                    <span style={{ color: 'var(--red)' }}>
+                      {t('delivery.requiredMark')}
+                    </span>
                   </label>
                   <div className="space-y-2">
                     {/* One visible mode switch. Auto search resolves a
@@ -4227,7 +4658,7 @@ export default function NewListingPage() {
                     <div
                       className="grid grid-cols-2 gap-2"
                       role="group"
-                      aria-label="Dealer entry mode"
+                      aria-label={t('delivery.dealerEntryAria')}
                     >
                       <button
                         type="button"
@@ -4246,7 +4677,7 @@ export default function NewListingPage() {
                           color: !dealerManual ? '#fff' : 'var(--text-secondary)',
                         }}
                       >
-                        Auto search
+                        {t('delivery.dealerAutoSearch')}
                       </button>
                       <button
                         type="button"
@@ -4265,7 +4696,7 @@ export default function NewListingPage() {
                           color: dealerManual ? '#fff' : 'var(--text-secondary)',
                         }}
                       >
-                        Manual Entry
+                        {t('delivery.dealerManualEntry')}
                       </button>
                     </div>
 
@@ -4276,8 +4707,8 @@ export default function NewListingPage() {
                           maxLength={120}
                           value={plannedDealerName}
                           onChange={(e) => setPlannedDealerName(e.target.value)}
-                          placeholder="Dealer name — e.g. Pretoria Arms"
-                          aria-label="Dealer name"
+                          placeholder={t('delivery.dealerNamePlaceholder')}
+                          aria-label={t('delivery.dealerNameAria')}
                           style={{
                             width: '100%',
                             background: 'var(--field-bg)',
@@ -4296,8 +4727,8 @@ export default function NewListingPage() {
                           onChange={(e) =>
                             setPlannedDealerAddress(e.target.value)
                           }
-                          placeholder="Dealer street address"
-                          aria-label="Dealer address"
+                          placeholder={t('delivery.dealerAddressPlaceholder')}
+                          aria-label={t('delivery.dealerAddressAria')}
                           style={{
                             width: '100%',
                             background: 'var(--field-bg)',
@@ -4314,8 +4745,8 @@ export default function NewListingPage() {
                           maxLength={40}
                           value={plannedDealerPhone}
                           onChange={(e) => setPlannedDealerPhone(e.target.value)}
-                          placeholder="Dealer phone (optional)"
-                          aria-label="Dealer phone"
+                          placeholder={t('delivery.dealerPhonePlaceholder')}
+                          aria-label={t('delivery.dealerPhoneAria')}
                           style={{
                             width: '100%',
                             background: 'var(--field-bg)',
@@ -4332,8 +4763,8 @@ export default function NewListingPage() {
                           maxLength={200}
                           value={plannedDealerEmail}
                           onChange={(e) => setPlannedDealerEmail(e.target.value)}
-                          placeholder="Dealer email — used to send the stock form"
-                          aria-label="Dealer email"
+                          placeholder={t('delivery.dealerEmailPlaceholder')}
+                          aria-label={t('delivery.dealerEmailAria')}
                           style={{
                             width: '100%',
                             background: 'var(--field-bg)',
@@ -4398,7 +4829,7 @@ export default function NewListingPage() {
                             const area = components.city || components.suburb;
                             if (area) setPlannedDealerArea(area);
                           }}
-                          placeholder="Search the gunshop by name or address…"
+                          placeholder={t('delivery.dealerSearchPlaceholder')}
                           hideLocate
                         />
                         <p
@@ -4408,7 +4839,7 @@ export default function NewListingPage() {
                             lineHeight: 1.4,
                           }}
                         >
-                          Can&apos;t find the gunshop?{' '}
+                          {t('delivery.dealerNotFound')}{' '}
                           <button
                             type="button"
                             onClick={() => setDealerManual(true)}
@@ -4422,7 +4853,7 @@ export default function NewListingPage() {
                               font: 'inherit',
                             }}
                           >
-                            Enter the dealer&apos;s details manually
+                            {t('delivery.dealerEnterManual')}
                           </button>
                         </p>
                         {(plannedDealerName || plannedDealerAddress) && (
@@ -4441,7 +4872,7 @@ export default function NewListingPage() {
                                 fontWeight: 600,
                               }}
                             >
-                              Auto-resolved dealer
+                              {t('delivery.dealerResolved')}
                             </p>
                             <p
                               className="text-sm"
@@ -4450,7 +4881,7 @@ export default function NewListingPage() {
                                 fontWeight: 600,
                               }}
                             >
-                              {plannedDealerName || 'Dealer'}
+                              {plannedDealerName || t('delivery.dealerFallback')}
                             </p>
                             {plannedDealerAddress && (
                               <p
@@ -4484,7 +4915,7 @@ export default function NewListingPage() {
                                 fontWeight: 600,
                               }}
                             >
-                              Edit these details
+                              {t('delivery.dealerEdit')}
                             </button>
                           </div>
                         )}
@@ -4496,7 +4927,7 @@ export default function NewListingPage() {
                       onChange={(e) =>
                         setPlannedDealerProvince(e.target.value)
                       }
-                      aria-label="Dealer province"
+                      aria-label={t('delivery.dealerProvince')}
                       style={{
                         width: '100%',
                         background: 'var(--field-bg)',
@@ -4510,24 +4941,16 @@ export default function NewListingPage() {
                         outline: 'none',
                       }}
                     >
-                      <option value="">Select province…</option>
-                      {[
-                        'Eastern Cape',
-                        'Free State',
-                        'Gauteng',
-                        'KwaZulu-Natal',
-                        'Limpopo',
-                        'Mpumalanga',
-                        'North West',
-                        'Northern Cape',
-                        'Western Cape',
-                      ].map((p) => (
+                      <option value="">
+                        {t('delivery.dealerProvincePlaceholder')}
+                      </option>
+                      {DEALER_PROVINCE_OPTIONS.map((province) => (
                         <option
-                          key={p}
-                          value={p}
+                          key={province.value}
+                          value={province.value}
                           style={{ color: 'var(--text-primary)' }}
                         >
-                          {p}
+                          {tFilters(province.key)}
                         </option>
                       ))}
                     </select>
@@ -4536,8 +4959,8 @@ export default function NewListingPage() {
                       maxLength={120}
                       value={plannedDealerArea}
                       onChange={(e) => setPlannedDealerArea(e.target.value)}
-                      placeholder="Area / town — e.g. Centurion"
-                      aria-label="Dealer area or town"
+                      placeholder={t('delivery.dealerAreaPlaceholder')}
+                      aria-label={t('delivery.dealerAreaAria')}
                       style={{
                         width: '100%',
                         background: 'var(--field-bg)',
@@ -4554,10 +4977,7 @@ export default function NewListingPage() {
                     className="text-xs mt-1"
                     style={{ color: 'var(--text-tertiary)', lineHeight: 1.4 }}
                   >
-                    Search for the gunshop and we resolve its address, phone
-                    and email — or type its address and add the dealer&apos;s
-                    name. Buyers see the area; the phone and email stay private
-                    and are used to verify the dealer.
+                    {t('delivery.dealerHelp')}
                   </p>
                 </div>
               )}
@@ -4575,9 +4995,9 @@ export default function NewListingPage() {
             {isFirearm && (
               <div className="space-y-4">
                 <Field
-                  label="Serial number"
+                  label={t('delivery.serial')}
                   required
-                  hint="The serial stamped on the firearm or barrel. It must match the serial on your licence exactly."
+                  hint={t('delivery.serialHint')}
                 >
                   <input
                     type="text"
@@ -4585,21 +5005,23 @@ export default function NewListingPage() {
                     value={serialNumber}
                     onChange={(e) => setSerialNumber(e.target.value)}
                     style={inputStyle}
-                    placeholder="e.g. ABC123456"
+                    placeholder={t('delivery.serialPlaceholder')}
                   />
                 </Field>
 
                 <Field
-                  label="Clear photo of the serial number"
+                  label={t('delivery.serialPhotoLabel')}
                   required
-                  hint="A sharp, well-lit close-up of the stamped serial. We check it reads cleanly and matches your licence."
+                  hint={t('delivery.serialPhotoHint')}
                 >
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={(e) =>
-                      setSerialPhoto(e.target.files?.[0] ?? null)
-                    }
+                    onChange={(e) => {
+                      setSerialPhoto(e.target.files?.[0] ?? null);
+                      // Allow re-picking the same file after a failed stage.
+                      e.target.value = '';
+                    }}
                     style={{
                       ...inputStyle,
                       padding: '8px 12px',
@@ -4611,22 +5033,35 @@ export default function NewListingPage() {
                       className="text-xs mt-1.5"
                       style={{ color: 'var(--text-tertiary)' }}
                     >
-                      Selected: {serialPhoto.name}
+                      {t('delivery.selected')} {serialPhoto.name}
                     </p>
                   )}
+                  <SellDraftUploadList
+                    items={[
+                      {
+                        key: 'SERIAL_PROOF',
+                        label: t('draft.proofSerialLabel'),
+                        state: draft.proofStateFor('SERIAL_PROOF'),
+                      },
+                    ]}
+                    onRetry={(key) =>
+                      draft.retryProof(key as SellDraftProofKind)
+                    }
+                  />
                 </Field>
 
                 <Field
-                  label="Photo of your firearm licence"
+                  label={t('delivery.licencePhotoLabel')}
                   required
-                  hint="The licence holder must be you, and a licence within 30 days of expiry can't be listed. Make sure the serial and expiry date are legible."
+                  hint={t('delivery.licencePhotoHint')}
                 >
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={(e) =>
-                      setLicencePhoto(e.target.files?.[0] ?? null)
-                    }
+                    onChange={(e) => {
+                      setLicencePhoto(e.target.files?.[0] ?? null);
+                      e.target.value = '';
+                    }}
                     style={{
                       ...inputStyle,
                       padding: '8px 12px',
@@ -4638,20 +5073,32 @@ export default function NewListingPage() {
                       className="text-xs mt-1.5"
                       style={{ color: 'var(--text-tertiary)' }}
                     >
-                      Selected: {licencePhoto.name}
+                      {t('delivery.selected')} {licencePhoto.name}
                     </p>
                   )}
+                  <SellDraftUploadList
+                    items={[
+                      {
+                        key: 'LICENCE_PROOF',
+                        label: t('draft.proofLicenceLabel'),
+                        state: draft.proofStateFor('LICENCE_PROOF'),
+                      },
+                    ]}
+                    onRetry={(key) =>
+                      draft.retryProof(key as SellDraftProofKind)
+                    }
+                  />
                 </Field>
               </div>
             )}
 
             <Field
-              label="Pickup address"
+              label={t('delivery.pickupAddress')}
               required
               hint={
                 isCourierListing
-                  ? 'Search for your address, then check the details below. A courier collects here between 08:00 and 17:00.'
-                  : 'Search for your address, then check the details below.'
+                  ? t('delivery.pickupHintCourier')
+                  : t('delivery.pickupHint')
               }
             >
               <AddressAutocomplete
@@ -4700,8 +5147,7 @@ export default function NewListingPage() {
                       style={{ marginTop: 2 }}
                     />
                     <span>
-                      Make this my default address (it is not the one on your
-                      profile)
+                      {t('delivery.makeDefault')}
                     </span>
                   </label>
                 )}
@@ -4717,9 +5163,7 @@ export default function NewListingPage() {
                   lineHeight: 1.5,
                 }}
               >
-                Collection: once the listing sells, a courier comes to this
-                address between 08:00 and 17:00 — you don&apos;t drop the
-                parcel off anywhere. Have it packed and ready.
+                {t('delivery.collectionNote')}
               </p>
             )}
           </SellStepCard>
@@ -4782,22 +5226,22 @@ export default function NewListingPage() {
                 ? auditResult.reasons.length
                 : 0;
             const previewBtnLabel = previewLoading
-              ? 'Opening preview…'
+              ? t('ready.openingPreview')
               : auditing
-                ? 'Checking…'
+                ? t('videoStatus.checking')
                 : allComplete
                   ? issueCount > 0
-                    ? `Preview listing (${issueCount} ${issueCount === 1 ? 'issue' : 'issues'})`
-                    : 'Preview listing'
-                  : `Complete all 4 steps (${completedCount}/4)`;
+                    ? t('ready.previewWithIssues', { count: issueCount })
+                    : t('ready.preview')
+                  : t('ready.completeSteps', { completed: completedCount });
             return (
               <div className="mt-2">
                 {allComplete && (
                   <div className="sell-ready">
                     <span className="sell-ready-check" aria-hidden>✓</span>
                     <div>
-                      <strong>Ready. Set. Listed.</strong>
-                      <span>One last look, then publish.</span>
+                      <strong>{t('ready.title')}</strong>
+                      <span>{t('ready.subtitle')}</span>
                     </div>
                   </div>
                 )}
@@ -4814,7 +5258,7 @@ export default function NewListingPage() {
                     onClick={() => router.back()}
                     className="sell-btn sell-btn-quiet sell-preview-cancel"
                   >
-                    Cancel
+                    {t('ready.cancel')}
                   </button>
                 </div>
                 {!allComplete && (
@@ -4822,9 +5266,7 @@ export default function NewListingPage() {
                     className="sell-finish-hint text-xs mt-2 text-center"
                     style={{ color: 'var(--text-tertiary)' }}
                   >
-                    Finish all four steps on the rail above to enable
-                    review. We&apos;ll check your listing before it goes live.
-                    Reviews can take up to 24 hours.
+                    {t('ready.finishHint')}
                   </p>
                 )}
                 {previousAttemptHashes.length > 0 && (
@@ -4832,8 +5274,9 @@ export default function NewListingPage() {
                     className="text-xs mt-2 text-center"
                     style={{ color: 'var(--warning)' }}
                   >
-                    Attempt {previousAttemptHashes.length + 1} — make sure
-                    you fixed the issues from your last review.
+                    {t('ready.attempt', {
+                      attempt: previousAttemptHashes.length + 1,
+                    })}
                   </p>
                 )}
               </div>
@@ -4864,7 +5307,7 @@ export default function NewListingPage() {
                     letterSpacing: '0.1em',
                   }}
                 >
-                  How it will look
+                  {t('preview.howItLooks')}
                 </p>
                 <div
                   className="sell-preview-tile rounded-[6px] overflow-hidden"
@@ -4893,7 +5336,7 @@ export default function NewListingPage() {
                         className="text-xs"
                         style={{ color: 'var(--text-faint)' }}
                       >
-                        Your first photo goes here
+                        {t('preview.firstPhoto')}
                       </span>
                     )}
                   </div>
@@ -4931,7 +5374,9 @@ export default function NewListingPage() {
                     {(form.condition || form.province) && (
                       <div className="sell-preview-meta text-xs" style={{ color: 'var(--text-faint)' }}>
                         {[
-                          CONDITION_LABELS[form.condition as keyof typeof CONDITION_LABELS] ?? form.condition,
+                          CONDITION_LABEL_KEYS[form.condition]
+                            ? tFilters(CONDITION_LABEL_KEYS[form.condition])
+                            : form.condition,
                           form.province,
                         ]
                           .filter(Boolean)
@@ -4945,8 +5390,8 @@ export default function NewListingPage() {
                   style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
                 >
                   {form.listingType === 'AUCTION'
-                    ? 'Bidding opens at your derived opening bid — 30% below your reserve. Your 5% commission comes off what the item sells for; you never pay to list.'
-                    : 'This is the price buyers see.'}
+                    ? t('preview.auctionNote')
+                    : t('preview.marketplaceNote')}
                 </p>
               </div>
             )}
@@ -4963,7 +5408,7 @@ export default function NewListingPage() {
         <VideoDecisionModal
           reason={
             media.current.review.reason ??
-            'It shows contact details or advertising.'
+            t('media.videoFallbackReason')
           }
           onReupload={() => {
             setVideo(null);
@@ -4985,10 +5430,10 @@ export default function NewListingPage() {
         <MediaNoticeModal
           title={
             media.notice.startsWith('A photo shows live ammunition')
-              ? 'Remove that photo'
+              ? t('media.removePhoto')
               : media.notice.startsWith('We automatically blurred')
-                ? 'We blurred a detail'
-                : 'This photo still needs a review'
+                ? t('media.blurredDetail')
+                : t('media.needsReview')
           }
           body={media.notice}
           onClose={media.dismissNotice}
@@ -4996,8 +5441,8 @@ export default function NewListingPage() {
       )}
       {strippedVideoNotice && (
         <MediaNoticeModal
-          title="Listing published without the video"
-          body="Your listing is live with its photos. The video was removed. You can add another video from the listing's edit page."
+          title={t('media.videoStrippedTitle')}
+          body={t('media.videoStrippedBody')}
           onClose={() => {
             const id = strippedVideoNotice.listingId;
             setStrippedVideoNotice(null);
@@ -5098,8 +5543,7 @@ export default function NewListingPage() {
             className="text-xs mt-2"
             style={{ color: 'var(--text-tertiary)', lineHeight: 1.5 }}
           >
-            Keep this page open until it finishes — closing it mid-upload can
-            leave your listing live with photos missing.
+            {t('progress.keepOpen')}
           </p>
         </div>
       )}
@@ -5116,6 +5560,7 @@ export default function NewListingPage() {
 //
 // Marketplace does NOT use this — see SellerAskBreakdown below.
 function PriceBreakdown({ priceCents }: { priceCents: number }) {
+  const t = useTranslations('SellListing');
   if (priceCents <= 0) return null;
   const commission = Math.round(priceCents * AUCTION_SPLIT_RATE);
   const payout = Math.max(0, priceCents - commission);
@@ -5135,11 +5580,14 @@ function PriceBreakdown({ priceCents }: { priceCents: number }) {
           letterSpacing: '0.08em',
         }}
       >
-        You receive
+        {t('payout.youReceive')}
       </p>
-      <BreakdownRow label="Sale price" value={formatRand(priceCents)} />
       <BreakdownRow
-        label="Platform commission (5% of hammer)"
+        label={t('payout.salePrice')}
+        value={formatRand(priceCents)}
+      />
+      <BreakdownRow
+        label={t('payout.platformCommission')}
         value={`− ${formatRand(commission)}`}
         muted
       />
@@ -5151,7 +5599,7 @@ function PriceBreakdown({ priceCents }: { priceCents: number }) {
           className="text-sm"
           style={{ color: 'var(--text-secondary)', fontWeight: 500 }}
         >
-          Your payout
+          {t('payout.yourPayout')}
         </span>
         <span
           className="text-base"
@@ -5175,25 +5623,22 @@ function PriceBreakdown({ priceCents }: { priceCents: number }) {
           className="mb-1"
           style={{ color: 'var(--text-secondary)', fontWeight: 500 }}
         >
-          How the platform fee works
+          {t('payout.howFeeWorks')}
         </p>
         <ul style={{ listStyle: 'disc', paddingLeft: 18, margin: 0 }}>
           <li>
-            Bidding sets the price, so nothing is added to it — your 5%
-            commission comes off the winning bid.
+            {t('payout.feeNote1')}
           </li>
           <li>
-            The buyer pays a separate 5% Platform Fee on the item plus delivery
-            at checkout, so it never comes out of your payout.
+            {t('payout.feeNote2')}
           </li>
           <li>
-            The buyer&apos;s Platform Fee has a R
-            {(MIN_COMMISSION_CENTS / 100).toFixed(0)} minimum per sale.
+            {t('payout.feeNote3', {
+              minimum: (MIN_COMMISSION_CENTS / 100).toFixed(0),
+            })}
           </li>
           <li>
-            Courier shipping is added for the buyer at checkout at the delivery
-            price shown for each courier option. A firearm handed over through
-            a dealer has no waybill, so none applies.
+            {t('payout.feeNote4')}
           </li>
         </ul>
       </div>
@@ -5212,6 +5657,7 @@ function SellerAskBreakdown({
   askCents: number;
   categorySlug?: string | null;
 }) {
+  const t = useTranslations('SellListing');
   if (askCents <= 0 || !categorySlug) return null;
   const { commissionZar, listPrice } = listPriceFromSellerAsk(askCents, categorySlug);
   const payoutCents = Math.max(0, askCents - commissionZar);
@@ -5231,10 +5677,17 @@ function SellerAskBreakdown({
           letterSpacing: '0.08em',
         }}
       >
-        Before you publish
+        {t('payout.beforeYouPublish')}
       </p>
-      <BreakdownRow label="Sale price" value={formatRand(listPrice)} />
-      <BreakdownRow label="Success Fee" value={`− ${formatRand(commissionZar)}`} muted />
+      <BreakdownRow
+        label={t('payout.salePrice')}
+        value={formatRand(listPrice)}
+      />
+      <BreakdownRow
+        label={t('payout.successFee')}
+        value={`− ${formatRand(commissionZar)}`}
+        muted
+      />
       <div
         className="flex justify-between items-baseline pt-3 mt-2"
         style={{ borderTop: '0.5px solid var(--border)' }}
@@ -5243,7 +5696,7 @@ function SellerAskBreakdown({
           className="text-sm"
           style={{ color: 'var(--text-primary)', fontWeight: 600 }}
         >
-          You receive
+          {t('payout.youReceive')}
         </span>
         <span
           style={{
@@ -5273,6 +5726,7 @@ function PickupAddressShareConsent({
   checked: boolean;
   onChange: (next: boolean) => void;
 }) {
+  const t = useTranslations('SellListing');
   return (
     <label
       className="sell-private-address-consent mt-2 flex items-start gap-2 rounded-[8px] p-3 cursor-pointer"
@@ -5292,9 +5746,9 @@ function PickupAddressShareConsent({
         style={{ color: 'var(--text-secondary)', lineHeight: 1.5 }}
       >
         <strong style={{ color: 'var(--text-primary)' }}>
-          Share my pickup address with the buyer
+          {t('delivery.pickupShareLabel')}
         </strong>{' '}
-        once they&apos;ve paid and the handover is accepted. Optional.
+        {t('delivery.pickupShareBody')}
       </span>
     </label>
   );

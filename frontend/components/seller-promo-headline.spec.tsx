@@ -1,7 +1,17 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { SellerPromoHeadline } from './seller-promo-headline';
+import enMessages from '@/messages/en.json';
+
+function withEnglish() {
+  return (
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      <SellerPromoHeadline />
+    </NextIntlClientProvider>
+  );
+}
 
 // ────────────────────────────────────────────────────────────────────
 // THE WORD SPLIT MUST NOT CHANGE THE SENTENCE.
@@ -18,14 +28,14 @@ import { SellerPromoHeadline } from './seller-promo-headline';
 
 describe('SellerPromoHeadline', () => {
   it('plays the intro once, then renders at rest', () => {
-    const first = render(<SellerPromoHeadline />);
+    const first = render(withEnglish());
     expect(first.container.querySelector('h2')).toHaveAttribute(
       'data-intro',
       'play',
     );
     first.unmount();
 
-    const second = render(<SellerPromoHeadline />);
+    const second = render(withEnglish());
     expect(second.container.querySelector('h2')).toHaveAttribute(
       'data-intro',
       'off',
@@ -33,7 +43,7 @@ describe('SellerPromoHeadline', () => {
   });
 
   it('renders the statement with its spaces and both sentences intact', () => {
-    const { container } = render(<SellerPromoHeadline />);
+    const { container } = render(withEnglish());
     const heading = screen.getByRole('heading', { level: 2 });
 
     expect(heading).toHaveAttribute('id', 'seller-promo-heading');
@@ -46,7 +56,7 @@ describe('SellerPromoHeadline', () => {
   });
 
   it('keeps "Success Fee" in brand red and the rest in ink', () => {
-    const { container } = render(<SellerPromoHeadline />);
+    const { container } = render(withEnglish());
     const redWords = Array.from(container.querySelectorAll('.gg-word')).filter(
       (el) => (el.getAttribute('style') ?? '').includes('--red'),
     );
