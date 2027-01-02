@@ -28,8 +28,9 @@ failed the “visible, one-tap, labelled” standard. The menu sheet survives as
 
 - **Tabs:** Home, Messages, Sell (raised centre), Orders and Account. Icons and
   11px labels are always visible, targets are at least 44px, the row is 62px
-  plus a 1.5px top rule (`--pwa-dock-h: 63.5px` plus safe-area inset), and the
-  active tab is marked with `aria-current="page"`. `activeTabForPath()` in
+  inside a floating 64px pill (`--pwa-dock-h: 64px`, including its top/bottom
+  borders), and the active tab is marked with `aria-current="page"`.
+  `activeTabForPath()` in
   `lib/shell-routes.ts` maps browse routes (including listing detail) to Home
   and account-owned routes (notifications, settings, profile, wishlist, etc.)
   to Account, so the current location is visible even on nested pages. Account
@@ -38,10 +39,18 @@ failed the “visible, one-tap, labelled” standard. The menu sheet survives as
   `isPwaMenuRoute()` allowlist. Checkout, sell/edit wizards, auth, verification,
   token actions, admin, chromeless pages and unknown paths fail closed
   (Back/title chrome remains where the shell still renders).
-- **Placement:** in standalone the dock is an in-flow flex sibling of the
-  scrolling pane; on browser mobile it is fixed above the safe-area inset with
-  matching bottom padding on the document. Desktop hides it. No display-mode
-  JavaScript branch is added — the same server HTML is CSS-gated.
+- **Placement and motion:** in BOTH standalone and browser mobile the dock is a
+  fixed floating pill over the live scroll container — anchored above the
+  safe-area inset with a 10px gap, a 10px viewport side margin, max-width 540px,
+  rounded corners and the pack shadow. The document body (browser mobile) or
+  `.gg-shell-pane` (installed app) reserves the matching clearance
+  (`--pwa-dock-clearance` + 8px). While the page is scrolling the bar slides
+  down/out and loses pointer events; 180ms after scrolling stops it returns
+  (240ms ease-out transform, reduced-motion respected). It stays visible while
+  a sheet is open or focus is inside the dock. The installed app scrolls the
+  pane, so the component listens to window scroll plus document-capture scroll
+  events rather than reading `window.scrollY`. Desktop hides it. No
+  display-mode JavaScript branch is added — the same server HTML is CSS-gated.
 - **More sheet:** `PwaMenuSheet` is still an accessible bottom sheet with focus
   trap, initial focus, focus return, Escape/backdrop/handle dismissal, safe-area
   padding, reduced-motion handling, and the same-URL history entry that lets
@@ -68,7 +77,7 @@ failed the “visible, one-tap, labelled” standard. The menu sheet survives as
   counts come from the existing wishlist/cart stores.
 - **Listing detail:** the route's inline purchase block is the primary CTA
   until it scrolls out of view; only then does the fixed buy bar appear, lifted
-  above the dock via `--pwa-dock-h`. Add to cart is an outlined secondary
+  above the floating dock via `--pwa-dock-clearance`. Add to cart is an outlined secondary
   control, and auction/offer variants keep one filled primary action.
 
 ## App-first home and continuity

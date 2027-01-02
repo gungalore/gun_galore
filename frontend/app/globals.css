@@ -1142,25 +1142,17 @@ html[data-standalone='true'] [data-public-footer] {
 }
 
 /* ── Bottom chrome clearance ──────────────────────────────────────────
-   ⚠️ THE STANDALONE RULE THAT USED TO LIVE HERE IS GONE ON PURPOSE. It read
-   `html[data-standalone='true'] body { padding-bottom: calc(60px + inset) }`,
-   and under the app shell it was reserving space on an element that no longer
-   scrolls: in the installed app the shell is a locked flex column, the tab bar
-   is a real flex sibling with real height, and the pane between them is what
-   scrolls. Padding on `body` in that mode holds open a gap no content can ever
-   reach, while the pane's last row still renders flush under the tab bar. The
-   flex layout reserves the space now; nothing else has to.
+   The mobile/PWA dock is a fixed floating pill in BOTH modes. Browser mobile
+   scrolls the document, so the body reserves the dock's clearance; the
+   installed app scrolls the locked shell pane, which reserves the same
+   clearance in the standalone rule below (and pwa-shell.css keeps both in
+   sync). --pwa-dock-clearance is the pill's height plus its floating gap and
+   the clamped home-indicator inset. Only routes carrying the dock reserve it.
 
-   (It also said 60px while --nav-h next to it said 62px, and the design's bar
-   is 62px. Three numbers, one bar.)
-
-   On mobile WEB the bar is `position: fixed` over normal document scroll, so
-   clearance is still needed — but only on the routes that actually render it,
-   which is why these key on the bar's own presence rather than on a breakpoint
-   alone. See the specificity warning further down: the `html:not(...)` prefix
-   is what lets a `:has()` rule beat the plain `body` rule above it. */
+   See the specificity warning further down: the `html:not(...)` prefix is what
+   lets a `:has()` rule beat the plain `body` rule above it. */
 html:not([data-standalone='true']) body:has([data-shell-tabs]) {
-  padding-bottom: calc(var(--shell-tab-h) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--pwa-dock-clearance, 74px) + 8px);
 }
 
 /* ⚠️ THE EXTRA 110px FOR THE STICKY FEATURED STRIP IS GONE, AND SO IS THE
@@ -1721,7 +1713,7 @@ html[data-standalone='true'] .gg-shell-chrome {
    the header and the bar keep their edge-to-edge fill and only their CONTENTS
    insets. `0px` fallbacks because env() is unsupported on older engines and an
    unresolved var in a padding shorthand voids the declaration. */
-html[data-standalone='true'] .gg-shell-chrome {
+html[data-standalone='true'] .gg-shell-chrome:not([data-shell-tabs]) {
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
 }
@@ -1812,7 +1804,10 @@ html[data-standalone='true'] .gg-shell-pane {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 html[data-standalone='true'] body:has([data-shell-tabs]) .gg-shell-pane {
-  padding-bottom: 0;
+  padding-bottom: calc(
+    var(--pwa-dock-h, 64px) + min(env(safe-area-inset-bottom, 0px), 34px) +
+      var(--pwa-dock-float-gap, 10px) + 8px
+  );
 }
 
 /* ── The service-worker update banner, when it lands on the Desk ────────
@@ -1921,9 +1916,9 @@ html[data-standalone='true'] [data-shop-mode-bar][data-shop-scope='tabs-only'] {
   }
 }
 
-/* Fixed to the viewport on mobile web; a plain flex sibling in the installed
-   app, where the locked column already puts it at the bottom and giving it
-   position:fixed would take it out of the flow the shell depends on. */
+/* Fixed to the viewport in both browser mobile and the installed app. The
+   floating-pill geometry and hide-on-scroll motion live in app/pwa-shell.css;
+   the shell pane and mobile body reserve the matching bottom clearance. */
 [data-shell-tabs] {
   position: fixed;
   left: 0;
@@ -1931,9 +1926,6 @@ html[data-standalone='true'] [data-shop-mode-bar][data-shop-scope='tabs-only'] {
   bottom: 0;
   z-index: 55;
   flex-shrink: 0;
-}
-html[data-standalone='true'] [data-shell-tabs] {
-  position: static;
 }
 
 /* The listing page's desktop two-pane shell measures itself against the

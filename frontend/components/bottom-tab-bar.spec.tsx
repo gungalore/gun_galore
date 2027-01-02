@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { BottomTabBar } from './bottom-tab-bar';
 
 // The visible five-tab mobile/standalone dock. The active-state table itself is
@@ -142,6 +142,59 @@ describe('BottomTabBar — restored five-tab dock', () => {
     expect(
       screen.getByRole('link', { name: 'Account' }).querySelector('[aria-label="3 unresolved"]'),
     ).not.toBeNull();
+  });
+
+  it('hides while scrolling and returns after scrolling stops', () => {
+    vi.useFakeTimers();
+    try {
+      render(<BottomTabBar />);
+      const bar = primaryNav();
+      expect(bar.getAttribute('data-tabbar-scrolling')).toBeNull();
+
+      fireEvent.scroll(window);
+      expect(bar.getAttribute('data-tabbar-scrolling')).toBe('true');
+
+      // A second scroll inside the idle window keeps it hidden.
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      fireEvent.scroll(window);
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(bar.getAttribute('data-tabbar-scrolling')).toBe('true');
+
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(bar.getAttribute('data-tabbar-scrolling')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('also hears scrolling in the installed app shell pane', () => {
+    vi.useFakeTimers();
+    const pane = document.createElement('div');
+    pane.setAttribute('data-shell-pane', '');
+    document.body.appendChild(pane);
+    try {
+      render(<BottomTabBar />);
+      const bar = primaryNav();
+
+      // Scroll events do not bubble; the document capture listener catches the
+      // non-window scroll container used by the installed app.
+      fireEvent.scroll(pane);
+      expect(bar.getAttribute('data-tabbar-scrolling')).toBe('true');
+
+      act(() => {
+        vi.advanceTimersByTime(180);
+      });
+      expect(bar.getAttribute('data-tabbar-scrolling')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      pane.remove();
+    }
   });
 
   it.each([

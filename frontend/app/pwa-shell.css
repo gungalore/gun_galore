@@ -7,9 +7,9 @@
    (components/pwa/pwa-menu-nav.tsx) is opened from the header "More" button
    and has no bottom launcher of its own.
 
-   Standalone (any width) gets the in-flow flex dock from globals.css; browser
-   mobile gets the fixed dock + body reservation below; browser desktop keeps
-   its public navigation (the dock stays display:none via .gg-shell-chrome).
+   Standalone (any width) and browser mobile both get the same fixed floating
+   dock below; browser desktop keeps its public navigation (the dock stays
+   display:none via .gg-shell-chrome).
    `html[data-standalone='true']` is set pre-paint by app/layout.tsx, so
    nothing here depends on hydration or UA sniffing.
    Uses the existing globals/Field Guide tokens; no new palette.
@@ -54,12 +54,18 @@ html[data-standalone='true'] .gg-bug-fab {
   }
 }
 
-/* ── Browser-mobile bottom clearance + passive install strip ─────────────
-   The restored five-tab dock is fixed over the document scroll in browser
-   mobile (<768px) and pads itself with the clamped home-indicator inset.
-   Reserve exactly its height on the body so the last row can scroll clear.
-   --pwa-dock-h is the bar without the inset: the 62px row plus its 1.5px top
-   rule (the geometry globals.css builds in [data-shell-tabs]).
+/* ── Floating dock, hide-on-scroll and bottom clearance ───────────────────
+   The five-tab dock is a floating pill over the live scroll container in BOTH
+   browser mobile (<768px) and the installed app (any width). It sits above the
+   home-indicator inset with a visible gap and retreats while the page scrolls,
+   returning after 180ms of stillness (the state attribute is set by
+   BottomTabBar; CSS owns the motion). Keyboard focus inside the dock keeps it
+   visible via :focus-within.
+
+   --pwa-dock-h is the pill's own height: the 62px row plus its 1px top/bottom
+   borders. --pwa-dock-clearance is the full distance from the viewport's
+   bottom edge to the pill's top edge, and is what the page reservations and the
+   listing buy bar lift key on.
 
    ⚠️ !important IS LOAD-BEARING on the reservation. globals.css also has a
    body:has([data-install-bar]):has([data-shell-tabs]) rule (higher
@@ -72,14 +78,56 @@ html[data-standalone='true'] .gg-bug-fab {
    a second bottom bar. Routes without a dock (focused flows) keep the install
    strip exactly as before. */
 :root {
-  --pwa-dock-h: 63.5px;
+  --pwa-dock-h: 64px;
+  --pwa-dock-float-gap: 10px;
+  --pwa-dock-clearance: calc(
+    var(--pwa-dock-h) + min(env(safe-area-inset-bottom, 0px), 34px) +
+      var(--pwa-dock-float-gap)
+  );
+}
+
+[data-shell-tabs] {
+  left: max(10px, env(safe-area-inset-left, 0px));
+  right: max(10px, env(safe-area-inset-right, 0px));
+  bottom: calc(
+    min(env(safe-area-inset-bottom, 0px), 34px) + var(--pwa-dock-float-gap)
+  );
+  width: auto;
+  max-width: 540px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 0;
+  padding-right: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(0);
+  opacity: 1;
+  transition:
+    transform 240ms var(--ease-out),
+    opacity 180ms ease;
+  will-change: transform, opacity;
+}
+
+[data-shell-tabs][data-tabbar-scrolling='true']:not(:focus-within) {
+  transform: translateY(calc(100% + 14px));
+  opacity: 0;
+  pointer-events: none;
+  transition-duration:
+    140ms,
+    120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-shell-tabs] {
+    transition: none;
+  }
 }
 
 @media (max-width: 767.98px) {
   html:not([data-standalone='true']) body:has([data-shell-tabs]) {
-    padding-bottom: calc(
-      var(--pwa-dock-h) + min(env(safe-area-inset-bottom, 0px), 34px)
-    ) !important;
+    padding-bottom: calc(var(--pwa-dock-clearance) + 8px) !important;
   }
 
   html:not([data-standalone='true'])
@@ -87,6 +135,14 @@ html[data-standalone='true'] .gg-bug-fab {
     [data-install-bar] {
     display: none !important;
   }
+}
+
+/* The installed app scrolls the shell pane, not the document. Give the pane the
+   same bottom clearance so its last row can scroll clear of the floating pill
+   and its gap (routes without the dock keep their own safe-area padding from
+   globals.css). */
+html[data-standalone='true'] body:has([data-shell-tabs]) .gg-shell-pane {
+  padding-bottom: calc(var(--pwa-dock-clearance) + 8px);
 }
 
 /* The browser quick-tools rail ("Member tools" / Create a motivation) is
@@ -105,7 +161,7 @@ html[data-standalone='true'] [data-shop-mode-bar] {
    bar's own content/padding is untouched otherwise. */
 html[data-standalone='true'] body:has([data-shell-tabs]) [data-listing-buy-bar],
 html:not([data-standalone='true']) body:has([data-shell-tabs]) [data-listing-buy-bar] {
-  bottom: calc(var(--pwa-dock-h) + min(env(safe-area-inset-bottom, 0px), 34px));
+  bottom: calc(var(--pwa-dock-clearance) + 6px);
   padding-bottom: 10px;
 }
 

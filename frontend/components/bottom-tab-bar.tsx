@@ -4,10 +4,11 @@
 //
 // This is the visible bottom navigation in browser mobile (<768px) and in the
 // installed standalone app. The AppShell renders the same markup in every mode;
-// app/globals.css + app/pwa-shell.css decide where it is fixed (browser mobile,
-// over the document, with a matching body reservation) and where it is an
-// in-flow flex sibling (standalone). Browser desktop hides it with the rest of
-// .gg-shell-chrome and keeps the public top navigation.
+// app/pwa-shell.css floats it as a fixed pill over the live scroll container
+// (document in browser mobile, .gg-shell-pane in standalone) and reserves the
+// matching clearance. It hides while the page is scrolling and returns when
+// scrolling stops. Browser desktop hides it with the rest of .gg-shell-chrome
+// and keeps the public top navigation.
 //
 // Visibility is the shared mobile allowlist isPwaMenuRoute() in
 // lib/shell-routes.ts — NOT the narrow legacy isTabRoute() list. That keeps the
@@ -332,23 +333,14 @@ export function BottomTabBar() {
   // wishlist button read, so the number cannot disagree between surfaces.
   const wishlist = useWishlist();
 
-  // Hide the tab bar when the user is scrolling DOWN (give them more
-  // reading room) and re-show when they scroll back up — standard
-  // native-iOS app pattern (Safari does this with its tab bar too).
-  // Always show when a sheet is open so the bar doesn't disappear
-  // mid-interaction. `data-bottom-chrome-hidden` is mirrored onto
-  // <body> so the sticky featured strip can hide in sync.
+  // The floating dock retreats while the live scroll container is moving and
+  // returns after a short stillness beat. This is deliberately direction-
+  // agnostic (the old hide-on-scroll-down attempt flickered under touch
+  // momentum) and is driven by scroll events on both window and the shell pane,
+  // so it works in browser mobile and in the installed app where the pane —
+  // not the document — scrolls. A sheet always keeps it visible; focus-within
+  // is handled in CSS.
   const sheetOpen = shopOpen || moreOpen;
-  // ⚠️ THE AUTO-HIDE IS GONE, DELIBERATELY. The bar used to slide away on
-  // scroll-down and return on scroll-up. Three reasons it went:
-  //   * No board shows it. All eleven draw a static bar.
-  //   * On a touch device momentum scrolling flips direction constantly, so it
-  //     flickered under the reader's thumb. The header's identical experiment
-  //     was reverted the same day for exactly this — see the history in the
-  //     .gg-shell note in app/globals.css.
-  //   * It read window.scrollY, which in the installed app never changes
-  //     again: the pane scrolls, not the document. The behaviour was about to
-  //     become permanently stuck in the "visible" state anyway.
 
   // ── Hardware BACK closes the sheet ────────────────────────────────
   // In the installed PWA the Android back gesture was leaving the page
@@ -458,6 +450,40 @@ export function BottomTabBar() {
       document.body.style.overflow = '';
     };
   }, [shopOpen, moreOpen]);
+
+  // Hide the dock while the page scrolls and bring it back when scrolling
+  // stops. Window scroll covers browser mobile; the document capture listener
+  // catches the installed app's shell pane (scroll events do not bubble).
+  const [scrolling, setScrolling] = useState(false);
+  useEffect(() => {
+    setScrolling(false);
+    if (!isPwaMenuRoute(pathname) || sheetOpen) return;
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearIdle = () => {
+      if (idleTimer !== null) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+    };
+    const onScroll = () => {
+      setScrolling(true);
+      clearIdle();
+      idleTimer = setTimeout(() => {
+        idleTimer = null;
+        setScrolling(false);
+      }, 180);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('scroll', onScroll, {
+      capture: true,
+      passive: true,
+    });
+    return () => {
+      clearIdle();
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('scroll', onScroll, true);
+    };
+  }, [pathname, sheetOpen]);
 
   // ⚠️ A ROUTE ALLOWLIST, NOT A DISPLAY-MODE CHECK. Visibility by width/mode
   // is CSS's job (.gg-shell-chrome), so the server HTML stays identical at
@@ -591,38 +617,15 @@ export function BottomTabBar() {
     <>
       <nav
         data-shell-tabs
+        data-tabbar-scrolling={scrolling && !sheetOpen ? 'true' : undefined}
         className="app-chrome gg-shell-chrome"
         aria-label="Primary"
         style={{
-          // ⚠️ position / bottom / z-index LIVE IN CSS NOW, not here. The bar is
-          // fixed over the document on mobile web but a plain flex sibling
-          // inside the locked shell in the installed app, and only a stylesheet
-          // can express "different in standalone" without a JS branch that
-          // would make the server HTML depend on display mode. See
-          // [data-shell-tabs] in app/globals.css. z-index stays 55, which is
-          // the number the "anything floating must be z >= 60" house rule is
-          // measured against — don't move it without updating that rule
-          // everywhere it is written down.
+          // Geometry, floating skin and safe-area clearance live in
+          // app/pwa-shell.css; keeping them there means browser mobile and the
+          // installed app share one floating pill without a display-mode JS
+          // branch. z-index stays 55, below modals/sheets (>= 60).
           flexDirection: 'column',
-          background: 'var(--bg-card)',
-          borderTop: '1.5px solid var(--border)',
-          // Pad below the home indicator so the tappable row sits above it.
-          // The design draws no device chrome at all, so this is ours.
-          //
-          // ⚠️ CLAMPED, BECAUSE env() IS NOT ALWAYS THE HOME INDICATOR.
-          // Operator, 2026-08-30, on an iPhone running Chrome: a white bar
-          // roughly twice the height of the home indicator sat below this row.
-          // The inset is meant to be the ~34pt indicator; Chrome for iOS keeps
-          // its own auto-hiding bottom toolbar even where the app reads as
-          // standalone, and the space it reserves lands in this padding — on a
-          // nav whose background is --bg-card, so it paints as a white slab.
-          //
-          // min() is safe in both directions rather than a guess about one
-          // browser: on Safari and Android the inset is at or under the
-          // indicator height and nothing changes at all, and anywhere it comes
-          // back inflated it is capped instead of believed. A UA sniff for
-          // CriOS would have been the alternative and it would rot.
-          paddingBottom: 'min(env(safe-area-inset-bottom), 34px)',
         }}
       >
         <ul

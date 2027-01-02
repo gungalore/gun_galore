@@ -139,7 +139,7 @@ export function ProfileCompleteNudge() {
         position: 'fixed',
         left: 'max(12px, env(safe-area-inset-left))',
         bottom: tabBarPresent
-          ? 'calc(var(--shell-tab-h) + min(env(safe-area-inset-bottom), 34px) + 12px)'
+          ? 'calc(var(--pwa-dock-clearance, 74px) + 10px)'
           : 'max(12px, env(safe-area-inset-bottom))',
         zIndex: 52,
         width: 'min(300px, calc(100vw - 24px))',

@@ -2188,9 +2188,16 @@ always-on second-row member-tools rail was removed from AppShell in all modes
 bug FAB is hidden in standalone and browser mobile, desktop keeps it;
 Report/Suggest is in the More sheet. `components/shell/alerts-badge.tsx` is the
 single shared active-count poll and Badging API mirror for the tabs and sheet.
-The listing detail fixed buy bar is lifted above the dock (`--pwa-dock-h`,
-63.5px including its top rule and safe-area padding); the install strip stays
-suppressed wherever the dock exists.
+The mobile/PWA dock is a floating fixed pill in both browser mobile and
+standalone (10px side/bottom gap above the safe-area inset, max-width 540px,
+`--pwa-dock-h: 64px`); the page body or shell pane reserves
+`--pwa-dock-clearance` + 8px so the last row scrolls clear. It slides out while
+the live scroll container is moving and returns 180ms after scrolling stops
+(the component listens on window plus document-capture scroll, so the
+standalone pane is covered); focus inside it or an open sheet keeps it visible.
+The listing detail fixed buy bar is lifted above the dock via
+`--pwa-dock-clearance`; the install strip stays suppressed wherever the dock
+exists.
 
 The installed home uses `components/pwa/pwa-home-dashboard.tsx` instead of the
 editorial Hero: a Continue card when there is a safe last route, three quick

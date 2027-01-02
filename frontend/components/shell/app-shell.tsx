@@ -112,13 +112,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <BottomTabBar />
         {/* The persistent five-tab dock is visible in browser mobile (<768px)
-            and in the installed app at ANY width (app/pwa-shell.css only
-            supplies the fixed browser-mobile dock + body reservation; globals
-            .gg-shell-chrome hides it on browser desktop). Route eligibility is
-            the shared allowlist in lib/shell-routes.ts: the same routes show
-            this dock and the header More/Search controls. In standalone it
-            must stay a FLEX SIBLING of the scrolling pane (in-flow, not fixed)
-            so the locked shell accounts for it. */}
+            and in the installed app at ANY width. app/pwa-shell.css floats it
+            as a fixed pill over the live scroll container in both modes and the
+            body / shell pane reserve its clearance; globals .gg-shell-chrome
+            hides it on browser desktop. Route eligibility is the shared
+            allowlist in lib/shell-routes.ts: the same routes show this dock
+            and the header More/Search controls. */}
         {/* Sheet owner only: PwaMenuNav renders no launcher any more. The
             header More button asks it to open via the gg:open-pwa-menu event;
             it keeps the focus trap, Escape/backdrop dismissal and same-URL

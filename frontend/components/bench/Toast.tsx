@@ -43,8 +43,25 @@ function useToastBottom(active: boolean): number | undefined {
   useIsoLayoutEffect(() => {
     if (!active) return;
     const bar = document.querySelector('[data-shell-tabs]');
-    const h = bar ? bar.getBoundingClientRect().height : 0;
-    setBottom(h > 0 ? h + TAB_BAR_GAP : undefined);
+    if (!bar) {
+      setBottom(undefined);
+      return;
+    }
+    const rect = bar.getBoundingClientRect();
+    if (rect.height <= 0) {
+      setBottom(undefined);
+      return;
+    }
+    // The dock floats above the viewport's bottom edge in both browser mobile
+    // and standalone; keep the designed gap above its actual top, and never
+    // drop below the original height-based clearance on devices without an
+    // extra safe-area inset.
+    setBottom(
+      Math.max(
+        rect.height + TAB_BAR_GAP,
+        window.innerHeight - rect.top + 12,
+      ),
+    );
   }, [active]);
 
   return bottom;
