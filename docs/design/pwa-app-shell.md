@@ -84,10 +84,13 @@ failed the “visible, one-tap, labelled” standard. The menu sheet survives as
 
 - `components/pwa/pwa-home-dashboard.tsx` is rendered at the top of `/` and
   hidden by CSS in browser mode. In standalone it replaces the editorial Hero
-  with a Continue card (when a safe last route exists), three quick actions
-  (Sell / Messages / Orders), one Browse marketplace link, and a single “Needs
-  attention” row only when unresolved alerts exist. The old six-tile grid and
-  multi-row activity counts were removed for breathing room.
+  with the greeting + lead and a single “Needs attention” row only when
+  unresolved alerts exist. The Continue card, three quick actions (Sell /
+  Messages / Orders) and Browse marketplace link were removed on 2027-01-02:
+  the persistent five-tab dock already carries every one of those destinations,
+  so the home shortcuts only duplicated navigation and pushed the listings
+  below the fold. It makes one API call (`/notifications/me/active-count`);
+  the module-counts fetch existed only for the tile badges.
 - `lib/pwa-last-route.ts` accepts only ordinary in-app browsing routes. It
   rejects checkout, listing-new/edit/result, auth, verification, token and
   internal routes. `PwaContinuity` restores that route on a cold bare-`/`

@@ -6,9 +6,7 @@ import { PwaHomeDashboard } from './pwa-home-dashboard';
 import afMessages from '@/messages/af.json';
 
 const hoisted = vi.hoisted(() => ({
-  lastRoute: null as string | null,
   alerts: 0,
-  counts: { '/messages': 0, '/my/orders': 0 } as Record<string, number>,
   getToken: vi.fn(async () => 'test-token' as string | null),
 }));
 
@@ -40,10 +38,6 @@ vi.mock('@/lib/use-standalone', () => ({
   useStandalone: () => true,
 }));
 
-vi.mock('@/lib/pwa-last-route', () => ({
-  readPwaLastRoute: () => hoisted.lastRoute,
-}));
-
 function renderDashboard() {
   return render(
     <NextIntlClientProvider locale="af" messages={afMessages}>
@@ -54,9 +48,6 @@ function renderDashboard() {
 
 function mockApi() {
   const fetchMock = vi.fn(async (url: string) => {
-    if (String(url).endsWith('/notifications/me/module-counts')) {
-      return { ok: true, json: async () => hoisted.counts };
-    }
     if (String(url).endsWith('/notifications/me/active-count')) {
       return { ok: true, json: async () => ({ total: hoisted.alerts }) };
     }
@@ -67,9 +58,7 @@ function mockApi() {
 }
 
 beforeEach(() => {
-  hoisted.lastRoute = null;
   hoisted.alerts = 0;
-  hoisted.counts = { '/messages': 0, '/my/orders': 0 };
   hoisted.getToken.mockResolvedValue('test-token');
 });
 
@@ -78,10 +67,10 @@ afterEach(() => {
 });
 
 describe('PwaHomeDashboard in Afrikaans', () => {
-  it('translates the greeting, lead, three action tiles and the single browse link', async () => {
+  it('shows only the greeting and lead, with no Continue card, action tiles or Browse link', async () => {
     const fetchMock = mockApi();
     renderDashboard();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 
     expect(screen.getByText('ALL Outdoor-app')).toBeInTheDocument();
     expect(screen.getByText('Goed om jou te sien, Jan.')).toBeInTheDocument();
@@ -91,65 +80,36 @@ describe('PwaHomeDashboard in Afrikaans', () => {
       ),
     ).toBeInTheDocument();
 
-    const actions = screen.getByRole('navigation', { name: 'Vinnige aksies' });
-    expect(within(actions).getAllByRole('link')).toHaveLength(3);
+    // The five-tab dock already owns these destinations. The installed home no
+    // longer repeats them as quick-action tiles or a Browse marketplace row.
+    expect(screen.queryByRole('navigation')).toBeNull();
     expect(
-      within(actions).getByRole('link', { name: 'Verkoop ’n item' }),
-    ).toHaveAttribute('href', '/listings/new');
-    expect(
-      within(actions).getByRole('link', { name: 'Boodskappe' }),
-    ).toHaveAttribute('href', '/messages');
-    expect(
-      within(actions).getByRole('link', { name: 'Bestellings' }),
-    ).toHaveAttribute('href', '/my/orders');
-
-    // The old six-tile grid is gone: Auctions, Marketplace and Community are
-    // no longer quick-action tiles.
-    for (const dropped of ['Veilings', 'Markplek', 'Gemeenskap']) {
-      expect(within(actions).queryByText(dropped)).toBeNull();
-    }
-
-    // Browse marketplace is one explicit link, not a fourth tile.
-    const browse = screen.getByRole('link', {
-      name: /Blaai deur die markplek/,
-    });
-    expect(browse).toHaveAttribute('href', '/?listingType=BUY_NOW');
-    expect(within(browse).getByText('Koop teen die advertensieprys')).toBeInTheDocument();
+      screen.queryByRole('link', { name: /Verkoop ’n item/ }),
+    ).toBeNull();
+    expect(screen.queryByRole('link', { name: /Boodskappe/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Bestellings/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Blaai deur die markplek/ })).toBeNull();
+    expect(screen.queryByText(/Gaan voort waar jy opgehou het/)).toBeNull();
+    expect(screen.queryByText('Koop teen die advertensieprys')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('keeps the Continue card as the primary link when there is a last route', async () => {
-    hoisted.lastRoute = '/listings/abc';
-    const fetchMock = mockApi();
-    renderDashboard();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-
-    const continueCard = screen.getByRole('link', {
-      name: /Gaan voort waar jy opgehou het/,
-    });
-    expect(continueCard).toHaveAttribute('href', '/listings/abc');
-    const quickActions = screen.getByRole('navigation', { name: 'Vinnige aksies' });
-    expect(
-      continueCard.compareDocumentPosition(quickActions) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
-  it('shows one Needs attention row with the unresolved alert count', async () => {
+  it('fetches only the active alert count and shows one Needs attention row', async () => {
     hoisted.alerts = 3;
-    hoisted.counts = { '/messages': 2, '/my/orders': 1 };
     const fetchMock = mockApi();
     renderDashboard();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 
     const attention = await screen.findByRole('link', { name: /Verg aandag/ });
     expect(attention).toHaveAttribute('href', '/notifications');
     expect(within(attention).getByText('3')).toBeInTheDocument();
 
-    // Message/order counts stay badges on their tiles; there is no second
-    // activity list repeating them.
-    const actions = screen.getByRole('navigation', { name: 'Vinnige aksies' });
-    expect(within(actions).getByRole('link', { name: /Boodskappe/ })).toHaveTextContent('2');
-    expect(within(actions).getByRole('link', { name: /Bestellings/ })).toHaveTextContent('1');
+    // The old module-counts fetch existed only for the free-action badges.
+    const calledUrls = fetchMock.mock.calls.map((call) => String(call[0]));
+    expect(calledUrls.some((url) => url.includes('/notifications/me/active-count'))).toBe(true);
+    expect(calledUrls.some((url) => url.includes('module-counts'))).toBe(false);
+    expect(calledUrls).toHaveLength(1);
+
     expect(screen.queryByText('boodskapopdaterings')).toBeNull();
     expect(screen.queryByText('Jou aktiwiteit')).toBeNull();
     expect(
@@ -161,14 +121,12 @@ describe('PwaHomeDashboard in Afrikaans', () => {
 
   it('hides the Needs attention row when there are no unresolved alerts', async () => {
     hoisted.alerts = 0;
-    hoisted.counts = { '/messages': 2, '/my/orders': 0 };
     const fetchMock = mockApi();
     renderDashboard();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
 
     expect(screen.queryByRole('link', { name: /Verg aandag/ })).toBeNull();
     expect(screen.queryByText('Verg aandag')).toBeNull();
-    const actions = screen.getByRole('navigation', { name: 'Vinnige aksies' });
-    expect(within(actions).getByRole('link', { name: /Boodskappe/ })).toHaveTextContent('2');
+    expect(screen.queryByRole('link')).toBeNull();
   });
 });

@@ -2200,10 +2200,11 @@ The listing detail fixed buy bar is lifted above the dock via
 exists.
 
 The installed home uses `components/pwa/pwa-home-dashboard.tsx` instead of the
-editorial Hero: a Continue card when there is a safe last route, three quick
-actions (Sell / Messages / Orders) plus one Browse marketplace link, and a
-single “Needs attention” row only when unresolved alerts exist. It no longer
-stacks six quick-action tiles plus the full activity-count list.
+editorial Hero: the greeting + lead and a single “Needs attention” row only
+when unresolved alerts exist. The Continue card, quick-action tiles and Browse
+marketplace link were removed on 2027-01-02 because the persistent five-tab
+dock already owns those destinations; they only bloated the home and pushed
+listings down. Only `/notifications/me/active-count` is fetched now.
 `lib/pwa-last-route.ts` / `PwaContinuity` exclude checkout, sell/edit, auth,
 verification and token routes; continuity is local and never authoritative.
 `manifest.webmanifest` keeps launch_handler/handle_links, adds My Orders,
