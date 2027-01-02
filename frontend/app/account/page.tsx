@@ -304,7 +304,7 @@ export default async function AccountPage() {
               username.charAt(0).toUpperCase()
             )}
           </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ flex: '1 1 180px', minWidth: 0 }}>
             {/* The username is NOT the page title any more (the global h1
                 masthead was removed) — it is the identity line, so it stays
                 small. The eyebrow carries the editorial voice instead. */}
@@ -352,7 +352,10 @@ export default async function AccountPage() {
               which is the READ-ONLY view, so editing cost two taps through a
               page the member had not asked to see. View and edit are distinct
               destinations and are named as such here. */}
-          <div className="flex items-center gap-2 flex-wrap">
+          <div
+            className="flex items-center gap-2 flex-wrap"
+            style={{ marginLeft: 'auto' }}
+          >
             <Link
               href="/profile"
               className="fg-button fg-button--secondary fg-button--sm"

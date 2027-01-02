@@ -354,7 +354,9 @@
 
 .fg-member .fg-m-segment {
   display: inline-flex;
-  flex-wrap: wrap;
+  /* Every choice in a segment shares one row at equal width; only the
+     ≤300px / 200%-zoom fallback below may stack them. */
+  flex-wrap: nowrap;
   max-width: 100%;
   gap: 3px;
   padding: 3px;
@@ -364,9 +366,10 @@
 }
 
 .fg-member .fg-m-segment-option {
-  flex: 1 1 6.75rem;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 8px;
   border: 1px solid transparent;
   border-radius: calc(var(--fg-radius-control) - 4px);
   background: transparent;
@@ -443,6 +446,14 @@
   padding: 10px 16px;
 }
 
+/* On the account preferences rows, the segment owns a bounded slice of the
+   row on tablets/desktop (so its options are equal columns), and the full row
+   below 520px (so a wrapped row never produces one oversized button). */
+.fg-member .gg-pref-row .fg-m-segment {
+  flex: 1 1 18rem;
+  max-width: 24rem;
+}
+
 .fg-member .gg-pref-row + .gg-pref-row {
   border-top: 1px solid var(--border-divider);
 }
@@ -482,7 +493,21 @@
   }
 
   .fg-member .gg-pref-row .fg-m-segment {
+    flex-basis: 100%;
     width: 100%;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .fg-member .gg-pref-row {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .fg-member .gg-pref-row .fg-m-segment-option {
+    padding: 0 2px;
+    font-size: 11px;
   }
 }
 
@@ -559,9 +584,11 @@
   .fg-member .gg-pref-row .fg-m-segment-option {
     padding: 0 8px;
     font-size: 12px;
+    flex-basis: 100%;
   }
 
   .fg-member .gg-pref-row .fg-m-segment {
+    flex-wrap: wrap;
     width: 100%;
   }
 }
