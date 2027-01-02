@@ -7,6 +7,7 @@ import {
   Post,
   Req,
   Res,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -15,7 +16,11 @@ import { AuthService } from './auth.service';
 import { AuthGuard } from './auth.guard';
 import { CurrentUser } from './current-user.decorator';
 import { SessionService, IssuedSession } from './session.service';
-import { ACCESS_COOKIE, REFRESH_COOKIE } from './extract-token';
+import {
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  SESSION_HINT_COOKIE,
+} from './extract-token';
 import { sessionCookieBase } from './cookie-options';
 import {
   ChangePasswordDto,
@@ -59,16 +64,29 @@ export class AuthController {
       path: '/',
       expires: issued.accessExpiresAt,
     });
-    res.cookie(REFRESH_COOKIE, issued.refreshToken, {
+    // null = grace-window replay. The winning concurrent refresh already set
+    // the current refresh cookie; do not overwrite it with the stale token.
+    if (issued.refreshToken !== null) {
+      res.cookie(REFRESH_COOKIE, issued.refreshToken, {
+        ...sessionCookieBase(),
+        // Scoped so the refresh token is not attached to every ordinary API
+        // call. The fewer requests carry it, the fewer places it can leak.
+        path: '/api/auth',
+        expires: issued.refreshExpiresAt,
+      });
+    }
+    // Path-/ marker the frontend middleware can see on page/RSC requests even
+    // after the 15-minute access cookie has left the browser. Not a credential.
+    res.cookie(SESSION_HINT_COOKIE, '1', {
       ...sessionCookieBase(),
-      // Scoped so the refresh token is not attached to every ordinary API
-      // call. The fewer requests carry it, the fewer places it can leak.
-      path: '/api/auth',
+      path: '/',
       expires: issued.refreshExpiresAt,
     });
     return {
       accessToken: issued.accessToken,
-      refreshToken: issued.refreshToken,
+      ...(issued.refreshToken !== null
+        ? { refreshToken: issued.refreshToken }
+        : {}),
       expiresAt: issued.accessExpiresAt.toISOString(),
     };
   }
@@ -76,6 +94,7 @@ export class AuthController {
   private clear(res: Response) {
     res.clearCookie(ACCESS_COOKIE, { ...sessionCookieBase(), path: '/' });
     res.clearCookie(REFRESH_COOKIE, { ...sessionCookieBase(), path: '/api/auth' });
+    res.clearCookie(SESSION_HINT_COOKIE, { ...sessionCookieBase(), path: '/' });
   }
 
   // ── Sign-up ──────────────────────────────────────────────────────────
@@ -153,10 +172,11 @@ export class AuthController {
       const issued = await this.auth.refresh(token, this.meta(req));
       return this.issue(res, issued);
     } catch (err) {
-      // A refused refresh means the session is gone. Leaving the cookies in
-      // place would loop the client: middleware sees a refresh cookie, lets
-      // the page render, the API 401s, the client refreshes, forever.
-      this.clear(res);
+      // Only a REFUSED refresh means the session is gone. Clearing cookies on
+      // any error (a database blip, a deploy-time 5xx) turned a transient
+      // server failure into a permanent sign-out, so leave them in place for
+      // anything that is not an explicit auth rejection.
+      if (err instanceof UnauthorizedException) this.clear(res);
       throw err;
     }
   }

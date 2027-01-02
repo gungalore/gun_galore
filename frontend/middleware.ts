@@ -35,9 +35,10 @@ const createRouteMatcher = (patterns: string[]) => {
   return (req: NextRequest) => match(req.nextUrl.pathname);
 };
 
-/** Must match ACCESS_COOKIE / REFRESH_COOKIE in the backend. */
+/** Must match ACCESS_COOKIE / REFRESH_COOKIE / SESSION_HINT_COOKIE in the backend. */
 const ACCESS_COOKIE = 'ao_at';
 const REFRESH_COOKIE = 'ao_rt';
+const SESSION_HINT_COOKIE = 'ao_s';
 let cachedKey: Uint8Array | null = null;
 function memberSecret(): Uint8Array {
   if (!cachedKey) {
@@ -60,8 +61,16 @@ function memberSecret(): Uint8Array {
  * is perfectly good and the client is about to refresh it — would be a bug
  * nobody could reproduce on a fresh login.
  *
- * A forged refresh cookie buys nothing: the page renders, every API call 401s,
- * and the public/members split is enforced server-side regardless.
+ * ⚠️ THE REFRESH COOKIE ITSELF CANNOT DO THIS JOB. It is scoped to /api/auth,
+ * so a page or RSC request (including the dock's prefetch of Account, Messages
+ * and Orders) never carries it. We therefore read the path-/ non-secret hint
+ * cookie the backend sets alongside the pair. Without it, every member route
+ * bounced to /sign-in the moment the 15-minute access cookie expired, even
+ * though the 30-day refresh cookie was valid and the client was about to
+ * refresh it — the iPhone PWA "keeps logging me out" bug.
+ *
+ * A forged hint buys nothing: the page renders, every API call 401s, and the
+ * public/members split is enforced server-side regardless.
  */
 async function hasSession(request: NextRequest): Promise<boolean> {
   const access = request.cookies.get(ACCESS_COOKIE)?.value;
@@ -73,7 +82,10 @@ async function hasSession(request: NextRequest): Promise<boolean> {
       // Expired or malformed — fall through to the refresh cookie.
     }
   }
-  return !!request.cookies.get(REFRESH_COOKIE)?.value;
+  return !!(
+    request.cookies.get(REFRESH_COOKIE)?.value ||
+    request.cookies.get(SESSION_HINT_COOKIE)?.value
+  );
 }
 
 /**

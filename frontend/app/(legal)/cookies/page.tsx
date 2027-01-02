@@ -37,10 +37,11 @@
 // 2.1, 2.2 and 2.3 is anchored to the code that writes it, and so is every
 // retention in them BAR ONE — see the second warning below. Read them out of
 // the code:
-//   ao_at / ao_rt             backend/src/auth/auth.controller.ts (res.cookie),
+//   ao_at / ao_rt / ao_s      backend/src/auth/auth.controller.ts (res.cookie),
 //                             names in backend/src/auth/extract-token.ts,
 //                             ACCESS_TTL_SECONDS (15m) + REFRESH_TTL_MS (30d)
-//                             in backend/src/auth/session.service.ts
+//                             in backend/src/auth/session.service.ts (ao_s is
+//                             the non-secret hint with the refresh lifetime)
 //   gg_admin_sess/gg_admin_rt backend/src/admin/admin.controller.ts (res.cookie
 //                             and both names), ADMIN_ACCESS_TTL_SECONDS (15m) +
 //                             ADMIN_REFRESH_TTL_MS (30d) in
@@ -140,6 +141,7 @@ export default function CookiesPage() {
           {[
             ['ao_at', 'ALL Outdoor', 'Your signed-in session — keeps you signed in across pages', 'Up to 15 minutes (renewed while you browse)'],
             ['ao_rt', 'ALL Outdoor', 'Renews the session above so you are not signed out every 15 minutes', 'Up to 30 days'],
+            ['ao_s', 'ALL Outdoor', 'Remembers that you are signed in so member pages still open while your session renews', 'Up to 30 days'],
             ['gg_admin_sess', 'ALL Outdoor', 'Admin-only — the signed-in token for the admin panel', 'Up to 15 minutes'],
             ['gg_admin_rt', 'ALL Outdoor', 'Admin-only — renews the admin panel session', 'Up to 30 days'],
             ['gg-preview', 'ALL Outdoor', 'Set only if you opened the site through a preview link we sent you — lets you past the coming-soon screen', 'Up to 30 days'],

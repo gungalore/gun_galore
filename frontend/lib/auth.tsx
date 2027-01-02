@@ -129,6 +129,19 @@ const AuthContext = createContext<AuthState | null>(null);
  */
 const REFRESH_MARGIN_MS = 60 * 1000;
 
+/**
+ * Backoff for a refresh that failed for a reason that is not an auth refusal.
+ * Full deploys restart the backend, so a reload during the update window could
+ * land on a 502/503 or a dropped connection. Treating that as a dead session
+ * flashed the signed-out UI even though the refresh cookie was intact; retry
+ * briefly so the session rides the restart out. Never applied to 401/403.
+ */
+const REFRESH_RETRY_DELAYS_MS = [300, 800, 1600];
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Viewer | null>(null);
   const [isLoaded, setLoaded] = useState(false);
@@ -144,30 +157,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const inFlight = useRef<Promise<string | null> | null>(null);
 
   const doRefresh = useCallback(async (): Promise<string | null> => {
-    try {
-      const res = await fetch(`${API_URL}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
-      });
-      if (!res.ok) {
-        tokenRef.current = null;
-        expiryRef.current = 0;
+    for (let attempt = 0; ; attempt += 1) {
+      let retryable = false;
+      try {
+        const res = await fetch(`${API_URL}/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            accessToken?: string;
+            expiresAt?: string;
+          };
+          if (!data.accessToken) {
+            // 200 { ok: false } — no refresh cookie to renew from.
+            tokenRef.current = null;
+            expiryRef.current = 0;
+            return null;
+          }
+          tokenRef.current = data.accessToken;
+          expiryRef.current = data.expiresAt
+            ? Date.parse(data.expiresAt)
+            : Date.now() + 15 * 60 * 1000;
+          return data.accessToken;
+        }
+        if (res.status === 401 || res.status === 403) {
+          // The server explicitly refused the session; retrying cannot help.
+          tokenRef.current = null;
+          expiryRef.current = 0;
+          return null;
+        }
+        // 5xx (deploy restart), 429 (throttle) and other transient statuses
+        // fall through to a short backoff.
+        retryable = res.status >= 500 || res.status === 429;
+      } catch {
+        // Network failure mid-restart — transient.
+        retryable = true;
+      }
+      if (!retryable || attempt >= REFRESH_RETRY_DELAYS_MS.length) {
         return null;
       }
-      const data = (await res.json()) as {
-        accessToken?: string;
-        expiresAt?: string;
-      };
-      if (!data.accessToken) return null;
-      tokenRef.current = data.accessToken;
-      expiryRef.current = data.expiresAt
-        ? Date.parse(data.expiresAt)
-        : Date.now() + 15 * 60 * 1000;
-      return data.accessToken;
-    } catch {
-      return null;
+      await sleep(REFRESH_RETRY_DELAYS_MS[attempt]);
     }
   }, []);
 

@@ -31,7 +31,13 @@ export interface SessionPayload {
 
 export interface IssuedSession {
   accessToken: string;
-  refreshToken: string;
+  /**
+   * The new refresh token, or `null` on a grace-window replay: the caller lost
+   * a concurrent refresh race, so the request that won already holds the only
+   * valid token. Re-issuing the old one here would overwrite that cookie with
+   * a token that stops working when the grace window closes.
+   */
+  refreshToken: string | null;
   sessionId: string;
   accessExpiresAt: Date;
   refreshExpiresAt: Date;
@@ -186,19 +192,22 @@ export class SessionService {
           prevRefreshExpiresAt: { gt: new Date() },
           revokedAt: null,
         },
-        select: { id: true, userId: true, refreshHash: true },
+        select: { id: true, userId: true, refreshHash: true, expiresAt: true },
       });
       if (recent) {
         // ⚠️ DO NOT ROTATE AGAIN. Handing this caller a third token would
         // invalidate the one the winning tab is already holding, and the two
         // tabs would take turns logging each other out forever. Mint a fresh
         // ACCESS token against the session and leave the refresh side alone.
+        // `refreshToken: null` is load-bearing: the old token is only honoured
+        // for REFRESH_GRACE_MS, so writing it back into the browser as a
+        // fresh 30-day cookie guaranteed a logout once the grace window closed.
         return {
           accessToken: await this.mintAccess(recent.userId, recent.id),
-          refreshToken,
+          refreshToken: null,
           sessionId: recent.id,
           accessExpiresAt: new Date(Date.now() + ACCESS_TTL_SECONDS * 1000),
-          refreshExpiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+          refreshExpiresAt: recent.expiresAt,
         };
       }
       throw new UnauthorizedException();

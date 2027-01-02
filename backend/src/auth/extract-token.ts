@@ -15,6 +15,23 @@ export const ACCESS_COOKIE = 'ao_at';
 export const REFRESH_COOKIE = 'ao_rt';
 
 /**
+ * Non-secret "a session probably exists" hint, path `/`.
+ *
+ * ⚠️ THIS EXISTS FOR THE FRONTEND MIDDLEWARE, NOT FOR ACCESS CONTROL. The
+ * refresh cookie is scoped to /api/auth, so page and RSC requests never carry
+ * it. After the 15-minute access cookie expires the middleware could not tell
+ * a signed-in member from a visitor and bounced member routes (including the
+ * dock's prefetch of Account/Messages/Orders) to /sign-in — even though the
+ * 30-day refresh cookie was perfectly valid. This hint travels on every page
+ * request so the middleware can let the page render and the client can refresh.
+ *
+ * Presence grants nothing: every API call still verifies the access token or
+ * refresh token server-side, exactly like the existing "forged refresh cookie
+ * buys nothing" rule. It is cleared with the other session cookies.
+ */
+export const SESSION_HINT_COOKIE = 'ao_s';
+
+/**
  * Every guard extracts the caller's access token through this one function.
  *
  * Two transports, in this order:

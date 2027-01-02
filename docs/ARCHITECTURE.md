@@ -147,10 +147,24 @@ reference to `clerkId` anywhere is stale code rather than a compatibility shim.
 |---|---|---|---|
 | Access | 15 min | `ao_at` cookie, path `/` | HS256 JWT signed with `JWT_MEMBER_SECRET`. `sub` = `User.id`, `sid` = `Session.id`. |
 | Refresh | 30 days, sliding | `ao_rt` cookie, path `/api/auth` | 32 random bytes. The database stores **only its sha256** (`Session.refreshHash`), so a database leak cannot mint a session. |
+| Session hint | same as refresh | `ao_s` cookie, path `/` | Value `1`. **Not a credential** — it lets the frontend middleware see that a session cookie exists on page/RSC requests; the backend still verifies every API call. |
 
-Both cookies are httpOnly. The refresh cookie is scoped to `/api/auth` so it is
-not attached to every ordinary API call — the fewer requests carry it, the fewer
-places it can leak.
+All three cookies are httpOnly. The refresh cookie is scoped to `/api/auth` so
+it is not attached to every ordinary API call — the fewer requests carry it,
+the fewer places it can leak. The hint is on path `/` precisely so page/RSC
+requests can carry it; the refresh token itself never is.
+
+⚠️ **That path scoping is why the hint cookie exists.** A page navigation or an
+RSC prefetch of a member route never carries `ao_rt`; only the 15-minute `ao_at`
+reaches the middleware, and after it expires the browser stops sending it.
+Without `ao_s` on path `/`, the middleware saw "no session" and 307'd every
+member route — including the mobile dock's prefetch of Account, Messages, Orders
+and Sell — to `/sign-in`, even though the 30-day refresh cookie was valid and
+the client was refreshing it. That was the recurring iPhone PWA logout
+(confirmed in nginx logs on 2027-01-02: refresh 200 followed in the same second
+by 307s on those routes). The hint is set whenever the pair is issued, refreshed
+or replayed, and cleared with them on logout or a refused refresh. A forged hint
+buys nothing: the page renders and every API call still 401s.
 
 Three decisions in that file are load-bearing:
 
@@ -193,12 +207,13 @@ The endpoints, all under `/api/auth` and individually throttled:
 `GET me`, `sessions`.
 
 ⚠️ **The middleware's session check is a render decision, not the gate.** It
-accepts an *expired* access token when a refresh cookie is present, because
-bouncing a member to sign-in every fifteen minutes — while their session is
-perfectly good and the client is about to refresh it — is a bug nobody can
-reproduce on a fresh login. A forged refresh cookie buys nothing: the page
-renders, every API call 401s, and the public/members split is enforced
-server-side regardless.
+accepts an *expired* access token when a refresh cookie or the path-`/`
+session hint is present, because bouncing a member to sign-in every fifteen
+minutes — while their session is perfectly good and the client is about to
+refresh it — is a bug nobody can reproduce on a fresh login. The refresh cookie
+itself cannot be seen on page routes (path `/api/auth`), so the middleware reads
+`ao_s` there. A forged hint buys nothing: the page renders, every API call 401s,
+and the public/members split is enforced server-side regardless.
 
 On the frontend, `frontend/lib/auth.tsx` (client) and
 `frontend/lib/auth-server.ts` (server) hold the session client, and
