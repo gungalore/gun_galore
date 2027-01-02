@@ -7,6 +7,13 @@ overwritten.
 
 Last updated: **2027-01-02**.
 
+## 2027-01-02 — FRONTEND-ONLY DEPLOY a7282550: MOBILE ACCOUNT LAYOUT FIX
+
+- **Preference selectors:** Theme, Language and Default landing page are equal-column segmented controls on one row at normal phone widths (Theme 3×103px at 390px / 3×83px at 320px, Language 2 equal columns, Landing 3 equal columns, all 44px tall). Labels stay on one line: ≤360px uses 11px text with reduced padding and 12px row gutters; the one-option-per-row stacked fallback remains only at ≤300px (200% zoom/160px). `flex-wrap: nowrap` + `flex: 1 1 0` on `.fg-m-segment-option`; `.gg-pref-row .fg-m-segment` is flex 1 1 18rem capped at 24rem, full width ≤520px.
+- **Identity header:** the identity block now has `flex: 1 1 180px` so it cannot collapse under the action buttons; the View profile / Edit profile container uses `margin-left: auto` and wraps to its own row below the name, KYC chip and tier. No overlap at 390, 320 or 160px; the buttons stay 44px targets.
+- **Checks:** both `tsc --noEmit` clean; full frontend **298 files / 3,098 passed + 1 skipped**; frontend production build exit 0; targeted account/preference specs 17 passed. Live fixture measurements in Chromium at 390×844, 320×700 and 160×800: no horizontal overflow, all option widths equal within each selector, text fits without wrapping at 320/390, zero intersection between header actions and identity text. Backend unchanged.
+- **Deploy:** `bash infra/deploy/deploy.sh --frontend-only` (from an LF copy) pushed and deployed **a7282550**; backend and Warden untouched. **Rollback point: `alloutdoor-20270102-090329.dump` (44,419,714 bytes).** No in-flight motivation generations (only `DRAFT|1`). Box HEAD verified `a7282550`; frontend rebuilt/reloaded; frontend and backend health twice; all three PM2 services online; public site 200 twice.
+
 ## 2027-01-02 — FRONTEND-ONLY DEPLOY f05ce0e8: FLOATING HIDE-ON-SCROLL MOBILE/PWA DOCK
 
 - **Floating dock:** the five-tab `BottomTabBar` is now a fixed floating pill in BOTH browser mobile (<768px) and installed standalone (any width): 10px side/bottom gaps (clamped above the safe-area inset), max-width 540px, 26px radius, border, `--shadow-lg`, 64px tall. `--pwa-dock-clearance` (height + float gap + clamped inset) drives the browser body padding, the standalone `.gg-shell-pane` padding (`+8px`), and the listing buy-bar lift (`+6px`). Profile nudge and Bench toast also use the new geometry. Page content scrolls underneath the pill with enough reservation for the last row to clear it.
